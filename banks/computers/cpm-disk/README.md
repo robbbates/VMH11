@@ -31,8 +31,8 @@ for your own copy, and git leaves that folder alone.
 
 | File | What it is | From |
 |---|---|---|
-| `ccp.asm` | The command processor, in 8080 source: version 2.2, February 1980 | [`brouhaha/cpm22`](https://github.com/brouhaha/cpm22), commit `01018ab` of 21 July 2024. Not changed |
-| `bdos.asm` | The file system, in 8080 source | The same |
+| `ccp.asm` | The command processor, in 8080 source: version 2.2, February 1980 | [`brouhaha/cpm22`](https://github.com/brouhaha/cpm22), commit `01018ab` of 21 July 2024. Changed in one thing: [a command is looked for on A:, area 0, too](../../../docs/cpm.md#commands-from-anywhere). The lines are marked `VMH11` |
+| `bdos.asm` | The file system, in 8080 source | The same place. Not changed |
 | `LICENSE.txt` | The permission | The same |
 | `ASM.COM` | The assembler. "COPYRIGHT(C) 1978, DIGITAL RESEARCH" | [`skx/cpm-dist`](https://github.com/skx/cpm-dist), folder `A`, commit `f046d5f` |
 | `LOAD.COM` | Makes a `.COM` file of a hex file. 1978 | The same |
@@ -53,7 +53,7 @@ for your own copy, and git leaves that folder alone.
 - **`ccp.asm` and `bdos.asm` are Digital Research's own source,** `os2ccp.asm` and `os3bdos.asm`,
   put by Eric Smith into a form that other assemblers take: one instruction to a line, and the
   address they are assembled for given from outside. He checked that they assemble to the bytes
-  on real CP/M 2.2 disks, but for the six bytes of serial number. Here they are as he left them.
+  on real CP/M 2.2 disks, but for the six bytes of serial number. Here `bdos.asm` is as he left it, and `ccp.asm` has a few lines more, marked `VMH11`.
 - **Two sources for the programs, because neither has all nine as Digital Research sold them.**
   `ASM`, `LOAD`, `ED` and `PIP` are the same byte for byte in both.
   RomWBW's `DDT` is changed to use `RST 6`, for a Z80's interrupts, and its `SUBMIT` has
@@ -94,7 +94,7 @@ for your own copy, and git leaves that folder alone.
 | From here | [`TREK.BAS`](programs/TREK.BAS), a small Star Trek for `TINYBAS.B8S` |
 | For a Z80 only | `B8SZ.COM`, the base checked B8Script for the Z80. `B8SE.COM`, the same with its line editor. `BBCBASIC.COM` and its licence. `TURBOSET.COM` and `TURBOSET.ASM` |
 
-43 files, 244K of the drive's 8,152K. If `banks/computers/cpm-disk/ext/turbo/` has `TURBO.COM`, `TURBO.MSG` and `TURBO.OVR`, those three go on too, set up already.
+43 files, 139K, which take 720K of the drive's 8,144K, for [a file grows by 16K](../../../docs/cpm.md#why-the-blocks-are-so-big). If `banks/computers/cpm-disk/ext/turbo/` has `TURBO.COM`, `TURBO.MSG` and `TURBO.OVR`, those three go on too, set up already.
 
 **Drives B: and C: have programs by other people:** games, a language model, a C compiler, Forth, ALGOL, an editor, and a radio amateur's sums. [Whose they are, and what allows them](others/README.md).
 

@@ -96,29 +96,43 @@ const s = Number(process.hrtime.bigint() - t) / 1e9;
 fs.writeSync(2, `${m.lost} ${Math.round((m.steps - from) / s / 7372800)}`);
 fs.writeFileSync(1, Buffer.from(m.out));
 '''
+# An image has 800 MB, nearly all zeros: they are looked at a megabyte at a time, and written as a hole
+IMAGES = '''
+function load(card, path) {
+  const f = require('fs').openSync(path), part = Buffer.alloc(1 << 20), none = Buffer.alloc(1 << 20);
+  card.sectors.clear();
+  for (let n = 0, got; (got = require('fs').readSync(f, part, 0, part.length, n * 512)) > 0; n += 2048) if (!part.subarray(0, got).equals(none.subarray(0, got))) card.more(part.subarray(0, got), n);
+  card.power(); require('fs').closeSync(f);
+}
+function store(card, path) {
+  const f = require('fs').openSync(path, 'w'); let end = 0;
+  for (const [n, d] of card.sectors) if (d.some(b => b)) { require('fs').writeSync(f, d, 0, 512, n * 512); end = Math.max(end, n + 1); }
+  require('fs').ftruncateSync(f, end * 512); require('fs').closeSync(f);
+}
+'''
 CARD = '''
 const fs = require('fs'), { Machine, Card } = require(process.argv[2]);
 const m = new Machine(); m.rom.set(fs.readFileSync(process.argv[3]));
-m.card.open(fs.readFileSync(process.argv[4]));
+load(m.card, process.argv[4]);
 for (let i = 0; i < 65536; i++) m.ram[i] = Math.random() * 256;
 m.run(900000); m.out = [];
 m.send(fs.readFileSync(0));
 let sent = 0, quiet = m.steps;
 while (m.steps < quiet + 6e7) { m.run(m.steps + 1000); if (m.unsent() || m.out.length !== sent) { sent = m.out.length; quiet = m.steps; } }
-fs.writeFileSync(process.argv[5], m.card.image());
+store(m.card, process.argv[5]);
 const c = new Card();                   // and the page's buttons: a card from tools/card.py, with a file added and one taken off
-c.open(fs.readFileSync(process.argv[6]));
+load(c, process.argv[6]);
 const said = c.files().map(f => `${f.name} ${f.length} ${Buffer.from(c.read(f.name)).toString('latin1').length}`).join(',');
 const no = [c.write('TOOLONGANAME.B8S', [1]), c.write('', [1])].filter(x => x).length;
 c.write('NEW.BAS', Buffer.from('10 REM\\r\\n')); c.remove('B.TXT'); c.write('A.B8S', Buffer.alloc(1024, 65));
-fs.writeFileSync(process.argv[7], c.image());
+store(c, process.argv[7]);
 fs.writeSync(2, `${m.lost}|${m.card.wrong.join(';')}|${said}|${no}`);
 fs.writeFileSync(1, Buffer.from(m.out));
 '''
 CPM = '''
 const fs = require('fs'), { Machine, Card, CPM_FIRST } = require(process.argv[2]);
 const m = new Machine(); m.rom.set(fs.readFileSync(process.argv[3]));
-m.card.open(fs.readFileSync(process.argv[4]));
+load(m.card, process.argv[4]);
 for (let i = 0; i < 65536; i++) m.ram[i] = Math.random() * 256;
 m.run(900000);
 const bursts = fs.readFileSync(0);       // as model.c bursts takes them: two bytes of length, and the keys
@@ -127,23 +141,23 @@ for (let at = 0; at < bursts.length; at += 2 + bursts.readUInt16BE(at)) {
   let sent = m.out.length, quiet = m.steps;
   while (m.steps < quiet + 6e7 + 12800) { m.run(m.steps + 1); if (m.unsent() || m.out.length !== sent) { sent = m.out.length; quiet = m.steps; } }
 }
-fs.writeFileSync(process.argv[5], m.card.image());
+store(m.card, process.argv[5]);
 // and the page's buttons: files on to CP/M's drives and off them, as tools/card.py does it
-const c = new Card(); c.open(fs.readFileSync(process.argv[4]));
+const c = new Card(); load(c, process.argv[4]);
 const said = [c.hasCpm(), c.cpmFormatted(0), c.cpmFiles(0).length, c.cpmFree(0).blocks, c.cpmFree(1).entries];
 const pip = c.cpmTake(0, 'PIP.COM'), hello = c.cpmTake(0, 'HELLO.ASM');
 const no = [c.cpmAdd(1, 'TOOLONGNAME.TXT', pip), c.cpmAdd(1, 'A.B.C', pip), c.cpmAdd(1, 'A?.TXT', pip)].filter(x => x).length;
 c.cpmAdd(1, 'pip2.com', pip); c.cpmAdd(1, 'Hello.asm', hello); c.cpmAdd(2, 'NOTES.TXT', Buffer.from('a line\\nanother\\r\\nno end'));
 c.cpmAdd(3, 'BIG.BIN', Buffer.alloc(100001, 7)); c.cpmAdd(3, 'EMPTY.TXT', Buffer.alloc(0)); c.cpmAdd(3, 'EXACT.BIN', Buffer.alloc(32768, 9));
 c.cpmAdd(0, 'B8S.COM', pip); c.cpmRemove(0, 'DDT.COM'); c.cpmRemove(3, 'NOSUCH.TXT');
-fs.writeFileSync(process.argv[6], c.image());
+store(c, process.argv[6]);
 fs.writeSync(2, `${m.lost}|${m.card.wrong.join(';')}|${said}|${no}|${Buffer.from(hello).toString('latin1').length}|${c.cpmFiles(3).map(f => f.name + ' ' + f.length)}`);
 fs.writeFileSync(1, Buffer.from(m.out));
 '''
 ZORK = '''
 const fs = require('fs'), { Machine, Card } = require(process.argv[2]);
 const m = new Machine(); m.rom.set(fs.readFileSync(process.argv[3]));
-m.card.open(fs.readFileSync(process.argv[4]));
+load(m.card, process.argv[4]);
 for (let i = 0; i < 65536; i++) m.ram[i] = Math.random() * 256;
 m.run(900000);
 const bursts = fs.readFileSync(0);       // as model.c bursts takes them: two bytes of length, and the keys
@@ -152,13 +166,13 @@ for (let at = 0; at < bursts.length; at += 2 + bursts.readUInt16BE(at)) {
   let sent = m.out.length, quiet = m.steps;
   while (m.steps < quiet + 3e7 + 12800) { m.run(m.steps + 1); if (m.unsent() || m.out.length !== sent) { sent = m.out.length; quiet = m.steps; } }
 }
-fs.writeFileSync(process.argv[5], m.card.image());
+store(m.card, process.argv[5]);
 // and the page's buttons, with files of more than 64K: as tools/card.py does it
-const c = new Card(); c.open(fs.readFileSync(process.argv[4]));
+const c = new Card(); load(c, process.argv[4]);
 const said = c.files().map(f => `${f.name} ${f.length} ${c.read(f.name).length}`).join(',');
 const no = [c.write('HUGE.Z3', Buffer.alloc(131073, 1))].filter(x => x).length;
 c.write('FULL.Z3', Buffer.alloc(131072, 3)); c.write('LONG.Z3', Buffer.alloc(100000, 5)); c.remove('ZORK2.Z3'); c.write('SHORT.BAS', Buffer.from('10 END\\r\\n'));
-fs.writeFileSync(process.argv[6], c.image());
+store(c, process.argv[6]);
 fs.writeSync(2, `${m.lost}|${m.card.wrong.join(';')}|${said}|${no}`);
 fs.writeFileSync(1, Buffer.from(m.out));
 '''
@@ -172,8 +186,8 @@ def zork(path, machine):
     ready.format()
     for name, data in stories:
         ready.write(name, data)
-    open(path('zork.img'), 'wb').write(ready.image())
-    open(path('zork.js'), 'w').write(ZORK)
+    ready.save(path('zork.img'))
+    open(path('zork.js'), 'w').write(IMAGES + ZORK)
     # (a line at a time: a key that comes while the story prints would be kept for the next line, in both, but why lean on it)
     # And moves that nothing random shows in: how long each machine waits for a key stirs its random numbers, and
     # the two do not wait the same number of steps
@@ -184,7 +198,7 @@ def zork(path, machine):
     js = subprocess.run(['node', path('zork.js'), machine, rom, path('zork.img'), path('zork-js.img'), path('zork-made.img')],
                         check=True, capture_output=True, input=keys)
     lost, wrong, said, no = js.stderr.decode().split('|')
-    c_card, js_card = (cardfile.Card(open(path(n), 'rb').read()) for n in ('zork-c.img', 'zork-js.img'))
+    c_card, js_card = (cardfile.Card.load(path(n)) for n in ('zork-c.img', 'zork-js.img'))
     files = [(name, len(data)) for name, data in stories] + [(b'page.SAV', 512 * (2 + stories[0][1][14] // 2))]
     # (the files, not the images: a saved game holds the whole of the stack's two pages, and the words that the
     # story has not used are whatever RAM happened to hold)
@@ -204,10 +218,10 @@ def zork(path, machine):
     ready.write(b'LONG.Z3', bytes([5]) * 100000)
     ready.delete(b'ZORK2.Z3')
     ready.write(b'SHORT.BAS', b'10 END\r\n')
-    made = cardfile.Card(open(path('zork-made.img'), 'rb').read())
+    made = cardfile.Card.load(path('zork-made.img'))
     differ = sorted(n for n in set(made.sectors) | set(ready.sectors) if bytes(made.sectors.get(n, bytes(512))) != bytes(ready.sectors.get(n, bytes(512))))
     want = ','.join(f'{name.decode()} {len(data)} {len(data)}' for name, data in stories)
-    if differ or said != want or no != '1' or made.files() != [(1, b'ZORK1.Z3', len(stories[0][1])), (2, b'SHORT.BAS', 8), (3, b'ZORK3.Z3', len(stories[2][1])), (4, b'FULL.Z3', 131072), (5, b'LONG.Z3', 100000)]:
+    if differ or said != want or no != '1' or made.files() != [(1, b'SHORT.BAS', 8), (1, b'ZORK1.Z3', len(stories[0][1])), (3, b'ZORK3.Z3', len(stories[2][1])), (4, b'FULL.Z3', 131072), (5, b'LONG.Z3', 100000)]:
         sys.exit(f'Zork\'s files: the page and tools/card.py do not make the same card: {said} {no} {made.files()}, and sectors {differ[:8]} differ')
     print(f'Zork: a story picked from the list, played, saved and restored is the same on the page as in the model: {len(js.stdout):,} characters, '
           f'and the same card. And the page reads and makes files of more than 64K as tools/card.py does')
@@ -217,8 +231,8 @@ def cpm(path, machine, clone):
     """CP/M on the page's machine and on the model, and the page's way with CP/M's drives."""
     rom = places.rom('cpm.bin')
     ready = build_cpm.card(clone)
-    open(path('cpm.img'), 'wb').write(ready.image())
-    open(path('cpm.js'), 'w').write(CPM)
+    ready.save(path('cpm.img'))
+    open(path('cpm.js'), 'w').write(IMAGES + CPM)
     # (a command at a time: a key that comes while CP/M lists a directory stops the list)
     keys = b''.join(len(k).to_bytes(2, 'big') + k for k in (b'DIR\r', b'PIP B:=A:PIP.COM[V]\r', b'DIR B:\r', b'STAT B:\r'))
     env = dict(os.environ, MODEL_CARD=path('cpm.img'), MODEL_CARD_OUT=path('cpm-c.img'), MODEL_QUIET='60000000')
@@ -226,7 +240,7 @@ def cpm(path, machine, clone):
     js = subprocess.run(['node', path('cpm.js'), machine, rom, path('cpm.img'), path('cpm-js.img'), path('cpm-made.img')],
                         check=True, capture_output=True, input=keys)
     lost, wrong, said, no, hello, big = js.stderr.decode().split('|')
-    c_card, js_card = (cardfile.Card(open(path(n), 'rb').read()) for n in ('cpm-c.img', 'cpm-js.img'))
+    c_card, js_card = (cardfile.Card.load(path(n)) for n in ('cpm-c.img', 'cpm-js.img'))
     pip = ready.drive('A').files()['PIP.COM']
     if (js.stdout != c.stdout or lost != '0' or wrong or b'card:' in c.stderr or c_card.sectors != js_card.sectors
             or js_card.drive('B').files() != {'PIP.COM': pip} or b'B: PIP      COM' not in js.stdout):
@@ -247,10 +261,10 @@ def cpm(path, machine, clone):
     ready.drive('D').add('EXACT.BIN', bytes([9]) * 32768)
     ready.drive('A').add('B8S.COM', pip)
     ready.drive('A').delete('DDT.COM')
-    made = cardfile.Card(open(path('cpm-made.img'), 'rb').read())
+    made = cardfile.Card.load(path('cpm-made.img'))
     free = ready.drive('A').free()[0] - 1                       # (before B8S.COM grew by a block, and DDT.COM's two went)
     differ = sorted(n for n in set(made.sectors) | set(ready.sectors) if bytes(made.sectors.get(n, bytes(512))) != bytes(ready.sectors.get(n, bytes(512))))
-    if (differ or said != f'true,true,{len(build_cpm.files(clone))},{free},256' or no != '3' or hello != str(len(hello_text))
+    if (differ or said != f'true,true,{len(build_cpm.files(clone))},{free},512' or no != '3' or hello != str(len(hello_text))
             or big != 'BIG.BIN 100096,EMPTY.TXT 0,EXACT.BIN 32768' or made.drive('C').take('NOTES.TXT') != b'a line\r\nanother\r\nno end'):
         sys.exit(f"CP/M's drives: the page and tools/card.py do not make the same card: {said} {no} {hello} {big}, and sectors {differ[:8]} differ")
     print(f'CP/M: it starts, lists a drive and copies a file the same on the page as in the model: {len(js.stdout):,} characters, and the same card. '
@@ -261,13 +275,13 @@ def z80(path, machine, clone):
     """The Z80 of ROM bank 9 on the page's machine and on the model: BBC BASIC, and a copy, from the card that has what only it can run."""
     rom = places.rom('z80.bin')
     ready = build_cpm.card(clone, z80=True)
-    open(path('z80.img'), 'wb').write(ready.image())
+    ready.save(path('z80.img'))
     keys = b''.join(len(k).to_bytes(2, 'big') + k for k in (b'DIR D:\r', b'BBCBASIC\r', b'PRINT SIN(1)\r', b'*BYE\r', b'PIP B:=A:B8SZ.COM[V]\r'))
     env = dict(os.environ, MODEL_CARD=path('z80.img'), MODEL_CARD_OUT=path('z80-c.img'), MODEL_QUIET='60000000')
     c = subprocess.run([path('model'), 'bursts', rom, '640', '0'], check=True, capture_output=True, env=env, input=keys)
     js = subprocess.run(['node', path('cpm.js'), machine, rom, path('z80.img'), path('z80-js.img'), path('cpm-made.img')], check=True, capture_output=True, input=keys)
     lost, wrong = js.stderr.decode().split('|')[:2]
-    c_card, js_card = (cardfile.Card(open(path(n), 'rb').read()) for n in ('z80-c.img', 'z80-js.img'))
+    c_card, js_card = (cardfile.Card.load(path(n)) for n in ('z80-c.img', 'z80-js.img'))
     if (js.stdout != c.stdout or lost != '0' or wrong or b'card:' in c.stderr or c_card.sectors != js_card.sectors
             or js_card.drive('B').files() != {**ready.drive('B').files(), 'B8SZ.COM': ready.drive('A').files()['B8SZ.COM']} or b'0.841470985' not in js.stdout):
         sys.exit(f'the Z80: the page and the model do not do the same\n{wrong}\n{c.stderr[:200]!r}\n{js.stdout[-300:]!r}\n{c.stdout[-300:]!r}')
@@ -280,17 +294,17 @@ def apple1(path, machine):
     ready.format()
     for name in ('BASIC.A1', 'B8SCRIPT.A1'):
         ready.write(name.encode(), open(os.path.join(places.APPLE1, 'files', name), 'rb').read())
-    open(path('apple.img'), 'wb').write(ready.image())
-    open(path('apple.js'), 'w').write(CPM.split('// and the page\'s buttons')[0] + "fs.writeSync(2, `${m.lost}|${m.card.wrong.join(';')}`);\nfs.writeFileSync(1, Buffer.from(m.out));\n")
+    ready.save(path('apple.img'))
+    open(path('apple.js'), 'w').write(IMAGES + CPM.split('// and the page\'s buttons')[0] + "fs.writeSync(2, `${m.lost}|${m.card.wrong.join(';')}`);\nfs.writeFileSync(1, Buffer.from(m.out));\n")
     for name, lines, want in (('apple1', (b'FF00.FF0F\r', b'300: A9 C1 20 EF FF 4C 1F FF\r', b'300R\r', b'C100R\r', b'BASIC\r', b'BD61R\r', b'\r', b'\r', b'PRINT SQR(2)\r', b'10 PRINT 7*6\r', b'SAVE "X"\r', b'NEW\r',
                                           b'LOAD "X"\r', b'RUN\r'), (b'1.41421356', b'\r\n 42')),
-                              ('files', (b'L\r', b'D BASIC.A1\r', b'y', b'L\r'), (b'B8SCRIPT.A1',))):
+                              ('files', (b'F A1\r', b'L\r', b'D BASIC.A1\r', b'y', b'L\r'), (b'B8SCRIPT.A1',))):
         rom, keys = places.rom(name + '.bin'), b''.join(len(k).to_bytes(2, 'big') + k for k in lines)
         env = dict(os.environ, MODEL_CARD=path('apple.img'), MODEL_CARD_OUT=path('apple-c.img'), MODEL_QUIET='60000000')
         c = subprocess.run([path('model'), 'bursts', rom, '640', '0'], check=True, capture_output=True, env=env, input=keys)
         js = subprocess.run(['node', path('apple.js'), machine, rom, path('apple.img'), path('apple-js.img')], check=True, capture_output=True, input=keys)
         lost, wrong = js.stderr.decode().split('|')
-        c_card, js_card = (cardfile.Card(open(path(n), 'rb').read()) for n in ('apple-c.img', 'apple-js.img'))
+        c_card, js_card = (cardfile.Card.load(path(n)) for n in ('apple-c.img', 'apple-js.img'))
         # (what $0300 held before is whatever RAM woke up with)
         said = [re.sub(rb'(#\r\n\r\n0300: )(?!A9)..'.replace(b'#', b'1F FF'), rb'\1xx', out) for out in (js.stdout, c.stdout)]
         if (said[0] != said[1] or lost != '0' or wrong or c_card.files() != js_card.files() or any(w not in js.stdout for w in want)
@@ -301,7 +315,7 @@ def apple1(path, machine):
 
 KIM1 = '''
 const fs = require('fs'), { Machine, Panel } = require(process.argv[2]);
-const m = new Machine(); m.rom.set(fs.readFileSync(process.argv[3])); m.card.open(fs.readFileSync(process.argv[4]));
+const m = new Machine(); m.rom.set(fs.readFileSync(process.argv[3])); load(m.card, process.argv[4]);
 let said = 0;
 // it does the lines that tools/kim1_bench.c does, and answers as that does
 for (const line of fs.readFileSync(0, 'utf8').trim().split('\\n')) {
@@ -340,8 +354,8 @@ fs.writeSync(2, `${m.lost}|${[...m.card.wrong, ...m.panel.wrong].join(';')}|${mi
 def kim1(path, machine):
     """The KIM-1 of ROM bank 12 on the page's machine and on the model, with the panel and with the terminal alone."""
     kim1_.setup()
-    open(path('kim1.js'), 'w').write(KIM1)
-    open(path('kim1.img'), 'wb').write(build_kim1.new_card().image())
+    open(path('kim1.js'), 'w').write(IMAGES + KIM1)
+    build_kim1.new_card().save(path('kim1.img'))
     #       a program that counts in the last two digits: INC INH, JSR SCANDS, JMP to itself. One step of it, then off it goes, and ST
     keys = ['AD', *'0200', 'DA', *'E6', '+', *'F9', '+', *'20', '+', *'1F', '+', *'1F', '+', *'4C', '+', *'00', '+', *'02', 'AD', *'0200', 'SST', 'GO', 'SST', 'GO', 'ST',
             'AD', *'17F9', 'DA', *'01', 'AD', *'1873', 'GO', 2000, 'AD', *'0200', 'GO', '5', 'F', 'A']
@@ -380,14 +394,14 @@ def kim1(path, machine):
 PASCAL = CPM.split('// and the page')[0].replace('6e7', '2e7').replace('m.run(m.steps + 1)', 'm.run(m.steps + 500)') + '''
 // and the page's buttons: files on to the p-System's volumes and off them, as tools/psystem.py does it
 const { inflate } = require(process.argv[2]), zlib = require('zlib');
-const c = new Card(); c.open(fs.readFileSync(process.argv[4]));
+const c = new Card(); load(c, process.argv[4]);
 const text = Buffer.from(process.argv[7], 'base64'), big = Buffer.alloc(300 * 512 + 7, 7);
 const no = [c.volAdd(9, 'A:B', text), c.volAdd(9, 'A.NAME.TOO.LONG.FOR.IT', text), c.volAdd(11, 'BIG.DATA', big), c.volAdd(9, 'L.PAS', Buffer.alloc(1100, 65))].filter(x => x).length;
 for (const [name, data] of [['one.pas', text], ['Two.txt', Buffer.from('')], ['THREE.CODE', big], ['four.text', Buffer.from('no end')], ['FIVE', Buffer.alloc(512, 5)]]) c.volAdd(9, name, data);
 c.volRemove(9, 'TWO.TEXT'); c.volAdd(9, 'SIX', Buffer.alloc(1)); c.volAdd(9, 'ONE.TEXT', Buffer.from('shorter now\\n'));
 c.volAdd(9, 'SEVEN.PAS', text); c.volFormat(12, 'DISK12');
 const packed = zlib.deflateRawSync(big), whole = inflate(packed);
-fs.writeFileSync(process.argv[6], c.image());
+store(c, process.argv[6]);
 fs.writeSync(2, `${m.lost}|${m.card.wrong.join(';')}|${no}|${Buffer.from(c.volTake(9, 'SEVEN.TEXT')).toString('base64')}|${c.vol(9).free}|${big.equals(Buffer.from(whole))}|${c.volThere(10)}`);
 fs.writeFileSync(1, Buffer.from(m.out));
 '''
@@ -401,8 +415,8 @@ def pascal(path, machine):
     v[4].load(open(os.path.join(places.PSYSTEM, 'mended.vol'), 'rb').read())
     v[9].format('WORK', 400)
     v[11].format('SMALL', 20)
-    open(path('pascal.img'), 'wb').write(ready.image())
-    open(path('pascal.js'), 'w').write(PASCAL)
+    ready.save(path('pascal.img'))
+    open(path('pascal.js'), 'w').write(IMAGES + PASCAL)
     keys = b''.join(len(k).to_bytes(2, 'big') + k for k in (b'E', b'\r', b'I', b'PROGRAM P; BEGIN WRITELN(6*7) END.\r', b'\x03', b'Q', b'U', b'R'))
     env = dict(os.environ, MODEL_CARD=path('pascal.img'), MODEL_CARD_OUT=path('pascal-c.img'), MODEL_QUIET='20000000')
     text = b'PROGRAM X;\r\n  BEGIN\n\tEND.\n' + b''.join(b'%*d\n' % (i % 90 + 1, i) for i in range(300)) + b'\nlast'
@@ -410,7 +424,7 @@ def pascal(path, machine):
     js = subprocess.run(['node', path('pascal.js'), machine, rom, path('pascal.img'), path('pascal-js.img'), path('pascal-made.img'), base64.b64encode(text).decode()],
                         check=True, capture_output=True, input=keys)
     lost, wrong, no, back, free, whole, there = js.stderr.decode().split('|')
-    c_card, js_card = (cardfile.Card(open(path(n), 'rb').read()) for n in ('pascal-c.img', 'pascal-js.img'))
+    c_card, js_card = (cardfile.Card.load(path(n)) for n in ('pascal-c.img', 'pascal-js.img'))
     if js.stdout != c.stdout or lost != '0' or wrong or b'card:' in c.stderr or c_card.sectors != js_card.sectors or b'Running...' not in js.stdout or b'\r\n42' not in js.stdout:
         sys.exit(f'The p-System: the page and the model do not do the same\n{wrong}\n{c.stderr[:200]!r}\n{js.stdout[-500:]!r}\n{c.stdout[-500:]!r}')
     big, refused = bytes([7]) * (300 * 512 + 7), 0
@@ -426,7 +440,7 @@ def pascal(path, machine):
     v[9].add('ONE.TEXT', b'shorter now\n')
     v[9].add('SEVEN.PAS', text)
     v[12].format('DISK12')
-    made = cardfile.Card(open(path('pascal-made.img'), 'rb').read())
+    made = cardfile.Card.load(path('pascal-made.img'))
     differ = sorted(n for n in set(made.sectors) | set(ready.sectors) if bytes(made.sectors.get(n, bytes(512))) != bytes(ready.sectors.get(n, bytes(512))))
     used = sum(f[2] - f[1] for f in v[9].files())
     if differ or no != '4' or refused != 4 or base64.b64decode(back) != v[9].take('SEVEN.TEXT') or free != str(400 - 6 - used) or whole != 'true' or there != 'false':
@@ -435,7 +449,7 @@ def pascal(path, machine):
           f'And the page puts files on its volumes and takes them off as tools/card.py does')
 
 
-FLEX_JS = CPM.split("fs.writeFileSync(process.argv[5]")[0].replace('6e7', '3e7').replace(
+FLEX_JS = CPM.split("store(m.card, process.argv[5]")[0].replace('6e7', '3e7').replace(
     "{ Machine, Card, CPM_FIRST }", "{ Machine, Card, FlexDisk, FLEX_FIRST, FLEX_SECTORS }") + '''
 fs.writeFileSync(process.argv[5], m.card.image(FLEX_FIRST, 2 * FLEX_SECTORS));
 // and the page's buttons: FLEX's disks, as tools/flexdisk.py makes them
@@ -474,7 +488,7 @@ def flex(path, machine, clone):
             f.write(bytes(disk.d))
     short = flexdisk.new(40, 18, 'SHORT', date=day)              # a disk whose track 0 has 10 sectors, not 18
     open(path('short.dsk'), 'wb').write(bytes(short.d[:10 * 256]) + bytes(short.d[18 * 256:]))
-    open(path('flex.js'), 'w').write(FLEX_JS)
+    open(path('flex.js'), 'w').write(IMAGES + FLEX_JS)
     keys = b''.join(len(k).to_bytes(2, 'big') + k for k in (b'', b'12,29,26\r', b'CAT\r', b'\x1b', b'\x1b', b'\x1b', b'COPY 0.CAT.CMD 1.CAT.CMD\r', b'CAT 1\r', b'B8S 1.HI\r'))
     env = dict(os.environ, MODEL_CARD=path('flex.img'), MODEL_CARD_OUT=path('flex-c.img'), MODEL_QUIET='30000000')
     c = subprocess.run([path('model'), 'bursts', rom, '640', '0'], check=True, capture_output=True, env=env, input=keys)
@@ -518,7 +532,7 @@ def flex(path, machine, clone):
 
 
 
-PDP11_JS = CPM.split("fs.writeFileSync(process.argv[5]")[0].replace("{ Machine, Card, CPM_FIRST }", "{ Machine, RK_FIRST, RK_SECTORS }").replace(
+PDP11_JS = CPM.split("store(m.card, process.argv[5]")[0].replace("{ Machine, Card, CPM_FIRST }", "{ Machine, RK_FIRST, RK_SECTORS }").replace(
     '6e7', '4e7') + '''
 fs.writeFileSync(process.argv[5], m.card.image(RK_FIRST, m.card.rkAt(4) - RK_FIRST));
 fs.writeSync(2, JSON.stringify({ lost: m.lost, wrong: m.card.wrong.join(';'), sectors: RK_SECTORS }));
@@ -530,7 +544,7 @@ PDP8_KEYS = r'''
 const fs = require('fs'), { Machine } = require(process.argv[2]);
 const wrong = what => { console.error(what); process.exit(1); };
 const begin = () => {                        // a machine at OS/8's dot
-  const m = new Machine(); m.rom.set(fs.readFileSync(process.argv[3])); m.card.open(fs.readFileSync(process.argv[4]));
+  const m = new Machine(); m.rom.set(fs.readFileSync(process.argv[3])); load(m.card, process.argv[4]);
   m.go = seconds => m.run(m.steps + Math.round(seconds * 7372800));
   m.ask = (keys, seconds = 2) => { m.type(Buffer.from(keys)); m.go(seconds); };
   m.text = () => Buffer.from(m.out).toString('latin1');
@@ -552,7 +566,7 @@ const lost = lines.filter(line => !m.text().slice(from).includes(line)); if (los
 
 def pdp8(path, machine):
     """The PDP-8 on the page's machine and on the model."""
-    open(path('pdp8.js'), 'w').write(PDP11_JS.replace('RK_', 'OS8_').replace('rkAt(4)', 'os8At(2)'))
+    open(path('pdp8.js'), 'w').write(IMAGES + PDP11_JS.replace('RK_', 'OS8_').replace('rkAt(4)', 'os8At(2)'))
     disk = os8.load(os.path.join(places.PDP8, 'os8.rk05.gz'))
     with open(path('os8.img'), 'wb') as f:
         f.seek(os8.FIRST * 512)
@@ -568,7 +582,7 @@ def pdp8(path, machine):
     if (js.stdout != c.stdout or out['lost'] or out['wrong'] or b'card:' in c.stderr or c_disk != open(path('os8-js.img'), 'rb').read().rstrip(b'\0')
             or out['sectors'] != os8.SECTORS or b'HELLO FROM PAL8' not in js.stdout or b'MINE  .BA   1' not in js.stdout or b'PRINT "HELLO' not in js.stdout):
         sys.exit(f'The PDP-8: the page and the model do not do the same\n{out}\n{c.stderr[:200]!r}\n{js.stdout[-900:]!r}\n{c.stdout[-900:]!r}')
-    open(path('keys8.js'), 'w').write(PDP8_KEYS)
+    open(path('keys8.js'), 'w').write(IMAGES + PDP8_KEYS)
     keys = subprocess.run(['node', path('keys8.js'), machine, places.rom('pdp8.bin'), path('os8.img')], capture_output=True, text=True)
     if keys.returncode:
         sys.exit('The PDP-8: ' + keys.stderr)
@@ -578,7 +592,7 @@ def pdp8(path, machine):
 def pdp11(path, machine):
     """The PDP-11 on the page's machine and on the model: our own test of its devices, and MINI-UNIX if it is there."""
     rom = places.rom('pdp11.bin')
-    open(path('pdp11.js'), 'w').write(PDP11_JS)
+    open(path('pdp11.js'), 'w').write(IMAGES + PDP11_JS)
     unix = os.path.join(test_pdp11.EXT, 'tape1.bin')
     jobs = [('devices.s', [test_pdp11.program('devices.s')] + [b''] * 3, (b'', b'k', b'x', b'y'), b'end\r\n')]
     if os.path.exists(unix):                                        # (it is silent for a while as it starts: hence the two empty ones)
@@ -611,7 +625,7 @@ def main():
     there = build_simulator.banks()                             # (a ROM that is in no ROM bank yet has nothing to be held against)
     with tempfile.TemporaryDirectory() as tmp:
         path = lambda name: os.path.join(tmp, name)
-        subprocess.run(['cc', '-O2', '-DKEPT=524288', '-o', path('model'), os.path.join(HERE, 'model.c')], check=True)
+        subprocess.run(['cc', '-O2', '-o', path('model'), os.path.join(HERE, 'model.c')], check=True)
         if 'pascal' in sys.argv:
             return pascal(path, machine)
         if 'flex' in sys.argv:
@@ -622,8 +636,8 @@ def main():
             return pdp11(path, machine)
         if 'pdp8' in sys.argv:
             return pdp8(path, machine)
-        open(path('trace.js'), 'w').write(TRACE)
-        open(path('talk.js'), 'w').write(TALK)
+        open(path('trace.js'), 'w').write(IMAGES + TRACE)
+        open(path('talk.js'), 'w').write(IMAGES + TALK)
         rng = random.Random(1)
         checked, used, fetch = 0, [i for i, c in enumerate(steps_.by_code()) if c], str(steps_.table()['FETCH'].number)
         for n in range(20):
@@ -660,16 +674,16 @@ def main():
         print(f'the real ROM: {len(js.stdout):,} characters the same, none lost. '
               f'This computer could run it {int(speed)} times as fast as the board')
 
-        open(path('card.js'), 'w').write(CARD)
+        open(path('card.js'), 'w').write(IMAGES + CARD)
         blank = cardfile.Card()
         blank.format()
         blank.write(b'OLD.B8S', b'1 2+#\r\n')
-        open(path('blank.img'), 'wb').write(blank.image())
+        blank.save(path('blank.img'))
         made = cardfile.Card()
         made.format()
         made.write(b'A.B8S', b'"a"$\r\n')
         made.write(b'B.TXT', b'x' * 700)
-        open(path('made.img'), 'wb').write(made.image())
+        made.save(path('made.img'))
         for name, keys in (('b8script', b'\x12' + program.encode() + b'\x1aLINES\x13\x04\x0eLINES\x0f\x17'),
                            ('basic', b''.join(b'%d PRINT "line %d"\r' % (i, i) for i in range(1, 150)) + b'SAVE "LINES"\rFILES\rNEW\rLOAD "LINES"\rLIST\r'),
                            ('lisp', b''.join(b"(define (f%d x) (list 'line %d x))\r" % (i, i) for i in range(1, 60)) + b'(save "LINES")\r(files)\r(load "LINES")\r(f7 (f59 1))\r(pp f33)\r')):
@@ -684,11 +698,11 @@ def main():
                                 check=True, capture_output=True, input=keys)
             lost, wrong, said, no = js.stderr.decode().split('|')
             # (the files, not the images: after a file's last byte its last sector holds what RAM happened to)
-            c_card, js_card = cardfile.Card(open(path('c.img'), 'rb').read()), cardfile.Card(open(path('js.img'), 'rb').read())
+            c_card, js_card = cardfile.Card.load(path('c.img')), cardfile.Card.load(path('js.img'))
             same = c_card.files() == js_card.files() and all(c_card.read(n) == js_card.read(n) for _, n, _ in c_card.files())
             if js.stdout.strip() not in c.stdout or lost != '0' or wrong or b'card:' in c.stderr or not same or len(js_card.files()) != 2:
                 sys.exit(f'the card, {name}: the page and the model do not do the same\n{wrong}\n{c.stderr[:200]!r}\n{js.stdout[-200:]!r}\n{c.stdout[-200:]!r}')
-        after = cardfile.Card(open(path('made2.img'), 'rb').read())
+        after = cardfile.Card.load(path('made2.img'))
         if said != 'A.B8S 6 6,B.TXT 700 700' or no != '2' or [(n, len(after.read(n))) for _, n, _ in after.files()] != [(b'A.B8S', 1024), (b'NEW.BAS', 8)]:
             sys.exit(f'the card: the page and tools/card.py do not read each other\'s cards: {said} {no} {after.files()}')
         print(f'the card: a save, a listing and a load leave the same card and send the same, '

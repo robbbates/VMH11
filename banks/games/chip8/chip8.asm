@@ -2610,5 +2610,9 @@ GAME5:  TEXT software/BR8KOUT.CH8
         STI #<SDBUF
         STI #>SDBUF
         ENDM
+        INCLUDE ../../shared/folders.asm
+        MACRO SDFOLDER
+        STI #F_CH8
+        ENDM
         INCLUDE ../../shared/sd.asm
         INCLUDE ../../shared/panel.asm

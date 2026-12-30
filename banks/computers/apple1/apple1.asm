@@ -131,7 +131,15 @@ PIACAP: LDA KB
 PIADEL: LDA #$DF
         RET PIAR
 
+        INCLUDE ../../shared/folders.asm
+        MACRO SDFOLDER
+        STI #F_A1
+        ENDM
         INCLUDE ../../shared/65c02-calls.asm
+        PLACE $A3               ; from now on the card's sectors are those of folder A: folders.asm has their numbers. Starting the card
+        LDA AA                  ;   goes back to our own
+        STA C2
+        NEXT1
 
 ; ============================================================
 ;  The other codes that are no instruction stop, and so do WAI ($CB) and STP ($DB), which wait for what never comes here
@@ -167,8 +175,6 @@ PIADEL: LDA #$DF
         PLACE $8B
         JMP BAD
         PLACE $9B
-        JMP BAD
-        PLACE $A3
         JMP BAD
         PLACE $AB
         JMP BAD

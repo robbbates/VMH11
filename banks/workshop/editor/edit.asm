@@ -188,6 +188,11 @@ BIG0    = $A6           ; how long the file is that is to be opened: three bytes
 BIG1    = $A7
 BIG2    = $A8
 DIGITS  = $A9           ; the digits of a number, up from here. To $B0
+FOLDER  = $B1           ; the folder of the card that the list shows, or that a file is saved in
+FI      = $B2           ; places in FOLDT, and in a name: see folder-of.asm
+FE      = $B3
+FP      = $B4
+FQ      = $B5
         RETURNS $C0,$EF
 
 ; ---- the UART
@@ -210,6 +215,7 @@ INDEX   = 3             ; a page: the entries of the files in the list. Or, when
 TXT     = $0400         ; what this ROM says
 SDBUF   = $0800         ; a sector of the card, and its two bytes of checksum
 SDNAME  = $0B00         ; the name of a file, with a 0 as its 13th byte
+FOLDT   = $0B20         ; the folders' names
 SCR     = $0C00         ; what the terminal shows. Two rows in a page, 128 bytes apart: 80 characters,
 SLEN    = 80            ;   and then how many columns are filled
 CLIP    = $1800         ; what was cut or copied. 4K
@@ -223,6 +229,7 @@ SLOT0   = $10           ;   GS, GE and the two sums,
 SLOT1   = $18           ;   twice
 NAME    = $20           ;   the file's name, and a 0
 MODF    = $2D           ;   1: the text is not saved
+FOLDH   = $2E           ;   the file's folder
 
 ROWS    = 23            ; rows of text. The 24th says what is going on
 WIDE    = 79            ; columns of text. The 80th is for the mark of a line that goes on
@@ -241,6 +248,8 @@ ENDK    = 5             ; Ctrl-E
 PGUPK   = 21            ; Ctrl-U
 PGDNK   = 4             ; Ctrl-D
 DELK    = 7             ; Ctrl-G
+
+        INCLUDE ../../shared/folders.asm
 
 ; ---- macros
         MACRO GET               ; A = the byte that a pointer points at: GET P's low half
@@ -333,6 +342,9 @@ DELK    = 7             ; Ctrl-G
         LDM TOPL
         STI #<BUF
         STI #>BUF
+        FOLDERS
+        LDM FOLDER
+        STI #F_TXT
         AT   TXT
 M_NONAME = HERE
         TEXT "(no name)\0"
@@ -379,7 +391,7 @@ M_FAILS = HERE
 M_NOT   = HERE
         TEXT "The card is not formatted\0"
 M_CFULL = HERE
-        TEXT "Card full: 255 files. NOT saved\0"
+        TEXT "Folder full: 255 files. NOT saved\0"
 M_NOF   = HERE
         TEXT "That file is gone\0"
 M_BIG   = HERE
@@ -395,15 +407,15 @@ A_DROP  = HERE
 A_OVER  = HERE
         TEXT "There is a file of that name. Write over it? (Y or N)\0"
 A_RISK  = HERE
-        TEXT "Card full: write over the old file? Pulled out now, it is lost. (Y or N)\0"
+        TEXT "Folder full: write over the old file? Pulled out now, it is lost. (Y or N)\0"
 A_SAVING = HERE
         TEXT "Saving\0"
 A_READ  = HERE
         TEXT "Reading the card\0"
 A_LIST  = HERE
-        TEXT "Arrows: choose  Enter: open  Esc: back to the text\0"
+        TEXT "Arrows: choose  Enter: open  Tab: another folder  Esc: back to the text\0"
 L_TITLE = HERE
-        TEXT "VMH11 EDITOR. The files on the card:\0"
+        TEXT "VMH11 EDITOR. The files in folder \0"
 L_NEW   = HERE
         TEXT "(new text)\0"
         CALL CLS
@@ -504,6 +516,9 @@ NEWTEXT:
         STI #0
         LML #NAME,#HDR
         STI #0
+        LDA FOLDER              ; it belongs to the folder that the list shows
+        LML #FOLDH,#HDR
+        STA M+
         LDM GSL
         STI #<BUF
         STI #>BUF
@@ -3160,6 +3175,12 @@ LIST5:  CALL CLS
         STI #<L_TITLE
         STI #>L_TITLE
         CALL WORDS
+        CALL FOLDAT             ; and the folder's name
+        LDA FI
+        STA QL
+        LDM QH
+        STI #>FOLDT
+        CALL WORDS
         LDA COL
         STA DEST
         LDM ROW
@@ -3205,6 +3226,9 @@ LIST7:  LDM ASKL
         XOR #15                 ; (Ctrl-O again reads the card again: it may be another one)
         JZ  LIST
         LDA CH
+        XOR #9
+        JZ  LTAB
+        LDA CH
         XOR #27
         JZ  LBACK
         LDA CH
@@ -3232,6 +3256,19 @@ LIST7:  LDM ASKL
         XOR #ENDK
         JZ  LEND
         JMP LIST7
+LTAB:   CALL FOLDAT             ; Tab: the next folder. After the last comes the first
+        LDA #5
+        ADDS FI
+        XOR #<FOLDTN
+        JNZ LTAB1
+        LDM FI
+        STI #<FOLDT
+LTAB1:  LDA FI
+        ADD #4
+        LML A,#>FOLDT
+        LDA M+
+        STA FOLDER
+        JMP LIST
 LBACK:  CALL TEXTAG
         JMP MAIN
 LRIGHT: LDA #1
@@ -3418,6 +3455,9 @@ LOPEN1: GET QL
         JNZ LOPEN1
         LML #NAME+12,#HDR
         STI #0
+        LDA FOLDER
+        LML #FOLDH,#HDR
+        STA M+
         LDM GSL                 ; the text goes to the upper end, with the cursor before it
         STI #<BUF
         STI #>BUF
@@ -3488,7 +3528,10 @@ LBIG:   CALL TEXTAG
 ; ---- Ctrl-S and Ctrl-A: save. The file is written to a free place, and gets its name when all of it is there. Only
 ;      then does the older one of that name go. So if the card is pulled out, the old file is there or the
 ;      new one, and whole
-SAVE:   LML #NAME,#HDR
+SAVE:   LML #FOLDH,#HDR         ; it is saved in its own folder, whatever the list showed since
+        LDA M+
+        STA FOLDER
+        LML #NAME,#HDR
         LDA M+
         JZ  SAVEAS
         LDM NAMED
@@ -3505,7 +3548,10 @@ SAVE1:  LDA QL
         XOR #13
         JNZ SAVE1
         JMP SAVE5
-SAVEAS: LDM QL
+SAVEAS: LML #FOLDH,#HDR
+        LDA M+
+        STA FOLDER
+        LDM QL
         STI #0
         LDM FLDN
         STI #0
@@ -3550,6 +3596,11 @@ SAVEA4: LDA CH
         INC QL
         XOR #13
         JNZ SAVEA3
+        CALL FOLDOF             ; a name that is typed can have an ending with a folder of its own
+        LML #FOLDH,#HDR
+        LDA M+
+        XOR FOLDER
+        ORS NAMED
 ; ---- look through the directory once: which entry is free, and which have this name?
 SAVE5:  LDM ASKL
         STI #<A_SAVING
@@ -3739,6 +3790,9 @@ SAVE21: LML QL,#>SDNAME
         INC QL
         XOR #13
         JNZ SAVE21
+        LDA FOLDER              ;   and its folder
+        LML #FOLDH,#HDR
+        STA M+
         LML #MODF,#HDR
         STI #0
         SAY M_SAVED
@@ -3791,4 +3845,9 @@ QON:    INC QL
         JNZ QON1
         INC QH
 QON1:   RET QON
+        MACRO SDFOLDER
+        LDA FOLDER
+        STA C2
+        ENDM
         INCLUDE ../../shared/sd.asm
+        INCLUDE ../../shared/folder-of.asm

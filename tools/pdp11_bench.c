@@ -21,7 +21,6 @@
    instruction: the word's address is in the cells PCL and PCH.
 
    CFG is a text file of name=value lines, which tools/test_pdp11.py writes from the ROM's names. */
-#define KEPT 524288                     /* the card's sectors that the model keeps: 256 MB, past the RK05 drives */
 #define main model_main
 #include "model.c"
 #undef main
@@ -394,16 +393,8 @@ static void junk(void) {                /* power on: nothing is known but that P
 }
 static void card_swap(void) {
     const char *path = getenv("MODEL_CARD2");
-    uint8_t one[512];
-    FILE *f = path ? fopen(path, "rb") : 0;
-    if (!f) { fprintf(stderr, "MODEL_CARD2: there is no second card\n"); exit(2); }
-    for (unsigned long n = 0; n < KEPT; n++) { free(card.sec[n]); card.sec[n] = 0; }
-    for (unsigned long n = 0; n < KEPT && fread(one, 1, 512, f) == 512; n++) {
-        int used = 0;
-        for (int i = 0; i < 512; i++) used |= one[i];
-        if (used) { card.sec[n] = malloc(512); memcpy(card.sec[n], one, 512); }
-    }
-    fclose(f);
+    if (!path) { fprintf(stderr, "MODEL_CARD2: there is no second card\n"); exit(2); }
+    card_load(path);
 }
 
 static int run_script(int argc, char **argv) {

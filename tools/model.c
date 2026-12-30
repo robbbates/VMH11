@@ -149,9 +149,7 @@ static void emit(int c) {
        MCR bit 0, /DTR   data to the card       MCR bit 3, /OUT2   select
        MCR bit 2, /OUT1  clock                  MSR bit 7, /DCD    data from the card
    The card takes a bit as the clock rises and changes its own as the clock falls. ---- */
-#ifndef KEPT
-#define KEPT 131072                     /* sectors the model keeps: 64 MB */
-#endif
+#define KEPT (25 << 16)                 /* sectors the model keeps: 800 MB, up to the end of the last folder */
 static struct {
     int there, in;                      /* a card is used at all; it is in the slot now */
     uint8_t *sec[KEPT];                 /* the sectors that hold something */
@@ -366,6 +364,42 @@ static unsigned card_msr(void) {        /* bit 7: the card's line, upside down. 
      pull   the card is taken out after this many clocks; back: and put back this many later
      floats 1: with no card the data line reads low, not high (a module with no pull-up)
      out    1: no card is in at the start (put one in with back) */
+/* An image has some 800 MB, nearly all zeros. They are looked at 1 MB at a time, and written as a hole in the file */
+static void card_load(const char *path) {       /* the image in place of whatever is on the card */
+    static uint8_t part[1 << 20];
+    static const uint8_t none[1 << 20];
+    FILE *f = fopen(path, "rb");
+    size_t got;
+    if (!f) { fprintf(stderr, "cannot read %s\n", path); exit(2); }
+    for (long s = 0; s < KEPT; s++) if (card.sec[s]) { free(card.sec[s]); card.sec[s] = 0; }
+    for (long s = 0; s < KEPT; s += sizeof part / 512) {
+#ifdef __linux__
+        long more = lseek(fileno(f), s * 512, 3);                       /* 3, SEEK_DATA: where the next bytes are that are no hole */
+        if (more < 0) break;
+        s = more / (long)sizeof part * (sizeof part / 512);
+        fseek(f, s * 512, SEEK_SET);
+#endif
+        if (!(got = fread(part, 1, sizeof part, f))) break;
+        if (!memcmp(part, none, got)) continue;
+        for (long i = 0; i < (long)got / 512 && s + i < KEPT; i++)
+            if (memcmp(part + i * 512, none, 512)) { card.sec[s + i] = malloc(512); memcpy(card.sec[s + i], part + i * 512, 512); }
+    }
+    fclose(f);
+}
+static void card_save(const char *path) {       /* its sectors up to the last that holds something */
+    static const uint8_t none[512];
+    FILE *f = fopen(path, "wb");
+    long last = -1;
+    if (!f) { fprintf(stderr, "cannot write %s\n", path); exit(2); }
+    for (long s = 0; s < KEPT; s++) if (card.sec[s]) {
+        last = s;
+        if (memcmp(card.sec[s], none, 512)) { fseek(f, s * 512, SEEK_SET); fwrite(card.sec[s], 1, 512, f); }
+    }
+    fseek(f, 0, SEEK_END);
+    if (last >= 0 && ftell(f) < (last + 1) * 512) { fseek(f, (last + 1) * 512 - 1, SEEK_SET); fputc(0, f); }
+    fclose(f);
+}
+
 static void card_start(void) {
     const char *path = getenv("MODEL_CARD"), *opts = getenv("MODEL_CARD_OPTS");
     if (!path) return;
@@ -385,17 +419,7 @@ static void card_start(void) {
         o += n; if (*o == ',') o++;
     }
     card_power();
-    if (*path) {
-        FILE *f = fopen(path, "rb");
-        uint8_t one[512];
-        if (!f) { fprintf(stderr, "cannot read %s\n", path); exit(2); }
-        for (unsigned long s = 0; s < KEPT && fread(one, 1, 512, f) == 512; s++) {
-            int used = 0;
-            for (int i = 0; i < 512; i++) used |= one[i];
-            if (used) { card.sec[s] = malloc(512); memcpy(card.sec[s], one, 512); }
-        }
-        fclose(f);
-    }
+    if (*path) card_load(path);
 }
 
 static void card_end(void) {            /* the card as an image: its sectors up to the last that holds something */
@@ -404,12 +428,7 @@ static void card_end(void) {            /* the card as an image: its sectors up 
     if (card.wrong > 20) fprintf(stderr, "card: and %ld more\n", card.wrong - 20);
     if (getenv("MODEL_CARD_COUNT")) fprintf(stderr, "card= %ld read, %ld written, %ld clocks, %llu steps a clock at the fastest\n", card.reads, card.writes, card.clocks, card.fastest);
     if (!path) return;
-    FILE *f = fopen(path, "wb");
-    static const uint8_t none[512];
-    long last = -1;
-    for (long s = 0; s < KEPT; s++) if (card.sec[s]) last = s;
-    for (long s = 0; s <= last; s++) fwrite(card.sec[s] ? card.sec[s] : none, 1, 512, f);
-    fclose(f);
+    card_save(path);
 }
 
 /* ---- The panel: docs/panel.md. A store to $FEF0 sets the three wires (bit 0 data, bit 1 clock, bit 2 select), and a read gives

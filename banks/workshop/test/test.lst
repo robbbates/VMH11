@@ -1831,6 +1831,8 @@
                                  ENDM
                                  MACRO SDDPTR
                                  ENDM
+                                 MACRO SDFOLDER          ; (folder 0)
+                                 ENDM
                          ; ============================================================
                          ;  Files on an SD card. Both ROMs take this file in: INCLUDE sd.asm.
                          ;  docs/sd-card.md has the wiring, the layout of a card, and a walk-through of what goes
@@ -1856,6 +1858,8 @@
                          ;            SDSTEP        after either: what is left to do, if they did not move on
                          ;            SDPTR         aim both of those: used when a sector is to be read or written
                          ;            SDDPTR        aim both of those at SDBUF: used for a sector of the directory
+                         ;            SDFOLDER      C2 = this ROM's folder of the card, as folders.asm has them. MAR is at C2, so an STI
+                         ;                          does it. (B8Script's is 0, and C2 is that already: its macro is empty)
                          ;            (a ROM whose bytes always go by way of SDBUF aims them in SDPTR, and leaves
                          ;            SDDPTR empty. One that reads and writes anywhere does it the other way round.)
                          ;    labels  SDNC    no card: nothing answered
@@ -1954,7 +1958,7 @@
 0F09  33 0E F8                   JNZ SDW1
 0F0C  63 58              SDW2:   RET SDCMD
 
-                         ; ---- Read or write one sector. A = 0 to read and 7 to write. C3 and C4 are its number,
+                         ; ---- Read or write one sector of this ROM's folder. A = 0 to read and 7 to write. C3 and C4 are its number,
                          ;      and the bytes go where SDPTR aimed them.
 0F0E  5B 43              SDIO:   STA SDW
 0F10                             SDPTR
@@ -2066,7 +2070,7 @@
 0FEF  63 2E              SDFND3: RET SDFND
 
                          ; ---- Start the card, and see that it is ours. Afterwards the first sector of the
-                         ;      directory is in SDBUF, and SLOT, DSEC and DOFF are at its first entry.
+                         ;      folder's directory is in SDBUF, and SLOT, DSEC and DOFF are at its first entry.
                          ;      CALL SDMNT/SDDIR goes back to that first entry, on a card that is started.
 0FF1  60 3C              SDMNT:  LDM SDSEL       ; the card is let go: the 40 bytes before the first command are
 0FF3  27                         STI #$27        ;   its 74 clocks and more, with our line high
@@ -2086,10 +2090,10 @@
 100F  59 D5                      STI #$D5        ;    What the card made of it shows in step 4
 1011  08 48                      LDA #$48
 1013  62 58 10 19 0E CF          CALL SDCMD
-1019  60 4C                      LDM C1          ; 3. Command 55 and then 41, "start, and I can count in sectors",
+1019  61 4C                      LDM C1          ; 3. Command 55 and then 41, "start, and I can count in sectors",
 101B  40                         STI #$40        ;    again and again until the answer is 0: ready. A card may take
-101C  60 4E                      LDM C3          ;    a second: 255 tries are that long
-101E  00                         STI #0
+101C  00                         STI #0          ;    a second: 255 tries are that long
+101D  59 00                      STI #0
 101F  60 41                      LDM SDN
 1021  00                         STI #0
 1022  20 41              SDMNT1: INC SDN
@@ -2101,8 +2105,9 @@
 1037  32 0D 5C                   JZ  SDFAIL      ; (no answer at all: the card has gone)
 103A  0B FF                      XOR #$FF
 103C  3B 22                      JNZ SDMNT1
-103E  60 4C                      LDM C1          ; (no more arguments with a high byte)
+103E  60 4C                      LDM C1          ; (the high byte of a sector's number is 0 on every card)
 1040  00                         STI #0
+                                 SDFOLDER        ;    and the next one says which folder, from here on. (Command 58 looks at neither)
 1041  08 7A                      LDA #$7A        ; 4. Command 58: what kind of card? Bit 6 of the next byte says
 1043  62 58 10 49 0E CF          CALL SDCMD      ;    that it counts in sectors: SDHC or SDXC, 4 GB and up
 1049  62 56 10 4F 0E A5          CALL SDX/SDRCV
@@ -2113,7 +2118,7 @@
 1058  10                         STI #16
 1059  00                         STI #0          ; (DSEC)
 105A  62 5C 10 60 0F A0          CALL SDDIO/SDDRD
-1060  4D 00 30                   LML #0,#>SDBUF  ; Is it ours? The card's first two bytes say so, and which layout
+1060  4D 00 30                   LML #0,#>SDBUF  ; Is it ours? The folder's first two bytes say so, and which layout
                                                  ;   it has: "B" and "1"
 1063  10                         LDA M+
 1064  0B 42                      XOR #'B'

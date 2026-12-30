@@ -272,8 +272,7 @@ class Run:
         env = dict(os.environ, MODEL_CARD_OUT=base + '.out.img', ZORK_SEED=str(seed), MODEL_CARD_COUNT='1', MODEL_WATCH=cfg_of(rom, '.watch'))
         if files is not None or card is not None:
             env['MODEL_CARD'] = base + '.img'
-            with open(base + '.img', 'wb') as f:
-                f.write((card or image(files)).image())
+            (card or image(files)).save(base + '.img')
         else:
             env.pop('MODEL_CARD', None)
         if opts:
@@ -296,7 +295,7 @@ class Run:
             self.stats = json.load(open(base + '.json'))
         except (OSError, ValueError):
             self.stats = {}
-        self.card = cardfile.Card(open(base + '.out.img', 'rb').read()) if os.path.exists(base + '.out.img') and 'MODEL_CARD' in env else None
+        self.card = cardfile.Card.load(base + '.out.img') if os.path.exists(base + '.out.img') and 'MODEL_CARD' in env else None
         self.text, self.status = rom_text(self.out, script.typed)
         self.dumb = rom_text(self.out, script.typed, dumb=True)[0]
 
@@ -649,7 +648,7 @@ def test_cards():
     plain = cardfile.Card()                             # a card that was never formatted
     plain.put(0, b'\xEB\x58\x90MSDOS5.0' + bytes(500))
     run = Run('notours', wait, card=plain)
-    if not run.out.decode('latin1').endswith('No card') or run.card.image() != plain.image():
+    if not run.out.decode('latin1').endswith('No card') or run.card != plain:
         fail(f'notours: {run.out[-80:]!r}')
     for name, not_one in (('LETTER.Z3', b'Dear Robb,\r\n' * 100), ('FIVE.Z5', bytes([5]) + bytes(2000)), ('EMPTY.Z3', b'')):
         run = Run('notstory', wait, [(name, not_one)])
@@ -706,7 +705,7 @@ def test_pulled():
     t = run.out.decode('latin1')
     if run.rc == 3 or t.count('Failed') != 1 or run.stats.get('ended') != 'needkey':
         fail(f'nowrite: {run.err.strip()} {t[-400:]!r}')
-    full = image([('ZORK1.Z3', data)] + [(f'F{i}', b'x') for i in range(254)])
+    full = image([('ZORK1.Z3', data)] + [(f'F{i}.SAV', b'x') for i in range(254)])
     run = Run('fullcard', Script(moves(1)[:5]).line('save').name('more').line('look'), card=full, check=data)
     if run.rc == 3 or 'Failed' not in run.out.decode('latin1') or len(run.card.files()) != 255 or not run.text.rstrip().endswith('>'):
         fail(f'fullcard: {run.err.strip()}')
@@ -1044,72 +1043,41 @@ def test_cards5():
 
 
 def test_others():
-    """B8Script's, BASIC's and Lisp's ROMs with a story on the card: they name it, cannot load it, and leave it as it is.
-    A file that one of them saves where a story was has a length of its own: they store a 0 in its third byte.
-    A ROM that has not been built is left out, and it says so."""
-    parts = ('B8Script', 'b8script', others_b8script), ('BASIC', 'basic', others_basic), ('Lisp', 'lisp', others_lisp)
-    there = [os.path.exists(places.rom(rom + '.json')) for _, rom, _ in parts]
-    data = story(1)
-    before = image([('ZORK1.Z3', data), ('HELLO.BAS', b'10 PRINT "HELLO"\r\n'), ('HI.B8S', b'1 "hi\r\n')])
-    done = []
-    for (name, rom, part), built_ in zip(parts, there):
-        if built_:
-            part(data, before)
-            done.append(name)
-        else:
-            LEFT_OUT.append(f'others: {name}. There is no {rom}.json: tools/build_roms.sh makes it')
-    if done:
-        passed(f'{" and ".join([", ".join(done[:-1])] * (len(done) > 1) + done[-1:])} with a story on the card: named, not loaded (its second byte is 0, which ends a load), '
-               'and left byte for byte when another file is saved. A file that is saved in the entry of a story that was deleted has its own length')
-
-
-def others_basic(data, before):
-    import test_card
-    run = test_card.Run('basic', b'FILES\rLOAD "HELLO"\rSAVE "COPY"\rLOAD "ZORK1.Z3"\rLIST\rFILES\r', image=before.image())
-    after = cardfile.Card(run.image)
-    if run.ended != 'needkey' or run.wrong or after.read(b'ZORK1.Z3') != data or after.files()[0] != (1, b'ZORK1.Z3', len(data)):
-        fail(f'others: BASIC left {after.files()} {run.wrong}')
-    if b'FILES\r\nZORK1.Z3\r\nHELLO.BAS\r\nHI.B8S\r\nCOPY.BAS\r\nOK' not in run.out or b'LOAD "ZORK1.Z3"\r\nOK\r\n\r\nOK\r\nLIST\r\nOK' not in run.out:
-        fail(f'others: BASIC said {run.out!r}')
-    # A file saved where a long one was must not keep the long one's third byte
-    run = test_card.Run('basic', b'KILL "ZORK1.Z3"\r10 PRINT 1\rSAVE "NEW"\rNEW\rLOAD "NEW"\rLIST\r', image=before.image())
-    after = cardfile.Card(run.image)
-    if after.files()[0] != (1, b'NEW.BAS', 12) or not run.out.endswith(b'LIST\r\n10 PRINT 1\r\nOK\r\n'):
-        fail(f'others: BASIC, saving where the story was, left {after.files()[0]} {run.out[-60:]!r}')
-
-
-def others_b8script(data, before):
-    import test_card
-    run = test_card.Run('b8script', b'\x04ZORK1.Z3\x0f\x17COPY\x13\x04', image=before.image())
-    after = cardfile.Card(run.image)
-    if run.ended != 'needkey' or run.wrong or after.read(b'ZORK1.Z3') != data or [f[1] for f in after.files()] != [b'ZORK1.Z3', b'HELLO.BAS', b'HI.B8S', b'COPY.B8S']:
-        fail(f'others: B8Script left {after.files()} {run.wrong}')
-    if not run.out.startswith(b'>\r\nZORK1.Z3\r\nHELLO.BAS\r\nHI.B8S\r\n>ZORK1.Z3\r\n>\r\n\x03>'):
-        fail(f'others: B8Script said {run.out!r}')
-    run = test_card.Run('b8script', b'ZORK1.Z3\x0b\x121.\r\x1aNEW\x13\x04', image=before.image())
-    after = cardfile.Card(run.image)
-    if after.files()[0][:2] != (1, b'NEW.B8S') or not 0 < after.files()[0][2] < 100:
-        fail(f'others: B8Script, saving where the story was, left {after.files()[0]} {run.out!r}')
-    after.delete(b'NEW.B8S')
-    after.write(b'AGAIN.BAS', b'10 END\r\n')
-    if after.files()[0] != (1, b'AGAIN.BAS', 8):
-        fail('others: tools/card.py does not clear the third byte')
-
-
-def others_lisp(data, before):
+    """A file of more than 64K, whose length has a third byte, in the folders of B8Script, BASIC and Lisp: a story under a wrong name. They name it,
+    load nothing of it (its second byte is 0, which ends a load), and leave it as it is. What they save in its place, once it is
+    deleted, has a length of its own: they store a 0 in its third byte. And the story in Zork's own folder they never see."""
     import harness_lisp
-    open(os.path.join(B, 'others.img'), 'wb').write(image([('ZORK1.Z3', data), ('HI.LSP', b'(define hi 7)\r\n')]).image())
-    said = harness_lisp.run(b'(files)\r(load "HI")\r(load "ZORK1.Z3")\rhi\r(define (sq x) (* x x))\r(save "COPY")\r(files)\r',
-                            card=os.path.join(B, 'others.img'), card_out=os.path.join(B, 'others2.img'))
-    after = cardfile.Card(open(os.path.join(B, 'others2.img'), 'rb').read())
-    if harness_lisp.last['ended'] != 'needkey' or after.read(b'ZORK1.Z3') != data or [f[1] for f in after.files()] != [b'ZORK1.Z3', b'HI.LSP', b'COPY.LSP']:
-        fail(f'others: Lisp left {after.files()}')
-    if b'(files)\r\nZORK1.Z3\r\nHI.LSP\r\nnil\r\n' not in said or b'(load "ZORK1.Z3")\r\n> hi\r\n7\r\n' not in said or not said.endswith(b'ZORK1.Z3\r\nHI.LSP\r\nCOPY.LSP\r\nnil\r\n> '):
-        fail(f'others: Lisp said {said[-300:]!r}')
-    said = harness_lisp.run(b'(delete "ZORK1.Z3")\r(define (sq x) (* x x))\r(save "NEW")\r', card=os.path.join(B, 'others.img'), card_out=os.path.join(B, 'others2.img'))
-    first = cardfile.Card(open(os.path.join(B, 'others2.img'), 'rb').read()).files()[0]
-    if first[:2] != (1, b'NEW.LSP') or not 0 < first[2] < 100:
-        fail(f'others: Lisp, saving where the story was, left {first}')
+    import test_card
+    data = story(1)
+    for name, folder, end, text, load, save, kill in (
+            ('b8script', 'B8S', 'B8S', b'1 "hi\r\n', b'\x04BIG\x0f\x17COPY\x13\x04', b'\x121.\r\x1aNEW\x13', b'BIG\x0b'),
+            ('basic', 'BAS', 'BAS', b'10 PRINT 1\r\n', b'FILES\rLOAD "BIG"\rSAVE "COPY"\rLIST\rFILES\r', b'10 PRINT 1\rSAVE "NEW"\r', b'KILL "BIG"\r'),
+            ('lisp', 'LSP', 'LSP', b'(define hi 7)\r\n', b'(files)\r(load "BIG")\r(define (sq x) (* x x))\r(save "COPY")\r(files)\r', b'(define (sq x) (* x x))\r(save "NEW")\r', b'(delete "BIG")\r')):
+        before = image([('ZORK1.Z3', data), (f'BIG.{end}', data), (f'HI.{end}', text)])
+        def run(keys):
+            if name != 'lisp':
+                r = test_card.Run(name, keys, before)
+                if r.ended != 'needkey' or r.wrong:
+                    fail(f'others: {name}: {r.ended} {r.wrong}')
+                return r.out, r.image
+            before.save(os.path.join(B, 'others.img'))
+            out = harness_lisp.run(keys, card=os.path.join(B, 'others.img'), card_out=os.path.join(B, 'others2.img'))
+            return out, cardfile.Card.load(os.path.join(B, 'others2.img'))
+        big, hi, copy, new = (f'{n}.{end}'.encode() for n in ('BIG', 'HI', 'COPY', 'NEW'))
+        out, after = run(load)
+        if after.read(big) != data or after.read(b'ZORK1.Z3') != data or [f[1] for f in after.files(folder)] != [big, hi, copy] or len(after.read(copy)) > 100:
+            fail(f'others: {name} left {after.files()}')
+        if out.count(big) != 2 or b'ZORK1' in out:
+            fail(f'others: {name} said {out[-300:]!r}')
+        _, after = run(kill + save)
+        if after.files(folder)[0][:2] != (1, new) or not 0 < after.files(folder)[0][2] < 100:
+            fail(f'others: {name}, saving where the long one was, left {after.files(folder)}')
+        after.delete(new)
+        after.write(new, text)
+        if after.files(folder)[0] != (1, new, len(text)):
+            fail('others: tools/card.py does not clear the third byte')
+    passed('B8Script, BASIC and Lisp with a file of 86,838 bytes in their folder: named, not loaded, and left byte for byte when another file is saved. '
+           'What is saved in its place has its own length. And Zork\'s folder they never see')
 
 
 # ---------------------------------------------------------------- the numbers in docs/zork.md

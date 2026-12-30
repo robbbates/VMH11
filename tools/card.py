@@ -2,18 +2,20 @@
 """Make an SD card's image, put files on it and take them off: our own files, CP/M's drives, and the
 UCSD p-System's volumes.
 
-    python3 tools/card.py make CARD.IMG FOLDER      every file in the folder goes on a new card
+    python3 tools/card.py make CARD.IMG FOLDER      every file in the folder on the PC goes on a new card
     python3 tools/card.py make CARD.IMG             a new card with nothing on it: this formats one
-    python3 tools/card.py take CARD.IMG FOLDER      every file on the card goes in the folder
-    python3 tools/card.py list CARD.IMG             the files, and how long each is: ours, and
+    python3 tools/card.py take CARD.IMG FOLDER      every file on the card comes off it, each folder of the card into one inside FOLDER.
+                                                    CARD.IMG CH8/ FOLDER: only that one
+    python3 tools/card.py list CARD.IMG             the files, and how long each is: ours, folder by folder, and
                                                     then each of CP/M's drives that has any
     python3 tools/card.py add CARD.IMG FILE ...     files on to a card that is there already
-    python3 tools/card.py del CARD.IMG NAME ...     and off it
+    python3 tools/card.py add CARD.IMG CH8/ FILE ...    the same, into that folder of the card, whatever their endings are
+    python3 tools/card.py del CARD.IMG NAME ...     and off it. CH8/NAME: out of that folder
 
     python3 tools/card.py cpm CARD.IMG              CP/M on to a card: CP/M itself, and a directory
                                                     for each drive that has none. With no such
                                                     file, a new card. Our own files stay
-    python3 tools/card.py add CARD.IMG A: FILE ...  files on to a drive, A: to D:
+    python3 tools/card.py add CARD.IMG A: FILE ...  files on to a drive, A: to P:
     python3 tools/card.py take CARD.IMG A: FOLDER   every file of a drive goes in the folder
     python3 tools/card.py take CARD.IMG A:PIP.COM FOLDER    or only that one
     python3 tools/card.py del CARD.IMG A:NAME ...   files off a drive
@@ -38,34 +40,36 @@ UCSD p-System's volumes.
     python3 tools/card.py take CARD.IMG OS8-0: DISK     and off it. del CARD.IMG OS8-0: clears the drive.
                                                     tools/os8.py and docs/pdp8.md
 
-An image is the card's sectors from the first one on, up to the last that holds something.
-`make` always writes the whole directory, zeros and all, so that nothing an old card had there
-is left to be taken for files.
-Any program that writes an image to a card will put it on a real one (on Linux,
-dd if=CARD.IMG of=/dev/sdX), and reading the card's first 64 MB back gives an image to take
-apart (224 MB with FLEX's drives, 240 MB with the PDP-11's, 248 MB with the PDP-8's). docs/sd-card.md has the layout. In short:
+An image is the card's sectors from the first one on, up to the last that holds something. It is some 800 MB long, and nearly
+all of that is zeros. So give it a name that ends in .gz or .xz, CARD.IMG.gz, and it is packed: all of these commands take one,
+and so do Raspberry Pi Imager and balenaEtcher, which put it on a real card. A plain one takes no room for its zeros either, where
+the PC's disk can leave them out. Reading the card's first 800 MB back gives an image to take apart.
+`make` always writes the whole directories, zeros and all, so that nothing an old card had there is left to be taken for files.
+docs/sd-card.md has the layout. In short:
 
-    sector 0 to 15          the directory. Each sector has 16 entries of 16 bytes in its first
+    A folder for each kind of file: B8S, BAS, LSP, FTH, PL, Z, CH8, PTP, A1 and TXT, which has all that go in no other.
+    banks/shared/folders.asm has their numbers. Folder f starts at sector 65,536 f, and there
+    sector 0 to 15          is its directory. Each sector has 16 entries of 16 bytes in its first
                             half. Entry 0 of sector 0 is not a file: it starts with the mark, "B1"
-    sector 256 n and up     file n, for n = 1 to 255: the file whose entry is number n, counting
+    sector 256 n and up     is file n, for n = 1 to 255: the file whose entry is number n, counting
                             through the directory. A byte 0 follows its last byte
     an entry                the name and a 0 (13 bytes: 12 characters at the most), and the length
                             (3 bytes, low one first: a file has room for 128K, and a story for
                             ROM bank 16 can be that long). A first byte of 0: free
-    sector 65,536 + 16,384 d    CP/M's drive d, 0 to 3: 256 tracks of 64 sectors, which is 8 MB
+    sector 524,288 + 16,384 d   CP/M's drive d, 0 to 15: 256 tracks of 64 sectors, which is 8 MB
         track 0                 kept back. On A: its first 12 sectors are CP/M: the CCP and the
                                 BDOS, 11 sectors, and the BIOS's half in 8080 code, 1 sector
-        track 1, sectors 0 to 15    the directory: 256 entries of 32 bytes
-        from track 1, sector 16     the files, in blocks of 4K
+        track 1, sectors 0 to 31    the directory: 512 entries of 32 bytes
+        from track 1, sector 32     the files, in blocks of 16K
     sector 131,072 + 32,768 v   the p-System's volume v, 0 to 5: units 4, 5, 9, 10, 11 and 12, up to 16 MB each
     sector 327,680 + 32,768 d   FLEX's drive d, 0 to 3: a disk's image, two of its sectors in each of the card's
     sector 458,752 + 8,192 d    the PDP-11's RK05 drive d, 0 to 3: its 4,872 sectors as they are
     sector 491,520 + 8,192 d    the PDP-8's RK05 drive d, 0 and 1: its 6,496 sectors as they are
 
 A CP/M drive is an ordinary CP/M 2.2 disk, so anything that reads CP/M disks can read it, given
-its numbers: 256 records a track, 4K blocks, 2,040 blocks, 256 directory entries, 1 track
-reserved. (cpmtools' diskdef: seclen 512, tracks 256, sectrk 64, blocksize 4096, maxdir 256,
-boottrk 1, and an offset of 65536 + 16384 d sectors.)
+its numbers: 256 records a track, 16K blocks, 510 blocks, 512 directory entries, 1 track
+reserved. (cpmtools' diskdef: seclen 512, tracks 256, sectrk 64, blocksize 16384, maxdir 512,
+boottrk 1, and an offset of 524288 + 16384 d sectors.)
 
 A story for Zork's ROM goes on as the ROM wants it: a .zblorb (or .zlb, .blb, .blorb) has its
 story taken out of it, and the name is the file's own, 8 letters and digits at the most, in
@@ -87,7 +91,10 @@ of a drive are those of user 0.
 that lets CP/M be passed on, LICENSE.txt, is written beside the image, as
 CARD.IMG.LICENSE.txt. tools/build_cpm.py makes a whole card with a ready drive A:.
 """
+import gzip
+import lzma
 import os
+import re
 import sys
 
 import flexdisk
@@ -104,17 +111,30 @@ CPM = places.CPM
 
 # ---- CP/M's part of the card, and where CP/M is in the 8080's memory. cpm.asm and
 #      bios.asm have these numbers too: tools/test_cpm.py holds the three together
-CPM_FIRST = 65536               # the card's sector where drive A: starts: its second 32 MB
-DRIVES = 4
+CPM_FIRST = 8 << 16             # the card's sector where drive A: starts: 256 MB into it
+DRIVES = 16
+LETTERS = 'ABCDEFGHIJKLMNOP'
 DRIVE_SECTORS = 16384           # 256 tracks of 256 records: 8 MB, the most CP/M 2.2 can count
 TRACK_SECTORS = 64              # track 0 of each drive is kept back
 SYSTEM_SECTORS = 12             # CP/M itself, at the start of A:'s track 0
-BLOCK = 4096                    # a file grows by this much: 8 sectors
-BLOCKS = 2040                   # 255 tracks of them
-DIR_ENTRIES = 256               # two blocks
+BLOCK = 16384                   # a file grows by this much: 32 sectors
+BLOCKS = 510                    # 255 tracks of them
+DIR_ENTRIES = 512               # one block
 CCP, BDOS, BIOS, PRIVATE = 0xDE00, 0xE600, 0xF400, 0xFB00
 CPM_TEXT = TEXT + ('.ASM', '.HEX', '.SUB', '.PRN', '.LIB', '.DOC', '.C', '.H', '.PAS', '.MAC', '.Z80', '.FOR', '.ALG')
 PLAIN = set(range(7, 14)) | {27} | set(range(32, 256))      # what a text is made of: a bell to CR, Escape, and all that prints
+
+
+# ---- The folders of our own files: a name, and the high byte of the sector where it starts. The ROMs have them from the same file
+FOLDERS = {name: int(number, 16) for name, number in
+           re.findall(r'^F_(\w+)\s*=\s*\$(\w\w)', open(os.path.join(HERE, '..', 'banks', 'shared', 'folders.asm')).read(), re.M)}
+ALSO = {'FS': 'FTH', 'FB': 'FTH', '4TH': 'FTH', 'SAV': 'Z'}    # endings that go in a folder of another name
+
+
+def folder_of(name):
+    """The folder that a file of this name goes in, by its ending. The file manager and the editor have the same rule: folder-of.asm."""
+    ending = (name.decode('latin-1') if isinstance(name, bytes) else name).partition('.')[2].upper()
+    return 'Z' if ending[:1] == 'Z' else ending if ending in FOLDERS else ALSO.get(ending, 'TXT')
 
 
 STORY = ('.Z1', '.Z2', '.Z3', '.Z4', '.Z5', '.Z6', '.Z7', '.Z8', '.ZBLORB', '.ZLB', '.BLB', '.BLORB')
@@ -187,17 +207,77 @@ class Card:
 
     def __init__(self, image=b''):
         self.sectors = {}
-        for n in range(len(image) // SECTOR):
-            sector = image[n * SECTOR:(n + 1) * SECTOR]
-            if any(sector):
-                self.sectors[n] = bytearray(sector)
+        self.more(0, image)
+
+    def more(self, first, image):
+        """Bytes from sector first on. A stretch of zeros is passed over quickly."""
+        for at in range(0, len(image), 1 << 20):
+            part = image[at:at + (1 << 20)]
+            if part.count(0) < len(part):
+                for i in range(0, len(part) - SECTOR + 1, SECTOR):
+                    sector = part[i:i + SECTOR]
+                    if any(sector):
+                        self.sectors[first + (at + i) // SECTOR] = bytearray(sector)
+
+    @classmethod
+    def load(cls, path):
+        """An image from a file: plain, or packed by gzip or xz."""
+        card, first = cls(), 0
+        with open(path, 'rb') as f:
+            kind = f.read(6)
+        with (gzip.open if kind[:2] == b'\x1f\x8b' else lzma.open if kind == b'\xfd7zXZ\0' else open)(path, 'rb') as f:
+            while True:
+                if kind[:2] != b'\x1f\x8b' and kind != b'\xfd7zXZ\0' and hasattr(os, 'SEEK_DATA'):       # over a hole in the file at once
+                    try:
+                        first = os.lseek(f.fileno(), first * SECTOR, os.SEEK_DATA) // SECTOR
+                    except OSError:
+                        break
+                    f.seek(first * SECTOR)
+                part = f.read(1 << 20)
+                if not part:
+                    break
+                card.more(first, part)
+                first += len(part) // SECTOR
+        return card
+
+    def end(self):
+        """How many sectors the image has: up to the last that holds something."""
+        return max((n for n, s in self.sectors.items() if any(s)), default=-1) + 1
+
+    def save(self, path, sectors=0):
+        """The image to a file, of so many sectors at least. .gz and .xz are packed. In a plain one the zeros are left out where the disk can."""
+        end = max(self.end(), sectors)
+        there = sorted(n for n, s in self.sectors.items() if any(s))
+        packed = gzip.open if path.lower().endswith('.gz') else lzma.open if path.lower().endswith('.xz') else None
+        with (packed or open)(path, 'wb') as f:
+            at = 0
+            for n in there:
+                if packed:
+                    for i in range(at, n, 2048):
+                        f.write(bytes(min(2048, n - i) * SECTOR))
+                else:
+                    f.seek(n * SECTOR)
+                f.write(self.sectors[n])
+                at = n + 1
+            if packed:
+                for i in range(at, end, 2048):
+                    f.write(bytes(min(2048, end - i) * SECTOR))
+            else:
+                f.truncate(end * SECTOR)
+        return end * SECTOR
+
+    def __eq__(self, other):
+        """Two cards are the same if the sectors that hold something are."""
+        return ({n: bytes(s) for n, s in self.sectors.items() if any(s)} == {n: bytes(s) for n, s in other.sectors.items() if any(s)}
+                if isinstance(other, Card) else NotImplemented)
+
+    def copy(self):
+        card = Card()
+        card.sectors = {n: bytearray(s) for n, s in self.sectors.items()}
+        return card
 
     def sector(self, n):
         return self.sectors.setdefault(n, bytearray(SECTOR))
-
-    def image(self):
-        last = max((n for n, s in self.sectors.items() if any(s)), default=-1)
-        return b''.join(bytes(self.sectors.get(n, bytes(SECTOR))) for n in range(last + 1))
 
     def get(self, n, count=1):
         """So many sectors from n on, as bytes."""
@@ -208,57 +288,63 @@ class Card:
         for i in range(0, len(data), SECTOR):
             self.sectors[n + i // SECTOR] = bytearray(data[i:i + SECTOR].ljust(SECTOR, b'\0'))
 
-    def ours(self):
-        return bytes(self.sectors.get(0, b'')[:2]) == MARK
+    def ours(self, folder='B8S'):
+        return bytes(self.sectors.get(FOLDERS[folder] << 16, b'')[:2]) == MARK
 
     def format(self):
-        """A new card of ours. What CP/M has on it stays."""
-        self.sectors = {n: s for n, s in self.sectors.items() if n >= CPM_FIRST}
-        self.sectors[0] = bytearray(SECTOR)
-        self.sectors[0][:2] = MARK
+        """A new card of ours: every folder is there, and empty. What CP/M and the others have on it stays."""
+        self.sectors = {n: s for n, s in self.sectors.items() if n >> 16 not in FOLDERS.values()}
+        for f in FOLDERS.values():
+            self.sectors[f << 16] = bytearray(MARK.ljust(SECTOR, b'\0'))
 
-    def entry(self, n):
-        """Entry n of the directory, as (sector, where in it)."""
-        return n // 16, n % 16 * 16
+    def entry(self, n, folder='B8S'):
+        """Entry n of a folder's directory, as (sector, where in it)."""
+        return (FOLDERS[folder] << 16) + n // 16, n % 16 * 16
 
-    def files(self):
-        """[(entry number, name, length)]"""
+    def files(self, folder=None):
+        """[(entry number, name, length)] of one folder, or of all of them, one after the other"""
+        if folder is None:
+            return [file for f in FOLDERS for file in self.files(f)]
         out = []
         for n in range(1, ENTRIES):
-            s, at = self.entry(n)
+            s, at = self.entry(n, folder)
             e = bytes(self.sectors.get(s, bytes(SECTOR))[at:at + 16])
             if e[0]:
                 out.append((n, e[:13].split(b'\0')[0], e[13] | e[14] << 8 | e[15] << 16))
         return out
 
-    def read(self, name):
-        for n, found, length in self.files():
-            if found == name:
-                return self.get(n * 256, length // SECTOR + 1)[:length]
+    def find(self, name, folder=None):
+        """(folder, entry number, length). With no folder given: the one that its ending says, and then the others."""
+        for f in [folder] if folder else sorted(FOLDERS, key=lambda f: f != folder_of(name)):
+            for n, found, length in self.files(f):
+                if found == name:
+                    return f, n, length
         raise KeyError(name)
 
-    def write(self, name, data):
-        """Store a file, in place of one of that name if there is one."""
+    def read(self, name, folder=None):
+        f, n, length = self.find(name, folder)
+        return self.get((FOLDERS[f] << 16) + n * 256, length // SECTOR + 1)[:length]
+
+    def write(self, name, data, folder=None):
+        """Store a file, in place of one of that name in its folder if there is one."""
+        folder = folder or folder_of(name)
         if not 0 < len(name) <= 12 or b'\0' in name:
             raise ValueError(f'{name!r}: a name is 1 to 12 characters')
         if len(data) > ROOM:
             raise ValueError(f'{name!r}: a file is {ROOM:,} bytes at the most')
-        used = {found: n for n, found, _ in self.files()}
+        used = {found: n for n, found, _ in self.files(folder)}
         n = used.get(name) or next((n for n in range(1, ENTRIES) if n not in used.values()), None)
         if n is None:
-            raise ValueError('the card is full: 255 files')
-        self.put(n * 256, (data + b'\0')[:ROOM])        # a 0 follows the file's last byte, if there is room for one
-        s, at = self.entry(n)
+            raise ValueError(f'the folder {folder} is full: 255 files')
+        self.put((FOLDERS[folder] << 16) + n * 256, (data + b'\0')[:ROOM])      # a 0 follows the file's last byte, if there is room for one
+        s, at = self.entry(n, folder)
         self.sector(s)[at:at + 16] = name.ljust(13, b'\0') + bytes([len(data) & 255, len(data) >> 8 & 255, len(data) >> 16])
 
-    def delete(self, name):
-        for n, found, _ in self.files():
-            if found == name:
-                s, at = self.entry(n)
-                self.sector(s)[at] = 0
-                self.sector(s)[at + 15] = 0             # B8Script and BASIC do not store this byte when they save here
-                return
-        raise KeyError(name)
+    def delete(self, name, folder=None):
+        f, n, _ = self.find(name, folder)
+        s, at = self.entry(n, f)
+        self.sector(s)[at] = 0
+        self.sector(s)[at + 15] = 0                     # B8Script and BASIC do not store this byte when they save here
 
     # ---- CP/M
     def has_cpm(self):
@@ -275,9 +361,9 @@ class Card:
                 drive.format()
 
     def drive(self, letter):
-        if len(letter) != 1 or letter.upper() not in 'ABCD'[:DRIVES]:
-            raise ValueError(f'{letter}: is no drive: they are A: to {"ABCD"[DRIVES - 1]}:')
-        return Drive(self, 'ABCD'.index(letter.upper()))
+        if len(letter) != 1 or letter.upper() not in LETTERS:
+            raise ValueError(f'{letter}: is no drive: they are A: to {LETTERS[-1]}:')
+        return Drive(self, LETTERS.index(letter.upper()))
 
 
 class Drive:
@@ -288,7 +374,7 @@ class Drive:
 
     def __init__(self, card, d):
         self.card, self.d = card, d
-        self.letter = 'ABCD'[d]
+        self.letter = LETTERS[d]
         self.first = CPM_FIRST + d * DRIVE_SECTORS + TRACK_SECTORS      # its directory, and block 0
 
     def formatted(self):
@@ -325,8 +411,8 @@ class Drive:
         for e in self.entries():
             if e[0] != 0:
                 continue
-            extent = (e[14] & 63) * 32 + (e[12] & 31)   # an entry holds two extents of 16K
-            records = (extent & 1) * 128 + e[15]
+            extent = (e[14] & 63) * 32 + (e[12] & 31)   # an entry holds eight extents of 16K
+            records = (extent & 7) * 128 + e[15]
             blocks = [e[16 + 2 * i] | e[17 + 2 * i] << 8 for i in range(self.PER_ENTRY)]
             data = b''.join(self.card.get(self.block(b), BLOCK // SECTOR) for b in blocks if b)
             found.setdefault(self.name_of(e), []).append((extent, data[:records * 128]))
@@ -362,17 +448,17 @@ class Drive:
         if far:
             free, slots = [b for b in free if b >= BLOCKS // 2], [i for i in slots if i >= DIR_ENTRIES // 2]
         records = len(data) // 128
-        need = max(1, -(-records // 256))               # an entry holds 256 records: 32K
+        need = max(1, -(-records // 1024))              # an entry holds 1,024 records: 128K
         if need > len(slots):
             raise ValueError(f'{name}: the directory of {self.letter}: is full')
         if -(-len(data) // BLOCK) > len(free):
             raise ValueError(f'{name}: drive {self.letter}: is full')
         for i in range(need):
-            n = min(256, records - 256 * i)
-            extent = 2 * i + max(0, n - 1) // 128
+            n = min(1024, records - 1024 * i)
+            extent = 8 * i + max(0, n - 1) // 128
             blocks = [free.pop(0) for _ in range(-(-n // (BLOCK // 128)))]
             for j, b in enumerate(blocks):
-                self.card.put(self.block(b), data[256 * i * 128 + j * BLOCK:][:BLOCK].ljust(BLOCK, b'\0'))
+                self.card.put(self.block(b), data[1024 * i * 128 + j * BLOCK:][:BLOCK].ljust(BLOCK, b'\0'))
             entries[slots[i]] = (b'\0' + want + bytes([extent & 31, 0, extent >> 5, n - 128 * (max(0, n - 1) // 128)])
                                  + b''.join(bytes([b & 255, b >> 8]) for b in blocks).ljust(16, b'\0'))
         self.card.put(self.first, b''.join(entries))
@@ -395,8 +481,8 @@ def system():
 
     def source(name):
         return open(os.path.join(CPM, name), encoding='latin-1').read()
-    ccp, at, _ = assemble(f'origin\tequ\t{CCP}\n' + source('ccp.asm'), {'origin': 1})
-    assert at == CCP and len(ccp) <= BDOS - CCP
+    ccp, at, names = assemble(f'origin\tequ\t{CCP}\n' + source('ccp.asm'), {'origin': 1})
+    assert at == CCP and names['bptr'] < BDOS, 'the CCP has run into the BDOS'      # (its last variable: they are not in the bytes)
     bdos, at, names = assemble(f'origin\tequ\t{BDOS}\n' + source('bdos.asm'), {'origin': 1})
     assert at == BDOS and len(bdos) <= BIOS - BDOS and names['bios'] == BIOS
     bios, at, names = assemble(source('bios.asm'))
@@ -413,26 +499,34 @@ def licence():
 
 
 def save(path, card):
-    image = card.image()
-    if card.ours():
-        image = image.ljust(16 * SECTOR, b'\0')         # the whole directory
-    open(path, 'wb').write(image)
+    last = max(FOLDERS.values()) << 16
+    size = card.save(path, last + 16 if card.ours() else 0)     # the whole directory of the last folder, too
     if card.has_cpm():
         open(path + '.LICENSE.txt', 'w').write(licence())
-    return len(image)
+    return size
 
 
 def listing(card):
     out = []
     if card.ours():
-        out += [f'{name.decode("latin-1"):14} {length:8}' for _, name, length in card.files()]
+        for folder in FOLDERS:
+            files = card.files(folder)
+            if files:
+                out += [f'{folder + "/" + name.decode("latin-1"):18} {length:8}' for _, name, length in files]
+                out += [f'{folder}/ {len(files)} files, and {ENTRIES - 1 - len(files)} more fit']
+    empty = []
     for d in range(DRIVES if card.has_cpm() else 0):
         drive = Drive(card, d)
         if drive.formatted():
             files = sorted(drive.files().items())
+            if not files:
+                empty.append(drive.letter + ':')
+                continue
             blocks, entries = drive.free()
             out += [f'{drive.letter}:{name:12} {len(data):8}' for name, data in files]
             out += [f'{drive.letter}: {len(files)} files, {blocks * BLOCK // 1024:,}K and {entries} directory entries free']
+    if empty:
+        out += [f'{" ".join(empty)} nothing on them']
     out += flexdisk.card_listing(card)
     out += rk05.card_listing(card)
     out += os8.card_listing(card)
@@ -451,20 +545,22 @@ def main(args):
     if verb == 'make' and path and len(rest) < 2:
         card = Card()
         card.format()
-        for name in sorted(os.listdir(rest[0])) if rest else ():
-            file = os.path.join(rest[0], name)
-            if os.path.isfile(file):
-                for there, data in as_card_files(name, open(file, 'rb').read(), raw):
-                    card.write(there, data)
+        for folder in [None, *FOLDERS] if rest else ():         # the folder's own files go where their endings say. What is in a
+            where = os.path.join(rest[0], folder or '')         #   folder inside it that has the name of one of ours goes into that one
+            for name in sorted(os.listdir(where)) if os.path.isdir(where) else ():
+                file = os.path.join(where, name)
+                if os.path.isfile(file):
+                    for there, data in as_card_files(name, open(file, 'rb').read(), raw):
+                        card.write(there, data, folder)
         print(f'{path}: {len(card.files())} files, {save(path, card):,} bytes')
         return
     if verb == 'cpm' and path and not rest:
-        card = Card(open(path, 'rb').read()) if os.path.exists(path) else Card()
+        card = Card.load(path) if os.path.exists(path) else Card()
         card.put_cpm()
         print(f'{path}: CP/M 2.2 and its {DRIVES} drives, {save(path, card):,} bytes. {path}.LICENSE.txt goes with it')
         return
     if rest and flexdisk.drive_of(rest[0]) and path and (os.path.exists(path) or verb in ('new', 'add')):
-        card = Card(open(path, 'rb').read()) if os.path.exists(path) else Card()
+        card = Card.load(path) if os.path.exists(path) else Card()
         try:
             changed = flexdisk.card_command(card, verb, rest, raw, lambda file: open(file, 'rb').read())
         except (KeyError, ValueError, flexdisk.NotFlex) as e:
@@ -476,7 +572,7 @@ def main(args):
         return
     disks = next((module for module in (rk05, os8) if rest and module.drive_of(rest[0]) is not None), None)
     if disks and path and (os.path.exists(path) or verb == 'add'):
-        card = Card(open(path, 'rb').read()) if os.path.exists(path) else Card()
+        card = Card.load(path) if os.path.exists(path) else Card()
         try:
             changed = disks.card_command(card, verb, rest)
         except ValueError as e:
@@ -487,7 +583,7 @@ def main(args):
             save(path, card)
         return
     if rest and psystem.unit_of(rest[0]) and path and (os.path.exists(path) or verb in ('new', 'add')):
-        card = Card(open(path, 'rb').read()) if os.path.exists(path) else Card()
+        card = Card.load(path) if os.path.exists(path) else Card()
         try:
             changed = psystem.command(card, verb, rest, raw, lambda file: open(file, 'rb').read())
         except (KeyError, ValueError) as e:
@@ -499,7 +595,9 @@ def main(args):
         return
     if verb not in ('take', 'list', 'add', 'del') or not path or not os.path.exists(path):
         sys.exit(__doc__)
-    card = Card(open(path, 'rb').read())
+    card = Card.load(path)
+    inside = re.fullmatch(r'(\w+)/(.*)', rest[0]) if rest else None          # CH8/ or CH8/NAME
+    folder = inside[1].upper() if inside and inside[1].upper() in FOLDERS and (verb == 'del' or not inside[2]) else None
     try:
         if drive and not card.has_cpm():
             sys.exit(f'{path} has no CP/M on it: python3 tools/card.py cpm {path}')
@@ -514,27 +612,29 @@ def main(args):
                 data = d.take(name, raw)
                 open(os.path.join(rest[1], name), 'wb').write(data)
                 print(f'{d.letter}:{name:12} {len(data):8}')
-        elif verb == 'take' and len(rest) == 1:
-            os.makedirs(rest[0], exist_ok=True)
-            for n, name, length in card.files():
-                print(f'{name.decode("latin-1"):14} {length:8}')
-                open(os.path.join(rest[0], os.path.basename(name.decode('latin-1'))), 'wb').write(card.read(name))
+        elif verb == 'take' and len(rest) == (2 if folder else 1):
+            for f in [folder] if folder else FOLDERS:           # each of the card's folders becomes one on the PC, and `make` takes them back
+                for n, name, length in card.files(f):
+                    os.makedirs(os.path.join(rest[-1], f), exist_ok=True)
+                    print(f'{f + "/" + name.decode("latin-1"):18} {length:8}')
+                    open(os.path.join(rest[-1], f, os.path.basename(name.decode('latin-1'))), 'wb').write(card.read(name, f))
         elif verb == 'add' and drive and len(drive) == 2 and len(rest) > 1:
             for file in rest[1:]:
                 card.drive(drive[0]).add(os.path.basename(file), open(file, 'rb').read(), raw)
             save(path, card)
         elif verb == 'add' and rest and not drive:
-            for file in rest:
+            for file in rest[1:] if folder else rest:
                 for there, data in as_card_files(os.path.basename(file), open(file, 'rb').read(), raw):
-                    card.write(there, data)
-                    print(f'{there.decode("latin-1"):14} {len(data):8}')
+                    card.write(there, data, folder)
+                    print(f'{(folder or folder_of(there)) + "/" + there.decode("latin-1"):18} {len(data):8}')
             save(path, card)
         elif verb == 'del' and rest:
             for name in rest:
                 if drive:
                     card.drive(name[0]).delete(name[2:])
                 else:
-                    card.delete(name.encode('latin-1'))
+                    f, _, one = name.rpartition('/')
+                    card.delete(one.encode('latin-1'), f.upper() if f.upper() in FOLDERS else None)
                     if name.upper().endswith(STORY[:8]):           # a story's other parts go with it
                         for letter in 'BCD':
                             if any(found == (name + letter).encode('latin-1') for _, found, _ in card.files()):

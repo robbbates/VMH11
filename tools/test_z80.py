@@ -259,12 +259,12 @@ def across():
 def on_8080(name, keys, card):
     """The same bench as tools/test_cpm.py's, on ROM bank 8, in a process of its own."""
     path, after = os.path.join(T.B, name + '.start.img'), os.path.join(T.B, name + '.end.img')
-    open(path, 'wb').write(card.image())
+    card.save(path)
     code = ('import sys; sys.path.insert(0, %r); import test_cpm as T; T.CLONE = %r; T.setup()\n'
-            'out, _, card = T.run(%r, %r, card=%r); open(%r, "wb").write(card.image()); sys.stdout.write(out)') % (HERE, T.CLONE, name, keys, path, after)
+            'out, _, card = T.run(%r, %r, card=%r); card.save(%r); sys.stdout.write(out)') % (HERE, T.CLONE, name, keys, path, after)
     done = subprocess.run([sys.executable, '-c', code], capture_output=True)
     assert done.returncode == 0, done.stderr.decode()
-    return done.stdout.decode('latin1'), T.cardfile.Card(open(after, 'rb').read())
+    return done.stdout.decode('latin1'), T.cardfile.Card.load(after)
 
 
 # ---------------------------------------------------------------- the numbers in docs/z80.md
@@ -333,7 +333,7 @@ def work_card():
     T.image('work0.img', card)
     out, _, after = T.run('work0', b'TURBO\r\xfcYWWORK\rOCQCQ\xfc', card='work0.img', gap=1500, budget=4e9)
     assert 'WORK.COM' in after.drive('A').files(), out
-    open(path, 'wb').write(after.image())
+    after.save(path)
     return 'work.img'
 
 

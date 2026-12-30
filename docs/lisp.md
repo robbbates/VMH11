@@ -356,7 +356,7 @@ any of them. [`PRELUDE.LSP`](../banks/languages/lisp/PRELUDE.LSP) is their sourc
 |---|---|
 | `(save "NAME")` | Writes a file with every name that you gave a value, as `pp` shows it: a text that can be read, and typed on a PC. It takes the place of a file with that name |
 | `(load "NAME")` | Reads the file as if it were typed at the prompt. It does not print what each thing comes to. Whatever was running is over: `load` does not come back to the function that called it |
-| `(files)` | The names of the `.LSP` files on the card, five on a line |
+| `(files)` | The names of the files in Lisp's folder on the card, five on a line |
 | `(delete "NAME")` | Takes the file off the card |
 
 A name is a string or a symbol, of 1 to 12 characters, and small letters are taken as capitals.

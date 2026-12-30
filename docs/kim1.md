@@ -423,7 +423,7 @@ python3 tools/test_simulator.py kim1              the page's machine and its TM1
 NODE_PATH=$(npm root -g) node tools/test_page.js --kim1
 ```
 
-The ROM is 11,520 bytes of 16,384. The monitor is 1,523 bytes of its 2,048, and 328 more are at `$1400`.
+The ROM is 11,524 bytes of 16,384. The monitor is 1,523 bytes of its 2,048, and 328 more are at `$1400`.
 
 [`simulator/index.html`](../simulator/index.html) has it all, with the panel: click its keys, or type. "Unplug the panel" shows it as it is with the terminal alone. The list presses the keys for you. The panel's 32 lights and its knob are only drawn there.
 

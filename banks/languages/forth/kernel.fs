@@ -620,11 +620,8 @@ SYNONYM FALSE 0
   _HAVE IF -264 THROW THEN _SDNAME PAD 13 CMOVE _HAVE 0= IF -38 THROW THEN PAD _ENTRY 12 CMOVE _SDDIRW _IOR ;
 : RENAME-FILE ( addr1 u1 addr2 u2 -- ior ) ['] _REN CATCH DUP IF >R 2DROP 2DROP R> THEN ;
 : FILE-STATUS ( addr u -- x ior ) _HAVE IF 0 0 EXIT THEN 0 -38 ;
-\ Is the file in _ENTRY one of Forth's? .FTH .FS .FB and .4TH are, and so is a name with no dot: SAVE makes those
-: _OURS? ( -- flag )
-  _ENTRY 13 46 _SCAN DUP 13 = SWAP _ENTRY + 1+ C@ DUP 70 = SWAP 52 = OR OR _ENTRY C@ 0= 0= AND ;
 : DIR CR _DIRUSE _SDFIRST _IOR 0 BEGIN ( how many so far )      \ three on a line, each with its length
-    _OURS? IF
+    _ENTRY C@ IF                                               \ (a free entry starts with a 0)
       _ENTRY DUP 13 0 _SCAN TUCK TYPE 13 SWAP - SPACES _ENTRY 13 + DUP @ SWAP 2+ C@ 7 D.R
       1+ DUP 3 MOD IF 5 SPACES ELSE CR THEN
     THEN _SDNEXT 0= UNTIL 3 MOD IF CR THEN ;

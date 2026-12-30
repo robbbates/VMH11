@@ -36,7 +36,6 @@
    MODEL_PROFILE=FILE counts the steps by the ROM's own addresses, as tools/model.c does (only for flex).
 
    CFG is a text file of name=value lines, which tools/test_6809.py writes from the ROM's names. */
-#define KEPT 524288                     /* the card's sectors that the model keeps: 256 MB, past FLEX's four drives */
 #define main model_main
 #include "model.c"
 #undef main
@@ -328,16 +327,8 @@ static void junk(void) {                /* power on: nothing is known but that P
 }
 static void card_swap(void) {           /* the card is taken out, and the one in MODEL_CARD2 put in */
     const char *path = getenv("MODEL_CARD2");
-    uint8_t one[512];
-    FILE *f = path ? fopen(path, "rb") : 0;
-    if (!f) { fprintf(stderr, "MODEL_CARD2: there is no second card\n"); exit(2); }
-    for (unsigned long n = 0; n < KEPT; n++) { free(card.sec[n]); card.sec[n] = 0; }
-    for (unsigned long n = 0; n < KEPT && fread(one, 1, 512, f) == 512; n++) {
-        int used = 0;
-        for (int i = 0; i < 512; i++) used |= one[i];
-        if (used) { card.sec[n] = malloc(512); memcpy(card.sec[n], one, 512); }
-    }
-    fclose(f);
+    if (!path) { fprintf(stderr, "MODEL_CARD2: there is no second card\n"); exit(2); }
+    card_load(path);
     card_pins(0x22);                    /* (it is let go, whatever the ROM was doing) */
     card_power();
 }

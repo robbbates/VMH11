@@ -972,6 +972,8 @@ WRBAD:  SAY "\r\nIt came back different\r\n\0"
         ENDM
         MACRO SDDPTR
         ENDM
+        MACRO SDFOLDER          ; (folder 0)
+        ENDM
         INCLUDE ../../shared/sd.asm
 
 ; ---- Where the second half of part 2 stops: page $12. As in page $02: one letter, for ever.

@@ -30,7 +30,7 @@ Every connection of the machine: 100 wires, and the pins that each one joins. Fo
 | Wire | Joins |
 |---|---|
 | `+5V` | U1 24 VCC · U2 24 VCC · U3 24 VCC · U4 24 VCC · U5 24 VCC · U6 24 VCC · U7 24 VCC · U8 24 VCC · U9 31 /WE · U9 32 VCC · U10 30 CE2 · U10 32 VCC · U11 44 [40] VCC · U12 2 VCC · X1 14 VCC · RN1 1 · R2 1 · R5 1 · C1 1 · C2 1 · C3 1 · C4 1 · C5 1 · C6 1 · C7 1 · C8 1 · C9 1 · C10 1 · C11 1 · C12 1 · C15 1 · F1 2 · D1 1 · SW2 1 · SW3 1 · SW4 1 · SW5 1 · SW6 1 · JP1 2 · J3 2 · J4 1 |
-| `GND` | U1 12 GND · U2 12 GND · U3 12 GND · U4 12 GND · U5 12 GND · U6 12 GND · U7 12 GND · U8 12 GND · U9 16 GND · U9 22 /CE · U10 1 NC/A18 · U10 2 A16 · U10 16 GND · U11 21 [19] WR2 · U11 22 [20] GND · U11 25 [22] RD2 · U11 28 [25] /ADS · U12 3 GND · X1 7 GND · Q1 1 · RN2 1 · R7 2 · R8 2 · C1 2 · C2 2 · C3 2 · C4 2 · C5 2 · C6 2 · C7 2 · C8 2 · C9 2 · C10 2 · C11 2 · C12 2 · C15 2 · D1 2 · D2 1 · SW1 2 · J1 2 · J1 3 · J2 1 · J3 1 · J4 2 · J4 19 · J4 22 · J4 24 |
+| `GND` | U1 12 GND · U2 12 GND · U3 12 GND · U4 12 GND · U5 12 GND · U6 12 GND · U7 12 GND · U8 12 GND · U9 16 GND · U9 22 /CE · U10 2 A16 · U10 16 GND · U11 21 [19] WR2 · U11 22 [20] GND · U11 25 [22] RD2 · U11 28 [25] /ADS · U12 3 GND · X1 7 GND · Q1 1 · RN2 1 · R7 2 · R8 2 · C1 2 · C2 2 · C3 2 · C4 2 · C5 2 · C6 2 · C7 2 · C8 2 · C9 2 · C10 2 · C11 2 · C12 2 · C15 2 · D1 2 · D2 1 · SW1 2 · J1 2 · J1 3 · J2 1 · J3 1 · J4 2 · J4 19 · J4 22 · J4 24 |
 | `LED_A` | R2 2 · D2 2 |
 | `VIN` | F1 1 · J1 1 |
 
@@ -95,7 +95,7 @@ Every connection of the machine: 100 wires, and the pins that each one joins. Fo
 | `CLKD` | U1 1 CLKD · U2 1 CLKD · U3 1 CLKD · U5 1 CLKD · U6 1 CLKD · U7 1 CLKD · U8 1 CLKD · R1 2 |
 | `CLKD_EXT` | R9 2 · J4 21 |
 | `CLKD_OUT` | U4 21 CLKD · R1 1 · R9 1 |
-| `RESET` | U11 39 [35] MR · Q1 3 · R5 2 · J4 20 |
+| `RESET` | U10 1 NC/A18 · U11 39 [35] MR · Q1 3 · R5 2 · J4 20 |
 | `/RST` | U3 3 /RST · U4 8 /RST · U12 1 /RST · Q1 2 · SW1 1 |
 | `UCLK` | U11 18 [16] XIN · R6 2 |
 

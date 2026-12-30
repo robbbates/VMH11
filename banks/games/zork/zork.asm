@@ -267,6 +267,7 @@ C3      = $79
 C4      = $7A
 C5      = $7B
 SDPRE   = C0-40
+        INCLUDE ../../shared/folders.asm
 ; ---- the story's header, bytes $06 to $1B, as they are there. Those that are used later:
 HDR     = $7C
 DICTH   = HDR+2         ; where the dictionary is
@@ -4652,6 +4653,9 @@ H_PRINTUNI5:
 H_CHECKUNI5:
         JMP B_CHECKUNI5
 
+        MACRO SDFOLDER
+        STI #F_Z
+        ENDM
         LOOSE
         INCLUDE ../../shared/sd.asm
 ; ============================================================

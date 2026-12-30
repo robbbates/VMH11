@@ -428,7 +428,7 @@ def card():
     files = {'0A.PTP': text(0x300, b'HELLO') + end, '0bsmall.ptp': b'Jim typed this\n' + text(0x310, b'abc').replace(b'\n', b'\r\n'),
              '0CWRONG.PTP': text(0x320, b'xyz').replace(b'78', b'79'), 'README.TXT': b'Not a tape', '0D.TXT': b'nor this'}
     made = build_kim1.new_card(files)
-    open(path, 'wb').write(made.image())
+    made.save(path)
     k = Kim(card=path)
 
     def tape(at, number, want, what, ms=8000):
@@ -466,7 +466,7 @@ def card():
     # the list
     k.poke(0x17F9, b'\0')
     k.close()
-    out = cardfile.Card(open(path + '.out', 'rb').read())
+    out = cardfile.Card.load(path + '.out')
     names = [n for _, n, _ in out.files()]
     check(b'20.PTP' in names and names.count(b'0A.PTP') == 1 and b'21.PTP' not in names, f'{names}')
     check(build_kim1.tape(out.read(b'20.PTP')) == {0x400 + i: b for i, b in enumerate(data)}, '20.PTP')
@@ -495,7 +495,7 @@ def card():
 def basic(panel):
     """Microsoft's BASIC, from the card: the questions it asks, a program, a stop, and SAVE and LOAD."""
     path = os.path.join(kim1.B, f'test_basic{int(panel)}.img')
-    open(path, 'wb').write(build_kim1.new_card().image())
+    build_kim1.new_card().save(path)
     k = Kim(panel=panel, card=path)
     k.show(0x17F9)                                      # from the keypad, as a game: it starts at 0000, which is on show after a load
     k.press('DA', '09')

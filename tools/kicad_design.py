@@ -59,7 +59,7 @@ FLASH = pins('''1 A18 BANK4 in, 2 A16 BANK2 in, 3 A15 BANK1 in, 4 A12 PC12 in, 5
  18 DQ4 D4 z, 19 DQ5 D5 z, 20 DQ6 D6 z, 21 DQ7 D7 z, 22 ~{CE} GND in, 23 A10 PC10 in, 24 ~{OE} ~{ROM_OE} in, 25 A11 PC11 in,
  26 A9 PC9 in, 27 A8 PC8 in, 28 A13 PC13 in, 29 A14 BANK0 in, 30 A17 BANK3 in, 31 ~{WE} +5V in, 32 VCC +5V p''')
 
-SRAM = pins('''1 NC/A18 GND x, 2 A16 GND in, 3 A14 A14 in, 4 A12 A12 in, 5 A7 A7 in, 6 A6 A6 in, 7 A5 A5 in, 8 A4 A4 in, 9 A3 A3 in,
+SRAM = pins('''1 NC/A18 RESET x, 2 A16 GND in, 3 A14 A14 in, 4 A12 A12 in, 5 A7 A7 in, 6 A6 A6 in, 7 A5 A5 in, 8 A4 A4 in, 9 A3 A3 in,
  10 A2 A2 in, 11 A1 A1 in, 12 A0 A0 in, 13 DQ0 D0 io, 14 DQ1 D1 io, 15 DQ2 D2 io, 16 GND GND p, 17 DQ3 D3 io, 18 DQ4 D4 io,
  19 DQ5 D5 io, 20 DQ6 D6 io, 21 DQ7 D7 io, 22 ~{CE} IO in, 23 A10 A10 in, 24 ~{OE} ~{RD} in, 25 A11 A11 in, 26 A9 A9 in,
  27 A8 A8 in, 28 A13 A13 in, 29 ~{WE} ~{WR} in, 30 CE2 +5V in, 31 A15 A15 in, 32 VCC +5V p''')

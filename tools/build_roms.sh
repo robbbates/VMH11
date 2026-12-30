@@ -17,7 +17,7 @@ python3 ../tools/lisp_strip.py languages/lisp/PRELUDE.LSP languages/lisp/PRELUDE
 asm languages/lisp/lisp.asm &                                                                                # 4
 asm languages/lisp/lisp.asm --name languages/lisp/lisp-stress --set STRESS &                                 #    collecting before every cons: for tools/test_lisp.py
 python3 ../tools/prolog_strip.py languages/prolog > /dev/null                                                #    Prolog's names, and its library without its comments
-asm languages/prolog/prolog.asm --dice 6 &                                                                  # 6: Prolog
+asm languages/prolog/prolog.asm --dice 3 &                                                                  # 6: Prolog
 { python3 ../tools/forth_rows.py && asm languages/forth/forth.asm --set SDKEYS; } &                          # 5: Forth. forth_rows.py makes rows of bytes of the words that are written in Forth
 
 # Computers: 8 to 15

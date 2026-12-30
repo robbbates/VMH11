@@ -306,7 +306,7 @@
 1FFF                             PLACE $FF               ; RST 38
 1FFF  08 38                      LDA #$38
 2001  98                         STA TL
-2002  30 3D BE                   JMP RSTGO
+2002  30 3D F4                   JMP RSTGO
 2005  (2 not used)
                          ; ---- LD r,r: one register to another. 4 steps, and the 9 of NEXT1
                                  MACRO MOV
@@ -1258,7 +1258,7 @@
                                  ENDM
 19D9                             PLACE $D9               ; EXX
 19D9  18 28                      LDA XWHICH
-19DB  33 3B C5                   JNZ EXX1
+19DB  33 3C 01                   JNZ EXX1
 19DE                             TOTWO CC
 19DE  80                           + LDA CC
 19DF  5B 76                        + STA XTWO+CC
@@ -1299,108 +1299,108 @@
 1972  43                           + DISP JNZ
 1973  30 02 3E                     + JMP NEXTC
 1976  (3 not used)
-3BC5                             LOOSE
-3BC5                     EXX1:   TOONE CC
-3BC5  80                           + LDA CC
-3BC6  5B 22                        + STA XONE+CC
-3BC8  18 76                        + LDA XTWO+CC
-3BCA  90                           + STA CC
-3BCB                             TOONE BB
-3BCB  81                           + LDA BB
-3BCC  5B 23                        + STA XONE+BB
-3BCE  18 77                        + LDA XTWO+BB
-3BD0  91                           + STA BB
-3BD1                             TOONE EE
-3BD1  82                           + LDA EE
-3BD2  5B 24                        + STA XONE+EE
-3BD4  18 78                        + LDA XTWO+EE
-3BD6  92                           + STA EE
-3BD7                             TOONE DD
-3BD7  83                           + LDA DD
-3BD8  5B 25                        + STA XONE+DD
-3BDA  18 79                        + LDA XTWO+DD
-3BDC  93                           + STA DD
-3BDD                             TOONE LL
-3BDD  84                           + LDA LL
-3BDE  5B 26                        + STA XONE+LL
-3BE0  18 7A                        + LDA XTWO+LL
-3BE2  94                           + STA LL
-3BE3                             TOONE HH
-3BE3  85                           + LDA HH
-3BE4  5B 27                        + STA XONE+HH
-3BE6  18 7B                        + LDA XTWO+HH
-3BE8  95                           + STA HH
-3BE9  60 28 00                   STC XWHICH,#0
-3BEC                             NEXT1
-3BEC  A9                           + INC PCL
-3BED  54                           + LMP
-3BEE  43                           + DISP JNZ
-3BEF  30 02 3E                     + JMP NEXTC
+3C01                             LOOSE
+3C01                     EXX1:   TOONE CC
+3C01  80                           + LDA CC
+3C02  5B 22                        + STA XONE+CC
+3C04  18 76                        + LDA XTWO+CC
+3C06  90                           + STA CC
+3C07                             TOONE BB
+3C07  81                           + LDA BB
+3C08  5B 23                        + STA XONE+BB
+3C0A  18 77                        + LDA XTWO+BB
+3C0C  91                           + STA BB
+3C0D                             TOONE EE
+3C0D  82                           + LDA EE
+3C0E  5B 24                        + STA XONE+EE
+3C10  18 78                        + LDA XTWO+EE
+3C12  92                           + STA EE
+3C13                             TOONE DD
+3C13  83                           + LDA DD
+3C14  5B 25                        + STA XONE+DD
+3C16  18 79                        + LDA XTWO+DD
+3C18  93                           + STA DD
+3C19                             TOONE LL
+3C19  84                           + LDA LL
+3C1A  5B 26                        + STA XONE+LL
+3C1C  18 7A                        + LDA XTWO+LL
+3C1E  94                           + STA LL
+3C1F                             TOONE HH
+3C1F  85                           + LDA HH
+3C20  5B 27                        + STA XONE+HH
+3C22  18 7B                        + LDA XTWO+HH
+3C24  95                           + STA HH
+3C25  60 28 00                   STC XWHICH,#0
+3C28                             NEXT1
+3C28  A9                           + INC PCL
+3C29  54                           + LMP
+3C2A  43                           + DISP JNZ
+3C2B  30 02 3E                     + JMP NEXTC
                          ;      A' and F' are kept as the notes on the flags. H and N in N1 and N3, and what M1 and M3 hold after a sum of 16 bits, would be
                          ;      too much to keep: then the notes are made into a byte first, and that into notes as POP AF makes them
 0808                             PLACE $08               ; EX AF,AF'
 0808  18 10                      LDA MK
 080A  09 60                      AND #K_HN+$40
 080C  3A 1A                      JZ  EXAF1
-080E  62 4B 08 14 3F 11          CALL FLAGS
+080E  62 4B 08 14 3F 26          CALL FLAGS
 0814  62 4B 08 1A 03 0D          CALL SETF
 081A  18 29              EXAF1:  LDA AWHICH
-081C  33 3C 48                   JNZ EXAF2
+081C  33 3C 59                   JNZ EXAF2
 081F  8D                         LDA AA
 0820  5B 81                      STA ATWO
 0822  8E                         LDA HX
 0823  5B 82                      STA ATWO+1
-0825  30 3D 56                     + JMP ON3
-3D56                               + ON3:
-3D56  8F                         LDA ZR
-3D57  5B 83                      STA ATWO+2
-3D59  18 10                      LDA MK
-3D5B  5B 84                      STA ATWO+3
-3D5D  86                         LDA CF
-3D5E  5B 85                      STA ATWO+4
-3D60  18 7C                      LDA AONE
-3D62  9D                         STA AA
-3D63  18 7D                      LDA AONE+1
-3D65  9E                         STA HX
-3D66  18 80                      LDA AONE+4
-3D68  96                         STA CF
-3D69  18 7F                      LDA AONE+3
-3D6B  5B 10                      STA MK
-3D6D  18 7E                      LDA AONE+2
-3D6F  9F                         STA ZR
-3D70  60 29 01                   STC AWHICH,#1
-3D73                             NEXT1
-3D73  A9                           + INC PCL
-3D74  54                           + LMP
-3D75  43                           + DISP JNZ
-3D76  30 02 3E                     + JMP NEXTC
-3C48                             LOOSE
-3C48  8D                 EXAF2:  LDA AA
-3C49  5B 7C                      STA AONE
-3C4B  8E                         LDA HX
-3C4C  5B 7D                      STA AONE+1
-3C4E  8F                         LDA ZR
-3C4F  5B 7E                      STA AONE+2
-3C51  18 10                      LDA MK
-3C53  5B 7F                      STA AONE+3
-3C55  86                         LDA CF
-3C56  5B 80                      STA AONE+4
-3C58  18 81                      LDA ATWO
-3C5A  9D                         STA AA
-3C5B  18 82                      LDA ATWO+1
-3C5D  9E                         STA HX
-3C5E  18 85                      LDA ATWO+4
-3C60  96                         STA CF
-3C61  18 84                      LDA ATWO+3
-3C63  5B 10                      STA MK
-3C65  18 83                      LDA ATWO+2
-3C67  9F                         STA ZR
-3C68  60 29 00                   STC AWHICH,#0
-3C6B                             NEXT1
-3C6B  A9                           + INC PCL
-3C6C  54                           + LMP
-3C6D  43                           + DISP JNZ
-3C6E  30 02 3E                     + JMP NEXTC
+0825  30 3D 69                     + JMP ON3
+3D69                               + ON3:
+3D69  8F                         LDA ZR
+3D6A  5B 83                      STA ATWO+2
+3D6C  18 10                      LDA MK
+3D6E  5B 84                      STA ATWO+3
+3D70  86                         LDA CF
+3D71  5B 85                      STA ATWO+4
+3D73  18 7C                      LDA AONE
+3D75  9D                         STA AA
+3D76  18 7D                      LDA AONE+1
+3D78  9E                         STA HX
+3D79  18 80                      LDA AONE+4
+3D7B  96                         STA CF
+3D7C  18 7F                      LDA AONE+3
+3D7E  5B 10                      STA MK
+3D80  18 7E                      LDA AONE+2
+3D82  9F                         STA ZR
+3D83  60 29 01                   STC AWHICH,#1
+3D86                             NEXT1
+3D86  A9                           + INC PCL
+3D87  54                           + LMP
+3D88  43                           + DISP JNZ
+3D89  30 02 3E                     + JMP NEXTC
+3C59                             LOOSE
+3C59  8D                 EXAF2:  LDA AA
+3C5A  5B 7C                      STA AONE
+3C5C  8E                         LDA HX
+3C5D  5B 7D                      STA AONE+1
+3C5F  8F                         LDA ZR
+3C60  5B 7E                      STA AONE+2
+3C62  18 10                      LDA MK
+3C64  5B 7F                      STA AONE+3
+3C66  86                         LDA CF
+3C67  5B 80                      STA AONE+4
+3C69  18 81                      LDA ATWO
+3C6B  9D                         STA AA
+3C6C  18 82                      LDA ATWO+1
+3C6E  9E                         STA HX
+3C6F  18 85                      LDA ATWO+4
+3C71  96                         STA CF
+3C72  18 84                      LDA ATWO+3
+3C74  5B 10                      STA MK
+3C76  18 83                      LDA ATWO+2
+3C78  9F                         STA ZR
+3C79  60 29 00                   STC AWHICH,#0
+3C7C                             NEXT1
+3C7C  A9                           + INC PCL
+3C7D  54                           + LMP
+3C7E  43                           + DISP JNZ
+3C7F  30 02 3E                     + JMP NEXTC
 
                          ; ---- ADD, ADC, SUB, SBC, AND, XOR, OR and CP. Each is six times over: with a register, with the byte at the address
                          ;      in H and L, with the byte after the code, and with half of IX or a byte that IX points to. So the sum
@@ -3117,9 +3117,9 @@
 1678  18 10              PV:     LDA MK
 167A  09 DF                      AND #$FF-K_HN
 167C  32 04 BF                   JZ  PV4
-167F  36 3D 9C                   JN  PV1
+167F  36 3D D2                   JN  PV1
 1682  09 40                      AND #$40
-1684  33 3D A1                   JNZ PV2                 ; a sum of 16 bits
+1684  33 3D D7                   JNZ PV2                 ; a sum of 16 bits
 1687  18 10                      LDA MK
 1689  09 08                      AND #$08
 168B  33 0A C4                   JNZ PV5
@@ -3128,21 +3128,21 @@
 1691  09 04                      AND #4
 1693  63 4F                      RET PV
 1695  (1 not used)
-3D9C                             LOOSE
-3D9C  09 10              PV1:    AND #$10
-3D9E  33 0A C4                   JNZ PV5
-3DA1  62 4D 3D A7 00 32  PV2:    CALL TRIO               ; an overflow. After an add: the answer's sign is not that of the number before, and
-3DA7  18 1A                      LDA TA                  ;   not that of the number added
-3DA9  1B 1C                      XOR TR
-3DAB  5B 1D                      STA FW
-3DAD  18 10                      LDA MK
-3DAF  09 02                      AND #$02
-3DB1  33 01 F8                   JNZ PV3
-3DB4  18 1B                      LDA TN
-3DB6  1B 1C                      XOR TR
-3DB8  19 1D                      AND FW
-3DBA  09 80                      AND #$80
-3DBC  63 4F                      RET PV
+3DD2                             LOOSE
+3DD2  09 10              PV1:    AND #$10
+3DD4  33 0A C4                   JNZ PV5
+3DD7  62 4D 3D DD 00 32  PV2:    CALL TRIO               ; an overflow. After an add: the answer's sign is not that of the number before, and
+3DDD  18 1A                      LDA TA                  ;   not that of the number added
+3DDF  1B 1C                      XOR TR
+3DE1  5B 1D                      STA FW
+3DE3  18 10                      LDA MK
+3DE5  09 02                      AND #$02
+3DE7  33 01 F8                   JNZ PV3
+3DEA  18 1B                      LDA TN
+3DEC  1B 1C                      XOR TR
+3DEE  19 1D                      AND FW
+3DF0  09 80                      AND #$80
+3DF2  63 4F                      RET PV
 01F8                             LOOSE
 01F8  18 1B              PV3:    LDA TN                  ; after a subtract: the two numbers' signs differ, and the answer's is not the first's
 01FA  1B 1A                      XOR TA
@@ -3203,21 +3203,21 @@
 
                          ; ---- A = the flags' byte. PUSH AF is all over some programs, so the plain cases are written out here: first, no sum.
                          ;      PTAB has S, Z and P/V, and MK has H and N where the byte wants them. ADC takes the carry in as bit 0
-3F11                             LOOSE
-3F11  18 10              FLAGS:  LDA MK
-3F13  36 3C 71                   JN  FLAGS2
-3F16  32 01 D8                   JZ  FLAGS1
-3F19  09 68                      AND #$68                ; H and N in N1 and N3, or a sum of 16 bits, or P/V in MK?
-3F1B  33 3B F2                   JNZ FLAGS5
-3F1E  18 10                      LDA MK
-3F20  09 12                      AND #$12
-3F22  5B 17                      STA WL
-3F24  86                         LDA CF
-3F25  04                         ADD A
-3F26  CF FF                      LML ZR,#>PTAB
-3F28  10                         LDA M+
-3F29  1D 17                      ADC WL
-3F2B  63 4B                      RET FLAGS
+3F26                             LOOSE
+3F26  18 10              FLAGS:  LDA MK
+3F28  36 3C 82                   JN  FLAGS2
+3F2B  32 01 D8                   JZ  FLAGS1
+3F2E  09 68                      AND #$68                ; H and N in N1 and N3, or a sum of 16 bits, or P/V in MK?
+3F30  33 3C 2E                   JNZ FLAGS5
+3F33  18 10                      LDA MK
+3F35  09 12                      AND #$12
+3F37  5B 17                      STA WL
+3F39  86                         LDA CF
+3F3A  04                         ADD A
+3F3B  CF FF                      LML ZR,#>PTAB
+3F3D  10                         LDA M+
+3F3E  1D 17                      ADC WL
+3F40  63 4B                      RET FLAGS
 01D8                             LOOSE
 01D8  86                 FLAGS1: LDA CF                  ; as POP AF found them: HX is the byte
 01D9  04                         ADD A
@@ -3228,29 +3228,29 @@
                          ;      a sum of 8 bits. TA is the number before it XOR the answer. Then TA XOR the other number has the carry into each bit: bit 4 is H.
                          ;      The overflow is where the answer's sign is not that of the number before, TA, and
                          ;      after an add not that of the other number either, and after a subtract it is
-3C71                             LOOSE
-3C71  04                 FLAGS2: ADD A
-3C72  04                         ADD A                   ; this machine's carry = K_CIN, and MK is two places up:
-3C73  98                         STA TL
-3C74  09 C0                      AND #$C0                ; H and N in N1 and N3, or P/V in MK?
-3C76  33 3B F2                   JNZ FLAGS5
-3C79  88                         LDA TL
-3C7A  09 20                      AND #$20
-3C7C  3A 81                      JZ  FLAGS3
-3C7E  60 0E 01                   STC HX,#1               ; INC and DEC: the number was 1
-3C81  88                 FLAGS3: LDA TL
-3C82  09 08                      AND #$08
-3C84  33 0B D4                   JNZ FLAGS4
-3C87  8F                         LDA ZR
-3C88  1F 0E                      SBB HX
-3C8A  1B 0F                      XOR ZR
-3C8C  5B 1A                      STA TA
-3C8E  1B 0E                      XOR HX
-3C90  09 10                      AND #$10
-3C92  5B 17                      STA WL
-3C94  8E                         LDA HX
-3C95  1B 0F                      XOR ZR
-3C97  30 02 8F                   JMP FLAGS6
+3C82                             LOOSE
+3C82  04                 FLAGS2: ADD A
+3C83  04                         ADD A                   ; this machine's carry = K_CIN, and MK is two places up:
+3C84  98                         STA TL
+3C85  09 C0                      AND #$C0                ; H and N in N1 and N3, or P/V in MK?
+3C87  3B 2E                      JNZ FLAGS5
+3C89  88                         LDA TL
+3C8A  09 20                      AND #$20
+3C8C  3A 91                      JZ  FLAGS3
+3C8E  60 0E 01                   STC HX,#1               ; INC and DEC: the number was 1
+3C91  88                 FLAGS3: LDA TL
+3C92  09 08                      AND #$08
+3C94  33 0B D4                   JNZ FLAGS4
+3C97  8F                         LDA ZR
+3C98  1F 0E                      SBB HX
+3C9A  1B 0F                      XOR ZR
+3C9C  5B 1A                      STA TA
+3C9E  1B 0E                      XOR HX
+3CA0  09 10                      AND #$10
+3CA2  5B 17                      STA WL
+3CA4  8E                         LDA HX
+3CA5  1B 0F                      XOR ZR
+3CA7  30 02 8F                   JMP FLAGS6
 0BD4                             LOOSE
 0BD4  8F                 FLAGS4: LDA ZR
 0BD5  1D 0E                      ADC HX
@@ -3278,29 +3278,29 @@
 029E  1D 17                      ADC WL
 02A0  63 4B                      RET FLAGS
                          ;      and all that is left, the long way
-3BF2                             LOOSE
-3BF2  62 4F 3B F8 00 46  FLAGS5: CALL HN
-3BF8  5B 17                      STA WL
-3BFA  18 10                      LDA MK
-3BFC  09 DF                      AND #$FF-K_HN
-3BFE  32 0A E4                   JZ  FLAGS8
-3C01  62 4F 3C 07 16 78          CALL PV
-3C07  3A 0B                      JZ  FLAGS7
-3C09  08 04                      LDA #4
-3C0B  5B 1C              FLAGS7: STA TR
-3C0D  CF FF                      LML ZR,#>PTAB
-3C0F  10                         LDA M+
-3C10  09 C0                      AND #$C0
-3C12  1A 1C                      OR  TR
-3C14  22 17              FLAGS9: ORS WL
-3C16  86                         LDA CF
-3C17  09 01                      AND #1
-3C19  1A 17                      OR  WL
-3C1B  63 4B                      RET FLAGS
+3C2E                             LOOSE
+3C2E  62 4F 3C 34 00 46  FLAGS5: CALL HN
+3C34  5B 17                      STA WL
+3C36  18 10                      LDA MK
+3C38  09 DF                      AND #$FF-K_HN
+3C3A  32 0A E4                   JZ  FLAGS8
+3C3D  62 4F 3C 43 16 78          CALL PV
+3C43  3A 47                      JZ  FLAGS7
+3C45  08 04                      LDA #4
+3C47  5B 1C              FLAGS7: STA TR
+3C49  CF FF                      LML ZR,#>PTAB
+3C4B  10                         LDA M+
+3C4C  09 C0                      AND #$C0
+3C4E  1A 1C                      OR  TR
+3C50  22 17              FLAGS9: ORS WL
+3C52  86                         LDA CF
+3C53  09 01                      AND #1
+3C55  1A 17                      OR  WL
+3C57  63 4B                      RET FLAGS
 0AE4                             LOOSE
 0AE4  8E                 FLAGS8: LDA HX
 0AE5  09 EC                      AND #$EC
-0AE7  30 3C 14                   JMP FLAGS9
+0AE7  30 3C 50                   JMP FLAGS9
 
                          ; ---- And back: the notes for the flags' byte in A. ZR is 0 for zero, and if not, has the sign. The rest is
                          ;      looked up in HX, where the byte itself is
@@ -4050,68 +4050,68 @@
 07C7                             RST $00
 07C7  08 00                        + LDA #$00
 07C9  98                           + STA TL
-07CA  30 3D BE                     + JMP RSTGO
+07CA  30 3D F4                     + JMP RSTGO
 0FCF                             PLACE $CF               ; RST 8
 0FCF                             RST $08
 0FCF  08 08                        + LDA #$08
 0FD1  98                           + STA TL
-0FD2  30 3D BE                     + JMP RSTGO
-0FD5  (26 not used)
+0FD2  30 3D F4                     + JMP RSTGO
 17D7                             PLACE $D7               ; RST 10
 17D7                             RST $10
 17D7  08 10                        + LDA #$10
 17D9  98                           + STA TL
-17DA  30 3D BE                     + JMP RSTGO
+17DA  30 3D F4                     + JMP RSTGO
 17DD  (26 not used)
 1FDF                             PLACE $DF               ; RST 18
 1FDF                             RST $18
 1FDF  08 18                        + LDA #$18
 1FE1  98                           + STA TL
-1FE2  30 3D BE                     + JMP RSTGO
+1FE2  30 3D F4                     + JMP RSTGO
 1FE5  (26 not used)
 07E7                             PLACE $E7               ; RST 20
 07E7                             RST $20
 07E7  08 20                        + LDA #$20
 07E9  98                           + STA TL
-07EA  30 3D BE                     + JMP RSTGO
+07EA  30 3D F4                     + JMP RSTGO
 0FEF                             PLACE $EF               ; RST 28
 0FEF                             RST $28
 0FEF  08 28                        + LDA #$28
 0FF1  98                           + STA TL
-0FF2  30 3D BE                     + JMP RSTGO
+0FF2  30 3D F4                     + JMP RSTGO
+0FF5  (27 not used)
 17F7                             PLACE $F7               ; RST 30
 17F7                             RST $30
 17F7  08 30                        + LDA #$30
 17F9  98                           + STA TL
-17FA  30 3D BE                     + JMP RSTGO
+17FA  30 3D F4                     + JMP RSTGO
 17FD  (27 not used)
-3DBE                             LOOSE
-3DBE                     RSTGO:  SPDOWN RSTGO1
-3DBE  08 FE                        + LDA #$FE
-3DC0  BB                           + ADDS SPL
-3DC1  3C C5                        + JC RSTGO1
-3DC3  21 0C                        + DEC SPH
-3DC5                     RSTGO1: PUSHPC 1
-3DC5  8C                           + LDA SPH
-3DC6  CB FD                        + LML SPL,#>SCR
-3DC8  58                           + STA M+
-3DC9  89                           + LDA PCL
-3DCA  0C 01                        + ADD #1
-3DCC  CB FD                        + LML SPL,#>SCR
-3DCE  52                           + LMH M+
-3DCF  58                           + STA M+
-3DD0  8A                           + LDA PCH
-3DD1  0D 00                        + ADC #0
-3DD3  CB FD                        + LML SPL,#>SCR
-3DD5  52                           + LMH M+
-3DD6  5A                           + INM
-3DD7  58                           + STA M+
-3DD8  08 00                      LDA #0
-3DDA  9A                         STA PCH
-3DDB  88                         LDA TL
-3DDC  99                         STA PCL+
-3DDD  54                         LMP
-3DDE  40                         DISP
+3DF4                             LOOSE
+3DF4                     RSTGO:  SPDOWN RSTGO1
+3DF4  08 FE                        + LDA #$FE
+3DF6  BB                           + ADDS SPL
+3DF7  3C FB                        + JC RSTGO1
+3DF9  21 0C                        + DEC SPH
+3DFB                     RSTGO1: PUSHPC 1
+3DFB  8C                           + LDA SPH
+3DFC  CB FD                        + LML SPL,#>SCR
+3DFE  58                           + STA M+
+3DFF  89                           + LDA PCL
+3E00  0C 01                        + ADD #1
+3E02  CB FD                        + LML SPL,#>SCR
+3E04  52                           + LMH M+
+3E05  58                           + STA M+
+3E06  8A                           + LDA PCH
+3E07  0D 00                        + ADC #0
+3E09  CB FD                        + LML SPL,#>SCR
+3E0B  52                           + LMH M+
+3E0C  5A                           + INM
+3E0D  58                           + STA M+
+3E0E  08 00                      LDA #0
+3E10  9A                         STA PCH
+3E11  88                         LDA TL
+3E12  99                         STA PCL+
+3E13  54                         LMP
+3E14  40                         DISP
 
                          ; ============================================================
                          ;  The stack
@@ -4205,7 +4205,7 @@
 05FD  43                           + DISP JNZ
 05FE  30 02 3E                     + JMP NEXTC
 15F5                             PLACE $F5               ; PUSH AF
-15F5  62 4B 15 FB 3F 11          CALL FLAGS
+15F5  62 4B 15 FB 3F 26          CALL FLAGS
 15FB  98                         STA TL
 15FC                             SPDOWN PUSHAF1
 15FC  08 FE                        + LDA #$FE
@@ -7470,7 +7470,7 @@
 0019  00                         SHR A
 001A  00                         SHR A
 001B  09 0F                      AND #15                 ;   and the top one down
-001D  30 3E 80                   JMP RRD1
+001D  30 3E 95                   JMP RRD1
 286F                             PLACE $ED,$6F           ; RLD
 286F                             ATPAIR LL
 286F  84                           + LDA LL+
@@ -7493,30 +7493,30 @@
 1A52  5B 16                      STA VV                  ; the low one goes up,
 1A54  8D                         LDA AA
 1A55  09 0F                      AND #15                 ;   and A's in under it
-1A57  30 3E 80                   JMP RRD1
-3E80                             LOOSE
-3E80  22 16              RRD1:   ORS VV
-3E82                             PLANT HH,LL
-3E82  85                           + LDA HH
-3E83  C4 FD                        + LML LL,#>SCR
-3E85  58                           + STA M+
-3E86  18 16                      LDA VV
-3E88                             ATPLANT LL
-3E88  C4 FD                        + LML LL,#>SCR
-3E8A  52                           + LMH M+
-3E8B  58                         STA M+
-3E8C  8D                         LDA AA
-3E8D  09 F0                      AND #$F0
-3E8F  1A 17                      OR  WL
-3E91  9D                         STA AA
-3E92  9F                         STA ZR+
-3E93  59 01                      STI #K_LOG
+1A57  30 3E 95                   JMP RRD1
+3E95                             LOOSE
+3E95  22 16              RRD1:   ORS VV
+3E97                             PLANT HH,LL
+3E97  85                           + LDA HH
+3E98  C4 FD                        + LML LL,#>SCR
+3E9A  58                           + STA M+
+3E9B  18 16                      LDA VV
+3E9D                             ATPLANT LL
+3E9D  C4 FD                        + LML LL,#>SCR
+3E9F  52                           + LMH M+
+3EA0  58                         STA M+
+3EA1  8D                         LDA AA
+3EA2  09 F0                      AND #$F0
+3EA4  1A 17                      OR  WL
+3EA6  9D                         STA AA
+3EA7  9F                         STA ZR+
+3EA8  59 01                      STI #K_LOG
                                  NEXT 2
-3E95  08 02                        + LDA #2
-3E97  B9                           + ADDS PCL
-3E98  54                           + LMP
-3E99  45                           + DISP JNC
-3E9A  30 02 3E                     + JMP NEXTC
+3EAA  08 02                        + LDA #2
+3EAC  B9                           + ADDS PCL
+3EAD  54                           + LMP
+3EAE  45                           + DISP JNC
+3EAF  30 02 3E                     + JMP NEXTC
                          ; ---- IN r,(C) and OUT (C),r: no ports. IN reads $FF, and sets the flags
 2F40                             PLACE $ED,$40           ; IN B,(C)
 2F40  08 FF                      LDA #$FF
@@ -7618,7 +7618,7 @@
 01BA  A4                 LDI1:   INC LL
 01BB  3B BE                      JNZ LDI2
 01BD  A5                         INC HH
-01BE  30 3E 61           LDI2:   JMP LDID
+01BE  30 3E 76           LDI2:   JMP LDID
 2FA8                             PLACE $ED,$A8           ; LDD
 2FA8                             MOVE
 2FA8  83                           + LDA DD
@@ -7642,26 +7642,26 @@
 1A12  B4                           + ADDS LL
 1A13  3C 17                        + JC LDD2
 1A15  21 05                      DEC HH
-1A17  30 3E 61           LDD2:   JMP LDID
-3E61                             LOOSE
-3E61                     LDID:   LESS1 CC,LDID1
-3E61  08 FF                        + LDA #$FF
-3E63  B0                           + ADDS CC
-3E64  3C 68                        + JC LDID1
-3E66  21 01                      DEC BB
-3E68  18 10              LDID1:  LDA MK
-3E6A  09 DF                      AND #$FF-K_HN
-3E6C  32 01 69                   JZ  LDID3
-3E6F  80                         LDA CC
-3E70  1A 01                      OR  BB
-3E72  32 0A B9                   JZ  LDID2
-3E75  60 10 0D                   STC MK,#K_P0+K_PV
-3E78                             NEXT 2
-3E78  08 02                        + LDA #2
-3E7A  B9                           + ADDS PCL
-3E7B  54                           + LMP
-3E7C  45                           + DISP JNC
-3E7D  30 02 3E                     + JMP NEXTC
+1A17  30 3E 76           LDD2:   JMP LDID
+3E76                             LOOSE
+3E76                     LDID:   LESS1 CC,LDID1
+3E76  08 FF                        + LDA #$FF
+3E78  B0                           + ADDS CC
+3E79  3C 7D                        + JC LDID1
+3E7B  21 01                      DEC BB
+3E7D  18 10              LDID1:  LDA MK
+3E7F  09 DF                      AND #$FF-K_HN
+3E81  32 01 69                   JZ  LDID3
+3E84  80                         LDA CC
+3E85  1A 01                      OR  BB
+3E87  32 0A B9                   JZ  LDID2
+3E8A  60 10 0D                   STC MK,#K_P0+K_PV
+3E8D                             NEXT 2
+3E8D  08 02                        + LDA #2
+3E8F  B9                           + ADDS PCL
+3E90  54                           + LMP
+3E91  45                           + DISP JNC
+3E92  30 02 3E                     + JMP NEXTC
 0AB9                             LOOSE
 0AB9  60 10 09           LDID2:  STC MK,#K_P0
 0ABC                             NEXT 2
@@ -7696,67 +7696,67 @@
 2FB0                             PLACE $ED,$B0           ; LDIR
 2FB0                             COUNT LDIR1
 2FB0  80                           + LDA CC
-2FB1  33 3D E1                     + JNZ LDIR1
-2FB4  30 3D DF                     + JMP ON45
+2FB1  33 3D 8E                     + JNZ LDIR1
+2FB4  30 3D 8C                     + JMP ON45
 2FB7  (1 not used)
-3DDF                               + ON45:
-3DDF  21 01                        + DEC BB
-3DE1                     LDIR1:  MOVE
-3DE1  83                           + LDA DD
-3DE2  C2 FD                        + LML EE,#>SCR
-3DE4  58                           + STA M+
-3DE5  84                           + LDA LL+
-3DE6  54                           + LMP
-3DE7  10                           + LDA M+
-3DE8  C2 FD                        + LML EE,#>SCR
-3DEA  52                           + LMH M+
-3DEB  58                           + STA M+
-3DEC  A2                         INC EE
-3DED  3B F0                      JNZ LDIR2
-3DEF  A3                         INC DD
-3DF0  A4                 LDIR2:  INC LL
-3DF1  3B F4                      JNZ LDIR3
-3DF3  A5                         INC HH
-3DF4  21 00              LDIR3:  DEC CC
-3DF6  3B E1                      JNZ LDIR1
-3DF8  81                         LDA BB
-3DF9  32 3E 68                   JZ  LDID1
-3DFC  21 01                      DEC BB
-3DFE  38 E1                      JMP LDIR1
+3D8C                               + ON45:
+3D8C  21 01                        + DEC BB
+3D8E                     LDIR1:  MOVE
+3D8E  83                           + LDA DD
+3D8F  C2 FD                        + LML EE,#>SCR
+3D91  58                           + STA M+
+3D92  84                           + LDA LL+
+3D93  54                           + LMP
+3D94  10                           + LDA M+
+3D95  C2 FD                        + LML EE,#>SCR
+3D97  52                           + LMH M+
+3D98  58                           + STA M+
+3D99  A2                         INC EE
+3D9A  3B 9D                      JNZ LDIR2
+3D9C  A3                         INC DD
+3D9D  A4                 LDIR2:  INC LL
+3D9E  3B A1                      JNZ LDIR3
+3DA0  A5                         INC HH
+3DA1  21 00              LDIR3:  DEC CC
+3DA3  33 3D 8E                   JNZ LDIR1
+3DA6  81                         LDA BB
+3DA7  32 3E 7D                   JZ  LDID1
+3DAA  21 01                      DEC BB
+3DAC  30 3D 8E                   JMP LDIR1
 2FB8                             PLACE $ED,$B8           ; LDDR
 2FB8                             COUNT LDDR1
 2FB8  80                           + LDA CC
-2FB9  33 3C 9C                     + JNZ LDDR1
-2FBC  30 3C 9A                     + JMP ON46
+2FB9  33 3C D4                     + JNZ LDDR1
+2FBC  30 3C D2                     + JMP ON46
 2FBF  (1 not used)
-3C9A                               + ON46:
-3C9A  21 01                        + DEC BB
-3C9C                     LDDR1:  MOVE
-3C9C  83                           + LDA DD
-3C9D  C2 FD                        + LML EE,#>SCR
-3C9F  58                           + STA M+
-3CA0  84                           + LDA LL+
-3CA1  54                           + LMP
-3CA2  10                           + LDA M+
-3CA3  C2 FD                        + LML EE,#>SCR
-3CA5  52                           + LMH M+
-3CA6  58                           + STA M+
-3CA7                             LESS1 EE,LDDR2
-3CA7  08 FF                        + LDA #$FF
-3CA9  B2                           + ADDS EE
-3CAA  3C AE                        + JC LDDR2
-3CAC  21 03                      DEC DD
-3CAE                     LDDR2:  LESS1 LL,LDDR3
-3CAE  08 FF                        + LDA #$FF
-3CB0  B4                           + ADDS LL
-3CB1  3C B5                        + JC LDDR3
-3CB3  21 05                      DEC HH
-3CB5  21 00              LDDR3:  DEC CC
-3CB7  3B 9C                      JNZ LDDR1
-3CB9  81                         LDA BB
-3CBA  32 3E 68                   JZ  LDID1
-3CBD  21 01                      DEC BB
-3CBF  38 9C                      JMP LDDR1
+3CD2                               + ON46:
+3CD2  21 01                        + DEC BB
+3CD4                     LDDR1:  MOVE
+3CD4  83                           + LDA DD
+3CD5  C2 FD                        + LML EE,#>SCR
+3CD7  58                           + STA M+
+3CD8  84                           + LDA LL+
+3CD9  54                           + LMP
+3CDA  10                           + LDA M+
+3CDB  C2 FD                        + LML EE,#>SCR
+3CDD  52                           + LMH M+
+3CDE  58                           + STA M+
+3CDF                             LESS1 EE,LDDR2
+3CDF  08 FF                        + LDA #$FF
+3CE1  B2                           + ADDS EE
+3CE2  3C E6                        + JC LDDR2
+3CE4  21 03                      DEC DD
+3CE6                     LDDR2:  LESS1 LL,LDDR3
+3CE6  08 FF                        + LDA #$FF
+3CE8  B4                           + ADDS LL
+3CE9  3C ED                        + JC LDDR3
+3CEB  21 05                      DEC HH
+3CED  21 00              LDDR3:  DEC CC
+3CEF  3B D4                      JNZ LDDR1
+3CF1  81                         LDA BB
+3CF2  32 3E 7D                   JZ  LDID1
+3CF5  21 01                      DEC BB
+3CF7  38 D4                      JMP LDDR1
                          ; ---- CPI and CPD: A is compared with the byte that HL points to, HL moves on, and BC is one less. The flags are as
                          ;      after CP, but P/V is on unless BC is 0 now, and the carry stays
                                  MACRO SEE
@@ -7832,25 +7832,25 @@
 2EB3  10                           + LDA M+
 2EB4  9E                           + STA HX
 2EB5  8D                           + LDA AA+
-2EB6  30 3E 9D                     + JMP ON41
-3E9D                               + ON41:
-3E9D  16                           + SUB M+
-3E9E  58                           + STA M+
-3E9F  32 11 EA                   JZ  CPI1                ; found
-3EA2  80                         LDA CC
-3EA3  0B 01                      XOR #1
-3EA5  3B AB                      JNZ CPIR2
-3EA7  81                         LDA BB
-3EA8  32 11 EA                   JZ  CPI1                ; this is the last
-3EAB                     CPIR2:  LESS1 CC,CPIR3
-3EAB  08 FF                        + LDA #$FF
-3EAD  B0                           + ADDS CC
-3EAE  3C B2                        + JC CPIR3
-3EB0  21 01                      DEC BB
-3EB2  A4                 CPIR3:  INC LL
-3EB3  33 2E B1                   JNZ CPIR1
-3EB6  A5                         INC HH
-3EB7  30 2E B1                   JMP CPIR1
+2EB6  30 3E B2                     + JMP ON41
+3EB2                               + ON41:
+3EB2  16                           + SUB M+
+3EB3  58                           + STA M+
+3EB4  32 11 EA                   JZ  CPI1                ; found
+3EB7  80                         LDA CC
+3EB8  0B 01                      XOR #1
+3EBA  3B C0                      JNZ CPIR2
+3EBC  81                         LDA BB
+3EBD  32 11 EA                   JZ  CPI1                ; this is the last
+3EC0                     CPIR2:  LESS1 CC,CPIR3
+3EC0  08 FF                        + LDA #$FF
+3EC2  B0                           + ADDS CC
+3EC3  3C C7                        + JC CPIR3
+3EC5  21 01                      DEC BB
+3EC7  A4                 CPIR3:  INC LL
+3EC8  33 2E B1                   JNZ CPIR1
+3ECB  A5                         INC HH
+3ECC  30 2E B1                   JMP CPIR1
 2EB9                             PLACE $ED,$B9           ; CPDR
 2EB9                     CPDR1:  SEE
 2EB9  84                           + LDA LL+
@@ -7858,27 +7858,27 @@
 2EBB  10                           + LDA M+
 2EBC  9E                           + STA HX
 2EBD  8D                           + LDA AA+
-2EBE  30 3E 21                     + JMP ON42
-3E21                               + ON42:
-3E21  16                           + SUB M+
-3E22  58                           + STA M+
-3E23  32 1F 11                   JZ  CPD1
-3E26  80                         LDA CC
-3E27  0B 01                      XOR #1
-3E29  3B 2F                      JNZ CPDR2
-3E2B  81                         LDA BB
-3E2C  32 1F 11                   JZ  CPD1
-3E2F                     CPDR2:  LESS1 CC,CPDR3
-3E2F  08 FF                        + LDA #$FF
-3E31  B0                           + ADDS CC
-3E32  3C 36                        + JC CPDR3
-3E34  21 01                      DEC BB
-3E36                     CPDR3:  LESS1 LL,CPDR1
-3E36  08 FF                        + LDA #$FF
-3E38  B4                           + ADDS LL
-3E39  34 2E B9                     + JC CPDR1
-3E3C  21 05                      DEC HH
-3E3E  30 2E B9                   JMP CPDR1
+2EBE  30 3E 36                     + JMP ON42
+3E36                               + ON42:
+3E36  16                           + SUB M+
+3E37  58                           + STA M+
+3E38  32 1F 11                   JZ  CPD1
+3E3B  80                         LDA CC
+3E3C  0B 01                      XOR #1
+3E3E  3B 44                      JNZ CPDR2
+3E40  81                         LDA BB
+3E41  32 1F 11                   JZ  CPD1
+3E44                     CPDR2:  LESS1 CC,CPDR3
+3E44  08 FF                        + LDA #$FF
+3E46  B0                           + ADDS CC
+3E47  3C 4B                        + JC CPDR3
+3E49  21 01                      DEC BB
+3E4B                     CPDR3:  LESS1 LL,CPDR1
+3E4B  08 FF                        + LDA #$FF
+3E4D  B4                           + ADDS LL
+3E4E  34 2E B9                     + JC CPDR1
+3E51  21 05                      DEC HH
+3E53  30 2E B9                   JMP CPDR1
                          ; ---- INI, OUTI and their like: the ports are not there, but HL and B move all the same. Z is on if B is 0, and N is on
                                  MACRO PORTIN            ; a $FF comes in
                                  PLANT HH,LL
@@ -7923,28 +7923,28 @@
 2DAA  85                           + LDA HH
 2DAB  C4 FD                        + LML LL,#>SCR
 2DAD  58                           + STA M+
-2DAE  30 3E BA                     + JMP ON35
+2DAE  30 3E CF                     + JMP ON35
 2DB1  (1 not used)
-3EBA                               + ON35:
-3EBA  08 FF                        + LDA #$FF
-3EBC  C4 FD                        + LML LL,#>SCR
-3EBE  52                           + LMH M+
-3EBF  58                           + STA M+
-3EC0                             LESS1 LL,IND2
-3EC0  08 FF                        + LDA #$FF
-3EC2  B4                           + ADDS LL
-3EC3  3C C7                        + JC IND2
-3EC5  21 05                      DEC HH
-3EC7                     IND2:   PORTED NX2
-3EC7  21 01                        + DEC BB
-3EC9  9F                           + STA ZR+
-3ECA  59 03                        + STI #K_LOG+2
-3ECC  33 1E B6                     + JNZ NX2
-3ECF  08 02                        + LDA #2
-3ED1  B9                           + ADDS PCL
-3ED2  54                           + LMP
-3ED3  45                           + DISP JNC
-3ED4  30 02 3E                     + JMP NEXTC
+3ECF                               + ON35:
+3ECF  08 FF                        + LDA #$FF
+3ED1  C4 FD                        + LML LL,#>SCR
+3ED3  52                           + LMH M+
+3ED4  58                           + STA M+
+3ED5                             LESS1 LL,IND2
+3ED5  08 FF                        + LDA #$FF
+3ED7  B4                           + ADDS LL
+3ED8  3C DC                        + JC IND2
+3EDA  21 05                      DEC HH
+3EDC                     IND2:   PORTED NX2
+3EDC  21 01                        + DEC BB
+3EDE  9F                           + STA ZR+
+3EDF  59 03                        + STI #K_LOG+2
+3EE1  33 1E B6                     + JNZ NX2
+3EE4  08 02                        + LDA #2
+3EE6  B9                           + ADDS PCL
+3EE7  54                           + LMP
+3EE8  45                           + DISP JNC
+3EE9  30 02 3E                     + JMP NEXTC
 2DB2                             PLACE $ED,$B2           ; INIR
 2DB2                     INIR1:  PORTIN
 2DB2  85                           + LDA HH
@@ -7975,28 +7975,28 @@
 2DBA  85                           + LDA HH
 2DBB  C4 FD                        + LML LL,#>SCR
 2DBD  58                           + STA M+
-2DBE  30 3E D7                     + JMP ON37
+2DBE  30 3E EC                     + JMP ON37
 2DC1  (1 not used)
-3ED7                               + ON37:
-3ED7  08 FF                        + LDA #$FF
-3ED9  C4 FD                        + LML LL,#>SCR
-3EDB  52                           + LMH M+
-3EDC  58                           + STA M+
-3EDD                             LESS1 LL,INDR2
-3EDD  08 FF                        + LDA #$FF
-3EDF  B4                           + ADDS LL
-3EE0  3C E4                        + JC INDR2
-3EE2  21 05                      DEC HH
-3EE4                     INDR2:  PORTED INDR1
-3EE4  21 01                        + DEC BB
-3EE6  9F                           + STA ZR+
-3EE7  59 03                        + STI #K_LOG+2
-3EE9  33 2D BA                     + JNZ INDR1
-3EEC  08 02                        + LDA #2
-3EEE  B9                           + ADDS PCL
-3EEF  54                           + LMP
-3EF0  45                           + DISP JNC
-3EF1  30 02 3E                     + JMP NEXTC
+3EEC                               + ON37:
+3EEC  08 FF                        + LDA #$FF
+3EEE  C4 FD                        + LML LL,#>SCR
+3EF0  52                           + LMH M+
+3EF1  58                           + STA M+
+3EF2                             LESS1 LL,INDR2
+3EF2  08 FF                        + LDA #$FF
+3EF4  B4                           + ADDS LL
+3EF5  3C F9                        + JC INDR2
+3EF7  21 05                      DEC HH
+3EF9                     INDR2:  PORTED INDR1
+3EF9  21 01                        + DEC BB
+3EFB  9F                           + STA ZR+
+3EFC  59 03                        + STI #K_LOG+2
+3EFE  33 2D BA                     + JNZ INDR1
+3F01  08 02                        + LDA #2
+3F03  B9                           + ADDS PCL
+3F04  54                           + LMP
+3F05  45                           + DISP JNC
+3F06  30 02 3E                     + JMP NEXTC
 2CA3                             PLACE $ED,$A3           ; OUTI
 2CA3  A4                 OUTI1:  INC LL
 2CA4  33 01 31                   JNZ OUTI2
@@ -9595,27 +9595,27 @@
 3629  4B 15                        + LML XP
 362B  10                         LDA M+
 362C  5B 18                      STA EL
-362E  30 3F 2D                     + JMP ON58
-3F2D                             ATXYH
-3F2D                               + ON58:
-3F2D  4B 15                        + LML XP
-3F2F  5A                           + INM
-3F30  10                         LDA M+
-3F31  5B 19                      STA EH
-3F33                             ADDXY EH,EL
-3F33  18 18                        + LDA EL
-3F35  4B 15                        + LML XP
-3F37  2C                           + ADDS M+
-3F38  18 19                        + LDA EH
-3F3A  4B 15                        + LML XP
-3F3C  5A                           + INM
-3F3D  13                           + XOR M+
-3F3E  5B 11                        + STA N1
-3F40  18 19                        + LDA EH
+362E  30 3F 42                     + JMP ON58
+3F42                             ATXYH
+3F42                               + ON58:
 3F42  4B 15                        + LML XP
 3F44  5A                           + INM
-3F45  2D                           + ADCS M+
-3F46  30 11 21                     + JMP ADDXY1
+3F45  10                         LDA M+
+3F46  5B 19                      STA EH
+3F48                             ADDXY EH,EL
+3F48  18 18                        + LDA EL
+3F4A  4B 15                        + LML XP
+3F4C  2C                           + ADDS M+
+3F4D  18 19                        + LDA EH
+3F4F  4B 15                        + LML XP
+3F51  5A                           + INM
+3F52  13                           + XOR M+
+3F53  5B 11                        + STA N1
+3F55  18 19                        + LDA EH
+3F57  4B 15                        + LML XP
+3F59  5A                           + INM
+3F5A  2D                           + ADCS M+
+3F5B  30 11 21                     + JMP ADDXY1
 1121                             LOOSE
 1121  5B 12              ADDXY1: STA N3
 1123  07                         SBB A
@@ -9632,107 +9632,107 @@
 32E5                             SPDOWN PUSHXY1
 32E5  08 FE                        + LDA #$FE
 32E7  BB                           + ADDS SPL
-32E8  30 3E 00                     + JMP ON49
+32E8  30 3E 15                     + JMP ON49
 32EB  (2 not used)
-3E00                               + ON49:
-3E00  34 3E 05                     + JC PUSHXY1
-3E03  21 0C                        + DEC SPH
-3E05                     PUSHXY1:PLANT SPH,SPL
-3E05  8C                           + LDA SPH
-3E06  CB FD                        + LML SPL,#>SCR
-3E08  58                           + STA M+
-3E09                             ATXYL
-3E09  4B 15                        + LML XP
-3E0B  10                         LDA M+
-3E0C                             ATPLANT SPL
-3E0C  CB FD                        + LML SPL,#>SCR
-3E0E  52                           + LMH M+
-3E0F  58                         STA M+
-3E10                             ATXYH
-3E10  4B 15                        + LML XP
-3E12  5A                           + INM
-3E13  10                         LDA M+
-3E14                             ATPLANT SPL
-3E14  CB FD                        + LML SPL,#>SCR
-3E16  52                           + LMH M+
-3E17  5A                         INM
-3E18  58                         STA M+
-3E19                             NEXT 2
-3E19  08 02                        + LDA #2
-3E1B  B9                           + ADDS PCL
-3E1C  54                           + LMP
-3E1D  45                           + DISP JNC
-3E1E  30 02 3E                     + JMP NEXTC
+3E15                               + ON49:
+3E15  34 3E 1A                     + JC PUSHXY1
+3E18  21 0C                        + DEC SPH
+3E1A                     PUSHXY1:PLANT SPH,SPL
+3E1A  8C                           + LDA SPH
+3E1B  CB FD                        + LML SPL,#>SCR
+3E1D  58                           + STA M+
+3E1E                             ATXYL
+3E1E  4B 15                        + LML XP
+3E20  10                         LDA M+
+3E21                             ATPLANT SPL
+3E21  CB FD                        + LML SPL,#>SCR
+3E23  52                           + LMH M+
+3E24  58                         STA M+
+3E25                             ATXYH
+3E25  4B 15                        + LML XP
+3E27  5A                           + INM
+3E28  10                         LDA M+
+3E29                             ATPLANT SPL
+3E29  CB FD                        + LML SPL,#>SCR
+3E2B  52                           + LMH M+
+3E2C  5A                         INM
+3E2D  58                         STA M+
+3E2E                             NEXT 2
+3E2E  08 02                        + LDA #2
+3E30  B9                           + ADDS PCL
+3E31  54                           + LMP
+3E32  45                           + DISP JNC
+3E33  30 02 3E                     + JMP NEXTC
 36E1                             PLACE $DD,$E1           ; POP IX
 36E1  8B                         LDA SPL+
 36E2                             PULL EL,POPXY1
 36E2  54                           + LMP
 36E3  10                           + LDA M+
 36E4  5B 18                        + STA EL
-36E6  30 3E 41                     + JMP ON60
-3E41                               + ON60:
-3E41  AB                           + INC SPL
-3E42  3B 46                        + JNZ POPXY1
-3E44  AC                           + INC SPH
-3E45  8B                           + LDA SPL+
-3E46                     POPXY1: PULL EH,POPXY2
-3E46  54                           + LMP
-3E47  10                           + LDA M+
-3E48  5B 19                        + STA EH
-3E4A  AB                           + INC SPL
-3E4B  3B 4F                        + JNZ POPXY2
-3E4D  AC                           + INC SPH
-3E4E  8B                           + LDA SPL+
-3E4F  18 18              POPXY2: LDA EL
-3E51  5F 15                      STA (XP)
-3E53  18 19                      LDA EH
-3E55                             ATXYH
-3E55  4B 15                        + LML XP
-3E57  5A                           + INM
-3E58  58                         STA M+
-3E59                             NEXT 2
-3E59  08 02                        + LDA #2
-3E5B  B9                           + ADDS PCL
-3E5C  54                           + LMP
-3E5D  45                           + DISP JNC
-3E5E  30 02 3E                     + JMP NEXTC
+36E6  30 3E 56                     + JMP ON60
+3E56                               + ON60:
+3E56  AB                           + INC SPL
+3E57  3B 5B                        + JNZ POPXY1
+3E59  AC                           + INC SPH
+3E5A  8B                           + LDA SPL+
+3E5B                     POPXY1: PULL EH,POPXY2
+3E5B  54                           + LMP
+3E5C  10                           + LDA M+
+3E5D  5B 19                        + STA EH
+3E5F  AB                           + INC SPL
+3E60  3B 64                        + JNZ POPXY2
+3E62  AC                           + INC SPH
+3E63  8B                           + LDA SPL+
+3E64  18 18              POPXY2: LDA EL
+3E66  5F 15                      STA (XP)
+3E68  18 19                      LDA EH
+3E6A                             ATXYH
+3E6A  4B 15                        + LML XP
+3E6C  5A                           + INM
+3E6D  58                         STA M+
+3E6E                             NEXT 2
+3E6E  08 02                        + LDA #2
+3E70  B9                           + ADDS PCL
+3E71  54                           + LMP
+3E72  45                           + DISP JNC
+3E73  30 02 3E                     + JMP NEXTC
 34E3                             PLACE $DD,$E3           ; EX (SP),IX
 34E3                             ATPAIR SPL
 34E3  8B                           + LDA SPL+
 34E4  54                           + LMP
 34E5  10                         LDA M+
 34E6  5B 18                      STA EL                  ; what its low half will be
-34E8  30 3D 79                     + JMP ON53
-3D79                             ATPAIR SPL
-3D79                               + ON53:
-3D79  8B                           + LDA SPL+
-3D7A  54                           + LMP
-3D7B  5A                         INM
-3D7C  10                         LDA M+
-3D7D  5B 19                      STA EH
-3D7F                             ATXYL
-3D7F  4B 15                        + LML XP
-3D81  10                         LDA M+
-3D82  98                         STA TL
-3D83                             ATXYH
-3D83  4B 15                        + LML XP
-3D85  5A                           + INM
-3D86  10                         LDA M+
-3D87  5B 16                      STA VV
-3D89                             PUT VV,TL
-3D89  8C                           + LDA SPH
-3D8A  CB FD                        + LML SPL,#>SCR
-3D8C  58                           + STA M+
-3D8D  88                           + LDA TL
-3D8E  CB FD                        + LML SPL,#>SCR
-3D90  52                           + LMH M+
-3D91  58                           + STA M+
-3D92  18 16                        + LDA VV
-3D94  CB FD                        + LML SPL,#>SCR
-3D96  52                           + LMH M+
-3D97  5A                           + INM
-3D98  58                           + STA M+
-3D99  30 3E 4F                   JMP POPXY2
+34E8  30 3D AF                     + JMP ON53
+3DAF                             ATPAIR SPL
+3DAF                               + ON53:
+3DAF  8B                           + LDA SPL+
+3DB0  54                           + LMP
+3DB1  5A                         INM
+3DB2  10                         LDA M+
+3DB3  5B 19                      STA EH
+3DB5                             ATXYL
+3DB5  4B 15                        + LML XP
+3DB7  10                         LDA M+
+3DB8  98                         STA TL
+3DB9                             ATXYH
+3DB9  4B 15                        + LML XP
+3DBB  5A                           + INM
+3DBC  10                         LDA M+
+3DBD  5B 16                      STA VV
+3DBF                             PUT VV,TL
+3DBF  8C                           + LDA SPH
+3DC0  CB FD                        + LML SPL,#>SCR
+3DC2  58                           + STA M+
+3DC3  88                           + LDA TL
+3DC4  CB FD                        + LML SPL,#>SCR
+3DC6  52                           + LMH M+
+3DC7  58                           + STA M+
+3DC8  18 16                        + LDA VV
+3DCA  CB FD                        + LML SPL,#>SCR
+3DCC  52                           + LMH M+
+3DCD  5A                           + INM
+3DCE  58                           + STA M+
+3DCF  30 3E 64                   JMP POPXY2
 36E9                             PLACE $DD,$E9           ; JP (IX)
 36E9                             ATXYH
 36E9  4B 15                        + LML XP
@@ -9770,47 +9770,47 @@
                          ;      there is no place for each, and it is worked out here. WL is the code, VV the byte, and EL which shift or which bit
                          ;      If the code's last three bits are not 6, the answer goes to that register too: that is the chip's, and not the manual's
 34CB                             PLACE $DD,$CB           ; $DD $CB d, and the code
-34CB  62 4B 3B 8F 05 6D          CALL XYPLANT,XYBIT
+34CB  62 4B 3B CC 05 6D          CALL XYPLANT,XYBIT
 34D1  (2 not used)
-3B8F                             LOOSE
-3B8F                     XYBIT:  ATCODE3
-3B8F  89                           + LDA PCL+
-3B90  54                           + LMP
-3B91  5A                           + INM
-3B92  5A                           + INM
-3B93  5A                           + INM
-3B94  10                         LDA M+
-3B95  5B 17                      STA WL
-3B97  00                         SHR A
-3B98  00                         SHR A
-3B99  00                         SHR A
-3B9A  09 07                      AND #7
-3B9C  5B 18                      STA EL
-3B9E                             ATPLANT TL
-3B9E  C8 FD                        + LML TL,#>SCR
-3BA0  52                           + LMH M+
-3BA1  10                         LDA M+
-3BA2  5B 16                      STA VV
-3BA4  18 17                      LDA WL
-3BA6  09 C0                      AND #$C0
-3BA8  32 3D 0E                   JZ  XYSHIFT
-3BAB  18 18                      LDA EL
-3BAD  0C 2D                      ADD #MASKS
-3BAF  48                         LML A                   ; (MAR is in page $FE: it was just on WL)
-3BB0  10                         LDA M+
-3BB1  5B 19                      STA EH                  ; the bit
-3BB3  18 17                      LDA WL
-3BB5  37 16 C7                   JNN XYBIT1
-3BB8  04                         ADD A
-3BB9  36 11 C7                   JN  XYSET
-3BBC  18 19                      LDA EH                  ; RES
-3BBE  0B FF                      XOR #$FF
-3BC0  19 16                      AND VV
-3BC2  30 3C E8                   JMP XYSTORE
+3BCC                             LOOSE
+3BCC                     XYBIT:  ATCODE3
+3BCC  89                           + LDA PCL+
+3BCD  54                           + LMP
+3BCE  5A                           + INM
+3BCF  5A                           + INM
+3BD0  5A                           + INM
+3BD1  10                         LDA M+
+3BD2  5B 17                      STA WL
+3BD4  00                         SHR A
+3BD5  00                         SHR A
+3BD6  00                         SHR A
+3BD7  09 07                      AND #7
+3BD9  5B 18                      STA EL
+3BDB                             ATPLANT TL
+3BDB  C8 FD                        + LML TL,#>SCR
+3BDD  52                           + LMH M+
+3BDE  10                         LDA M+
+3BDF  5B 16                      STA VV
+3BE1  18 17                      LDA WL
+3BE3  09 C0                      AND #$C0
+3BE5  32 3D 45                   JZ  XYSHIFT
+3BE8  18 18                      LDA EL
+3BEA  0C 2D                      ADD #MASKS
+3BEC  48                         LML A                   ; (MAR is in page $FE: it was just on WL)
+3BED  10                         LDA M+
+3BEE  5B 19                      STA EH                  ; the bit
+3BF0  18 17                      LDA WL
+3BF2  37 16 C7                   JNN XYBIT1
+3BF5  04                         ADD A
+3BF6  36 11 C7                   JN  XYSET
+3BF9  18 19                      LDA EH                  ; RES
+3BFB  0B FF                      XOR #$FF
+3BFD  19 16                      AND VV
+3BFF  38 F9                      JMP XYSTORE
 11C7                             LOOSE
 11C7  18 19              XYSET:  LDA EH
 11C9  1A 16                      OR  VV
-11CB  30 3C E8                   JMP XYSTORE
+11CB  30 3C F9                   JMP XYSTORE
 11CE  (3 not used)
 16C7                             LOOSE
 16C7  18 19              XYBIT1: LDA EH
@@ -9823,20 +9823,20 @@
 16D1  54                           + LMP
 16D2  45                           + DISP JNC
 16D3  30 02 3E                     + JMP NEXTC
-3D0E                             LOOSE
-3D0E  61 49 08 B7        XYSHIFT:STC R_ROT,#>XYSHIFTED,#<XYSHIFTED
-3D12  18 18                      LDA EL
-3D14  32 10 48                   JZ  RLCV
-3D17  0E 02                      SUB #2
-3D19  34 16 4E                   JC  RRCV
-3D1C  32 09 E2                   JZ  RLV
-3D1F  0E 02                      SUB #2
-3D21  34 0A 43                   JC  RRV
-3D24  32 02 DD                   JZ  SLAV
-3D27  0E 02                      SUB #2
-3D29  34 18 50                   JC  SRAV
-3D2C  32 30 00                   JZ  SLLV
-3D2F  30 0F 29                   JMP SRLV
+3D45                             LOOSE
+3D45  61 49 08 B7        XYSHIFT:STC R_ROT,#>XYSHIFTED,#<XYSHIFTED
+3D49  18 18                      LDA EL
+3D4B  32 10 48                   JZ  RLCV
+3D4E  0E 02                      SUB #2
+3D50  34 16 4E                   JC  RRCV
+3D53  32 09 E2                   JZ  RLV
+3D56  0E 02                      SUB #2
+3D58  34 0A 43                   JC  RRV
+3D5B  32 02 DD                   JZ  SLAV
+3D5E  0E 02                      SUB #2
+3D60  34 18 50                   JC  SRAV
+3D63  32 30 00                   JZ  SLLV
+3D66  30 0F 29                   JMP SRLV
 08B7                             LOOSE
 08B7  5B 16              XYSHIFTED:STA VV
 08B9  07                         SBB A
@@ -9844,31 +9844,31 @@
 08BB  18 16                      LDA VV
 08BD  9F                         STA ZR+
 08BE  59 01                      STI #K_LOG
-08C0  30 3C E8                   JMP XYSTORE
+08C0  30 3C F9                   JMP XYSTORE
 08C3  (5 not used)
-3CE8                             LOOSE
-3CE8  5B 16              XYSTORE:STA VV
-3CEA                             ATPLANT TL
-3CEA  C8 FD                        + LML TL,#>SCR
-3CEC  52                           + LMH M+
-3CED  58                         STA M+
-3CEE  18 17                      LDA WL
-3CF0  09 07                      AND #7
-3CF2  0B 06                      XOR #6
-3CF4  32 27 FF                   JZ  NX4
-3CF7  0B 07                      XOR #7                  ; the registers' cells are in the order C B E D L H: so it is the number with its last bit turned over,
-3CF9  0B 06                      XOR #CF
-3CFB  32 10 BF                   JZ  XYSTORE1            ;   but A, which is 7, would be the cell 6
-3CFE  0B 06                      XOR #CF
-3D00  5B 18                      STA EL
-3D02  18 16                      LDA VV
-3D04  5F 18                      STA (EL)
-3D06                             NEXT 4
-3D06  08 04                        + LDA #4
-3D08  B9                           + ADDS PCL
-3D09  54                           + LMP
-3D0A  45                           + DISP JNC
-3D0B  30 02 3E                     + JMP NEXTC
+3CF9                             LOOSE
+3CF9  5B 16              XYSTORE:STA VV
+3CFB                             ATPLANT TL
+3CFB  C8 FD                        + LML TL,#>SCR
+3CFD  52                           + LMH M+
+3CFE  58                         STA M+
+3CFF  18 17                      LDA WL
+3D01  09 07                      AND #7
+3D03  0B 06                      XOR #6
+3D05  32 27 FF                   JZ  NX4
+3D08  0B 07                      XOR #7                  ; the registers' cells are in the order C B E D L H: so it is the number with its last bit turned over,
+3D0A  0B 06                      XOR #CF
+3D0C  32 10 BF                   JZ  XYSTORE1            ;   but A, which is 7, would be the cell 6
+3D0F  0B 06                      XOR #CF
+3D11  5B 18                      STA EL
+3D13  18 16                      LDA VV
+3D15  5F 18                      STA (EL)
+3D17                             NEXT 4
+3D17  08 04                        + LDA #4
+3D19  B9                           + ADDS PCL
+3D1A  54                           + LMP
+3D1B  45                           + DISP JNC
+3D1C  30 02 3E                     + JMP NEXTC
 10BF                             LOOSE
 10BF  18 16              XYSTORE1:LDA VV
 10C1  9D                         STA AA
@@ -9910,7 +9910,7 @@
 0A07  9D                 CONST2: STA AA
 0A08  63 53                      RET WAITING
 194F                             LOOSE
-194F  62 4D 19 55 3F 49  CONSTF: CALL LOST
+194F  62 4D 19 55 3F 5E  CONSTF: CALL LOST
 1955  30 09 FF                   JMP CONST1
 1958  (1 not used)
 
@@ -9954,7 +9954,7 @@
 0D89  18 F8                      LDA RBR
 0D8B  63 53                      RET GETKEY
 1AB0                             LOOSE
-1AB0  62 4D 1A B6 3F 49  CONINF: CALL LOST
+1AB0  62 4D 1A B6 3F 5E  CONINF: CALL LOST
 1AB6  30 0D 81                   JMP KEYWAIT
 1AB9  (1 not used)
 
@@ -10034,33 +10034,34 @@
                                  ENDM
 2C83                             PLACE $ED,$83           ; read a record
 2C83  61 47 10 CA                STC R_FAIL,#>RWFAIL,#<RWFAIL
-2C87  30 3C C1                     + JMP ON20
+2C87  30 3C AA                     + JMP ON20
 2C8A  (1 not used)
-3CC1                               + ON20:
-3CC1  62 53 3C C7 3C 1D          CALL GETSEC
-3CC7  83                         LDA DD
-3CC8  5B 16                      STA VV
-3CCA  8D                         LDA AA
-3CCB  98                         STA TL
-3CCC  81                         LDA BB
-3CCD  33 08 50                   JNZ READB
-3CD0                     READA:  GIVE SDBUF,READA1
-3CD0  83                           + LDA DD
-3CD1  C2 FD                        + LML EE,#>SCR
-3CD3  58                           + STA M+
-3CD4  C8 FB                        + LML TL,#>SDBUF
-3CD6  10                           + LDA M+
-3CD7  C2 FD                        + LML EE,#>SCR
-3CD9  52                           + LMH M+
-3CDA  58                           + STA M+
-3CDB  A2                           + INC EE
-3CDC  3B DF                        + JNZ READA1
-3CDE  A3                           + INC DD
-3CDF                     READA1: MORE READA
-3CDF  A8                           + INC TL
-3CE0  09 7F                        + AND #$7F
-3CE2  33 3C D0                     + JNZ READA
-3CE5  30 09 B8                   JMP COPIED
+3CAA                               + ON20:
+3CAA  62 53 3C B0 3B 8F          CALL GETSEC
+3CB0  83                         LDA DD
+3CB1  5B 16                      STA VV
+3CB3  8D                         LDA AA
+3CB4  98                         STA TL
+3CB5  81                         LDA BB
+3CB6  09 01                      AND #1
+3CB8  33 08 50                   JNZ READB
+3CBB                     READA:  GIVE SDBUF,READA1
+3CBB  83                           + LDA DD
+3CBC  C2 FD                        + LML EE,#>SCR
+3CBE  58                           + STA M+
+3CBF  C8 FB                        + LML TL,#>SDBUF
+3CC1  10                           + LDA M+
+3CC2  C2 FD                        + LML EE,#>SCR
+3CC4  52                           + LMH M+
+3CC5  58                           + STA M+
+3CC6  A2                           + INC EE
+3CC7  3B CA                        + JNZ READA1
+3CC9  A3                           + INC DD
+3CCA                     READA1: MORE READA
+3CCA  A8                           + INC TL
+3CCB  09 7F                        + AND #$7F
+3CCD  3B BB                        + JNZ READA
+3CCF  30 09 B8                   JMP COPIED
 0850                             LOOSE
 0850                     READB:  GIVE SDBUF2,READB1
 0850  83                           + LDA DD
@@ -10109,32 +10110,33 @@
                                  ENDM
 2B84                             PLACE $ED,$84           ; write a record
 2B84  61 47 10 CA                STC R_FAIL,#>RWFAIL,#<RWFAIL
-2B88  30 3D 32                     + JMP ON15
+2B88  30 3D 1F                     + JMP ON15
 2B8B  (1 not used)
-3D32                               + ON15:
-3D32  62 53 3D 38 3C 1D          CALL GETSEC
-3D38  60 46 01                   STC DIRTY,#1
-3D3B  83                         LDA DD
-3D3C  5B 16                      STA VV
-3D3E  8D                         LDA AA
-3D3F  98                         STA TL
-3D40  81                         LDA BB
-3D41  33 02 B0                   JNZ WRITEB
-3D44                     WRITEA: GET SDBUF,WRITEA1
-3D44  82                           + LDA EE+
-3D45  54                           + LMP
-3D46  10                           + LDA M+
-3D47  C8 FB                        + LML TL,#>SDBUF
-3D49  58                           + STA M+
-3D4A  A2                           + INC EE
-3D4B  3B 4E                        + JNZ WRITEA1
-3D4D  A3                           + INC DD
-3D4E                     WRITEA1:
-3D4E                             MORE WRITEA
-3D4E  A8                           + INC TL
-3D4F  09 7F                        + AND #$7F
-3D51  3B 44                        + JNZ WRITEA
-3D53  30 0D 18                   JMP WRITTEN
+3D1F                               + ON15:
+3D1F  62 53 3D 25 3B 8F          CALL GETSEC
+3D25  60 46 01                   STC DIRTY,#1
+3D28  83                         LDA DD
+3D29  5B 16                      STA VV
+3D2B  8D                         LDA AA
+3D2C  98                         STA TL
+3D2D  81                         LDA BB
+3D2E  09 01                      AND #1
+3D30  33 02 B0                   JNZ WRITEB
+3D33                     WRITEA: GET SDBUF,WRITEA1
+3D33  82                           + LDA EE+
+3D34  54                           + LMP
+3D35  10                           + LDA M+
+3D36  C8 FB                        + LML TL,#>SDBUF
+3D38  58                           + STA M+
+3D39  A2                           + INC EE
+3D3A  3B 3D                        + JNZ WRITEA1
+3D3C  A3                           + INC DD
+3D3D                     WRITEA1:
+3D3D                             MORE WRITEA
+3D3D  A8                           + INC TL
+3D3E  09 7F                        + AND #$7F
+3D40  3B 33                        + JNZ WRITEA
+3D42  30 0D 18                   JMP WRITTEN
 02B0                             LOOSE
 02B0                     WRITEB: GET SDBUF2,WRITEB1
 02B0  82                           + LDA EE+
@@ -10181,32 +10183,43 @@
 0561  45                           + DISP JNC
 0562  30 02 3E                     + JMP NEXTC
 1BB1                             LOOSE
-1BB1  62 4D 1B B7 3F 49  WARMF:  CALL LOST
+1BB1  62 4D 1B B7 3F 5E  WARMF:  CALL LOST
 1BB7  30 05 53                   JMP WARM1
 1BBA  (1 not used)
 
-                         ; ---- make the sector in H and L the one in SDBUF
-3C1D                             LOOSE
-3C1D  18 45              GETSEC: LDA CURV
-3C1F  3A 2B                      JZ  GETSEC1
-3C21  85                         LDA HH
-3C22  1B 42                      XOR C3
-3C24  3B 2B                      JNZ GETSEC1
-3C26  84                         LDA LL
-3C27  1B 43                      XOR C4
-3C29  3A 46                      JZ  GETSEC2             ; it is there already
-3C2B                     GETSEC1:
-3C2B  62 4F 3C 31 03 91          CALL FLUSH
-3C31  60 45 00                   STC CURV,#0
-3C34  85                         LDA HH
-3C35  5B 42                      STA C3
-3C37  84                         LDA LL
-3C38  5B 43                      STA C4
-3C3A  60 36 FB                   STC BH,#>SDBUF
-3C3D  62 51 3C 43 38 D0          CALL SDRD
-3C43  60 45 01                   STC CURV,#1
-3C46                     GETSEC2:
-3C46  63 53                      RET GETSEC
+                         ; ---- make the sector in B, H and L the one in SDBUF
+3B8F                             LOOSE
+3B8F  18 45              GETSEC: LDA CURV
+3B91  3A A7                      JZ  GETSEC1
+3B93  81                         LDA BB                  ; the sector's number has three bytes. The high one is $08 and up: CP/M's part of the card starts at
+3B94  00                         SHR A                   ;   sector 524,288, and B says which 65,536 of it, above the bit that says which half of the sector
+3B95  09 7F                      AND #$7F
+3B97  0C 08                      ADD #8
+3B99  1B 41                      XOR C2
+3B9B  3B A7                      JNZ GETSEC1
+3B9D  85                         LDA HH
+3B9E  1B 42                      XOR C3
+3BA0  3B A7                      JNZ GETSEC1
+3BA2  84                         LDA LL
+3BA3  1B 43                      XOR C4
+3BA5  3A CA                      JZ  GETSEC2             ; it is there already
+3BA7                     GETSEC1:
+3BA7  62 4F 3B AD 03 91          CALL FLUSH
+3BAD  60 45 00                   STC CURV,#0
+3BB0  81                         LDA BB
+3BB1  00                         SHR A
+3BB2  09 7F                      AND #$7F
+3BB4  0C 08                      ADD #8
+3BB6  5B 41                      STA C2
+3BB8  85                         LDA HH
+3BB9  5B 42                      STA C3
+3BBB  84                         LDA LL
+3BBC  5B 43                      STA C4
+3BBE  60 36 FB                   STC BH,#>SDBUF
+3BC1  62 51 3B C7 38 D0          CALL SDRD
+3BC7  60 45 01                   STC CURV,#1
+3BCA                     GETSEC2:
+3BCA  63 53                      RET GETSEC
 
                          ; ---- if SDBUF was changed, write it to the card
 0391                             LOOSE
@@ -10220,44 +10233,44 @@
                          ; ---- A changed sector could not be written. The program was told long ago that its record
                          ;      was written, so the only one left to tell is the person. Then things go on: if the
                          ;      card is still wrong, the next read or write says "Bad Sector"
-3F49                             LOOSE
-3F49                     LOST:   AT  SDBUF               ; (the text is stored in SDBUF, which holds nothing now)
-3F49  4D 00 FB                     + LML #<SDBUF,#>SDBUF
-3F4C                             TEXT "\r\nNot written\r\n\0"
-3F4C  5D 0D                        + STI #13
-3F4E  0A                           + STI #10
-3F4F  4E                           + STI #'N'
-3F50  6F                           + STI #'o'
-3F51  74                           + STI #'t'
-3F52  20                           + STI #32
-3F53  77                           + STI #'w'
-3F54  72                           + STI #'r'
-3F55  69                           + STI #'i'
-3F56  74                           + STI #'t'
-3F57  74                           + STI #'t'
-3F58  65                           + STI #'e'
-3F59  6E                           + STI #'n'
-3F5A  0D                           + STI #13
-3F5B  0A                           + STI #10
-3F5C  00                           + STI #0
-3F5D  62 4B 3F 63 0F F5          CALL SAY
-3F63  63 4D                      RET LOST
-3F65  (155 not used)
+3F5E                             LOOSE
+3F5E                     LOST:   AT  SDBUF               ; (the text is stored in SDBUF, which holds nothing now)
+3F5E  4D 00 FB                     + LML #<SDBUF,#>SDBUF
+3F61                             TEXT "\r\nNot written\r\n\0"
+3F61  5D 0D                        + STI #13
+3F63  0A                           + STI #10
+3F64  4E                           + STI #'N'
+3F65  6F                           + STI #'o'
+3F66  74                           + STI #'t'
+3F67  20                           + STI #32
+3F68  77                           + STI #'w'
+3F69  72                           + STI #'r'
+3F6A  69                           + STI #'i'
+3F6B  74                           + STI #'t'
+3F6C  74                           + STI #'t'
+3F6D  65                           + STI #'e'
+3F6E  6E                           + STI #'n'
+3F6F  0D                           + STI #13
+3F70  0A                           + STI #10
+3F71  00                           + STI #0
+3F72  62 4B 3F 78 0F D5          CALL SAY
+3F78  63 4D                      RET LOST
+3F7A  (134 not used)
 
                          ; ---- send the text in SDBUF, up to its 0
-0FF5                             LOOSE
-0FF5  60 35 00           SAY:    STC BL,#0
-0FF8  4F 35 FB           SAY1:   LML BL,#>SDBUF
-0FFB  10                         LDA M+
-0FFC  32 12 10                   JZ  SAY3
-0FFF  5B 16                      STA VV
-1001  18 FD              SAY2:   LDA LSR
-1003  09 20                      AND #$20
-1005  3A 01                      JZ  SAY2
-1007  18 16                      LDA VV
-1009  5B F8                      STA RBR
-100B  20 35                      INC BL
-100D  30 0F F8                   JMP SAY1
+0FD5                             LOOSE
+0FD5  60 35 00           SAY:    STC BL,#0
+0FD8  4F 35 FB           SAY1:   LML BL,#>SDBUF
+0FDB  10                         LDA M+
+0FDC  32 12 10                   JZ  SAY3
+0FDF  5B 16                      STA VV
+0FE1  18 FD              SAY2:   LDA LSR
+0FE3  09 20                      AND #$20
+0FE5  3A E1                      JZ  SAY2
+0FE7  18 16                      LDA VV
+0FE9  5B F8                      STA RBR
+0FEB  20 35                      INC BL
+0FED  38 D8                      JMP SAY1
 1210                             LOOSE
 1210  63 4B              SAY3:   RET SAY
 
@@ -10697,7 +10710,7 @@
 3A7F  30 00 DD                   JMP GO
 
                          ; ---- Start the card, and read CP/M to where it runs: SYSSECS sectors, from the first of
-                         ;      CP/M's part of the card, which is sector 65,536.
+                         ;      CP/M's part of the card, which is sector 524,288.
                          ;      Then the BIOS's calls are changed to this ROM's. The BIOS starts with a row of jumps, so each call can be found
                          ;      there: \1 is which jump. WAS looks for the code that has to be there, and NOW puts the new one in its place, after $ED.
                          ;      If there is another code, it is not a BIOS that this ROM knows
@@ -10718,10 +10731,10 @@
                                  ENDM
 37FB                             LOOSE
 37FB                     LOADSYS:
-37FB  61 47 3E F4                STC R_FAIL,#>NOCARD,#<NOCARD
+37FB  61 47 3F 09                STC R_FAIL,#>NOCARD,#<NOCARD
 37FF  62 51 38 05 3A 82          CALL SDINIT
 3805  61 41                      LDM C2
-3807  01                         STI #1
+3807  08                         STI #8
 3808  00                         STI #0
 3809  59 00                      STI #0
 380B  60 36 DE                   STC BH,#>CCP
@@ -10734,7 +10747,7 @@
 381A  4D 00 DE                     + LML #<CCP,#>CCP
 381D  10                         LDA M+
 381E  0B C3                      XOR #$C3
-3820  33 3E F4                   JNZ NOCARD              ; CP/M starts with a jump. If this is not one, the card has no CP/M
+3820  33 3F 09                   JNZ NOCARD              ; CP/M starts with a jump. If this is not one, the card has no CP/M
 3823                             ATCALL 0,12             ; the greeting, a character of it
 3823  4D 01 F4                     + LML #<BIOS+1+0+0+0,#>BIOS+1+0+0+0
 3826  10                           + LDA M+
@@ -10743,7 +10756,7 @@
 382A                             WAS $18
 382A  10                           + LDA M+
 382B  0B 18                        + XOR #$18
-382D  33 3E F4                     + JNZ NOCARD
+382D  33 3F 09                     + JNZ NOCARD
 3830                             ATCALL 0,12
 3830  4D 01 F4                     + LML #<BIOS+1+0+0+0,#>BIOS+1+0+0+0
 3833  10                           + LDA M+
@@ -10760,7 +10773,7 @@
 3842                             WAS $31
 3842  10                           + LDA M+
 3843  0B 31                        + XOR #$31
-3845  33 3E F4                     + JNZ NOCARD
+3845  33 3F 09                     + JNZ NOCARD
 3848                             ATCALL 1,0
 3848  4D 04 F4                     + LML #<BIOS+1+1+1+1,#>BIOS+1+1+1+1
 384B  10                           + LDA M+
@@ -10777,7 +10790,7 @@
 385A                             WAS $08
 385A  10                           + LDA M+
 385B  0B 08                        + XOR #$08
-385D  33 3E F4                     + JNZ NOCARD
+385D  33 3F 09                     + JNZ NOCARD
 3860                             ATCALL 2,0
 3860  4D 07 F4                     + LML #<BIOS+1+2+2+2,#>BIOS+1+2+2+2
 3863  10                           + LDA M+
@@ -10794,7 +10807,7 @@
 3872                             WAS $10
 3872  10                           + LDA M+
 3873  0B 10                        + XOR #$10
-3875  33 3E F4                     + JNZ NOCARD
+3875  33 3F 09                     + JNZ NOCARD
 3878                             ATCALL 3,0
 3878  4D 0A F4                     + LML #<BIOS+1+3+3+3,#>BIOS+1+3+3+3
 387B  10                           + LDA M+
@@ -10811,7 +10824,7 @@
 388A                             WAS $18
 388A  10                           + LDA M+
 388B  0B 18                        + XOR #$18
-388D  33 3E F4                     + JNZ NOCARD
+388D  33 3F 09                     + JNZ NOCARD
 3890                             ATCALL 4,0
 3890  4D 0D F4                     + LML #<BIOS+1+4+4+4,#>BIOS+1+4+4+4
 3893  10                           + LDA M+
@@ -10828,7 +10841,7 @@
 38A2                             WAS $20
 38A2  10                           + LDA M+
 38A3  0B 20                        + XOR #$20
-38A5  33 3E F4                     + JNZ NOCARD
+38A5  33 3F 09                     + JNZ NOCARD
 38A8                             ATCALL 13,3
 38A8  4D 28 F4                     + LML #<BIOS+1+13+13+13,#>BIOS+1+13+13+13
 38AB  10                           + LDA M+
@@ -10845,7 +10858,7 @@
 38BA                             WAS $28
 38BA  10                           + LDA M+
 38BB  0B 28                        + XOR #$28
-38BD  33 3E F4                     + JNZ NOCARD
+38BD  33 3F 09                     + JNZ NOCARD
 38C0                             ATCALL 14,3
 38C0  4D 2B F4                     + LML #<BIOS+1+14+14+14,#>BIOS+1+14+14+14
 38C3  10                           + LDA M+
@@ -10858,23 +10871,23 @@
 38CE  63 4F                      RET LOADSYS
 
                          ; ---- No card, or not one with CP/M: say so, wait for a key, and try again
-3EF4                             LOOSE
-3EF4                     NOCARD: AT  SDBUF
-3EF4  4D 00 FB                     + LML #<SDBUF,#>SDBUF
-3EF7                             TEXT "\r\nCard?\0"
-3EF7  5D 0D                        + STI #13
-3EF9  0A                           + STI #10
-3EFA  43                           + STI #'C'
-3EFB  61                           + STI #'a'
-3EFC  72                           + STI #'r'
-3EFD  64                           + STI #'d'
-3EFE  3F                           + STI #'?'
-3EFF  00                           + STI #0
-3F00  62 4B 3F 06 0F F5          CALL SAY
-3F06                     BOOTKEY:
-3F06  18 FD                      LDA LSR
-3F08  09 01                      AND #1
-3F0A  3A 06                      JZ  BOOTKEY
-3F0C  18 F8                      LDA RBR
-3F0E  30 37 FB                   JMP LOADSYS
+3F09                             LOOSE
+3F09                     NOCARD: AT  SDBUF
+3F09  4D 00 FB                     + LML #<SDBUF,#>SDBUF
+3F0C                             TEXT "\r\nCard?\0"
+3F0C  5D 0D                        + STI #13
+3F0E  0A                           + STI #10
+3F0F  43                           + STI #'C'
+3F10  61                           + STI #'a'
+3F11  72                           + STI #'r'
+3F12  64                           + STI #'d'
+3F13  3F                           + STI #'?'
+3F14  00                           + STI #0
+3F15  62 4B 3F 1B 0F D5          CALL SAY
+3F1B                     BOOTKEY:
+3F1B  18 FD                      LDA LSR
+3F1D  09 01                      AND #1
+3F1F  3A 1B                      JZ  BOOTKEY
+3F21  18 F8                      LDA RBR
+3F23  30 37 FB                   JMP LOADSYS
 

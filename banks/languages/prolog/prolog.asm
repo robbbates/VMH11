@@ -1556,5 +1556,9 @@ WPOP9:  RET WPOP
         INCLUDE prolog-text.asm
         INCLUDE prolog-gc.asm
 ; The card itself. It asks for no places, so it is behind them, with all that comes after
+        INCLUDE ../../shared/folders.asm
+        MACRO SDFOLDER
+        STI #F_PL
+        ENDM
         INCLUDE ../../shared/sd.asm
         INCLUDE prolog-boot.asm

@@ -3,7 +3,7 @@
 ;  had its cassette interface.
 ;
 ;  C100R prints a * and waits for a line:
-;     (nothing)          lists the files that can be used here: NAME.A1 and NAME.B8S
+;     (nothing)          lists the files that can be used here: the Apple 1's own folder, and B8Script's
 ;     NAME               loads NAME.A1, and says what to type to run it
 ;     NAME.B8S           loads a B8Script program to where B8Script looks for one
 ;     300.3FF NAME       saves those bytes as NAME.A1
@@ -20,6 +20,7 @@ GET     EQU     $53             ;     A = the next byte. A sector runs on into t
 WRITE   EQU     $63             ;     get ready to write there
 PUT     EQU     $73             ;     A is the next byte
 DONE    EQU     $93             ;     finish the sector: read the rest of it, or fill it up with zeros
+FOLDER  EQU     $A3             ;     from now on the sectors are those of the folder A
 ;
 ;  At a reset this looks for WOZMON.A1 first, and for that it must not touch the RAM of a program that is
 ;  there. So its cells are its own, after the code, and an address to load to is written into the instruction
@@ -140,15 +141,17 @@ ENTER:  TSX
         STX     QUIET
         JMP     NAMED
 
-; ---- List the files that are any use here: three on a line, 13 characters for each, for an Apple 1's line has 40
+; ---- List the files that are any use here, those of our own folder and then B8Script's: three on a line, 13 characters for each, for an Apple 1's line has 40
 LIST:   LDA     #1
         STA     ACROSS          ; how many still fit on this line, and 1
+        LDA     #$FF
+        JSR     LIST0
+        LDA     #2
+LIST0:  STA     KIND
         JSR     FIRST
 LIST1:  JSR     NEXT
         LDA     ENTRY
         BEQ     LIST3
-        JSR     KINDOF
-        BNE     LIST3
         DEC     ACROSS
         BNE     LIST2
         LDA     #3
@@ -396,11 +399,16 @@ FIND4:  LDA     FILE
         SEC
         RTS
 
-; ---- FIRST: start the card, and see that it is one of ours: the first entry of the directory says so
+; ---- FIRST: start the card, go to the folder that has files of this KIND, and see that it is one of ours: the first entry
+;      of its directory says so
 FIRST:  DB      CARD
         LDX     #M_CARD-TEXTS
         BCS     FAIL3
-        LDA     #0
+        LDA     #0              ; B8Script's folder is 0. Our own is the one that the ROM starts with
+        LDY     KIND
+        BMI     FIRST2
+        DB      FOLDER
+FIRST2:
         TAX
         STA     FREE
         STA     FILE

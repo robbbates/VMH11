@@ -47,6 +47,10 @@ bdosl	equ	$+800h		;bdos location
 	endif
 tran	equ	100h
 tranm	equ	$
+;VMH11: no check that the serial numbers of the CCP and the BDOS agree. Both are in one ROM, and its 33 bytes are of use here
+noserial	equ	1
+noserialize	equ	1
+
 ccploc	equ	$
 
 ;	********************************************************
@@ -250,6 +254,20 @@ saveuser:
 	ora	m
 	sta	diska		;stored away in memory for later
 	ret
+
+;VMH11: ccpstart had these lines in it. Here others can call them, too
+backarea:
+	;back to the area that saveuser put in diska
+	lda	diska
+setarea:
+	;go to the area in the high 4 bits of a
+	rar
+	rar
+	rar
+	rar
+	ani	0fh
+	mov	e,a
+	jmp	setuser
 
 setdiska:
 	lda	cdisk		;user/disk
@@ -658,15 +676,8 @@ ccpstart:
 	lxi	sp,stack	;save initial disk number
 	push	b
         ;(high order 4bits=user code, low 4bits=disk#)
-	mov	a,c		;user code
-	rar
-	rar
-	rar
-	rar
-	ani	0fh
-	
-	mov	e,a		;user code selected
-	call	setuser
+	mov	a,c		;user code selected
+	call	setarea
 	;initialize for this user, get $ flag
         call	initialize	;0ffh in accum if $ file present
         sta	submit		;submit flag set if $ file present
@@ -1160,8 +1171,20 @@ user0:	;file name is present
 	pop	d
 	lxi	h,comtype
 	call	movename	;file type is set to .com
+	call	saveuser	;VMH11: for backarea
+	call	openc
+	jnz	found
+	;VMH11: it is not where you are. So look in area 0, on drive a:, or on the drive that was named
+	lda	sdisk
+	ora	a
+	jnz	area0		;(that drive is selected already)
+	inr	a
+	sta	comfcb		;a drive's number in an fcb: a: is 1
+area0:	mvi	e,0
+	call	setuser
 	call	openc
 	jz	userer
+found:
 	;file opened properly, read it into memory
 	lxi	h,tran		;transient program base
 load0:	push	h		;save dma address
@@ -1185,6 +1208,7 @@ load0:	push	h		;save dma address
 load1:	pop	h		;end file is 1
 	dcr	a
 	jnz	loaderr
+	call	backarea	;VMH11: the program starts where you are, wherever it came from
 	call	resetdisk	;back to original disk
 	call	fillfcb0
 	lxi	h,sdisk
@@ -1238,10 +1262,12 @@ bmove3:	;b has character count
 	jmp	ccp
 
 userer:	;arrive here on command error
+	call	backarea
 	call	resetdisk
 	jmp	comerr
 
 loaderr:;cannot load the program
+	call	backarea
 	lxi	b,loadmsg
 	call	print
 	jmp	retcom

@@ -21,7 +21,7 @@ CARD = os.path.join(kim1.B, 'games{}.img')
 def start(panel, number, at, name):
     """Load a game from the card and start it, as the manual says."""
     card = CARD.format(name + str(int(panel)))
-    open(card, 'wb').write(build_kim1.new_card().image())
+    build_kim1.new_card().save(card)
     k = Kim(panel=panel, card=card)
     k.show(0xF1)
     k.press('DA', '00')

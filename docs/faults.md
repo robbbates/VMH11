@@ -10,12 +10,12 @@ step that isn't right.
 | | Tried | Found | Named | Narrowed | Misled | Not found |
 |---|---|---|---|---|---|---|
 | A wire stuck low or high | 200 | 184 | 172 | 12 | 0 | 16 |
-| A leg cut, and what floats reads 0, or 1 | 514 | 482 | 408 | 66 | 8 | 32 |
-| Two pins side by side joined, and low wins, or high | 704 | 672 | 626 | 38 | 8 | 32 |
-| A chip left out | 11 | 11 | 11 | 0 | 0 | 0 |
+| A leg cut, and what floats reads 0, or 1 | 516 | 482 | 408 | 66 | 8 | 34 |
+| Two pins side by side joined, and low wins, or high | 706 | 672 | 626 | 38 | 8 | 34 |
+| A chip left out | 11 | 11 | 9 | 2 | 0 | 0 |
 | Two GALs in each other's sockets | 28 | 28 | 25 | 1 | 2 | 0 |
 | Something wrong on the header | 7 | 7 | 7 | 0 | 0 | 0 |
-| **All** | **1,464** | **1,384** | **1,249** | **117** | **18** | **80** |
+| **All** | **1,468** | **1,384** | **1,247** | **119** | **18** | **84** |
 
 - **Named:** what the guide says to look at for that sign holds the fault: the wire that is broken, or the chip whose leg it is.
 - **Narrowed,** marked (?): nothing says which, but it is right to look at the chips that went in at that step.
@@ -37,7 +37,7 @@ step that isn't right.
 | k, f | 12 |
 | Every toggle off | 16 |
 | 7, the header | 7 |
-| Not at all | 80 |
+| Not at all | 84 |
 
 **How the untidy things are treated.** A leg that is cut reads 0 in one run and 1 in the other, and stays there. The bus keeps its last level while nobody drives it.
 Where two outputs fight, low wins in one run and high in the other. A real chip can do either, and change its mind, so what you see may be a
@@ -354,6 +354,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U9 28, `PC13` | **1d** PC13: still. Page $0B | the same |
 | U9 29, `BANK0` | **1a** ROM_OE: low, and the data lines move: this is ROM bank 30 | **1b** one data line is still, and another twice as fast |
 | U9 30, `BANK3` | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly | **Every toggle off** all of that is good, but with every toggle off there is no `>` |
+| U10 1, `RESET` | not found | the same |
 | U10 3, `A14` | **3-5** 3 RAM: A14 stuck. U10 pin 3, U8 pin 20 | the same |
 | U10 4, `A12` | **3-5** 3 RAM: A12 stuck. U10 pin 4, U8 pin 22 | the same |
 | U10 5, `A7` | **3-5** 3 RAM: A7 stuck. U10 pin 5, U7 pin 21 | the same |
@@ -423,7 +424,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U3 4-5, `D7` and `D6` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** D7: high |
 | U3 5-6, `D6` and `D5` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** D5: high |
 | U3 6-7, `D5` and `D4` | **1a** D4: low | **1a** D5: high |
-| U3 7-8, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U3 7-8, `D4` and `D3` | **1b** D3: low | **1b** D3 and D4: slower than the others, and alike |
 | U3 8-9, `D3` and `D2` | **1a** D3: low | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U3 9-10, `D2` and `D1` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U3 10-11, `D1` and `D0` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D0: high |
@@ -445,7 +446,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U1 4-5, `ROM_OE` and `D6` | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly | **1a** ROM_OE: high, and some of S0 to S5 move |
 | U1 5-6, `D6` and `D5` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** D5: high |
 | U1 6-7, `D5` and `D4` | **1a** D4: low | **1a** D5: high |
-| U1 7-8, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U1 7-8, `D4` and `D3` | **1b** D3: low | **1b** D3 and D4: slower than the others, and alike |
 | U1 8-9, `D3` and `D2` | **1a** D3: low | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U1 9-10, `D2` and `D1` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U1 10-11, `D1` and `D0` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D0: high |
@@ -466,7 +467,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U2 4-5, `PCC` and `PC6` | **1a** PCC: the wrong frequency | **1a** PC6: the wrong frequency |
 | U2 5-6, `PC6` and `D7` | **1a** D7: moves, and should not | the same |
 | U2 6-7, `D7` and `D4` | **1a** D4: low | **1a** D7: high |
-| U2 7-8, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U2 7-8, `D4` and `D3` | **1b** D3: low | **1b** D3 and D4: slower than the others, and alike |
 | U2 8-9, `D3` and `D2` | **1a** D3: low | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U2 9-10, `D2` and `PC_LD` | **1b** D2: low | **1b** D0: low (**wrong place**) |
 | U2 10-11, `PC_LD` and `P5` | **1d** PC13: still. Page $20 | **1d** PC13: still. Page $22 |
@@ -508,7 +509,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U8 3-4, `D7` and `D6` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** D7: high |
 | U8 4-5, `D6` and `D5` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** D5: high |
 | U8 5-6, `D5` and `D4` | **1a** D4: low | **1a** D5: high |
-| U8 6-7, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U8 6-7, `D4` and `D3` | **1b** D3: low | **1b** D3 and D4: slower than the others, and alike |
 | U8 7-8, `D3` and `D2` | **1a** D3: low | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U8 8-9, `D2` and `D1` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U8 9-10, `D1` and `D0` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D0: high |
@@ -564,7 +565,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U6 16-17, `D7` and `D5` | **1b** D5 and D7: slower than the others, and alike | the same |
 | U6 17-18, `D5` and `C6` | **2** nothing on the terminal (?) | **2** U, and then a mess, round and round (?) |
 | U6 18-19, `C6` and `T` | **2** J again and again; stops on page $02, PC7-4 = 0 | **2** nothing; stops on page $22, PC7-4 = 1 |
-| U6 19-20, `T` and `D4` | **2** nothing on the terminal (?) | **2** U, and then a mess; stops at $1D9x (?) |
+| U6 19-20, `T` and `D4` | **2** nothing on the terminal (?) | **2** U, and then a mess; stops at $1D5x (?) |
 | U6 20-21, `D4` and `D6` | **1b** D4 and D6: slower than the others, and alike | the same |
 | U6 21-22, `D6` and `C5` | **2** nothing on the terminal (?) | **2** U, and then a mess, round and round (?) |
 | U6 22-23, `C5` and `A_OE` | **2** nothing on the terminal (?) | **2** U, and then a mess (?) |
@@ -620,7 +621,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U9 15-17, `D2` and `D3` | **1a** D3: low | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U9 16-17, `GND` and `D3` | **1a** D3: low | the same |
 | U9 16-18, `GND` and `D4` | **1a** D4: low | the same |
-| U9 17-18, `D3` and `D4` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U9 17-18, `D3` and `D4` | **1b** D3: low | **1b** D3 and D4: slower than the others, and alike |
 | U9 17-19, `D3` and `D5` | **1a** D3: low | **1a** D5: high |
 | U9 18-19, `D4` and `D5` | **1a** D4: low | **1a** D5: high |
 | U9 18-20, `D4` and `D6` | **1b** D4 and D6: slower than the others, and alike | the same |
@@ -646,6 +647,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U9 29-31, `BANK0` and `VCC` | **1b** BANK0: high | the same |
 | U9 30-31, `BANK3` and `VCC` | **Every toggle off** all of that is good, but with every toggle off there is no `>` | the same |
 | U9 30-32, `BANK3` and `VCC` | **Every toggle off** all of that is good, but with every toggle off there is no `>` | the same |
+| U10 1-2, `RESET` and `GND` | not found | the same |
 | U10 2-3, `GND` and `A14` | **1c** A14: low | the same |
 | U10 3-4, `A14` and `A12` | **1c** A12: the wrong frequency | the same |
 | U10 4-5, `A12` and `A7` | **1c** A7: the wrong frequency | the same |
@@ -660,7 +662,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U10 13-14, `D0` and `D1` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D0: high |
 | U10 14-15, `D1` and `D2` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U10 15-16, `D2` and `GND` | **1b** D2: low | the same |
-| U10 17-18, `D3` and `D4` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U10 17-18, `D3` and `D4` | **1b** D3: low | **1b** D3 and D4: slower than the others, and alike |
 | U10 18-19, `D4` and `D5` | **1a** D4: low | **1a** D5: high |
 | U10 19-20, `D5` and `D6` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** D5: high |
 | U10 20-21, `D6` and `D7` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** D7: high |
@@ -682,7 +684,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U11 3-5, `D1` and `D3` | **1b** D0 to D7: all wrong, and all alike (**wrong place**) | **1b** D1 and D3: slower than the others, and alike |
 | U11 4-5, `D2` and `D3` | **1a** D3: low | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U11 4-6, `D2` and `D4` | **1a** D4: low | **1a** ROM_OE: the wrong frequency, and D2: high |
-| U11 5-6, `D3` and `D4` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U11 5-6, `D3` and `D4` | **1b** D3: low | **1b** D3 and D4: slower than the others, and alike |
 | U11 5-8, `D3` and `D6` | **1b** D3: low | **1b** D3: high |
 | U11 6-8, `D4` and `D6` | **1b** D4 and D6: slower than the others, and alike | the same |
 | U11 7-8, `D5` and `D6` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** D5: high |
@@ -779,8 +781,8 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U2 PCH | **1a** PC7 to PC13: all still |
 | U7 MARL | **1c** A0: low |
 | U8 MARH | **1c** A8: low |
-| U5 ALUL | **2** nothing; stops on page $02, PC7-4 = 0 |
-| U6 ALUH | **2** nothing; stops on page $02, PC7-4 = 0 |
+| U5 ALUL | **2** U, and then a mess, round and round (?) |
+| U6 ALUH | **2** nothing on the terminal (?) |
 | U4 CTL | **1a** CLKD: does not move, or not as it should |
 | U9 ROM | **1a** D0: high |
 | U10 RAM | **3-5** 3 No RAM, with U10 in |
@@ -797,7 +799,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | SEQ and ALUL | **1a** ROM_OE: high, and S0 to S5 all still |
 | SEQ and ALUH | **1a** ROM_OE: high, and S0 to S5 all still |
 | SEQ and CTL | **1a** CLKD: does not move, or not as it should |
-| PCL and PCH | **1a** PC0: low |
+| PCL and PCH | **1a** PC0 to PC5: all still |
 | PCL and MARL | **1a** PC0 to PC5: all still |
 | PCL and MARH | **1a** PC0 to PC5: all still |
 | PCL and ALUL | **1a** PC0 to PC5: all still |
@@ -815,7 +817,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | MARH and ALUL | **1c** D0: was right in 1a, and is not now |
 | MARH and ALUH | **1c** D4: was right in 1a, and is not now |
 | MARH and CTL | **1a** CLKD: does not move, or not as it should |
-| ALUL and ALUH | **2** U, and then a mess, round and round (?) |
+| ALUL and ALUH | **2** nothing on the terminal (?) |
 | ALUL and CTL | **1a** CLKD: does not move, or not as it should |
 | ALUH and CTL | **1a** CLKD: does not move, or not as it should |
 

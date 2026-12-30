@@ -2758,19 +2758,11 @@ P_TOLD  = HERE                  ; told: the file is done
 TOLD1   = HERE
         OK
 
-P_FILES = HERE                  ; files: the names of the .PL files, four on a line
+P_FILES = HERE                  ; files: the names of the files in Prolog's folder, four on a line
         DO   CARDM
 FILES1  = HERE
         FROM DOFF,SDBUF         ; (an entry that starts with a 0 is free)
         IFZ  FILES4
-        MOV  D,DOFF
-FILES5  = HERE                  ; the name's last letter: is it an L? No other ending that is used here has one, and there is no
-        INCB D                  ;   room to look at both
-        FROM D,SDBUF
-        IFNZ FILES5
-        DECB D
-        FROM D,SDBUF
-        IFNE 'L',FILES4
         MOV  D,DOFF
 FILES2  = HERE
         FROM D,SDBUF

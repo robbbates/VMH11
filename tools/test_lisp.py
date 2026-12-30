@@ -336,19 +336,19 @@ def card_tests(rom, tmp):
     path = lambda name: os.path.join(tmp, name)         # noqa: E731
     blank = cardfile.Card()
     blank.format()
-    open(path('blank.img'), 'wb').write(blank.image())
+    blank.save(path('blank.img'))
     use = "(fact 6)\ndata\n(long-one nil 0)\n(long-one '(9) 3)\n(define c 0)\n(twice (setq c (+ c 1)))\nn\ns\n(pp long-one)\n"
     # save, list, load in a machine that knows nothing, delete
     got = show(harness_lisp.run(keys(CARD_DEFS + '(files)\n(save "work")\n(save \'other)\n(save "a.b")\n(files)\n(delete "other")\n(files)\n(delete "other")\n(load "nosuch")\n' + use),
                                 rom=rom, card=path('blank.img'), card_out=path('saved.img')))
-    for piece in ('> (files)\nnil\n> (save "work")\nt\n', '> (files)\nWORK.LSP        OTHER.LSP       \nnil\n', '> (delete "other")\nt\n> (files)\nWORK.LSP        \nnil\n',
+    for piece in ('> (files)\nnil\n> (save "work")\nt\n', '> (files)\nWORK.LSP        OTHER.LSP       A.B             \nnil\n', '> (delete "other")\nt\n> (files)\nWORK.LSP        A.B             \nnil\n',
                   '?"other" not found\n', '?"nosuch" not found\n'):
         if piece not in got:
             fail(f'the card: no {piece!r} in {got[-900:]!r}')
     if harness_lisp.last['card']:
         fail(f'the card found fault with how it was driven: {harness_lisp.last["card"][:3]}')
     answers = got.split('(load "nosuch")')[1].split('\n', 2)[2]
-    saved = cardfile.Card(open(path('saved.img'), 'rb').read())
+    saved = cardfile.Card.load(path('saved.img'))
     text = saved.read(b'WORK.LSP')
     if [name for _, name, _ in saved.files()] != [b'WORK.LSP', b'A.B'] or b'\x00' in text or not text.endswith(b'\r\n') or saved.read(b'A.B') != text:
         fail(f'the card: the files are {saved.files()}')
@@ -370,7 +370,7 @@ def card_tests(rom, tmp):
     pc.write(b'PC.LSP', typed)
     for name in sorted(os.listdir(places.programs('lisp'))):
         pc.write(name.encode(), open(os.path.join(places.programs('lisp'), name), 'rb').read().replace(b'\n', b'\r\n'))
-    open(path('pc.img'), 'wb').write(pc.image())
+    pc.save(path('pc.img'))
     got = show(harness_lisp.run(keys('(load "pc")\n(sq 9)\n(+ a b)\n(tri 10)\nv39\nlast-one\n(load "hanoi")\n(hanoi 2)\n(load \'deriv)\n(deriv \'(* x x) \'x)\n'),
                                 rom=rom, card=path('pc.img')))
     want = ('> (load "pc")\nloaded\n> (sq 9)\n81\n> (+ a b)\n3\n> (tri 10)\n55\n> v39\n(0 39 78 117 156 195 234 273 312 351 390 429)\n> last-one\n144\n> (load "hanoi")\n'
@@ -380,7 +380,7 @@ def card_tests(rom, tmp):
     # cards that cannot be used: none, one that is not ours (which is not written to), an old one
     odd = cardfile.Card()
     odd.sectors[0] = bytearray(b'XX' + bytes(510))
-    open(path('odd.img'), 'wb').write(odd.image() or bytes(512))
+    odd.save(path('odd.img'), 1)
     for what, more, said in (('no card', dict(card='', opts='out=1'), '?no card\n'), ('a card that is not ours', dict(card=path('odd.img'), card_out=path('odd2.img')), '?card not formatted\n'),
                              ('an old card', dict(card=path('blank.img'), opts='kind=1'), '?card error\n')):
         got = show(harness_lisp.run(keys('(define kept 7)\n(save "x")\n(load "x")\n(files)\n(delete "x")\nkept\n'), rom=rom, **more))
@@ -400,7 +400,7 @@ def pulled(rom, part):
         path = os.path.join(tmp, 'blank.img')
         blank = cardfile.Card()
         blank.format()
-        open(path, 'wb').write(blank.image())
+        blank.save(path)
         session = keys(CARD_DEFS + '(save "work")\n(load "work")\n')
         harness_lisp.run(session, rom=rom, card=path)
         whole = harness_lisp.last['clocks']

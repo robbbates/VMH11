@@ -262,6 +262,22 @@
                          C4      = $7A
                          C5      = $7B
                          SDPRE   = C0-40
+                         ; ============================================================
+                         ;  The folders of the card, one for each kind of file. A folder has room for 255 files, and is laid out as docs/sd-card.md says.
+                         ;  Where it starts on the card is the high byte of the sector's number: sector f x 65,536. That byte goes in C2, and stays there.
+                         ;  tools/card.py and simulator/machine.js have the same list.
+                         ; ============================================================
+                         F_B8S   = $00           ; B8Script's programs. This one is at the start of the card
+                         F_BAS   = $10           ; both BASICs'
+                         F_LSP   = $11           ; Lisp's
+                         F_FTH   = $12           ; Forth's, and whatever files its programs make
+                         F_PL    = $13           ; Prolog's
+                         F_Z     = $14           ; Zork's stories and saved games
+                         F_CH8   = $15           ; CHIP-8's games
+                         F_PTP   = $16           ; the KIM-1's paper tapes
+                         F_A1    = $17           ; the Apple 1's
+                         F_TXT   = $18           ; everything else
+
                          ; ---- the story's header, bytes $06 to $1B, as they are there. Those that are used later:
                          HDR     = $7C
                          DICTH   = HDR+2         ; where the dictionary is
@@ -470,7 +486,7 @@
                          ;  The ROM starts here. But everything that DISP goes to has to be in its lower half, and short jumps are cheaper
                          ;  than long ones: so the instructions come first, and what is done at power-on is at the end
                          ; ============================================================
-0000  30 1C 57           RESET:  JMP START
+0000  30 1C 58           RESET:  JMP START
 
                          ; ============================================================
                          ;  The next instruction
@@ -2988,7 +3004,7 @@
 1159  (24 not used)              PLACE
 1171  62 AE 11 77 36 09  H_QUIT: CALL FLUSH
 1177  62 9A 11 7D 10 A3  HALT:   CALL KEY                ; (tools/zork_bench.c stops here) any key: start again
-117D  30 1D 88                   JMP BOOT
+117D  30 1D 89                   JMP BOOT
                          ; ---- What a story must not do: an instruction that its version has not got, and a stack
                          ;      that is full. It says so and stops
 1180  (17 not used)              PLACE
@@ -3813,7 +3829,7 @@
 1869                     BOOTMSG:
 1869  62 96 18 6F 09 AF          CALL PMSG               ; say it, wait for a key, and look at the card again
 186F  62 9A 18 75 10 A3          CALL KEY
-1875  30 1D 88                   JMP BOOT
+1875  30 1D 89                   JMP BOOT
 1878                             PLACE
 1878                     H_AREAD5:
 1878  30 2C 85                   JMP BAREAD5
@@ -4136,6 +4152,9 @@
 1ABA                     H_CHECKUNI5:
 1ABA  30 2C 15                   JMP B_CHECKUNI5
 
+                                 MACRO SDFOLDER
+                                 STI #F_Z
+                                 ENDM
 3BC9                             LOOSE
 
                          ; ---- Send a command. A = its first byte, and C1 to C5 are the rest: four of argument
@@ -4178,7 +4197,7 @@
 1AF6  3B E6                      JNZ SDW1
 1AF8  63 A4              SDW2:   RET SDCMD
 
-                         ; ---- Read or write one sector. A = 0 to read and 7 to write. C3 and C4 are its number,
+                         ; ---- Read or write one sector of this ROM's folder. A = 0 to read and 7 to write. C3 and C4 are its number,
                          ;      and the bytes go where SDPTR aimed them.
 1AFA  5B 6E              SDIO:   STA SDW
 1AFC                             SDPTR
@@ -4291,7 +4310,7 @@
 1BD5  63 AA              SDFND3: RET SDFND
 
                          ; ---- Start the card, and see that it is ours. Afterwards the first sector of the
-                         ;      directory is in SDBUF, and SLOT, DSEC and DOFF are at its first entry.
+                         ;      folder's directory is in SDBUF, and SLOT, DSEC and DOFF are at its first entry.
                          ;      CALL SDMNT/SDDIR goes back to that first entry, on a card that is started.
 1BD7  60 67              SDMNT:  LDM SDSEL       ; the card is let go: the 40 bytes before the first command are
 1BD9  27                         STI #$27        ;   its 74 clocks and more, with our line high
@@ -4311,10 +4330,10 @@
 1BF5  59 D5                      STI #$D5        ;    What the card made of it shows in step 4
 1BF7  08 48                      LDA #$48
 1BF9  62 A4 1B FF 1A BD          CALL SDCMD
-1BFF  60 77                      LDM C1          ; 3. Command 55 and then 41, "start, and I can count in sectors",
+1BFF  61 77                      LDM C1          ; 3. Command 55 and then 41, "start, and I can count in sectors",
 1C01  40                         STI #$40        ;    again and again until the answer is 0: ready. A card may take
-1C02  60 79                      LDM C3          ;    a second: 255 tries are that long
-1C04  00                         STI #0
+1C02  00                         STI #0          ;    a second: 255 tries are that long
+1C03  59 00                      STI #0
 1C05  60 6C                      LDM SDN
 1C07  00                         STI #0
 1C08  20 6C              SDMNT1: INC SDN
@@ -4326,27 +4345,29 @@
 1C1D  32 0F B5                   JZ  SDFAIL      ; (no answer at all: the card has gone)
 1C20  0B FF                      XOR #$FF
 1C22  3B 08                      JNZ SDMNT1
-1C24  60 77                      LDM C1          ; (no more arguments with a high byte)
+1C24  61 77                      LDM C1          ; (the high byte of a sector's number is 0 on every card)
 1C26  00                         STI #0
-1C27  08 7A                      LDA #$7A        ; 4. Command 58: what kind of card? Bit 6 of the next byte says
-1C29  62 A4 1C 2F 1A BD          CALL SDCMD      ;    that it counts in sectors: SDHC or SDXC, 4 GB and up
-1C2F  62 A6 1C 35 3B CC          CALL SDX/SDRCV
-1C35  09 40                      AND #$40
-1C37  32 0F B5                   JZ  SDOLD
-1C3A  53 73              SDDIR:  LDM SLOT        ; entry 1 is the first: entry 0 is where the mark is
-1C3C  5D 01                      STI #1
-1C3E  10                         STI #16
-1C3F  00                         STI #0          ; (DSEC)
-1C40  62 9E 1C 46 1B 83          CALL SDDIO/SDDRD
-1C46  4D 00 0E                   LML #0,#>SDBUF  ; Is it ours? The card's first two bytes say so, and which layout
+                                 SDFOLDER        ;    and the next one says which folder, from here on. (Command 58 looks at neither)
+1C27  14                           + STI #F_Z
+1C28  08 7A                      LDA #$7A        ; 4. Command 58: what kind of card? Bit 6 of the next byte says
+1C2A  62 A4 1C 30 1A BD          CALL SDCMD      ;    that it counts in sectors: SDHC or SDXC, 4 GB and up
+1C30  62 A6 1C 36 3B CC          CALL SDX/SDRCV
+1C36  09 40                      AND #$40
+1C38  32 0F B5                   JZ  SDOLD
+1C3B  53 73              SDDIR:  LDM SLOT        ; entry 1 is the first: entry 0 is where the mark is
+1C3D  5D 01                      STI #1
+1C3F  10                         STI #16
+1C40  00                         STI #0          ; (DSEC)
+1C41  62 9E 1C 47 1B 83          CALL SDDIO/SDDRD
+1C47  4D 00 0E                   LML #0,#>SDBUF  ; Is it ours? The folder's first two bytes say so, and which layout
                                                  ;   it has: "B" and "1"
-1C49  10                         LDA M+
-1C4A  0B 42                      XOR #'B'
-1C4C  33 0F B5                   JNZ SDNOT
-1C4F  10                         LDA M+
-1C50  0B 31                      XOR #'1'
-1C52  33 0F B5                   JNZ SDNOT
-1C55  63 9C                      RET SDMNT
+1C4A  10                         LDA M+
+1C4B  0B 42                      XOR #'B'
+1C4D  33 0F B5                   JNZ SDNOT
+1C50  10                         LDA M+
+1C51  0B 31                      XOR #'1'
+1C53  33 0F B5                   JNZ SDNOT
+1C56  63 9C                      RET SDMNT
 
                          ; ============================================================
                          ;  Power on
@@ -4372,397 +4393,397 @@
                                  STA M+
                                  ENDM
 
-1C57  08 83              START:  LDA #$83        ; UART: 115,200 baud, 8 bits, no parity. (Always store to the
-1C59  5B FB                      STA LCR         ;   UART by naming its cell, never with STI or STA M+.)
-1C5B  5B FA                      STA FCR         ; $83 is right here too: FIFOs on, and flow control at 8 characters
-1C5D  08 04                      LDA #4          ; (7,372,800 Hz / 16 / 4 = 115,200)
-1C5F  5B F8                      STA RBR
-1C61  08 00                      LDA #0
-1C63  5B F9                      STA DLM
-1C65  08 03                      LDA #$03        ; 8 bits, no parity, and the speed switch off
-1C67  5B FB                      STA LCR
-1C69  08 22                      LDA #$22        ; flow control on
-1C6B  5B FC                      STA MCR
+1C58  08 83              START:  LDA #$83        ; UART: 115,200 baud, 8 bits, no parity. (Always store to the
+1C5A  5B FB                      STA LCR         ;   UART by naming its cell, never with STI or STA M+.)
+1C5C  5B FA                      STA FCR         ; $83 is right here too: FIFOs on, and flow control at 8 characters
+1C5E  08 04                      LDA #4          ; (7,372,800 Hz / 16 / 4 = 115,200)
+1C60  5B F8                      STA RBR
+1C62  08 00                      LDA #0
+1C64  5B F9                      STA DLM
+1C66  08 03                      LDA #$03        ; 8 bits, no parity, and the speed switch off
+1C68  5B FB                      STA LCR
+1C6A  08 22                      LDA #$22        ; flow control on
+1C6C  5B FC                      STA MCR
 
                          ; ROM cannot be read as data, so the tables and the messages are stored into RAM here.
 
 
-1C6D                             AT   TABS
-1C6D  4D 60 11                     + LML #<TABS,#>TABS
+1C6E                             AT   TABS
+1C6E  4D 60 11                     + LML #<TABS,#>TABS
                          MASKT   = HERE                  ; an attribute's bit
-1C70  5D 80                      STI #$80
-1C72  40                         STI #$40
-1C73  20                         STI #$20
-1C74  10                         STI #$10
-1C75  08                         STI #$08
-1C76  04                         STI #$04
-1C77  02                         STI #$02
-1C78  01                         STI #$01
+1C71  5D 80                      STI #$80
+1C73  40                         STI #$40
+1C74  20                         STI #$20
+1C75  10                         STI #$10
+1C76  08                         STI #$08
+1C77  04                         STI #$04
+1C78  02                         STI #$02
+1C79  01                         STI #$01
                          A2TAB   = HERE                  ; the third alphabet: its first two are not characters
-1C79  01                         STI #1
-1C7A  0D                         STI #13
+1C7A  01                         STI #1
+1C7B  0D                         STI #13
                                  TEXT "0123456789.,!?_#'"
-1C7B  30                           + STI #'0'
-1C7C  31                           + STI #'1'
-1C7D  32                           + STI #'2'
-1C7E  33                           + STI #'3'
-1C7F  34                           + STI #'4'
-1C80  35                           + STI #'5'
-1C81  36                           + STI #'6'
-1C82  37                           + STI #'7'
-1C83  38                           + STI #'8'
-1C84  39                           + STI #'9'
-1C85  2E                           + STI #'.'
-1C86  2C                           + STI #','
-1C87  21                           + STI #'!'
-1C88  3F                           + STI #'?'
-1C89  5F                           + STI #'_'
-1C8A  23                           + STI #'#'
-1C8B  27                           + STI #39
-1C8C  22                         STI #34
+1C7C  30                           + STI #'0'
+1C7D  31                           + STI #'1'
+1C7E  32                           + STI #'2'
+1C7F  33                           + STI #'3'
+1C80  34                           + STI #'4'
+1C81  35                           + STI #'5'
+1C82  36                           + STI #'6'
+1C83  37                           + STI #'7'
+1C84  38                           + STI #'8'
+1C85  39                           + STI #'9'
+1C86  2E                           + STI #'.'
+1C87  2C                           + STI #','
+1C88  21                           + STI #'!'
+1C89  3F                           + STI #'?'
+1C8A  5F                           + STI #'_'
+1C8B  23                           + STI #'#'
+1C8C  27                           + STI #39
+1C8D  22                         STI #34
                                  TEXT "/\-:()"
-1C8D  2F                           + STI #'/'
-1C8E  5C                           + STI #'\'
-1C8F  2D                           + STI #'-'
-1C90  3A                           + STI #':'
-1C91  28                           + STI #'('
-1C92  29                           + STI #')'
-1C93  00                         STI #0                  ; (a row of bytes with a 0 at its end goes into the ROM as one block)
+1C8E  2F                           + STI #'/'
+1C8F  5C                           + STI #'\'
+1C90  2D                           + STI #'-'
+1C91  3A                           + STI #':'
+1C92  28                           + STI #'('
+1C93  29                           + STI #')'
+1C94  00                         STI #0                  ; (a row of bytes with a 0 at its end goes into the ROM as one block)
                                  AT   MSGS+16
-1C94  4D 10 10                     + LML #<MSGS+16,#>MSGS+16
+1C95  4D 10 10                     + LML #<MSGS+16,#>MSGS+16
                          M_INIT  = HERE                  ; clear the screen, let lines 2 to 24 scroll, and go to the last line
-1C97  5D 1B                      STI #27
+1C98  5D 1B                      STI #27
                                  TEXT "[2J"
-1C99  5B                           + STI #'['
-1C9A  32                           + STI #'2'
-1C9B  4A                           + STI #'J'
-1C9C  1B                         STI #27
+1C9A  5B                           + STI #'['
+1C9B  32                           + STI #'2'
+1C9C  4A                           + STI #'J'
+1C9D  1B                         STI #27
                                  TEXT "[2;24r"
-1C9D  5B                           + STI #'['
-1C9E  32                           + STI #'2'
-1C9F  3B                           + STI #59
-1CA0  32                           + STI #'2'
-1CA1  34                           + STI #'4'
-1CA2  72                           + STI #'r'
-1CA3  1B                         STI #27
+1C9E  5B                           + STI #'['
+1C9F  32                           + STI #'2'
+1CA0  3B                           + STI #59
+1CA1  32                           + STI #'2'
+1CA2  34                           + STI #'4'
+1CA3  72                           + STI #'r'
+1CA4  1B                         STI #27
                                  TEXT "[24H\0"
-1CA4  5B                           + STI #'['
-1CA5  32                           + STI #'2'
-1CA6  34                           + STI #'4'
-1CA7  48                           + STI #'H'
-1CA8  00                           + STI #0
+1CA5  5B                           + STI #'['
+1CA6  32                           + STI #'2'
+1CA7  34                           + STI #'4'
+1CA8  48                           + STI #'H'
+1CA9  00                           + STI #0
                          M_ST1   = HERE                  ; the status line: keep the cursor, go to the top, white on black
-1CA9  5D 1B                      STI #27
-1CAB  37                         STI #'7'
-1CAC  1B                         STI #27
+1CAA  5D 1B                      STI #27
+1CAC  37                         STI #'7'
+1CAD  1B                         STI #27
                                  TEXT "[H"
-1CAD  5B                           + STI #'['
-1CAE  48                           + STI #'H'
-1CAF  1B                         STI #27
+1CAE  5B                           + STI #'['
+1CAF  48                           + STI #'H'
+1CB0  1B                         STI #27
                                  TEXT "[7m \0"
-1CB0  5B                           + STI #'['
-1CB1  37                           + STI #'7'
-1CB2  6D                           + STI #'m'
-1CB3  20                           + STI #32
-1CB4  00                           + STI #0
+1CB1  5B                           + STI #'['
+1CB2  37                           + STI #'7'
+1CB3  6D                           + STI #'m'
+1CB4  20                           + STI #32
+1CB5  00                           + STI #0
                          M_ST2   = HERE                  ; and back
-1CB5  5D 1B                      STI #27
+1CB6  5D 1B                      STI #27
                                  TEXT "[m"
-1CB7  5B                           + STI #'['
-1CB8  6D                           + STI #'m'
-1CB9  1B                         STI #27
+1CB8  5B                           + STI #'['
+1CB9  6D                           + STI #'m'
+1CBA  1B                         STI #27
                                  TEXT "8\0"
-1CBA  38                           + STI #'8'
-1CBB  00                           + STI #0
+1CBB  38                           + STI #'8'
+1CBC  00                           + STI #0
                          M_SCORE = HERE
                                  TEXT "Score: \0"
-1CBC  5D 53                        + STI #'S'
-1CBE  63                           + STI #'c'
-1CBF  6F                           + STI #'o'
-1CC0  72                           + STI #'r'
-1CC1  65                           + STI #'e'
-1CC2  3A                           + STI #':'
-1CC3  20                           + STI #32
-1CC4  00                           + STI #0
+1CBD  5D 53                        + STI #'S'
+1CBF  63                           + STI #'c'
+1CC0  6F                           + STI #'o'
+1CC1  72                           + STI #'r'
+1CC2  65                           + STI #'e'
+1CC3  3A                           + STI #':'
+1CC4  20                           + STI #32
+1CC5  00                           + STI #0
                          M_MOVES = HERE
                                  TEXT "Moves: \0"
-1CC5  5D 4D                        + STI #'M'
-1CC7  6F                           + STI #'o'
-1CC8  76                           + STI #'v'
-1CC9  65                           + STI #'e'
-1CCA  73                           + STI #'s'
-1CCB  3A                           + STI #':'
-1CCC  20                           + STI #32
-1CCD  00                           + STI #0
+1CC6  5D 4D                        + STI #'M'
+1CC8  6F                           + STI #'o'
+1CC9  76                           + STI #'v'
+1CCA  65                           + STI #'e'
+1CCB  73                           + STI #'s'
+1CCC  3A                           + STI #':'
+1CCD  20                           + STI #32
+1CCE  00                           + STI #0
                          M_MORE  = HERE
                                  TEXT "[MORE]\0"
-1CCE  5D 5B                        + STI #'['
-1CD0  4D                           + STI #'M'
-1CD1  4F                           + STI #'O'
-1CD2  52                           + STI #'R'
-1CD3  45                           + STI #'E'
-1CD4  5D                           + STI #']'
-1CD5  00                           + STI #0
+1CCF  5D 5B                        + STI #'['
+1CD1  4D                           + STI #'M'
+1CD2  4F                           + STI #'O'
+1CD3  52                           + STI #'R'
+1CD4  45                           + STI #'E'
+1CD5  5D                           + STI #']'
+1CD6  00                           + STI #0
                          M_MORE2 = HERE                  ; rub that out
-1CD6  5D 0D                      STI #13
-1CD8  1B                         STI #27
+1CD7  5D 0D                      STI #13
+1CD9  1B                         STI #27
                                  TEXT "[K\0"
-1CD9  5B                           + STI #'['
-1CDA  4B                           + STI #'K'
-1CDB  00                           + STI #0
+1CDA  5B                           + STI #'['
+1CDB  4B                           + STI #'K'
+1CDC  00                           + STI #0
                          M_BS    = HERE
-1CDC  5D 08                      STI #8
-1CDE  20                         STI #32
-1CDF  08                         STI #8
-1CE0  00                         STI #0
+1CDD  5D 08                      STI #8
+1CDF  20                         STI #32
+1CE0  08                         STI #8
+1CE1  00                         STI #0
                          M_NOCARD = HERE
                                  TEXT "No card\0"
-1CE1  5D 4E                        + STI #'N'
-1CE3  6F                           + STI #'o'
-1CE4  20                           + STI #32
-1CE5  63                           + STI #'c'
-1CE6  61                           + STI #'a'
-1CE7  72                           + STI #'r'
-1CE8  64                           + STI #'d'
-1CE9  00                           + STI #0
+1CE2  5D 4E                        + STI #'N'
+1CE4  6F                           + STI #'o'
+1CE5  20                           + STI #32
+1CE6  63                           + STI #'c'
+1CE7  61                           + STI #'a'
+1CE8  72                           + STI #'r'
+1CE9  64                           + STI #'d'
+1CEA  00                           + STI #0
                          M_NOSTORY = HERE
                                  TEXT "No story\0"
-1CEA  5D 4E                        + STI #'N'
-1CEC  6F                           + STI #'o'
-1CED  20                           + STI #32
-1CEE  73                           + STI #'s'
-1CEF  74                           + STI #'t'
-1CF0  6F                           + STI #'o'
-1CF1  72                           + STI #'r'
-1CF2  79                           + STI #'y'
-1CF3  00                           + STI #0
+1CEB  5D 4E                        + STI #'N'
+1CED  6F                           + STI #'o'
+1CEE  20                           + STI #32
+1CEF  73                           + STI #'s'
+1CF0  74                           + STI #'t'
+1CF1  6F                           + STI #'o'
+1CF2  72                           + STI #'r'
+1CF3  79                           + STI #'y'
+1CF4  00                           + STI #0
                          M_NOT   = HERE
                                  TEXT "Not a story\0"
-1CF4  5D 4E                        + STI #'N'
-1CF6  6F                           + STI #'o'
-1CF7  74                           + STI #'t'
-1CF8  20                           + STI #32
-1CF9  61                           + STI #'a'
-1CFA  20                           + STI #32
-1CFB  73                           + STI #'s'
-1CFC  74                           + STI #'t'
-1CFD  6F                           + STI #'o'
-1CFE  72                           + STI #'r'
-1CFF  79                           + STI #'y'
-1D00  00                           + STI #0
+1CF5  5D 4E                        + STI #'N'
+1CF7  6F                           + STI #'o'
+1CF8  74                           + STI #'t'
+1CF9  20                           + STI #32
+1CFA  61                           + STI #'a'
+1CFB  20                           + STI #32
+1CFC  73                           + STI #'s'
+1CFD  74                           + STI #'t'
+1CFE  6F                           + STI #'o'
+1CFF  72                           + STI #'r'
+1D00  79                           + STI #'y'
+1D01  00                           + STI #0
                          M_BIG   = HERE
                                  TEXT "Too big to play here\0"
-1D01  5D 54                        + STI #'T'
-1D03  6F                           + STI #'o'
+1D02  5D 54                        + STI #'T'
 1D04  6F                           + STI #'o'
-1D05  20                           + STI #32
-1D06  62                           + STI #'b'
-1D07  69                           + STI #'i'
-1D08  67                           + STI #'g'
-1D09  20                           + STI #32
-1D0A  74                           + STI #'t'
-1D0B  6F                           + STI #'o'
-1D0C  20                           + STI #32
-1D0D  70                           + STI #'p'
-1D0E  6C                           + STI #'l'
-1D0F  61                           + STI #'a'
-1D10  79                           + STI #'y'
-1D11  20                           + STI #32
-1D12  68                           + STI #'h'
-1D13  65                           + STI #'e'
-1D14  72                           + STI #'r'
-1D15  65                           + STI #'e'
-1D16  00                           + STI #0
+1D05  6F                           + STI #'o'
+1D06  20                           + STI #32
+1D07  62                           + STI #'b'
+1D08  69                           + STI #'i'
+1D09  67                           + STI #'g'
+1D0A  20                           + STI #32
+1D0B  74                           + STI #'t'
+1D0C  6F                           + STI #'o'
+1D0D  20                           + STI #32
+1D0E  70                           + STI #'p'
+1D0F  6C                           + STI #'l'
+1D10  61                           + STI #'a'
+1D11  79                           + STI #'y'
+1D12  20                           + STI #32
+1D13  68                           + STI #'h'
+1D14  65                           + STI #'e'
+1D15  72                           + STI #'r'
+1D16  65                           + STI #'e'
+1D17  00                           + STI #0
                          M_PART  = HERE
                                  TEXT "Not on the card: \0"
-1D17  5D 4E                        + STI #'N'
-1D19  6F                           + STI #'o'
-1D1A  74                           + STI #'t'
-1D1B  20                           + STI #32
-1D1C  6F                           + STI #'o'
-1D1D  6E                           + STI #'n'
-1D1E  20                           + STI #32
-1D1F  74                           + STI #'t'
-1D20  68                           + STI #'h'
-1D21  65                           + STI #'e'
-1D22  20                           + STI #32
-1D23  63                           + STI #'c'
-1D24  61                           + STI #'a'
-1D25  72                           + STI #'r'
-1D26  64                           + STI #'d'
-1D27  3A                           + STI #':'
-1D28  20                           + STI #32
-1D29  00                           + STI #0
+1D18  5D 4E                        + STI #'N'
+1D1A  6F                           + STI #'o'
+1D1B  74                           + STI #'t'
+1D1C  20                           + STI #32
+1D1D  6F                           + STI #'o'
+1D1E  6E                           + STI #'n'
+1D1F  20                           + STI #32
+1D20  74                           + STI #'t'
+1D21  68                           + STI #'h'
+1D22  65                           + STI #'e'
+1D23  20                           + STI #32
+1D24  63                           + STI #'c'
+1D25  61                           + STI #'a'
+1D26  72                           + STI #'r'
+1D27  64                           + STI #'d'
+1D28  3A                           + STI #':'
+1D29  20                           + STI #32
+1D2A  00                           + STI #0
                          M_SHORT = HERE
                                  TEXT "Cut short: \0"
-1D2A  5D 43                        + STI #'C'
-1D2C  75                           + STI #'u'
-1D2D  74                           + STI #'t'
-1D2E  20                           + STI #32
-1D2F  73                           + STI #'s'
-1D30  68                           + STI #'h'
-1D31  6F                           + STI #'o'
-1D32  72                           + STI #'r'
-1D33  74                           + STI #'t'
-1D34  3A                           + STI #':'
-1D35  20                           + STI #32
-1D36  00                           + STI #0
+1D2B  5D 43                        + STI #'C'
+1D2D  75                           + STI #'u'
+1D2E  74                           + STI #'t'
+1D2F  20                           + STI #32
+1D30  73                           + STI #'s'
+1D31  68                           + STI #'h'
+1D32  6F                           + STI #'o'
+1D33  72                           + STI #'r'
+1D34  74                           + STI #'t'
+1D35  3A                           + STI #':'
+1D36  20                           + STI #32
+1D37  00                           + STI #0
                          M_PICK  = HERE
                                  TEXT "Which? \0"
-1D37  5D 57                        + STI #'W'
-1D39  68                           + STI #'h'
-1D3A  69                           + STI #'i'
-1D3B  63                           + STI #'c'
-1D3C  68                           + STI #'h'
-1D3D  3F                           + STI #'?'
-1D3E  20                           + STI #32
-1D3F  00                           + STI #0
+1D38  5D 57                        + STI #'W'
+1D3A  68                           + STI #'h'
+1D3B  69                           + STI #'i'
+1D3C  63                           + STI #'c'
+1D3D  68                           + STI #'h'
+1D3E  3F                           + STI #'?'
+1D3F  20                           + STI #32
+1D40  00                           + STI #0
                          M_CARD  = HERE
                                  TEXT "\r\nCard? \0"
-1D40  5D 0D                        + STI #13
-1D42  0A                           + STI #10
-1D43  43                           + STI #'C'
-1D44  61                           + STI #'a'
-1D45  72                           + STI #'r'
-1D46  64                           + STI #'d'
-1D47  3F                           + STI #'?'
-1D48  20                           + STI #32
-1D49  00                           + STI #0
+1D41  5D 0D                        + STI #13
+1D43  0A                           + STI #10
+1D44  43                           + STI #'C'
+1D45  61                           + STI #'a'
+1D46  72                           + STI #'r'
+1D47  64                           + STI #'d'
+1D48  3F                           + STI #'?'
+1D49  20                           + STI #32
+1D4A  00                           + STI #0
                          M_NAME  = HERE
                                  TEXT "File: \0"
-1D4A  5D 46                        + STI #'F'
-1D4C  69                           + STI #'i'
-1D4D  6C                           + STI #'l'
-1D4E  65                           + STI #'e'
-1D4F  3A                           + STI #':'
-1D50  20                           + STI #32
-1D51  00                           + STI #0
+1D4B  5D 46                        + STI #'F'
+1D4D  69                           + STI #'i'
+1D4E  6C                           + STI #'l'
+1D4F  65                           + STI #'e'
+1D50  3A                           + STI #':'
+1D51  20                           + STI #32
+1D52  00                           + STI #0
                          M_FAILED = HERE
                                  TEXT "Failed\r\n\0"
-1D52  5D 46                        + STI #'F'
-1D54  61                           + STI #'a'
-1D55  69                           + STI #'i'
-1D56  6C                           + STI #'l'
-1D57  65                           + STI #'e'
-1D58  64                           + STI #'d'
-1D59  0D                           + STI #13
-1D5A  0A                           + STI #10
-1D5B  00                           + STI #0
+1D53  5D 46                        + STI #'F'
+1D55  61                           + STI #'a'
+1D56  69                           + STI #'i'
+1D57  6C                           + STI #'l'
+1D58  65                           + STI #'e'
+1D59  64                           + STI #'d'
+1D5A  0D                           + STI #13
+1D5B  0A                           + STI #10
+1D5C  00                           + STI #0
                          M_BAD   = HERE
                                  TEXT "\r\nBad code\0"
-1D5C  5D 0D                        + STI #13
-1D5E  0A                           + STI #10
-1D5F  42                           + STI #'B'
-1D60  61                           + STI #'a'
-1D61  64                           + STI #'d'
-1D62  20                           + STI #32
-1D63  63                           + STI #'c'
-1D64  6F                           + STI #'o'
-1D65  64                           + STI #'d'
-1D66  65                           + STI #'e'
-1D67  00                           + STI #0
+1D5D  5D 0D                        + STI #13
+1D5F  0A                           + STI #10
+1D60  42                           + STI #'B'
+1D61  61                           + STI #'a'
+1D62  64                           + STI #'d'
+1D63  20                           + STI #32
+1D64  63                           + STI #'c'
+1D65  6F                           + STI #'o'
+1D66  64                           + STI #'d'
+1D67  65                           + STI #'e'
+1D68  00                           + STI #0
                          M_STACK = HERE
                                  TEXT "\r\nStack full\0"
-1D68  5D 0D                        + STI #13
-1D6A  0A                           + STI #10
-1D6B  53                           + STI #'S'
-1D6C  74                           + STI #'t'
-1D6D  61                           + STI #'a'
-1D6E  63                           + STI #'c'
-1D6F  6B                           + STI #'k'
-1D70  20                           + STI #32
-1D71  66                           + STI #'f'
-1D72  75                           + STI #'u'
-1D73  6C                           + STI #'l'
+1D69  5D 0D                        + STI #13
+1D6B  0A                           + STI #10
+1D6C  53                           + STI #'S'
+1D6D  74                           + STI #'t'
+1D6E  61                           + STI #'a'
+1D6F  63                           + STI #'c'
+1D70  6B                           + STI #'k'
+1D71  20                           + STI #32
+1D72  66                           + STI #'f'
+1D73  75                           + STI #'u'
 1D74  6C                           + STI #'l'
-1D75  00                           + STI #0
+1D75  6C                           + STI #'l'
+1D76  00                           + STI #0
                          M_TIME  = HERE
                                  TEXT "Time: \0"
-1D76  5D 54                        + STI #'T'
-1D78  69                           + STI #'i'
-1D79  6D                           + STI #'m'
-1D7A  65                           + STI #'e'
-1D7B  3A                           + STI #':'
-1D7C  20                           + STI #32
-1D7D  00                           + STI #0
+1D77  5D 54                        + STI #'T'
+1D79  69                           + STI #'i'
+1D7A  6D                           + STI #'m'
+1D7B  65                           + STI #'e'
+1D7C  3A                           + STI #':'
+1D7D  20                           + STI #32
+1D7E  00                           + STI #0
                          M_CRLF  = HERE
                                  TEXT "\r\n\0"
-1D7E  5D 0D                        + STI #13
-1D80  0A                           + STI #10
-1D81  00                           + STI #0
+1D7F  5D 0D                        + STI #13
+1D81  0A                           + STI #10
+1D82  00                           + STI #0
                          NUMEND  = HERE+6                ; a number's digits are put here, the last one first
 
-1D82  61 25                      LDM SEEDL
-1D84  67                         STI #$67
-1D85  2B                         STI #$2B
-1D86  59 01                      STI #1                  ; (STIR)
+1D83  61 25                      LDM SEEDL
+1D85  67                         STI #$67
+1D86  2B                         STI #$2B
+1D87  59 01                      STI #1                  ; (STIR)
 
                          ; ---- Find the stories on the card: every file with .Z in its name. With one, start it.
                          ;      With more, show them and ask which.
-1D88  60 51              BOOT:   LDM MPG
-1D8A  10                         STI #>MSGS
-1D8B  60 4C                      LDM STAT
-1D8D  00                         STI #0
-1D8E  08 10                      LDA #<M_INIT
-1D90  62 96 1D 96 09 AF          CALL PMSG
-1D96  61 94                      LDM R_FAIL
-1D98  09                         STI #>NOCARD
-1D99  C4                         STI #<NOCARD
-1D9A  62 9C 1D A0 1B D7          CALL SDMNT
-1DA0  60 5E                      LDM NST
-1DA2  00                         STI #0
-1DA3  4F 74 0E           BOOT1:  LML DOFF,#>SDBUF
-1DA6  10                         LDA M+
-1DA7  32 3C 2E                   JZ  BOOT4                 ; no file here
-1DAA  10                 BOOT2:  LDA M+
-1DAB  32 3C 2E                   JZ  BOOT4                 ; the name ended, with no .Z in it
-1DAE  0B 2E                      XOR #'.'
-1DB0  3B AA                      JNZ BOOT2
-1DB2  10                         LDA M+
-1DB3  09 DF                      AND #$DF                ; (.z will do too)
-1DB5  0B 5A                      XOR #'Z'
-1DB7  32 3B F2                   JZ  BOOT8
-1DBA  0B 5A                      XOR #'Z'
-1DBC  3B AA                      JNZ BOOT2
-1DBE  30 3C 2E                   JMP BOOT4
+1D89  60 51              BOOT:   LDM MPG
+1D8B  10                         STI #>MSGS
+1D8C  60 4C                      LDM STAT
+1D8E  00                         STI #0
+1D8F  08 10                      LDA #<M_INIT
+1D91  62 96 1D 97 09 AF          CALL PMSG
+1D97  61 94                      LDM R_FAIL
+1D99  09                         STI #>NOCARD
+1D9A  C4                         STI #<NOCARD
+1D9B  62 9C 1D A1 1B D7          CALL SDMNT
+1DA1  60 5E                      LDM NST
+1DA3  00                         STI #0
+1DA4  4F 74 0E           BOOT1:  LML DOFF,#>SDBUF
+1DA7  10                         LDA M+
+1DA8  32 3C 2E                   JZ  BOOT4                 ; no file here
+1DAB  10                 BOOT2:  LDA M+
+1DAC  32 3C 2E                   JZ  BOOT4                 ; the name ended, with no .Z in it
+1DAF  0B 2E                      XOR #'.'
+1DB1  3B AB                      JNZ BOOT2
+1DB3  10                         LDA M+
+1DB4  09 DF                      AND #$DF                ; (.z will do too)
+1DB6  0B 5A                      XOR #'Z'
+1DB8  32 3B F2                   JZ  BOOT8
+1DBB  0B 5A                      XOR #'Z'
+1DBD  3B AB                      JNZ BOOT2
+1DBF  30 3C 2E                   JMP BOOT4
 3BF2                             LOOSE
-1DC1  0B 0D              LD4:    XOR #13                 ; (5 XOR 8)
-1DC3  33 18 67                   JNZ NOTSTORY
-1DC6  60 D8                      LDM PSH                 ;   and 8 times in version 8
-1DC8  03                         STI #3
-1DC9  60 D4              LD6:    LDM CTOP                ; the slots end lower: the stack's oldest words and some tables are kept above them
-1DCB  F6                         STI #>V5TAB
-1DCC  4D 0E 12           LD5:    LML #$0E,#>DYN          ; where the story's static memory starts: its high byte.
-1DCF  10                         LDA M+                  ;   Everything below that is read now, in whole sectors
-1DD0  3B DD                      JNZ LD7
-1DD2  4D 0F 12                   LML #$0F,#>DYN          ; it starts after the header, at $40 or later: a file that says
-1DD5  10                         LDA M+                  ;   less is no story
-1DD6  0E 40                      SUB #$40
-1DD8  34 18 67                   JC  NOTSTORY
-1DDB  08 00                      LDA #0
-1DDD  0A 01              LD7:    OR  #1
-1DDF  0C 01                      ADD #1
-1DE1  34 0C E7                   JC  TOOBIG              ; (64K of it)
-1DE4  5B 5C                      STA DCH                 ; so many pages
-1DE6  18 D4                      LDA CTOP                ; there has to be room for MINSLOT slots after it: CTOP less DCH
-1DE8  1E 5C                      SUB DCH                 ;   is more than >DYN and MINSLOT's pages
-1DEA  34 0C E7                   JC  TOOBIG
-1DED  0E 33                      SUB #DYNPG+2*MINSLOT+1
-1DEF  34 0C E7                   JC  TOOBIG
-1DF2  08 00                      LDA #0
-1DF4  62 A0 1D FA 35 53          CALL DYNIO              ; all of it (C4 is 0)
-1DFA  D7                         LDM DC                  ; bytes $06 to $1B of the header go into cells
-1DFB  06                         STI #6
-1DFC  60 0E                      LDM T
-1DFE  7C                         STI #HDR
-1DFF  C7 12              LD3:    LML DC,#>DYN
-1E01  10                         LDA M+
-1E02  DE                         LML T                   ; (MAR = the cell that T points at)
-1E03  58                         STA M+
-1E04  AE                         INC T
-1E05  A7                         INC DC
-1E06  0B 1C                      XOR #$1C
-1E08  33 1D FF                   JNZ LD3
+1DC2  0B 0D              LD4:    XOR #13                 ; (5 XOR 8)
+1DC4  33 18 67                   JNZ NOTSTORY
+1DC7  60 D8                      LDM PSH                 ;   and 8 times in version 8
+1DC9  03                         STI #3
+1DCA  60 D4              LD6:    LDM CTOP                ; the slots end lower: the stack's oldest words and some tables are kept above them
+1DCC  F6                         STI #>V5TAB
+1DCD  4D 0E 12           LD5:    LML #$0E,#>DYN          ; where the story's static memory starts: its high byte.
+1DD0  10                         LDA M+                  ;   Everything below that is read now, in whole sectors
+1DD1  3B DE                      JNZ LD7
+1DD3  4D 0F 12                   LML #$0F,#>DYN          ; it starts after the header, at $40 or later: a file that says
+1DD6  10                         LDA M+                  ;   less is no story
+1DD7  0E 40                      SUB #$40
+1DD9  34 18 67                   JC  NOTSTORY
+1DDC  08 00                      LDA #0
+1DDE  0A 01              LD7:    OR  #1
+1DE0  0C 01                      ADD #1
+1DE2  34 0C E7                   JC  TOOBIG              ; (64K of it)
+1DE5  5B 5C                      STA DCH                 ; so many pages
+1DE7  18 D4                      LDA CTOP                ; there has to be room for MINSLOT slots after it: CTOP less DCH
+1DE9  1E 5C                      SUB DCH                 ;   is more than >DYN and MINSLOT's pages
+1DEB  34 0C E7                   JC  TOOBIG
+1DEE  0E 33                      SUB #DYNPG+2*MINSLOT+1
+1DF0  34 0C E7                   JC  TOOBIG
+1DF3  08 00                      LDA #0
+1DF5  62 A0 1D FB 35 53          CALL DYNIO              ; all of it (C4 is 0)
+1DFB  D7                         LDM DC                  ; bytes $06 to $1B of the header go into cells
+1DFC  06                         STI #6
+1DFD  60 0E                      LDM T
+1DFF  7C                         STI #HDR
+1E00  C7 12              LD3:    LML DC,#>DYN
+1E02  10                         LDA M+
+1E03  DE                         LML T                   ; (MAR = the cell that T points at)
+1E04  58                         STA M+
+1E05  AE                         INC T
+1E06  A7                         INC DC
+1E07  0B 1C                      XOR #$1C
+1E09  3B 00                      JNZ LD3
 1E0B  62 A0 1E 11 21 9A          CALL FPART              ; the story's other parts, if it has any, and is each file as long as it should be
 1E11  62 A0 1E 17 1E B5          CALL TABLES
 1E17  18 83                      LDA HDR+7               ; where the globals are in RAM,
@@ -5454,7 +5475,7 @@
 220C  4F 3C 0D                   LML TJ,#>SDNAME
 220F  58                         STA M+
 2210  59 00                      STI #0
-2212  62 9C 22 18 1C 3A          CALL SDMNT/SDDIR
+2212  62 9C 22 18 1C 3B          CALL SDMNT/SDDIR
 2218  60 70                      LDM SDNB
 221A  00                         STI #0
 221B  62 AA 22 21 1B AD          CALL SDFND
@@ -7144,7 +7165,7 @@
 2F25  59 01                      STI #1
 2F27  62 A0 2F 2D 2E D2          CALL ASKNAME
 2F2D  3A 40              SAVE0:  JZ  SAVE1               ; a file of that name is written over
-2F2F  62 9C 2F 35 1C 3A          CALL SDMNT/SDDIR        ; or the first entry that is free is taken
+2F2F  62 9C 2F 35 1C 3B          CALL SDMNT/SDDIR        ; or the first entry that is free is taken
 2F35  60 70                      LDM SDNB
 2F37  0C                         STI #12
 2F38  62 AA 2F 3E 1B AD          CALL SDFND
@@ -8802,6 +8823,8 @@
                          ;            SDSTEP        after either: what is left to do, if they did not move on
                          ;            SDPTR         aim both of those: used when a sector is to be read or written
                          ;            SDDPTR        aim both of those at SDBUF: used for a sector of the directory
+                         ;            SDFOLDER      C2 = this ROM's folder of the card, as folders.asm has them. MAR is at C2, so an STI
+                         ;                          does it. (B8Script's is 0, and C2 is that already: its macro is empty)
                          ;            (a ROM whose bytes always go by way of SDBUF aims them in SDPTR, and leaves
                          ;            SDDPTR empty. One that reads and writes anywhere does it the other way round.)
                          ;    labels  SDNC    no card: nothing answered
@@ -8862,7 +8885,7 @@
 3BF2  10                 BOOT8:  LDA M+                  ; and one character after it: NAME.Z8B is the second part of NAME.Z8, not a story
 3BF3  32 3C 2E                   JZ  BOOT4
 3BF6  10                         LDA M+
-3BF7  33 1D AA                   JNZ BOOT2
+3BF7  33 1D AB                   JNZ BOOT2
 3BFA  20 5E              BOOT3:  INC NST                 ; a story: keep its entry, and show its number and its name
 3BFC  0C 30                      ADD #'0'
 3BFE  62 98 3C 04 12 58          CALL EMIT
@@ -8883,7 +8906,7 @@
 3C2A  0B 09                      XOR #9
 3C2C  3A 37                      JZ  BOOT5                 ; nine are all that a key can choose from
 3C2E  62 A8 3C 34 1B 9B  BOOT4:  CALL SDNXT
-3C34  33 1D A3                   JNZ BOOT1
+3C34  33 1D A4                   JNZ BOOT1
 3C37  18 5E              BOOT5:  LDA NST
 3C39  32 09 E4                   JZ  NOSTORY
 3C3C  0B 01                      XOR #1
@@ -8926,9 +8949,9 @@
 3C8B  60 D8                      LDM PSH                 ; (a packed address is twice as much in version 3: this counts so for the story's length)
 3C8D  01                         STI #1
 3C8E  0B 03                      XOR #3
-3C90  32 1D CC                   JZ  LD5
+3C90  32 1D CD                   JZ  LD5
 3C93  0B 06                      XOR #6                  ; (3 XOR 5)
-3C95  33 1D C1                   JNZ LD4
+3C95  33 1D C2                   JNZ LD4
 3C98  60 D8                      LDM PSH                 ; 4 times in version 5,
 3C9A  02                         STI #2
-3C9B  30 1D C9                   JMP LD6
+3C9B  30 1D CA                   JMP LD6

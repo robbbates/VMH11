@@ -2685,6 +2685,10 @@ P_THROW: LDA HND
         STC XL,#<SDBUF
         STC XH,#>SDBUF
         ENDM
+        INCLUDE ../../shared/folders.asm
+        MACRO SDFOLDER
+        STI #F_FTH
+        ENDM
         INCLUDE ../../shared/sd.asm
 ; ---- What can be wrong. The basic word that was running ends here, and its answer is the number of the mistake
         LOOSE

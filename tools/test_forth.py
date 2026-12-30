@@ -30,17 +30,18 @@ BUILD = os.path.join(harness_vmh11.ROOT, 'build')
 
 def card(name, files):
     """A card with these files on it: {name: bytes}. Gives the image's path."""
-    folder = os.path.join(BUILD, name)
+    top = os.path.join(BUILD, name)
+    folder = os.path.join(top, 'FTH')                    # all of them go in Forth's folder, whatever their endings are
     os.makedirs(folder, exist_ok=True)
     for old in os.listdir(folder):
         os.unlink(os.path.join(folder, old))
     for n, data in files.items():
         with open(os.path.join(folder, n), 'wb') as f:
             f.write(data)
-    image = folder + '.img'
+    image = top + '.img'
     if os.path.exists(image):
         os.unlink(image)
-    subprocess.run([sys.executable, os.path.join(harness_vmh11.HERE, 'card.py'), 'make', image, folder], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([sys.executable, os.path.join(harness_vmh11.HERE, 'card.py'), 'make', image, top], check=True, stdout=subprocess.DEVNULL)
     return image
 
 

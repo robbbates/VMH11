@@ -4151,14 +4151,13 @@ S_KILL: CALL NAMEIN
         LML DOFF,#>SDBUF
         JMP SAVE3       ;   (which stores a 0 and writes the sector)
 
-; ---- FILES: the names of the .BAS files, five on a line
+; ---- FILES: the names of the files in BASIC's folder, five on a line
         PLACE
 S_FILES:
         CALL SDMNT
-FILES1: DOT FILES3
-        THEN FILES3,#'B'
-        THEN FILES3,#'A'
-        THEN FILES3,#'S'
+FILES1: LML DOFF,#>SDBUF
+        LDA M+
+        JZ  FILES3      ; an entry that starts with a 0 is free
         LDA DOFF        ; its name is the text at the entry's start
         STA N
 FILES2: LML N,#>SDBUF
@@ -4339,8 +4338,11 @@ SAVE3:  STI #0
         ENDM
         MACRO SDDPTR
         ENDM
+        INCLUDE ../../shared/folders.asm
+        MACRO SDFOLDER
+        STI #F_BAS
+        ENDM
         INCLUDE ../../shared/sd.asm
-        INCLUDE ../../shared/files.asm
         INCLUDE fbseq.asm       ; (the ops of fbmath.asm's formulas: they are places)
 
 ; ---- what the card's routines find wrong

@@ -7,7 +7,7 @@ This page teaches it [from nothing](#forth-from-nothing), says what to do [when 
 | | |
 |---|---|
 | Set the toggles | +4 and +1 on, the rest off, and reset |
-| It says | `VMH11 Forth  48707 bytes free` |
+| It says | `VMH11 Forth  48686 bytes free` |
 | You type | Words with blanks between them, and Enter. It does them, and says ` ok` |
 | Numbers | Whole, -32768 to 32767, or 0 to 65535. Sums wrap round. A number with a point at its end has 32 bits: `100000.` |
 | Large and small letters | Are the same in a name: `dup` is `DUP` |
@@ -236,7 +236,7 @@ A few words for files give -4 as their result, and no message, as they do with e
 
 ## The card
 
-The files are in one place on the card, with names of eight letters and three. [`sd-card.md`](sd-card.md) says how to prepare a card.
+The files are in Forth's own folder on the card, with names of eight letters and three. [`sd-card.md`](sd-card.md) says how to prepare a card.
 
 | | |
 |---|---|

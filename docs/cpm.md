@@ -31,7 +31,7 @@ python3 tools/build_cpm.py --clone ../B8Script CARD.IMG     a card's image: CP/M
 dd if=CARD.IMG of=/dev/sdX                                  on to a real card (Linux: any program that copies images will do)
 ```
 
-The image is 56 MB, nearly all of it zeros: CP/M's drives start 32 MB into the card.
+The image is 800 MB, nearly all of it zeros. With a name that ends in `.gz` it is packed, and Raspberry Pi Imager and balenaEtcher take it as it is.
 `CARD.IMG.LICENSE.txt` is written beside it, and should go wherever the image goes.
 [`banks/computers/cpm-disk/README.md`](../banks/computers/cpm-disk/README.md) lists what is on drive A: and where each file came from.
 The card is also one of ours, formatted and empty, so [B8Script](https://github.com/robbbates/B8Script) and BASIC can save on it:
@@ -57,7 +57,7 @@ What it says when something is wrong:
 | `Bdos Err On A: Bad Sector` | The card failed while a file was read or written: it was pulled out, or changed for another. That is CP/M's own message. Press Ctrl-C: the card is started again at every warm start. (Any other key tells CP/M to carry on regardless, and it will say it again) |
 | `Not written` | A record that a program had written was still waiting in memory, and the card would not take it. The program was told long ago that all was well, so this is the ROM telling you. [The drives](#the-drives) says when a record waits |
 | `Bdos Err On A: R/O` | CP/M found the directory changed behind its back, and will not write to the drive. Press a key, and it starts afresh. A card changed for another gives `Bad Sector` first, so this is rare |
-| `Bdos Err On E: Select` | There is no such drive. They are A: to D: |
+| `Bdos Err On Q: Select` | There is no such drive. They are A: to P: |
 
 ## What works, and what does not
 
@@ -67,7 +67,7 @@ What it says when something is wrong:
 | The codes an 8080 has no name for | `$CB` is `JMP`, `$D9` is `RET`, `$DD`, `$ED` and `$FD` are `CALL`, and `$38` is `NOP`, as on the chip. The other six are [the BIOS's](#the-bioss-calls) |
 | The CCP's commands | `DIR`, `TYPE`, `REN`, `ERA`, `SAVE`, `USER`, a drive's letter: each prints what a reference CP/M prints, to the character |
 | Digital Research's programs | `PIP`, `STAT`, `ED`, `ASM`, `LOAD`, `DDT` with its trace, `DUMP`, `SUBMIT` and `XSUB` |
-| Four drives, A: to D:, of 8 MB | User numbers 0 to 15, read-only files and drives, a full directory, a full drive |
+| Sixteen drives, A: to P:, of 8 MB | User numbers 0 to 15, read-only files and drives, a full directory, a full drive |
 | [B8Script](https://github.com/robbbates/B8Script) for CP/M | `B8S NAME.B8S`. Tiny BASIC runs in it, and `TREK.BAS` in that |
 | Ctrl-S, Ctrl-C, Ctrl-P and the editing keys | They are CP/M's own. Ctrl-P's printer is not there |
 | Text pasted at 115,200 baud | With flow control on in the terminal: 630 characters a second get through, and none is lost |
@@ -96,16 +96,35 @@ Things to know:
 
 | | |
 |---|---|
-| Drives | Four, A: to D:, of 8 MB each: the most CP/M 2.2 can count. Together they are the card's second 32 MB, from sector 65,536 |
+| Drives | Sixteen, A: to P:, of 8 MB each: the most CP/M 2.2 can count, both ways. Together they are 128 MB, from sector 524,288 on |
 | A drive | 256 tracks of 32K, which is 64 of the card's sectors. Track 0 is kept back, and on A: its first 12 sectors hold CP/M |
-| A block | 4K. A file grows by that much |
-| The directory | 256 entries, in the first two blocks. An entry names up to 32K of a file. So 256 small files fill a directory, and big ones use up the entries just as they use up the room |
-| Room | 8,152K on each drive. `STAT DSK:` shows the numbers as CP/M has them |
-| Our own files | Untouched, below sector 65,536: [`sd-card.md`](sd-card.md#how-files-lie-on-the-card). One card holds B8Script's and BASIC's files and CP/M's four drives, and each language sees only its own |
+| A block | 16K. A file grows by that much, so a drive holds 509 files at the most. [Why so big](#why-the-blocks-are-so-big) |
+| The directory | 512 entries, in the first block. An entry names up to 128K of a file |
+| User areas | 16 on each drive, 0 to 15: `USER 3` goes to number 3, and `DIR` shows only the files that were made there. They share the drive's room and its directory |
+| Where a command is looked for | Where you are, and then in area 0 of drive A:. So `STAT` runs from `B3`, and sees the files that are there. `C:NAME` looks in your area of C:, and then in its area 0. [What this can't do](#commands-from-anywhere) |
+| Room | 8,144K on each drive. `STAT DSK:` shows the numbers as CP/M has them |
+| Our own files | Untouched, in [folders of their own](sd-card.md#the-folders). One card holds them and CP/M's drives |
 
 A drive is an ordinary CP/M 2.2 disk, so other tools can read one. For cpmtools:
-`seclen 512, tracks 256, sectrk 64, blocksize 4096, maxdir 256, boottrk 1`, and an offset of
-65,536 + 16,384 d sectors for drive d.
+`seclen 512, tracks 256, sectrk 64, blocksize 16384, maxdir 512, boottrk 1`, and an offset of
+524,288 + 16,384 d sectors for drive d.
+
+### Why the blocks are so big
+
+CP/M keeps a map of every drive in memory, a bit for each block, and that memory is taken from the programs. With four drives, blocks of 4K
+and a checksum of each directory it was 1,340 bytes. Sixteen drives like that would have taken 5,360.
+
+| Blocks of | The map of a drive | Sixteen drives, with their tables | A small file takes |
+|---|---|---|---|
+| 4K | 255 bytes | 4,336 | 4K |
+| 8K | 128 | 2,304 | 8K |
+| **16K** | **64** | **1,280** | **16K** |
+
+So sixteen drives cost no more than four did, and a program has the same 58,630 bytes. The room that small files waste does not matter: the directory is full at 512
+files, and 509 blocks hold that many.
+
+**The checksums went,** 64 bytes for each drive. CP/M looks at them to see if a floppy was changed behind its back. Here the ROM sees it: a card that was put in
+has to be started, and until a warm start does that, every read and write says `Bad Sector`.
 
 **A record is a quarter of a sector, and one sector is kept in memory.** CP/M reads and writes
 128 bytes at a time, and the card 512. So the ROM holds one sector, at `$FB00`, and hands
@@ -135,8 +154,6 @@ Either way the copy is dropped, not kept for later: the card that comes back may
 thing that touches the new card says `Bad Sector`, because a card has to be started before it
 will read or write, and the ROM starts it only at a warm start. Then Ctrl-C. Nothing that
 CP/M knew of the old card is written to the new one: that was tried, with a record waiting too.
-CP/M also keeps a checksum of each directory, as it did for floppies, and will not write to a
-drive whose directory changed. That costs under 0.2 s at every warm start.
 
 ## Memory
 
@@ -149,10 +166,11 @@ The 8080's memory is the machine's RAM, address for address. A program has `$010
 | `$0100` | 58,630 | Programs: up to `$E605`, with the CCP's 2K as the last of it |
 | `$DE00` | 2,048 | The CCP, from the card. A program may write over it: CP/M is read again when the program ends with a warm start |
 | `$E600` | 3,584 | The BDOS, from the card. `$E606` is where a call to address 5 goes |
-| `$F400` | 321 | The BIOS's half in 8080 code, from the card: 17 jumps, 164 bytes of code, the greeting, and the drives' tables |
-| `$F541` | 128 | A record of the directory |
-| `$F5C1` | 1,276 | For each of the 4 drives: 64 bytes of checksums, and 255 of map, a bit for a block |
-| `$FABD` | 67 | Not used |
+| `$F400` | 323 | The BIOS's half in 8080 code, from the card: 17 jumps, 230 bytes of code, the greeting, and what a drive looks like |
+| `$F543` | 128 | A record of the directory |
+| `$F5C3` | 256 | A table of 16 bytes for each of the 16 drives, which the BIOS fills in at every warm start |
+| `$F6C3` | 1,024 | Their maps: 64 bytes each, a bit for a block |
+| `$FAC3` | 61 | Not used |
 | `$FB00` | 512 | One sector of the card |
 | `$FD00` | 256 | [The page that stores go through](#a-store-goes-through-a-page-of-ram) |
 | `$FE00` | 240 | The ROM's cells: it uses 48. [The 8080's registers and flags](#the-8080s-registers-are-the-machines) are the first 16 |
@@ -166,6 +184,14 @@ the BIOS can on any CP/M.
 
 B8Script's and BASIC's ROMs leave page `$FF` empty. Here
 it is only RAM, so the flags' table is there and the program area is 256 bytes bigger for it.
+
+## Commands from anywhere
+
+CP/M 2.2 looks for a command where you are and nowhere else, so in area 3 even `PIP` is missing. Here the CCP
+then looks on drive A:, in area 0. The program starts where you are, wherever it came from.
+
+- **Only the command itself is found so.** A program that opens files of its own later, such as overlays, looks for them where you are. Run such a program from the area it is in.
+- **This is ours, in Digital Research's CCP:** 41 bytes. There was no room for them, so the check that the CCP and the BDOS have the same serial number is left out. The source has a switch for that. Both come from one ROM here. 7 bytes are free.
 
 ## Getting a program on to a drive, and off it
 
@@ -193,7 +219,7 @@ python3 tools/card.py del CARD.IMG A:PROG.COM
 python3 tools/card.py cpm CARD.IMG                      CP/M itself on to a card that has none: our own files stay
 ```
 
-For a card that is in use: read its first 64 MB into a file (`dd if=/dev/sdX of=CARD.IMG bs=1M count=64`),
+For a card that is in use: read its first 800 MB into a file (`dd if=/dev/sdX of=CARD.IMG bs=1M count=800`),
 change that, and write it back. A text (`.ASM`, `.TXT`, `.BAS`, `.B8S`, `.HEX`, `.SUB`, `.PRN`,
 `.LIB`, `.DOC`, `.C`, `.H`, `.PAS`, `.MAC`, `.Z80`, `.FOR`, `.ALG`) gets CR LF for every line end and Ctrl-Z after its last character, which is how
 CP/M marks the end of one, and comes off without that. The name alone does not decide: a C compiler's
@@ -234,19 +260,18 @@ card that `tools/build_cpm.py` makes.
 - **A file from the PC or the phone goes on to drive A:** with "Open a file", or by dropping
   it on the screen. A `.COM` file dropped while another language runs goes to CP/M.
 - **The buttons by the card are for one part of it,** picked in the list beside the switch:
-  our own files, one of CP/M's drives, or the whole card. "Add a file" puts one there, "Save
+  a folder, one of CP/M's drives, or the whole card. "Add a file" puts one there, "Save
   the file" brings the picked one back as a file, and "Delete it" takes it off. A text goes on
   and comes off as `tools/card.py` has it, and anything else as whole records.
 - **When a drive is changed that way while CP/M runs,** the page presses Ctrl-C for you if
   CP/M is at its prompt, since CP/M would otherwise find its directory changed. If a
   program is running it says so, and you press it.
-- **"Format" puts that part back as it was at the start:** our own part empty, drive A: with
-  CP/M and its programs, drive D: with B8Script Lite, B: and C: empty. It asks first, by its own label.
+- **"Format" puts that part back as it was at the start:** a folder with the page's files, drive A: with
+  CP/M and its programs, B: to D: with what came on them, the others empty. It asks first, by its own label.
 - **"Save the image" and "Open an image" are for that part too.** A drive's image is the drive
   alone, from its first sector to the last one used: a few hundred K, and other CP/M tools read
-  it with no offset. The whole card is 56 MB, nearly all zeros, and the button says so and asks
-  before it makes one.
-- **The card holds only the sectors that are used.** The four drives are 32 MB into it, and the
+  it with no offset. The whole card would be 800 MB, nearly all zeros, so it comes packed, as `CARD.IMG.gz`.
+- **The card holds only the sectors that are used.** The drives are 256 MB into it, and the
   page keeps 868 sectors of them. Between visits the browser keeps the sectors that are
   not as the page came, where it lets a page keep anything.
 - **Where a page may save only some kinds of file** (on claude.ai, for one), `PIP.COM` comes out as
@@ -505,7 +530,7 @@ A reset starts the ROM at address 0, and address 0 is also the place of the 8080
 control register is 0 after a reset and at no other time, since start-up sets it.
 
 Start-up sets the UART as the other ROMs do, fills the flags' table, starts the card, and reads
-12 sectors from sector 65,536 to `$DE00`: the CCP, the BDOS and the BIOS. If the first byte
+12 sectors from sector 524,288 to `$DE00`: the CCP, the BDOS and the BIOS. If the first byte
 there is not a jump, the card has no CP/M, and it says `Card?`. Then the 8080's PC is set to
 `$F400`, the BIOS's first jump, and the 8080 runs.
 
@@ -548,7 +573,7 @@ that have no place, such as the card's, do not have to be cut: what is too long 
 | 377 | The BIOS's calls: the console, a record to or from the sector in memory, `Not written` |
 | 591 | The card: start it, read a sector, write one |
 | 169 | Start-up, loading CP/M, and `Card?` |
-| **4,906** | 11,478 are free, 8K of them above the last place |
+| **4,927** | 11,457 are free, 8K of them above the last place |
 
 **What the free bytes cannot buy.** Every handler already ends with its own `NEXT`, and all but the
 rare ones do all of their work themselves. The card's bits are written out one by one.
@@ -568,7 +593,7 @@ python3 tools/build_simulator.py --clone ../B8Script        the ROM and the card
 | [`cpm.asm`](../banks/computers/cpm-8080/cpm.asm) | The ROM's source: the 8080, the BIOS's calls, the card, start-up |
 | [`banks/computers/cpm-disk/`](../banks/computers/cpm-disk) | CP/M itself: the CCP and the BDOS in source, `bios.asm`, Digital Research's nine programs, the licence, and where each came from |
 | `tools/asm80.py` | A small 8080 assembler, for the three sources in `banks/computers/cpm-disk/` |
-| `tools/card.py` | The card's image: CP/M on to it, and files on and off its four drives, beside our own files |
+| `tools/card.py` | The card's image: CP/M on to it, and files on and off its sixteen drives, beside our own files |
 | `tools/build_cpm.py` | The ready card: what goes on drive A: is listed at its top |
 | `tools/cpm_bench.c`, `tools/test_cpm.py` | The tests |
 
@@ -594,12 +619,13 @@ lines of C, and the card afterwards must be the same card, sector for sector.
 | Test | |
 |---|---|
 | `ccp` | `DIR`, `TYPE`, `REN`, `ERA`, `SAVE`, `USER`, another drive |
+| `path` | From area 3 of A: and of B:, `STAT` and `DUMP` off A:, area 0. What is nowhere gets its `?` |
 | `tests`, `exm` | `TST8080`, `8080PRE`, `CPUTEST`, and `8080EXM`, whose 25 parts are run each by itself |
 | `b8s`, `tinybas`, `games` | B8Script runs `PI` and `SIEVE`. Tiny BASIC in it, with `TREK.BAS` typed in, listed, run and played. Super Star Trek |
 | `pip`, `asm` | Copies that are the same byte for byte. `ASM`, `LOAD`, run, `DUMP` |
 | `ed`, `ddt`, `submit`, `stat` | A file made and changed in `ED`. `DDT` lists, dumps, traces with `RST 7`, changes a byte. `SUBMIT` with a parameter, and with `XSUB`. `STAT` has the drive's numbers right, and read-only works |
-| `drives` | C: and D:: programs copied there, run from there, copied back |
-| `fulldir`, `fulldrive` | 256 entries: `NO SPACE`. One block left: `NO DIRECTORY SPACE`, `DISK WRITE ERROR`, and 8 MB untouched |
+| `drives` | C: and D:: programs copied there, run from there, copied back. And E:, L:, M: and P: |
+| `fulldir`, `fulldrive` | 512 entries: `NO SPACE`. One block left: `NO DIRECTORY SPACE`, `DISK WRITE ERROR`, and 8 MB untouched |
 | `power`, `reset`, `nocard`, `pulled` | Files over a power-off. The reset button. No card, and a card with no CP/M: `Card?`. The card pulled out in the middle of a read |
 | `swap` | One card changed for another, at the prompt and with a record waiting: the new card has only its own files |
 | `lost` | A card that stops taking sectors: `Not written`, `Bad Sector` |

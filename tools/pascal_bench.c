@@ -32,7 +32,6 @@
    After one of the last four the second machine rests until the next start.
    With PASCAL_PASTE=n the keys come by themselves at the serial line's full speed instead, and the terminal still sends n
    characters after it is told to stop. There $F8 is a moment's rest, as a person takes one who waits for the next picture: 2 million steps. */
-#define KEPT (131072 + 6 * 32768)
 #define main model_main
 #include "model.c"
 #undef main
@@ -178,13 +177,6 @@ static void junk(void) {                /* power on: nothing is known but that P
     pc = speed_mode = rx_ready = lcr = 0; flow = 0;
     s = FETCH;
 }
-static void card_write_out(const char *path) {
-    FILE *f = fopen(path, "wb"); long last = -1;
-    if (!f) { fprintf(stderr, "cannot write %s\n", path); exit(2); }
-    for (long i = 0; i < KEPT; i++) if (card.sec[i]) { fseek(f, i * 512, SEEK_SET); fwrite(card.sec[i], 1, 512, f); last = i; }
-    (void)last; fclose(f);
-}
-
 int main(int argc, char **argv) {
     static unsigned long long times[256], took[256];
     if (argc < 3) { fprintf(stderr, "pascal_bench ROM.bin CFG [STATS.json] < keys\n"); return 2; }
@@ -281,7 +273,7 @@ int main(int argc, char **argv) {
     int bad = 0;
     if (checking) {
         if (!ram_same(0)) differ(" in RAM at the end");
-        for (long i = 131072; i < KEPT; i++) {
+        for (long i = 131072; i < 131072 + 6 * 32768; i++) {
             static const uint8_t none[512];
             if (memcmp(card.sec[i] ? card.sec[i] : none, pcard[i] ? pcard[i] : none, 512)) { if (bad++ < 5) fprintf(stderr, "the card: sector %ld is not the reference's\n", i); }
         }
@@ -299,6 +291,6 @@ int main(int argc, char **argv) {
     fprintf(stderr, "\n%s: %llu steps, %llu p-codes, %llu held against the reference, %ld sectors read, %ld written\n", ended, steps, codes, checked, card.reads, card.writes);
     if (faults > 20) fprintf(stderr, "fault: and %ld more\n", faults - 20);
     if (profile) prof_end(profile);
-    if (getenv("MODEL_CARD_OUT")) card_write_out(getenv("MODEL_CARD_OUT"));
+    if (getenv("MODEL_CARD_OUT")) card_save(getenv("MODEL_CARD_OUT"));
     return card.wrong || faults || bad ? 1 : 0;
 }

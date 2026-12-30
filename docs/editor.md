@@ -1,6 +1,6 @@
 # EDIT: a text editor for the whole screen, in ROM bank 26
 
-It opens a file from the SD card, shows it, and saves it again. It is for the programs of B8Script, both BASICs and Lisp, and just as good for a letter. Set the ROM bank switches to 26 (+16, +8 and +2 on, the others off) and press reset. The files on the card are listed: choose one with the arrows, and press Enter.
+It opens a file from the SD card, shows it, and saves it again. It is for the programs of B8Script, both BASICs and Lisp, and just as good for a letter. Set the ROM bank switches to 26 (+16, +8 and +2 on, the others off) and press reset. A list of files comes: choose one with the arrows, and press Enter. **Tab goes to the next [folder](sd-card.md#the-folders).**
 
 | Key | |
 |---|---|
@@ -18,7 +18,7 @@ It opens a file from the SD card, shows it, and saves it again. It is for the pr
 | Ctrl-L | Draw the screen anew |
 
 - **The bottom line** says the file's name, if it is saved, and where you are. A message stands there until the next key.
-- **To run a program,** save it with its language's ending: `GAME.B8S`, `GAME.BAS`, `GAME.LSP`. Then set the switches to that language, and load `GAME`. What you type of a name becomes capitals, because [the file manager](files.md) knows no others.
+- **To run a program,** save it with its language's ending: `GAME.B8S`, `GAME.BAS`, `GAME.LSP`. It goes in that language's folder by itself. A name with any other ending stays in the folder where the text came from, or that the list showed when you began it. Then set the switches to that language, and load `GAME`. What you type of a name becomes capitals, because [the file manager](files.md) knows no others.
 - **RESET loses nothing.** Press it by mistake, or go to the file manager and come back: a text that was not saved is there again. The language ROMs use the same RAM, so save before you go to one of those. Switching off loses it, of course.
 - **A text may be 50,176 bytes long.** A longer file is refused, with its size. It is never cut off.
 - **A line longer than 79** goes on in the next row, with a dark `\` at the edge. Only the screen shows it so: nothing is put into the text.
@@ -88,7 +88,7 @@ Picoterm does not stop when it is told to, so the editor has to keep up. The UAR
 2. When all of it is there, it gets its name.
 3. Then the older file of that name goes.
 
-Pull the card out at any moment, and the old file is there or the new one, and whole. Between 2 and 3 both are. If all 255 files are used there is no free place. Then it says so and asks, because writing over the old file is not safe.
+Pull the card out at any moment, and the old file is there or the new one, and whole. Between 2 and 3 both are. If the folder has 255 files there is no free place. Then it says so and asks, because writing over the old file is not safe.
 
 ### After a RESET
 
@@ -102,7 +102,7 @@ Any change is this: at one place, some bytes went out and others came in. Those 
 
 ## Sizes
 
-9,158 bytes of 16,384.
+9,498 bytes of 16,384.
 
 | | Bytes |
 |---|---|

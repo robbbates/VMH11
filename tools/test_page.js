@@ -405,7 +405,7 @@ const wrong = what => { throw new Error(what); };
     if (!await saidSoon(t => t.startsWith("The PDP-8's drive 0 is as it was at the start: OS/8."))) wrong('Format says ' + await said());
     await dot(); await type('dir'); await shows('FREE BLOCKS'); if (/MINE/.test(await screen())) wrong('Format left MINE.BA');
     // a disk in the folder, packed
-    await page.selectOption('#cardwhere', 'ours'); if (!(await listed()).some(f => f.startsWith('ZORK1'))) wrong('the list of our own files is ' + await listed());
+    await page.selectOption('#cardwhere', 'Z'); if (!(await listed()).some(f => f.startsWith('ZORK1'))) wrong('the list of our own files is ' + await listed());
     await page.evaluate(() => localStorage.clear()); write({ 'os8/own.rk05.gz': zlib.gzipSync(image) }); await open(); await dot(); await type('dir mine.*'); await shows('MINE  .BA   1');
     await P(page); if (!/own\.rk05\.gz/.test((await listed())[0])) wrong('drive 0 has ' + await listed());
     write({}); await open(); await dot(); await type('dir mine.*'); await shows('FREE BLOCKS'); if (/MINE  \.BA/.test(await screen())) wrong("the folder's disk is gone, and is still on drive 0");
@@ -427,7 +427,7 @@ const wrong = what => { throw new Error(what); };
     const hello = execFileSync('python3', ['-c', 'import sys, asm11; sys.stdout.buffer.write(asm11.assemble(open(sys.argv[1]).read()))', path.join(home, 'programs', 'hello.s')], { cwd: __dirname });
     const write = files => fs.writeFileSync(path.join(folder, 'files.js'), 'window.MY_FILES = ' + JSON.stringify(Object.entries(files).map(([path, data]) => ({ path, data: data.toString('base64') }))));
     const open = async () => { await page.goto('file://' + path.join(at, 'index.html')); await page.waitForTimeout(1200); await toggles(14, 'PDP-11/40'); };
-    const kept = () => page.evaluate(() => new Promise(r => setTimeout(() => r(Object.keys(JSON.parse(localStorage.getItem('card2') || '[]')).length), 1500)));    // (a second after the last write)
+    const kept = () => page.evaluate(() => new Promise(r => setTimeout(() => r(Object.keys(JSON.parse(localStorage.getItem('card3') || '[]')).length), 1500)));    // (a second after the last write)
     write({}); await open(); await page.evaluate(() => localStorage.clear()); await open();
     await shows('No disk on drive 0');
     if (!/no disk to start from.*tape1\.bin\.gz.*VMH11-files.unix/s.test(await said())) wrong('without a disk the page says ' + await said());
@@ -578,7 +578,7 @@ const wrong = what => { throw new Error(what); };
     await type('10 PRINT 6*7'); await type('SAVE 20'); await until('the monitor, after SAVE', s => /\n0000 4C$/.test(s)); await page.keyboard.type('G'); await page.waitForTimeout(300); await type('NEW');
     await page.waitForTimeout(300);          // (any key stops this BASIC, NEW too)
     await type('LOAD 20'); await until('the monitor, after LOAD', s => /\n0000 4C$/.test(s) && s.includes('LOAD 20')); await page.keyboard.type('G'); await shows('LOADED'); await type('RUN'); await until('42', s => /\n 42\n/.test(s));
-    await page.selectOption('#cardwhere', 'ours'); if (!(await listed()).some(f => f.startsWith('20.PTP'))) wrong('the card has no 20.PTP: ' + await listed());
+    if (await page.inputValue('#cardwhere') !== 'PTP') wrong('the list by the card is not of the tapes'); if (!(await listed()).some(f => f.startsWith('20.PTP'))) wrong('the card has no 20.PTP: ' + await listed());
 
     const tape = path.join(TMP, 'mine.ptp'); fs.writeFileSync(tape, ';030400A977110138\r\n;0000010001\r\n');   // three bytes at 0400
     await page.setInputFiles('#file', tape); if (!await saidSoon(t => t.startsWith('10MINE.PTP is on the card, as number 10.'))) wrong('the tape: ' + await said());
@@ -802,7 +802,9 @@ const wrong = what => { throw new Error(what); };
   const edit = async () => {
     const fresh = async p => { await p.goto(PAGE); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1200); await toggles(26, 'Text editor', p); };
     await fresh(page);
-    await until('the list', s => s.startsWith('VMH11 EDITOR. The files on the card:') && s.includes('(new text)') && s.includes('> ZORK1.Z3') && s.endsWith('Esc: back to the text'));
+    await until('the list', s => s.startsWith('VMH11 EDITOR. The files in folder TXT') && s.includes('> (new text)') && s.endsWith('Esc: back to the text'));
+    for (let i = 0; i < 6; i++) { await page.keyboard.press('Tab'); await page.waitForTimeout(600); }
+    await until('Zork\'s folder', s => s.startsWith('VMH11 EDITOR. The files in folder Z') && s.includes('> ZORK1.Z3'));
     if (!(await said()).startsWith('The text editor,')) wrong('the line under the screen is ' + await said());
     await page.keyboard.press('Enter'); await shows('Too big: 86838. Room: 50176');
     const key = async (...keys) => { for (const k of keys) await page.keyboard.press(k); };
@@ -812,18 +814,17 @@ const wrong = what => { throw new Error(what); };
     await key('Control+c'); await key('Alt+v');         // (Ctrl-V is the browser's, and pastes)
     await key('Control+z', 'Control+Home', 'Alt+t'); await until('the copy taken back', s => /Line 1 +Col 1/.test(s) && !/\n2 .*\n2 /.test(s));
     await key('Control+s'); await shows('Save as:'); await page.keyboard.type('hello.b8s'); await shows('Save as: HELLO.B8S'); await key('Enter'); await shows('HELLO.B8S    saved');
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(700); await page.selectOption('#cardwhere', 'B8S');
     if (!(await listed()).some(f => f.startsWith('HELLO.B8S'))) wrong('the list by the card has no HELLO.B8S: ' + await listed());
     // B8Script loads what was written here
     await toggles(0, 'B8Script'); await page.waitForTimeout(700);
     await page.keyboard.type('hello'.toUpperCase()); await key('Control+o'); await page.waitForTimeout(1500); await key('Control+g'); await until('it to run', s => /Hello from the editor\s*7/.test(s));
     // a file from the PC, RESET, and find
-    await toggles(26, 'Text editor'); await shows('> HELLO.B8S'.replace('> ', ''));
+    await toggles(26, 'Text editor'); await shows('(new text)');
     fs.writeFileSync(path.join(TMP, 'letter.txt'), 'Dear Robb,\r\n\r\n' + 'This line is a good deal longer than the screen is wide, and so the editor shows it in two rows. '.repeat(2) + '\r\nYours\r\n');
     await page.setInputFiles('#file', path.join(TMP, 'letter.txt'));
-    if (!await saidSoon(s => s === 'LETTER.TXT is on the card. Ctrl-O lists it.')) wrong('the page said ' + await said());
-    await key('Control+o'); await shows('LETTER.TXT'); await key('Home');
-    for (let i = 0; i < 80 && !(await screen()).includes('> LETTER.TXT'); i++) { await key('ArrowRight'); await page.waitForTimeout(60); }      // (CHIP-8's games are the last on the card)
+    if (!await saidSoon(s => s === 'LETTER.TXT is on the card. Ctrl-O lists it, in folder TXT.')) wrong('the page said ' + await said());
+    await key('Control+o'); await shows('LETTER.TXT'); await until('it chosen', s => s.includes('> LETTER.TXT'));
     await key('Enter'); await shows('Dear Robb,');
     await key('Control+f'); await shows('Find:'); await page.keyboard.type('yours'); await key('Enter'); await until('line 4', s => /Line 4 +Col 1/.test(s));
     await page.keyboard.type('Truly y'); await key('Delete'); await shows('Truly yours');
@@ -844,13 +845,14 @@ const wrong = what => { throw new Error(what); };
       const keys = '#touch, #keys, #left, #right';         // (the panel has a Save of its own, and it is not this one)
       const tap = async label => { await phone.locator(keys).locator(`button:visible:text-is("${label}")`).first().tap(); await phone.waitForTimeout(150); };
       await sees('the list', s => s.includes('(new text)'));
+      await tap('⇥'); await sees('the next folder', s => s.includes('The files in folder B8S') && s.includes('NIBBLE.B8S')); for (let i = 0; i < 9; i++) { await tap('⇥'); await phone.waitForTimeout(600); } await sees('the first again', s => s.includes('The files in folder TXT'));
       await tap('↓'); await tap('↑'); await tap('Home'); await tap('⏎');
       await sees('an empty text', s => s.includes('(no name)'));
       await phone.locator('#kbd').pressSequentially('from a phone');
       await sees('what was typed', s => s.startsWith('from a phone'));
       const [screenBox, bottom, wide, high] = await phone.evaluate(() => { const b = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }; return [b(document.querySelector('#screen')), b(document.querySelectorAll('#screen div')[23]), innerWidth, innerHeight]; });
       if (screenBox[0] < 0 || screenBox[2] > wide + 1 || bottom[3] > high) wrong(`a phone held ${how}: the screen is at ${screenBox}, its last line ends at ${bottom[3]}, and the phone is ${wide} by ${high}`);
-      for (const b of ['Save', 'Open', 'Find', 'Undo', 'Cut', 'Copy', 'Put in', 'Home', 'End', 'PgUp', 'PgDn', 'Del', '←', '→', '↑', '↓', '⌫', '⏎', 'Esc']) {
+      for (const b of ['Save', 'Open', 'Find', 'Undo', 'Cut', 'Copy', 'Put in', 'Home', 'End', 'PgUp', 'PgDn', 'Del', ...(how === 'sideways' ? ['⇥', 'Keyboard'] : []), '←', '→', '↑', '↓', '⌫', '⏎', 'Esc']) {
         const box = await phone.locator(keys).locator(`button:visible:text-is("${b}")`).first().boundingBox();
         if (!box || box.x < 0 || box.y < 0 || box.x + box.width > wide + 1 || box.y + box.height > high + 1) wrong(`a phone held ${how}: the button ${b} is at ${JSON.stringify(box)}, and the phone is ${wide} by ${high}`);
       }
@@ -948,14 +950,22 @@ const wrong = what => { throw new Error(what); };
   if (name !== 'DRIVE-A.IMG' || data[0] !== 0xC3 || data.length > 1 << 20) wrong(`the image of drive A: is ${name}, ${data.length} bytes`);
   const drive = data.length;
   await page.selectOption('#cardwhere', 'all');
-  await page.click('#cardsave');
-  if (!/^That image is 24\d MB/.test(await said()) || !/^Save 24\d MB\?$/.test(await page.textContent('#cardsave'))) wrong('the whole card did not say how big it is: ' + await said());
-  await page.selectOption('#cardwhere', '0');
-  console.log(`a file goes on to drive A: and CP/M types it; a text and PIP.COM come off byte for byte; the drive's image is ${drive.toLocaleString('en')} bytes, and the whole card asks first`);
+  [name, data] = await saved(() => page.click('#cardsave'));
+  const whole = path.join(TMP, name), tool = (...a) => require('child_process').execFileSync('python3', [path.resolve(__dirname, 'card.py'), ...a], { encoding: 'utf8' });
+  if (name !== 'CARD.IMG.gz') wrong('the whole card came as ' + name);
+  const says = tool('list', whole);
+  for (const what of ['A:NEW.TXT', 'Z/ZORK1.Z3', 'CH8/CHIP8.TXT', 'A1/BASIC.A1', 'E: F: G: H: I: J: K: L: M: N: O: P: nothing on them']) if (!says.includes(what)) wrong(`tools/card.py finds no ${what} on the page's card:\n${says}`);
+  tool('add', whole, 'P:', path.join(TMP, 'TEST.TXT')); tool('add', whole, 'CH8/', path.join(TMP, 'TEST.TXT'));      // and it comes back with two files more
+  await page.setInputFiles('#cardimg', whole);
+  if (!await saidSoon(t => /^CARD\.IMG\.gz is the card now: \d+ files\.$/.test(t), 60000)) wrong('the whole card came back, and the page said ' + await said());
+  await page.selectOption('#cardwhere', 'd15'); if (!(await listed()).some(f => f.startsWith('TEST.TXT'))) wrong('drive P: has ' + await listed());
+  await page.selectOption('#cardwhere', 'CH8'); if (!(await listed()).some(f => f.startsWith('TEST.TXT'))) wrong('CHIP-8\'s folder has ' + await listed());
+  await page.selectOption('#cardwhere', 'd0');
+  console.log(`a file goes on to drive A: and CP/M types it; a text and PIP.COM come off byte for byte; the drive's image is ${drive.toLocaleString('en')} bytes, and the whole card goes to tools/card.py and back, ${(data.length / 1048576).toFixed(1)} MB packed`);
 
   // 5
   await toggles(1, 'BASIC'); await page.waitForTimeout(1500);
-  if (await page.inputValue('#cardwhere') !== 'ours') wrong('in BASIC the list by the card is not of our own files');
+  if (await page.inputValue('#cardwhere') !== 'BAS') wrong('in BASIC the list by the card is not of its folder');
   await type('10 PRINT "KEPT"'); await type('SAVE "T"'); await page.waitForTimeout(2500);
   await toggles(8, 'CP/M on an 8080');
   await until('CP/M again', s => /CP\/M 2\.2 on VMH11\n\nA>$/.test(s));
@@ -991,7 +1001,7 @@ const wrong = what => { throw new Error(what); };
   await page.reload(); await page.waitForTimeout(1200);
   await cpm();
   await type('DIR NEW.*'); await shows('A: NEW      TXT');
-  await page.selectOption('#cardwhere', 'ours');
+  await page.selectOption('#cardwhere', 'BAS');
   if (!(await listed()).some(f => f.startsWith('T.BAS'))) wrong('BASIC\'s file is gone after the page was opened again: ' + await listed());
   console.log('the page opened again has the card as it was left: CP/M\'s new file and BASIC\'s');
 
@@ -1017,7 +1027,7 @@ const wrong = what => { throw new Error(what); };
   await page.selectOption('#prog', { label });
   await until('the question', s => s.endsWith('Iterations?')); await page.waitForTimeout(300); await type('1'); await shows('1 iterations');
   await toggles(24, 'Files'); await until('its prompt', s => s.includes('VMH11 FILES') && s.endsWith('>'));
-  await type('L'); await shows('BASIC.A1');
+  await type('F A1'); await shows('A1>'); await type('L'); await shows('BASIC.A1');
   await toggles(25, 'Benchmarks'); await until('its prompt', s => s.endsWith('>'));
   await page.selectOption('#prog', { label: "BYTE's sieve, ten times" }); await shows('1899 primes DONE');
   if (!await saidSoon(t => /^BYTE's sieve, ten times: 0\.8\d seconds/.test(t))) wrong('the sieve was not timed: ' + await said());
@@ -1047,7 +1057,7 @@ const wrong = what => { throw new Error(what); };
   const carried = (await screen()).slice((await screen()).lastIndexOf('You are carrying'));
   await type('save'); await shows('File:'); await type('page'); await until('the game saved', s => s.endsWith('Ok.\n\n>'));
   await page.waitForTimeout(1000);
-  await page.selectOption('#cardwhere', 'ours');
+  await page.selectOption('#cardwhere', 'Z');
   if (!(await listed()).some(f => f.startsWith('page.SAV  12,288'))) wrong('the list by the card has no saved game: ' + await listed());
   await page.reload(); await page.waitForTimeout(1200);
   await toggles(16, 'Zork and others'); await shows('Which?');

@@ -14,11 +14,10 @@ bdos    equ     bios-0e00h      ; the BDOS is 3.5K, just below it,
 ccp     equ     bdos-0800h      ;   and the CCP 2K, below that
 private equ     0fb00h          ; from here up the memory is the ROM's own
 
-ndrives equ     4               ; A: to D:
-blocks  equ     2040            ; blocks of 4K on a drive: 255 tracks of 32K
-dirents equ     256             ; directory entries: two blocks of them
-dirmap  equ     0c0h            ;   (a bit for each of those two blocks)
-csvsize equ     dirents/4       ; a checksum for each record of the directory
+ndrives equ     16              ; A: to P:, which is all that CP/M 2.2 has letters for
+blocks  equ     510             ; blocks of 16K on a drive: 255 tracks of 32K
+dirents equ     512             ; directory entries: one block of them
+dirmap  equ     080h            ;   (a bit for that block)
 alvsize equ     (blocks+7)/8    ; a bit for each block
 
 tconst  equ     08h             ; the ROM's calls: a key waiting?
@@ -51,7 +50,7 @@ wboote: jmp     wboot
 vdma:   dw      80h             ; where in memory the record is
 vsect:  db      0               ; sector 0 to 255,
 vtrk:   db      0               ;   track 0 to 255 (these two stay together, in this order),
-vdrv:   db      0               ;   and drive 0 to 3
+vdrv:   db      0               ;   and drive 0 to 15
 
 ; ---- power-on and reset come here, with CP/M just loaded
 boot:   lxi     sp,100h
@@ -80,9 +79,46 @@ gocpm:  mvi     a,0c3h          ; the two jumps in page 0
         shld    6
         lxi     b,80h
         call    setdma
+        call    tables
         lda     4               ; the drive and the user to start in
         mov     c,a
         jmp     ccp
+
+; ---- each drive has a table of 16 bytes, in memory that is not on the card: 8 of zeros, which the BDOS works with, and
+;      where four things are: a record of the directory, what a drive looks like, no checksums, and the drive's own map
+tables: lxi     h,dphs
+        lxi     d,alvs
+        mvi     b,ndrives
+tab1:   mvi     c,8
+        xra     a
+tab2:   mov     m,a
+        inx     h
+        dcr     c
+        jnz     tab2
+        mvi     m,dirbuf&255
+        inx     h
+        mvi     m,dirbuf/256
+        inx     h
+        mvi     m,dpb&255
+        inx     h
+        mvi     m,dpb/256
+        inx     h
+        mov     m,a
+        inx     h
+        mov     m,a
+        inx     h
+        mov     m,e
+        inx     h
+        mov     m,d
+        inx     h
+        push    h
+        lxi     h,alvsize       ; the next drive's map is behind this one's
+        dad     d
+        xchg
+        pop     h
+        dcr     b
+        jnz     tab1
+        ret
 
 ; ---- the console is the ROM's
 const:  db      tconst          ; A = 0FFh if a key is waiting, 0 if not
@@ -123,7 +159,7 @@ seldsk: lxi     h,0             ; HL = the drive's table, or 0 if there is no su
         dad     h
         dad     h
         dad     h
-        lxi     d,dph0
+        lxi     d,dphs
         dad     d
         ret
 
@@ -136,10 +172,12 @@ write:  call    where
         db      twrite          ; C says what kind of write it is: 1 is the directory
         ret
 
-; A drive is 16,384 of the card's sectors: 256 tracks of 64.
-;   HL = the card's sector, counted from CP/M's first = drive * 16384 + track * 64 + sector / 4
+; A drive is 16,384 of the card's sectors: 256 tracks of 64. So the card's sector, counted from CP/M's first, is
+; drive * 16384 + track * 64 + sector / 4, and it has 18 bits.
+;   HL = the low 16 of them
+;   B = the two above, times 2, and which half of the sector: 0 or 1
 ;   DE = where the record is
-;   B = which half of the sector, 0 or 1, and A = which quarter of that half, 0 or 80h
+;   A = which quarter of that half, 0 or 80h
 where:  lhld    vsect           ; H = track, L = sector
         mvi     b,2             ; HL / 4
 wher1:  ora     a
@@ -153,45 +191,43 @@ wher1:  ora     a
         jnz     wher1
         lda     vdrv
         rrc
-        rrc                     ; the drive, in the top two bits
+        rrc                     ; the drive's last two bits are at the top now, and the others at the bottom
+        mov     b,a
+        ani     0c0h
         ora     h
         mov     h,a
+        mov     a,b
+        ani     3
+        add     a
+        mov     b,a
         xchg
         lhld    vdma
         xchg
-        lda     vsect
-        ani     3
-        rar                     ; (ANI left the carry off)
+        lda     vsect           ; its last bit says which quarter, and the one before it which half
+        rrc
+        ani     1
+        ora     b
         mov     b,a
-        mvi     a,0
-        rar
+        lda     vsect
+        rrc
+        ani     80h
         ret
 
 hello:  db      13,10,"CP/M 2.2 on VMH11",13,10,0
 
 ; ---- how a drive is laid out: the same for all of them
 dpb:    dw      256             ; records on a track
-        db      5,31,1          ; a block is 4K
+        db      7,127,7         ; a block is 16K, and a directory entry names eight of them
         dw      blocks-1
         dw      dirents-1
-        db      dirmap,0        ; the directory is the first two blocks
-        dw      csvsize         ; check the directory: a card can be changed
+        db      dirmap,0        ; the directory is the first block
+        dw      0               ; no checksums of the directory. They are for a disk that is changed behind CP/M's back. The ROM
+                                ;   does not read or write a card that it did not start, and it starts one only at a warm start
         dw      1               ; one track is kept back
-
-dph0:   dw      0,0,0,0,dirbuf,dpb,csv0,alv0
-        dw      0,0,0,0,dirbuf,dpb,csv1,alv1
-        dw      0,0,0,0,dirbuf,dpb,csv2,alv2
-        dw      0,0,0,0,dirbuf,dpb,csv3,alv3
 glueend:
 
-; ---- memory that CP/M fills in, from here up to the ROM's own. Nothing of it is on the card.
+; ---- memory that this and CP/M fill in, from here up to the ROM's own. Nothing of it is on the card.
 dirbuf  equ     glueend         ; a record of the directory
-csv0    equ     dirbuf+128      ; for each drive: its checksums of the directory,
-alv0    equ     csv0+csvsize    ;   and its map of the blocks in use
-csv1    equ     alv0+alvsize
-alv1    equ     csv1+csvsize
-csv2    equ     alv1+alvsize
-alv2    equ     csv2+csvsize
-csv3    equ     alv2+alvsize
-alv3    equ     csv3+csvsize
-top     equ     alv3+alvsize    ; and this must not be above private
+dphs    equ     dirbuf+128      ; the drives' tables
+alvs    equ     dphs+16*ndrives ; and for each drive its map of the blocks in use
+top     equ     alvs+alvsize*ndrives    ; and this must not be above private

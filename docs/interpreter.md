@@ -1,7 +1,7 @@
 # The interpreter
 
 ROM bank 0, with all five toggles off, holds [B8Script](https://github.com/robbbates/B8Script): a language in which every command is one character. It is B8Script 1.0 with its checks, a line
-editor, four utilities, the hex loader and files on an SD card: 6,605 bytes of a ROM bank's 16,384. Its source is
+editor, four utilities, the hex loader and files on an SD card: 6,652 bytes of a ROM bank's 16,384. Its source is
 [`b8script.asm`](../banks/languages/b8script/b8script.asm), and the one source gives four builds:
 
 | Build | Made with | Bytes | |
@@ -47,7 +47,7 @@ At power-on it prints `>`. Then:
 | Ctrl-P | The utilities and their numbers. `2` Ctrl-P runs number 2 |
 | A name, then Ctrl-S | Save: the program goes on the SD card as a file of that name. `GAME` is `GAME.B8S`. See [the card](sd-card.md) |
 | A name, then Ctrl-O | Open: that file replaces the program, and the words and variables are cleared |
-| Ctrl-D | The names of the `.B8S` files on the card, five on a line |
+| Ctrl-D | The names of the files in B8Script's folder on the card, five on a line |
 | A name, then Ctrl-K | That file is taken off the card |
 | Left and right arrows | Move in the line |
 | Any character | Goes in at the cursor |
@@ -405,7 +405,7 @@ Thirty steps, and 4.1 millionths of a second. Then `NEXT` stands there again, wr
   characters become 859 bytes, the pairs are 120. The loop that unpacks them is short.
   Ctrl-P stores the pairs in the last page of RAM and the packed text 256 bytes above where
   the utility will be, and then unpacks one into the other. The listing shows what each
-  pair is. (With 9,779 bytes free it is not needed. It does no harm.)
+  pair is. (With 9,732 bytes free it is not needed. It does no harm.)
 - **A utility is a program after the program.** The start-up finds the heap by looking for
   a NUL. For a utility it carries on from the program's NUL to the next one, and then runs
   from between the two. Nothing else in the interpreter knows the difference.
@@ -513,7 +513,7 @@ Each part is counted from where it is written in the source, wherever the assemb
 
 ## What could still be done
 
-9,779 bytes are free. Not done, and not asked for:
+9,732 bytes are free. Not done, and not asked for:
 
 - **A command card** as a fifth utility: B8Script's commands and escapes on the screen.
 - **Bytes for speed.** What is left is small: a test of the stacks only after a command that puts something on one would be about 2%, but the report of some errors would then show another place.

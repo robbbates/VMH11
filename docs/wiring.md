@@ -125,6 +125,7 @@ An SST39SF010A, of 128K, fits the same socket. It has nothing on A17 and A18, an
 | /WE | /WR |
 | /CE | IO (high at `$FEF0` to `$FEFF`, which turns RAM off) |
 | Second chip enable, if it has one | On |
+| Pin 1, which has nothing inside | RESET. It is for a small board in the RAM's socket, with more memory on it: the socket has every other line that one would need. In a 512K chip it is A18, and low while the machine runs |
 
 ## UART: TL16C550CFN, in a PLCC-44
 

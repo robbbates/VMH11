@@ -23,6 +23,8 @@
 ;            SDSTEP        after either: what is left to do, if they did not move on
 ;            SDPTR         aim both of those: used when a sector is to be read or written
 ;            SDDPTR        aim both of those at SDBUF: used for a sector of the directory
+;            SDFOLDER      C2 = this ROM's folder of the card, as folders.asm has them. MAR is at C2, so an STI
+;                          does it. (B8Script's is 0, and C2 is that already: its macro is empty)
 ;            (a ROM whose bytes always go by way of SDBUF aims them in SDPTR, and leaves
 ;            SDDPTR empty. One that reads and writes anywhere does it the other way round.)
 ;    labels  SDNC    no card: nothing answered
@@ -124,7 +126,7 @@ SDW1:   CALL SDX/SDRCV
         JNZ SDW1
 SDW2:   RET SDCMD
 
-; ---- Read or write one sector. A = 0 to read and 7 to write. C3 and C4 are its number,
+; ---- Read or write one sector of this ROM's folder. A = 0 to read and 7 to write. C3 and C4 are its number,
 ;      and the bytes go where SDPTR aimed them.
 SDIO:   STA SDW
         SDPTR
@@ -217,7 +219,7 @@ SDFND2: CALL SDNXT
 SDFND3: RET SDFND
 
 ; ---- Start the card, and see that it is ours. Afterwards the first sector of the
-;      directory is in SDBUF, and SLOT, DSEC and DOFF are at its first entry.
+;      folder's directory is in SDBUF, and SLOT, DSEC and DOFF are at its first entry.
 ;      CALL SDMNT/SDDIR goes back to that first entry, on a card that is started.
 SDMNT:  LDM SDSEL       ; the card is let go: the 40 bytes before the first command are
         STI #$27        ;   its 74 clocks and more, with our line high
@@ -239,7 +241,7 @@ SDMNT:  LDM SDSEL       ; the card is let go: the 40 bytes before the first comm
         CALL SDCMD
         LDM C1          ; 3. Command 55 and then 41, "start, and I can count in sectors",
         STI #$40        ;    again and again until the answer is 0: ready. A card may take
-        LDM C3          ;    a second: 255 tries are that long
+        STI #0          ;    a second: 255 tries are that long
         STI #0
         LDM SDN
         STI #0
@@ -252,8 +254,9 @@ SDMNT1: INC SDN
         JZ  SDFAIL      ; (no answer at all: the card has gone)
         XOR #$FF
         JNZ SDMNT1
-        LDM C1          ; (no more arguments with a high byte)
+        LDM C1          ; (the high byte of a sector's number is 0 on every card)
         STI #0
+        SDFOLDER        ;    and the next one says which folder, from here on. (Command 58 looks at neither)
         LDA #$7A        ; 4. Command 58: what kind of card? Bit 6 of the next byte says
         CALL SDCMD      ;    that it counts in sectors: SDHC or SDXC, 4 GB and up
         CALL SDX/SDRCV
@@ -264,7 +267,7 @@ SDDIR:  LDM SLOT        ; entry 1 is the first: entry 0 is where the mark is
         STI #16
         STI #0          ; (DSEC)
         CALL SDDIO/SDDRD
-        LML #0,#>SDBUF  ; Is it ours? The card's first two bytes say so, and which layout
+        LML #0,#>SDBUF  ; Is it ours? The folder's first two bytes say so, and which layout
                         ;   it has: "B" and "1"
         LDA M+
         XOR #'B'

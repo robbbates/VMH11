@@ -8,7 +8,7 @@ see it.
 one that isn't right. The chips go in a few at a time for the same reason: what has just gone in is what to look at.
 
 **None of this has been near a board.** The numbers are worked out from the fuses in `gal/*.jed`, and the symptoms are what the
-simulator shows with that one thing broken: 1,464 faults, one at a time. [`faults.md`](faults.md) has every one of them.
+simulator shows with that one thing broken: 1,468 faults, one at a time. [`faults.md`](faults.md) has every one of them.
 
 - [What you need](#what-you-need), [the chips, programmed and checked](#the-chips-programmed-and-checked), and [the two PLCCs](#the-two-plccs)
 - The ladder: [0. No chips](#0-no-chips) · [1. The free runs](#1-the-free-runs) · [2. The first letter](#2-the-first-letter) ·
@@ -167,7 +167,7 @@ solder bridge between two pins there is. On the DIPs, go down each row. On U9 an
 | | Pins | Because |
 |---|---|---|
 | U9 | 31 and 32 | `/WE` and power |
-| U10 | 1 and 2 | A pin with nothing inside, and A16: both on ground |
+| U10 | 1 and 2 | 1 has nothing inside, and is on `RESET`. 2 is A16, on ground |
 | U11 | 21 and 22 | `WR2` and ground |
 | J4 | 22 and 24 | Both are ground |
 
@@ -639,7 +639,7 @@ the cheapest instrument on the bench.
 
 ## What nothing here finds
 
-Of the 1,464 ways to break the board, the ladder finds 1,384, and for 1,249 of those the first place that this guide sends you to is the right one.
+Of the 1,468 ways to break the board, the ladder finds 1,384, and for 1,247 of those the first place that this guide sends you to is the right one.
 For 117 it says only which chips. For 18 it sends you to the wrong place first. That is counted with nothing done in step 0 but the clock, which leaves out its meter: that finds all 352 pairs of joined pins by itself.
 
 **The 18:**
@@ -688,7 +688,7 @@ One is enough to see that the machine is alive. But it can only show what it use
 | MAR | Only counts | The data pins of U7 and U8, and their load lines |
 | CTL and SEQ | One instruction, two steps | Half of their outputs never move |
 
-Without the other two, those faults come out at step 2, where three new chips have just gone in and most of them look the same: a blank terminal. With them, 252 of the 1,464
+Without the other two, those faults come out at step 2, where three new chips have just gone in and most of them look the same: a blank terminal. With them, 252 of the 1,468
 faults are seen in step 1, by these two. They cost two ROM banks of the 32.
 
 ### The test ROM
@@ -747,7 +747,7 @@ things that real chips do untidily are done tidily there, twice each:
 | ☐ | GALs labelled, programmed, verified, read back. U5 and U6 are the fast ones | | | 8 | |
 | ☐ | Flash programmed and verified | | | `$7C000`: `5A 5A 5A 5A` | |
 | ☐ | **0** Ohms, +5V to GND: J4 pins 1 and 2 | None | | Over 1k | |
-| ☐ | Every pin to its neighbour | None | | U9 31-32, U10 1-2, U11 21-22, J4 22-24, no others | |
+| ☐ | Every pin to its neighbour | None | | U9 31-32, U11 21-22, J4 22-24, no others | |
 | ☐ | JP3 has no jumper. JP3 pin 1 to GND | None | | 10k | |
 | ☐ | 5 V at every power pin | None | | 4.75 to 5.25 | |
 | ☐ | `/RST` U3.3 and `RESET` J4.20, with the button | None | | Opposite | |

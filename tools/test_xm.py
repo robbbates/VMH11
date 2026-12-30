@@ -34,7 +34,7 @@ class CPM(test_files.Machine):
         a.add('XM.COM', XM)
         for name, data in dict(files).items():
             c.drive(name[0]).add(name[2:], data, raw=True) if name[1:2] == ':' else a.add(name, data, raw=True)
-        return c.image()
+        return c
 
     def off(self, drive='A'):
         c, wrong = self.stop()

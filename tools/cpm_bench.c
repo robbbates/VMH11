@@ -480,16 +480,8 @@ static void boundary(unsigned op) {
 
 static void card_swap(void) {           /* the card is taken out, and the one in MODEL_CARD2 put in */
     const char *path = getenv("MODEL_CARD2");
-    uint8_t one[512];
-    FILE *f = path ? fopen(path, "rb") : 0;
-    if (!f) { fprintf(stderr, "MODEL_CARD2: there is no second card\n"); exit(2); }
-    for (unsigned long n = 0; n < KEPT; n++) { free(card.sec[n]); card.sec[n] = 0; }
-    for (unsigned long n = 0; n < KEPT && fread(one, 1, 512, f) == 512; n++) {
-        int used = 0;
-        for (int i = 0; i < 512; i++) used |= one[i];
-        if (used) { card.sec[n] = malloc(512); memcpy(card.sec[n], one, 512); }
-    }
-    fclose(f);
+    if (!path) { fprintf(stderr, "MODEL_CARD2: there is no second card\n"); exit(2); }
+    card_load(path);
     card_pins(0x22);                    /* (it is let go, whatever the ROM was doing) */
     card_power();
 }
@@ -591,7 +583,7 @@ static uint8_t *card_sector(unsigned long n, int make) {
 
 static void ref_load(void) {            /* CP/M from the card: what the ROM does at power-on and at a warm start */
     unsigned at = C("CCP");
-    for (int i = 0; i < C("SYSSECS"); i++) memcpy(rmem + at + 512 * i, card_sector(65536 + i, 0), 512);
+    for (int i = 0; i < C("SYSSECS"); i++) memcpy(rmem + at + 512 * i, card_sector((8 << 16) + i, 0), 512);
 #ifdef Z80
     /* The Z80's ROM puts its own calls over the BIOS's: which jump of the BIOS leads there, how far on, the old code, the new one */
     static const uint8_t calls[7][4] = { { 0, 12, 0x18, 0x87 }, { 1, 0, 0x31, 0x85 }, { 2, 0, 0x08, 0x80 }, { 3, 0, 0x10, 0x81 },
@@ -660,7 +652,7 @@ static int run_ref(int argc, char **argv) {
         } else if (op == 0x18 || op == 0x19 || op == 0x1A) emit(R.c);
         else if (op == 0x30) ref_load();
         else {                                                  /* a record, to or from the card: see bios.asm */
-            unsigned long sec = 65536 + (R.h << 8 | R.l);
+            unsigned long sec = ((8UL + (R.b >> 1)) << 16) + (R.h << 8 | R.l);
             unsigned q = (R.b & 1) * 256 + (R.a & 0x80), dma = R.d << 8 | R.e;
             if (op == 0x20) { for (int i = 0; i < 128; i++) rmem[(dma + i) & 0xFFFF] = card_sector(sec, 0)[q + i]; card.reads++; }
             else { for (int i = 0; i < 128; i++) card_sector(sec, 1)[q + i] = rmem[(dma + i) & 0xFFFF]; card.writes++; }

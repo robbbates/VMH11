@@ -3886,6 +3886,7 @@ GREET1: NEXT 2
         LDA AA
         STA TL
         LDA BB
+        AND #1
         JNZ READB
 READA:  GIVE SDBUF,READA1
 READA1: MORE READA
@@ -3929,6 +3930,7 @@ RWFAIL: LDA #1
         LDA AA
         STA TL
         LDA BB
+        AND #1
         JNZ WRITEB
 WRITEA: GET SDBUF,WRITEA1
 WRITEA1:
@@ -3964,10 +3966,16 @@ WARM1:  CALL LOADSYS
 WARMF:  CALL LOST
         JMP WARM1
 
-; ---- make the sector in H and L the one in SDBUF
+; ---- make the sector in B, H and L the one in SDBUF
         LOOSE
 GETSEC: LDA CURV
         JZ  GETSEC1
+        LDA BB                  ; the sector's number has three bytes. The high one is $08 and up: CP/M's part of the card starts at
+        SHR A                   ;   sector 524,288, and B says which 65,536 of it, above the bit that says which half of the sector
+        AND #$7F
+        ADD #8
+        XOR C2
+        JNZ GETSEC1
         LDA HH
         XOR C3
         JNZ GETSEC1
@@ -3977,6 +3985,11 @@ GETSEC: LDA CURV
 GETSEC1:
         CALL FLUSH
         STC CURV,#0
+        LDA BB
+        SHR A
+        AND #$7F
+        ADD #8
+        STA C2
         LDA HH
         STA C3
         LDA LL
@@ -4313,7 +4326,7 @@ COLD1:  LDA VV
         JMP GO
 
 ; ---- Start the card, and read CP/M to where it runs: SYSSECS sectors, from the first of
-;      CP/M's part of the card, which is sector 65,536.
+;      CP/M's part of the card, which is sector 524,288.
 ;      Then the BIOS's calls are changed to this ROM's. The BIOS starts with a row of jumps, so each call can be found
 ;      there: \1 is which jump. WAS looks for the code that has to be there, and NOW puts the new one in its place, after $ED.
 ;      If there is another code, it is not a BIOS that this ROM knows
@@ -4337,7 +4350,7 @@ LOADSYS:
         STC R_FAIL,#>NOCARD,#<NOCARD
         CALL SDINIT
         LDM C2
-        STI #1
+        STI #8
         STI #0
         STI #0
         STC BH,#>CCP

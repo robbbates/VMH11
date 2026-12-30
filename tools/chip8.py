@@ -13,6 +13,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -70,7 +71,7 @@ def setup():
     lib.cb_out_len.restype = ctypes.c_size_t
     for name in ('cb_lost', 'cb_faults'): getattr(lib, name).restype = ctypes.c_long
     lib.cb_send.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
-    lib.cb_card.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_int]
+    lib.cb_card.argtypes = [ctypes.c_char_p, ctypes.c_int]
     lib.cb_minds.argtypes = [ctypes.c_long]
     return lib, names['symbols']
 
@@ -119,7 +120,11 @@ class Machine:
     def __init__(self, panel=False, card=None, seed=1):
         self.lib, self.names = setup()
         lib, n = self.lib, self.names
-        lib.cb_card(card or b'', len(card or b''), card is not None)
+        with tempfile.NamedTemporaryFile(suffix='.img') as f:
+            if card is not None:
+                import card as cardfile
+                (cardfile.Card(card) if isinstance(card, bytes) else card).save(f.name)
+            lib.cb_card(f.name.encode() if card is not None else None, card is not None)
         lib.cb_start(ROM.encode(), os.path.join(B, 'rom.watch').encode(), seed, panel)
         which = [n[k] for k in ('NEXT2', 'FRAME', 'RESTED', 'V', 'IL', 'PCL', 'TIME', 'TICK', 'RC', 'WAITK')]
         lib.cb_names((ctypes.c_uint * len(which))(*which))
@@ -220,6 +225,15 @@ class Machine:
         check(self.lib.cb_lost() == 0, f'{self.lib.cb_lost()} characters were lost')
 
 
+def card(files):
+    """A card with these files in CHIP-8's folder, {name: bytes}."""
+    import card as cardfile
+    made = cardfile.Card()
+    made.format()
+    for name, data in files.items(): made.write(name.encode(), data, 'CH8')
+    return made
+
+
 # ---- the games
 def lines(text=None):
     """CHIP8.TXT: {file: (instructions in a frame, quirks, title, author, keys)}."""
@@ -236,13 +250,3 @@ def game(file):
     return open(os.path.join(places.CHIP8, file), 'rb').read()
 
 
-def card(files):
-    """A card's image with these files on it, {name: bytes}."""
-    import tempfile
-    with tempfile.TemporaryDirectory() as folder:
-        for name, data in files.items(): open(os.path.join(folder, name), 'wb').write(data)
-        image = os.path.join(folder, '..', os.path.basename(folder) + '.img')
-        subprocess.run([sys.executable, os.path.join(HERE, 'card.py'), 'make', image, folder], check=True, stdout=subprocess.DEVNULL)
-        data = open(image, 'rb').read()
-        os.remove(image)
-        return data

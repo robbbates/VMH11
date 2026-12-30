@@ -3899,13 +3899,12 @@ NAMEIN6:
         RET NAMEIN
 
         PLACE
-FILES:  LDA X+1                 ; (files): the names of the .LSP files, five on a line
+FILES:  LDA X+1                 ; (files): the names of the files in Lisp's folder, five on a line
         JNZ E_ARGS
         CALL SDMNT
-FILES1: DOT FILES4
-        THEN FILES4,#'L'
-        THEN FILES4,#'S'
-        THEN FILES4,#'P'
+FILES1: LML DOFF,#>SDBUF
+        LDA M+
+        JZ  FILES4      ; an entry that starts with a 0 is free
         LDA DOFF                ; its name is the text at the entry's start
         STA D
 FILES2: LML D,#>SDBUF
@@ -4202,8 +4201,11 @@ RDLCR:  LML LI,#>LBUF
 ; ============================================================
 ;  The card itself. It asks for no places, so it is behind them, with all that comes after
 ; ============================================================
+        INCLUDE ../../shared/folders.asm
+        MACRO SDFOLDER
+        STI #F_LSP
+        ENDM
         INCLUDE ../../shared/sd.asm
-        INCLUDE ../../shared/files.asm
 
 ; ============================================================
 ;  Power on

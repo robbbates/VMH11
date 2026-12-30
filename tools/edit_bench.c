@@ -102,8 +102,8 @@ unsigned eb_longest_at(void) { return longest_at; }
 void eb_longest_clear(void) { longest = 0; }
 unsigned long long eb_now(void) { return steps; }
 
-/* ---- the card. n = 0 and there = 0: no card at all */
-void eb_card(const uint8_t *image, size_t n, int there) {
+/* ---- the card. image: the file with it, or 0. there = 0: no card at all */
+void eb_card(const char *image, int there) {
     for (int i = 0; i < KEPT; i++) if (card.sec[i]) { free(card.sec[i]); card.sec[i] = 0; }
     memset(&card, 0, sizeof card);
     card.there = 1;
@@ -112,11 +112,7 @@ void eb_card(const uint8_t *image, size_t n, int there) {
     card.size = 8388608UL;
     card.ncr = 1; card.tok = 2; card.busy = 20; card.tries = 3;
     card_power();
-    for (size_t i = 0; i * 512 < n; i++) {
-        int used = 0;
-        for (int j = 0; j < 512; j++) used |= image[i * 512 + j];
-        if (used) { card.sec[i] = malloc(512); memcpy(card.sec[i], image + i * 512, 512); }
-    }
+    if (image) card_load(image);
 }
 void eb_card_pull(long clocks) { card.pull = clocks ? card.clocks + clocks : 0; }       /* out, after so many clocks from now */
 void eb_card_out(void) { card.in = 0; }

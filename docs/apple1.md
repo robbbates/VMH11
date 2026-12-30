@@ -29,7 +29,7 @@ The terminal: 115,200 baud, 8 bits, no parity, flow control on (RTS/CTS). What y
 | `FF00.FF0F` Enter | the monitor's own first 16 bytes |
 | `300: A9 C1 20 EF FF 4C 1F FF` Enter | puts a small program at `$0300` |
 | `300R` Enter | runs it: it prints `A` |
-| `C100R` Enter, then Enter at the `*` | lists the card's `.A1` and `.B8S` files, three on a line |
+| `C100R` Enter, then Enter at the `*` | lists the files of the Apple 1's folder and then B8Script's, three on a line |
 | `C100R`, then `BASIC` | loads Microsoft BASIC and says `TYPE BD61R` |
 | `BD61R`, then Enter twice | `MEMORY SIZE?` and `TERMINAL WIDTH?` want nothing. Then `OK` |
 | `C100R`, `B8SCRIPT`, and `C100R`, `NAME.B8S` | loads B8Script and a program for it, in any order |
@@ -78,7 +78,7 @@ name and puts it over our monitor. If there is no card, or no such file, nothing
 | `300.3FF NAME` | saves those bytes as `NAME.A1`. `R` then runs it at its first byte |
 
 An `.A1` file is two bytes of where it goes, two of where it starts, the low half first in both, and then its bytes. A name has 12 characters at the most, its ending
-among them. The card is the one that the other ROMs use, with the same files on it.
+among them. The card is the one that the other ROMs use. The Apple 1 has [a folder of its own](sd-card.md#the-folders) there, and sees B8Script's too.
 
 | It says | |
 |---|---|
@@ -209,8 +209,9 @@ These codes are no instructions, and a real 65C02 skips them. Here they are how 
 | `$63` | get ready to write there |
 | `$73` | A is the next byte |
 | `$93` | finish the sector |
+| `$A3` | from now on the sectors are those of the card's folder A: `$17` is the Apple 1's own, which it starts with, and `$00` B8Script's |
 
-`$A3` to `$F3` are free. And a program can let the card's code do all of it: the start of [`card.asm`](../banks/computers/apple1/software/card.asm) says how, and BASIC's `SAVE` does it that way.
+`$B3` to `$F3` are free. And a program can let the card's code do all of it: the start of [`card.asm`](../banks/computers/apple1/software/card.asm) says how, and BASIC's `SAVE` does it that way.
 
 ## How long things take
 
@@ -306,7 +307,7 @@ That is 37 steps of the 65. With a page of the ROM's own there is nothing to kee
 
 ### Sizes
 
-7,343 bytes of 16,384, with 9,041 free. The busy instructions stand whole in their places as before. What does not fit goes above `$2000`.
+7,402 bytes of 16,384, with 8,982 free. The busy instructions stand whole in their places as before. What does not fit goes above `$2000`.
 
 | | Bytes |
 |---|---|

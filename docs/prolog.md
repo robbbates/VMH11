@@ -522,7 +522,7 @@ These are there from the start. What stands higher binds more loosely:
 | `[name].`, `[a, b].`, `consult(name)` | Reads the file `NAME.PL`: its clauses are added, and what comes after `:-` is done |
 | `[user].` | The same from the keyboard, up to `end_of_file.` |
 | `save(name)` | Writes all your clauses to the file, as `listing` shows them |
-| `files` | The names of the `.PL` files on the card, four on a line |
+| `files` | The names of the files in Prolog's folder on the card, four on a line |
 | `tell(name)`, `told` | What is written goes to the file, and no more |
 | `see(name)`, `seen` | What is read comes from the file, and from the keyboard again |
 
@@ -555,7 +555,7 @@ It says what, and in a file also in which line. Then the prompt is back, and eve
 | `operator or . expected` | Two things stand side by side: a comma is missing, or the full stop of the clause before |
 | `, or closing bracket expected`, `something is missing`, `quote not closed` | A mistake in the text. The rest of the clause is passed over |
 | `there is no file nofile` | |
-| `existence_error(card,sd)` and others with `card`, `resource_error(directory)` | No card, or not one of ours. No room in its list of 255 files |
+| `existence_error(card,sd)` and others with `card`, `resource_error(directory)` | No card, or not one of ours. No room in the folder: it has 255 files |
 | `failed(...)` | What comes after `:-` in a file was false |
 | `memory is full` | See [below](#when-memory-is-full) |
 | `stopped` | Ctrl-C |

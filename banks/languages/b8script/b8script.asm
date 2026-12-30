@@ -2881,17 +2881,17 @@ COPYZ:  CALL GETCH
         STI #<SDBUF
         STI #>SDBUF
         ENDM
+        MACRO SDFOLDER          ; (folder 0)
+        ENDM
         INCLUDE ../../shared/sd.asm
-        INCLUDE ../../shared/files.asm
 
-; ---- Ctrl-D: the names of the .B8S files, five on a line
+; ---- Ctrl-D: the names of the files in B8Script's folder, five on a line
 EDDIR:  CALL CARD
         LDM N           ; how far the line is full
         STI #0
-EDDIR1: DOT EDDIR2
-        THEN EDDIR2,#'B'
-        THEN EDDIR2,#'8'
-        THEN EDDIR2,#'S'
+EDDIR1: LML DOFF,#>SDBUF
+        LDA M+
+        JZ  EDDIR2      ; an entry that starts with a 0 is free
         LDA DOFF        ; its name is the text at the entry's start
         STA XL
         LDM XH

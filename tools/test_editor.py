@@ -26,6 +26,7 @@ import os
 import random
 import subprocess
 import sys
+import tempfile
 
 import card as cards
 import harness_vmh11 as harness
@@ -464,20 +465,26 @@ class Machine:
             c = cards.Card()
             c.format()
             for name, data in files.items():
-                c.write(name, data)
-        image = c.image() if c else b''
-        self.lib.eb_card(image, len(image), there)
+                c.write(name, data, 'TXT')              # (the folder that the editor starts in)
+        self.put(c, there)
+
+    def put(self, c, there=True):
+        """This card goes in, or one with nothing on it."""
+        with tempfile.NamedTemporaryFile(suffix='.img') as f:
+            (c or cards.Card()).save(f.name)
+            self.lib.eb_card(f.name.encode(), there)
 
     def files(self):
         c = cards.Card()
         one = (ctypes.c_uint8 * 512)()
-        for n in range(16):
-            if self.lib.eb_card_sector(n, one):
-                c.sectors[n] = bytearray(one)
-        for n, _, length in c.files():
-            for i in range(length // 512 + 1):
-                if self.lib.eb_card_sector(n * 256 + i, one):
-                    c.sectors[n * 256 + i] = bytearray(one)
+        for folder, first in cards.FOLDERS.items():
+            for n in range(16):
+                if self.lib.eb_card_sector((first << 16) + n, one):
+                    c.sectors[(first << 16) + n] = bytearray(one)
+            for n, _, length in c.files(folder):
+                for i in range((first << 16) + n * 256, (first << 16) + n * 256 + length // 512 + 1):
+                    if self.lib.eb_card_sector(i, one):
+                        c.sectors[i] = bytearray(one)
         return c
 
     def reset(self):
@@ -563,7 +570,7 @@ def library():
     lib.eb_wait.argtypes = [ctypes.c_ulonglong]
     lib.eb_until.argtypes = [ctypes.c_uint, ctypes.c_ulonglong]
     lib.eb_steps.argtypes = [ctypes.c_ulonglong]
-    lib.eb_card.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_int]
+    lib.eb_card.argtypes = [ctypes.c_char_p, ctypes.c_int]
     lib.eb_minds.argtypes = lib.eb_card_pull.argtypes = [ctypes.c_long]
     lib.eb_card_sector.argtypes = lib.eb_card_set.argtypes = [ctypes.c_long, ctypes.c_void_p]
     lib.eb_wait.restype = lib.eb_until.restype = ctypes.c_longlong
@@ -850,14 +857,14 @@ def files(args):
             first = at // 105 * 105
             for t in m.terminals:
                 want = [[' '] * 80 for _ in range(23)]
-                want[0][:36] = list('VMH11 EDITOR. The files on the card:')
+                want[0][:37] = list('VMH11 EDITOR. The files in folder TXT')
                 for i, name in enumerate(shown_names[first:first + 105]):
                     want[2 + i // 5][i % 5 * 16 + 2:i % 5 * 16 + 2 + len(name)] = list(name)
                 r, c = 2 + (at - first) // 5, (at - first) % 5 * 16
                 want[r][c] = '>'
                 assert t.cells[:23] == want, f'the list of {n}, at {at}:\n{t.text()}'
                 assert (t.r, t.c) == (r, c + 2)
-            assert row(m, 23) == 'Arrows: choose  Enter: open  Esc: back to the text'
+            assert row(m, 23) == 'Arrows: choose  Enter: open  Tab: another folder  Esc: back to the text'
             k = rng.choice(['right', 'left', 'up', 'down', 'pgup', 'pgdn', 'home', 'end', 'right', 'down'])
             by = {'right': 1, 'left': -1, 'up': -5, 'down': 5, 'pgup': -105, 'pgdn': 105, 'home': -999, 'end': 999}[k]
             at = max(0, min(n, at + by))
@@ -880,13 +887,13 @@ def files(args):
     m = Machine(1, c)
     m.type(b'\r')
     m.type(b'x\x13')
-    assert row(m, 23) == 'Card full: write over the old file? Pulled out now, it is lost. (Y or N)', row(m, 23)
+    assert row(m, 23) == 'Folder full: write over the old file? Pulled out now, it is lost. (Y or N)', row(m, 23)
     m.type(b'n')
     assert {f[1]: m.files().read(f[1]) for f in m.files().files()} == c and 'not saved' in row(m, 23)
     m.type(b'\x13y')
     assert {f[1]: m.files().read(f[1]) for f in m.files().files()} == {**c, **{b'F000.TXT': b'x0'}}
     m.type(b'\x01other\r')
-    assert row(m, 23).endswith('Card full: 255 files. NOT saved'), row(m, 23)
+    assert row(m, 23).endswith('Folder full: 255 files. NOT saved'), row(m, 23)
     m.type(b'\x01f009.txt\ryy')                             # another file's name: it asks both things
     assert {f[1]: m.files().read(f[1]) for f in m.files().files()} == {**c, **{b'F000.TXT': b'x0', b'F009.TXT': b'x0'}}
     # no card, one that is not ours, an old one, one that will not write
@@ -896,7 +903,7 @@ def files(args):
         m.type(b'typed')
         m.type(b'\x13a\r')
         assert m.text() == b'typed' and row(m, 23).endswith(says) and 'not saved' in row(m, 23), row(m, 23)
-        m.lib.eb_card(cards_image({}), len(cards_image({})), True)      # put one in, and all is well
+        m.put(cards_image({}))      # put one in, and all is well
         m.type(b'\x13a\r')
         assert m.files().read(b'A') == b'typed'
     m, ref = opened(b'abc')
@@ -910,12 +917,12 @@ def files(args):
     # the file has gone from the card since the list was made
     m = Machine(1, {b'A': b'a'})
     m.card({b'B': b'b'})
-    m.lib.eb_card(cards_image({}), len(cards_image({})), True)
+    m.put(cards_image({}))
     m.type(b'\r')
     assert row(m, 23).endswith('That file is gone')
     # Ctrl-O in the list reads the card again
     m = Machine(1, {b'A': b'a'})
-    m.lib.eb_card(cards_image({b'B': b'b'}), len(cards_image({b'B': b'b'})), True)
+    m.put(cards_image({b'B': b'b'}))
     m.type(b'\x0f')
     m.type(b'\r')
     assert (m.name(), m.text()) == (b'B', b'b')
@@ -936,7 +943,7 @@ def cards_image(what):
     c.format()
     for name, data in what.items():
         c.write(name, data)
-    return c.image()
+    return c
 
 
 def pull(args):
@@ -966,7 +973,7 @@ def pull(args):
             c = m.files()
             said = row(m, 23)
             m.lib.eb_card_in()
-            found = [c.get(n * 256, length // 512 + 1)[:length] for n, name, length in c.files() if name == b'A.TXT']
+            found = [c.get((cards.FOLDERS['TXT'] << 16) + n * 256, length // 512 + 1)[:length] for n, name, length in c.files('TXT') if name == b'A.TXT']
             assert found and all(f in (old, b'new ' + old) for f in found), f'pulled after {at} clocks: {len(found)} files, {[len(f) for f in found]}'
             assert {name: c.read(name) for name in rest} == rest, f'pulled after {at} clocks: another file has changed'
             saved = 'not saved' not in said
@@ -1098,6 +1105,70 @@ def between(ref, k):
     return []
 
 
+ORDER = ['TXT'] + [f for f in cards.FOLDERS if f != 'TXT']       # as Tab goes through them
+
+
+def folders(args):
+    """The ten folders: Tab shows the next, a file is saved in its own, and a name that is typed can say another."""
+    c = cards.Card()
+    c.format()
+    for f in ORDER:
+        c.write(b'IN_' + f.encode(), b'of ' + f.encode(), f)
+        c.write(b'SAME', b'same of ' + f.encode(), f)
+    c.write(b'CHIP8.TXT', b'games', 'CH8')
+    m = Machine(1, None)
+    m.put(c)
+    m.type(b'\x0f')
+    for turn in range(2):
+        for f in ORDER:
+            assert row(m, 0).startswith(f'VMH11 EDITOR. The files in folder {f}'), row(m, 0)
+            assert f'IN_{f} ' in row(m, 2) and 'SAME' in row(m, 2) + row(m, 3), row(m, 2)
+            m.type(b'\t')
+    want = {(f, name): m.files().read(name, f) for f in ORDER for _, name, _ in m.files().files(f)}
+    def same():
+        got = {(f, name): m.files().read(name, f) for f in ORDER for _, name, _ in m.files().files(f)}
+        assert got == want, {k: (got.get(k), want.get(k)) for k in {*got, *want} if got.get(k) != want.get(k)}
+    # the file of folder BAS, looked for by its name's neighbour: opened, changed, and saved while the list shows another
+    m.type(b'\t' * ORDER.index('BAS'))
+    m.type(b'\r')
+    assert (m.name(), m.text()) == (b'IN_BAS', b'of BAS')
+    m.type(b'x')
+    m.type(b'\x0fy' + b'\t\t' + b'\x1b')
+    m.minds(4)
+    m.type(b'\x13')
+    want['BAS', b'IN_BAS'] = b'xof BAS'
+    same()
+    # saved under a name with an ending: into that folder. There it may meet one of the same name, and then it asks
+    for name, folder in ((b'new.lsp', 'LSP'), (b'new.fs', 'FTH'), (b'new.4th', 'FTH'), (b'new.fb', 'FTH'), (b'new.sav', 'Z'), (b'new.z5', 'Z'), (b'new.a1', 'A1'),
+                         (b'new.b8s', 'B8S'), (b'new.pl', 'PL'), (b'new.ch8', 'CH8'), (b'new.ptp', 'PTP'), (b'new.bas', 'BAS')):
+        m.type(b'\x01' + b'\x7f' * 12 + name + b'\r')
+        want[folder, name.upper()] = b'xof BAS'
+        same()
+    # one with no ending, or an ending that no folder has, stays where the text is: in BAS now
+    for name in (b'plain', b'new.xyz', b'new.txt', b'new.basic', b'new.b8'):
+        m.type(b'\x01' + b'\x7f' * 12 + name + b'\r')
+        want['BAS', name.upper()] = b'xof BAS'
+        same()
+    # a new text belongs to the folder that the list shows
+    m.type(b'\x0f')
+    m.type(b'\t' * (ORDER.index('CH8') - ORDER.index('BAS')))
+    assert 'folder CH8' in row(m, 0), row(m, 0)
+    m.type(b'\x1b[H\r')
+    m.type(b'mine\x01chip8.txt\r')
+    assert 'Write over it?' in row(m, 23), row(m, 23)
+    m.type(b'y')
+    want['CH8', b'CHIP8.TXT'] = b'mine'
+    same()
+    # and after a RESET the text still knows its folder
+    m.type(b'!')
+    m.reset()
+    m.wait()
+    m.type(b'\x13')
+    want['CH8', b'CHIP8.TXT'] = b'mine!'
+    same()
+    return 'ten folders, twelve endings'
+
+
 def others(args):
     """A file saved here loads in the other languages, and theirs opens here."""
     import harness_lisp
@@ -1107,20 +1178,21 @@ def others(args):
         """The card after that text has been typed here and saved under that name."""
         m = Machine(1, None)
         image = image or cards_image({})
-        m.lib.eb_card(image, len(image), True)
+        m.put(image)
         m.reset()
         m.wait()
         m.type(b'\x1b[H\r')
         m.minds(4)
         m.type(text.replace(b'\r\n', b'\r'), 2_000_000_000)
         m.type(b'\x13' + name + b'\r', 2_000_000_000)
-        return m.files().image()
+        return m.files()
     def see(name, image):
         """What this editor finds in a file."""
         m = Machine(1, None)
-        m.lib.eb_card(image, len(image), True)
+        m.put(image)
         m.reset()
         m.wait()
+        m.type(b'\t' * ORDER.index(cards.folder_of(name)))
         for _ in range(20):
             m.type(b'\r')
             if m.name() == name:
@@ -1146,12 +1218,12 @@ def others(args):
         done.append(rom)
     # Lisp
     text = b'; a comment\r\n(define (square x)\r\n  (* x x))\r\n(define y (square 12))\r\n'
-    with open(os.path.join(test_card.TMP, 'l.img'), 'wb') as f:
-        f.write(edit(b't.lsp', text))
+    in_ = os.path.join(test_card.TMP, 'l.img')
+    edit(b't.lsp', text).save(in_)
     out_ = os.path.join(test_card.TMP, 'l2.img')
-    said = harness_lisp.run(b'(load "T.LSP")\r(square y)\r(save "U.LSP")\r', card=f.name, card_out=out_)
+    said = harness_lisp.run(b'(load "T.LSP")\r(square y)\r(save "U.LSP")\r', card=in_, card_out=out_)
     assert b'20736' in said, said
-    assert b'square' in see(b'U.LSP', open(out_, 'rb').read())
+    assert b'square' in see(b'U.LSP', cards.Card.load(out_))
     done.append('Lisp')
     return ', '.join(done)
 
@@ -1178,7 +1250,7 @@ def times(args):
     return '\n' + '\n'.join(says)
 
 
-PARTS = {'keys': keys, 'edges': edges, 'paste': paste, 'files': files, 'pull': pull, 'reset': reset, 'others': others, 'times': times}
+PARTS = {'keys': keys, 'edges': edges, 'paste': paste, 'files': files, 'pull': pull, 'reset': reset, 'folders': folders, 'others': others, 'times': times}
 
 
 def main():

@@ -97,8 +97,8 @@ long cb_faults(void) { return faults + card.wrong; }
 unsigned long long cb_now(void) { return steps; }
 int cb_quiet(void) { slow_uart_catch_up(); return line_at == line_len && !ncame && !to_send && steps >= sent_at; }
 
-/* ---- the card. there = 0: no card at all */
-void cb_card(const uint8_t *image, size_t n, int there) {
+/* ---- the card. image: the file with it, or 0. there = 0: no card at all */
+void cb_card(const char *image, int there) {
     for (int i = 0; i < KEPT; i++) if (card.sec[i]) { free(card.sec[i]); card.sec[i] = 0; }
     memset(&card, 0, sizeof card);
     card.there = 1;
@@ -107,10 +107,6 @@ void cb_card(const uint8_t *image, size_t n, int there) {
     card.size = 8388608UL;
     card.ncr = 1; card.tok = 2; card.busy = 20; card.tries = 3;
     card_power();
-    for (size_t i = 0; i * 512 < n; i++) {
-        int used = 0;
-        for (int j = 0; j < 512; j++) used |= image[i * 512 + j];
-        if (used) { card.sec[i] = malloc(512); memcpy(card.sec[i], image + i * 512, 512); }
-    }
+    if (image) card_load(image);
 }
 void cb_card_out(void) { card.in = 0; }

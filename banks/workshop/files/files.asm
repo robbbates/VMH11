@@ -2,11 +2,15 @@
 ;  FILES: a file manager for the SD card, for a ROM bank of its own.
 ;  It lists the card, takes files from a PC over the serial line and sends them back.
 ;
-;       L               list the files. L B8S: only those whose names end in .B8S
+;       F BAS           go to the folder BAS. The prompt always says which folder you are in. F alone: what folders there are
+;       L               list the folder's files
 ;       R NAME          receive a file by XMODEM, and keep it as NAME
 ;       R               receive any number of files by YMODEM: the PC says what they are called
 ;       S NAME          send a file by XMODEM
 ;       D NAME          delete a file
+;
+;  A name with an ending that has a folder of its own, as GAME.BAS has, is looked for and kept there, wherever you are. Any other
+;  name is one of the folder that you are in.
 ;
 ;  XMODEM in short. The file goes in blocks of 128 bytes, or of 1,024. A block is
 ;
@@ -101,6 +105,12 @@ KEEP    = $46
 ACROSS  = $47           ; L: how many more names this line takes,
 DOWN    = $48           ;   how many more lines this screen takes,
 WIDTH   = $49           ;   and the room that a length has, counted up to 0
+HERE_   = $4A           ; the folder that you are in
+FOLDER  = $4B           ; the one that this command is about
+FI      = $4C           ; places in FOLDT, and in a name: see folder-of.asm
+FE      = $4D
+FP      = $4E
+FQ      = $4F
         RETURNS $50,$6F
 DIGITS  = $80           ; the digits of a number, up from here
 
@@ -120,6 +130,7 @@ SDNAME  = $0310         ; the name out of it, and a 0 as its 13th byte
 PARK    = 7             ; a page where PUT leaves the high half of a pointer
 SBUF    = $0400         ; a sector of the file, and its two bytes of checksum
 SDBUF   = $0800         ; a sector of the directory, and its two
+FOLDT   = $0C00         ; the folders' names
 BBUF    = $1000         ; a block, and its CRC
 
 SOH     = 1
@@ -131,6 +142,8 @@ NAK     = 21
 CAN     = 24
 CTRLZ   = 26
 TENTHS  = 256           ; a wait of n tenths of a second is TENTHS-n
+
+        INCLUDE ../../shared/folders.asm
 
 ; ---- macros
         MACRO GET               ; A = the byte that a pointer points at: GET X's low half
@@ -162,15 +175,18 @@ TENTHS  = 256           ; a wait of n tenths of a second is TENTHS-n
         STA LCR
         LDA #$22
         STA MCR
-        AT   TXT                ; (together they are 244 characters, and there is room for 256: PRINT stays in this page)
+        FOLDERS
+        LDM HERE_
+        STI #F_TXT              ; (as the editor starts)
+        AT   TXT                ; (together they are 252 characters, and there is room for 256: PRINT stays in this page)
 M_HI    = HERE
         TEXT "\r\nVMH11 FILES\r\n"
 M_HELP  = HERE
-        TEXT "L [B8S] list  R [name] receive  S name send  D name delete\r\n\0"
+        TEXT "F [BAS] folder  L list  R [name] receive  S name send  D name delete\r\n\0"
 M_MORE  = HERE
         TEXT "-- more, or Esc --\0"
 M_ASK   = HERE
-        TEXT "\r\n> \0"
+        TEXT "> \0"
 M_NC    = HERE
         TEXT "No card\0"
 M_OLD   = HERE
@@ -203,6 +219,11 @@ M_DONE  = HERE
 ; ============================================================
 MAIN:   LDM BUSY
         STI #0
+        CALL CRLF
+        LDA HERE_
+        STA FOLDER
+        CALL FOLDAT
+        CALL FNAME              ; the folder's name
         LDA #<M_ASK
         CALL PRINT
         LDM LEN
@@ -253,8 +274,12 @@ LINE4:  LML LEN,#>LINE          ; three zeros after it: an empty line has no com
         LDA M+
         STA CH
         JZ  MAIN
+        XOR #'F'
+        JZ  GOTO
+        LDA CH
         XOR #'L'
         JZ  LIST
+        CALL FOLDOF             ; the three others are about a file: is its folder another one?
         LDA CH
         XOR #'R'
         JZ  RECV
@@ -285,6 +310,44 @@ NAME1:  GET BL
         STI #0
         RET NAME
 
+; ---- F: go to the folder that was named, or say what they are called
+GOTO:   LML #<SDNAME,#>SDNAME
+        LDA M+
+        JZ  GOTO2
+        LDM FOLDER
+        STI #$FF                ; (no folder has this number)
+        LDM FE
+        STI #<SDNAME
+        LDM FI
+        STI #<FOLDT
+        CALL FOLDOF/FOLDIS
+        LDA FOLDER
+        XOR #$FF
+        JZ  NOFILE
+        LDA FOLDER
+        STA HERE_
+        JMP MAIN
+GOTO2:  LDM FI
+        STI #<FOLDT
+GOTO3:  CALL FNAME
+        LDA #' '
+        CALL TX
+        LDA #5
+        ADDS FI
+        XOR #<FOLDTN
+        JNZ GOTO3
+        JMP MAIN
+; ---- print the folder's name that is at FI
+FNAME:  LDA FI
+        STA FP
+FNAME1: LML FP,#>FOLDT
+        LDA M+
+        JZ  FNAME2
+        CALL TX
+        INC FP
+        JMP FNAME1
+FNAME2: RET FNAME
+
 ; ---- D
 DELETE: CALL FIND
         LML DOFF,#>SDBUF
@@ -304,51 +367,22 @@ FIND:   LML #<SDNAME,#>SDNAME
 NOFILE: LDA #<M_NOF
         JMP GIVEUP
 
-; ---- L: the names of the files and their lengths, three on a line, 26 characters for each. After 22 lines it waits for a key.
-;      With an ending behind the L, B8S or .B8S, only the files that have it
+; ---- L: the names of the folder's files and their lengths, three on a line, 26 characters for each. After 22 lines it waits for a key
 LIST:   CALL SDMNT
         LDM ACROSS
         STI #3
         STI #22                 ; (DOWN)
-LIST1:  LDA DOFF
+LIST1:  LML DOFF,#>SDBUF
+        LDA M+
+        JZ  LIST5      ; an entry that starts with a 0 is free
+        LDA DOFF
         STA BL
-        STA SDQ
         LDM BH
         STI #>SDBUF
         LDM CNTL                ; the name's place is 14 wide,
         STI #TENTHS-14
         LDM WIDTH               ;   and the length's 12
         STI #TENTHS-12
-        GET BL
-        JZ  LIST5               ; an entry that starts with a 0 is free
-; ---- is it of the kind that was asked for?
-        LML #<SDNAME,#>SDNAME
-        LDA M+
-        JZ  LIST2               ; none was: all of them
-        LDM SDJ                 ; SDJ = where the ending is that was typed, without its dot
-        STI #<SDNAME
-        XOR #'.'
-        JNZ LIST11
-        INC SDJ
-LIST11: LML SDQ,#>SDBUF         ; SDQ goes to behind the dot in the file's name
-        LDA M+
-        JZ  LIST5               ; it has no dot
-        STA SDT
-        INC SDQ
-        LDA SDT
-        XOR #'.'
-        JNZ LIST11
-LIST12: LML SDQ,#>SDBUF         ; the two are the same up to and with the 0?
-        LDA M+
-        STA SDT
-        LML SDJ,#>SDNAME
-        XOR M+
-        JNZ LIST5
-        LDA SDT
-        JZ  LIST2
-        INC SDQ
-        INC SDJ
-        JMP LIST12
 ; ---- the name, and spaces up to 14
 LIST2:  GET BL
         JZ  LIST3
@@ -472,14 +506,10 @@ RECV1:  CALL SDMNT
         LDA #<M_GO
         CALL PRINT
 ; ---- one file
-RFILE:  CALL SDMNT/SDDIR
-        LDM SDNB                ; a free entry: one whose name is no name
-        STI #<SDNAME+12
-        CALL SDFND
-        JNZ FULL
-        LDA SLOT
-        STA FSLOT
-        CALL START
+RFILE:  LDA BATCH
+        JNZ RFILE1              ; (its name is still to come, and with it its folder: see HEAD5)
+        CALL PLACEF
+RFILE1: CALL START
         LDM BUSY
         STI #1
         LDM KNOWN
@@ -630,6 +660,16 @@ STORE4: INC CNTL
 NONAME: LDA #<M_NAME
         JMP GIVEUP
 
+; ---- a file that is received gets an entry that is free: one whose name is no name
+PLACEF: CALL SDMNT/SDDIR
+        LDM SDNB
+        STI #<SDNAME+12
+        CALL SDFND
+        JNZ FULL
+        LDA SLOT
+        STA FSLOT
+        RET PLACEF
+
 ; ---- block 0: a name, a 0, and the length in digits
 HEADER: CALL AIM
         GET BL
@@ -684,6 +724,15 @@ HEAD4:  LDA L0
         STI #1
         JMP HEAD3
 HEAD5:  INC HEAD
+        LDA BATCH
+        JZ  HEAD6
+        LDA HERE_               ; now its name is known, and so its folder
+        STA FOLDER
+        CALL FOLDOF
+        LDA FOLDER
+        STA C2
+        CALL PLACEF
+HEAD6:
         LDM TRIES
         STI #0
         LDA #ACK                ; and now the file itself
@@ -1122,4 +1171,9 @@ UPPER1: LDA CH
         STI #<SDBUF
         STI #>SDBUF
         ENDM
+        MACRO SDFOLDER
+        LDA FOLDER
+        STA C2
+        ENDM
         INCLUDE ../../shared/sd.asm
+        INCLUDE ../../shared/folder-of.asm

@@ -1349,6 +1349,10 @@ POKES:  LDA TRAPB
         PLACE $E3               ; the code itself. A program that has it for another reason stops too
         JMP NMI
 
+        INCLUDE ../../shared/folders.asm
+        MACRO SDFOLDER
+        STI #F_PTP
+        ENDM
         INCLUDE ../../shared/65c02-calls.asm
 
 ; ============================================================

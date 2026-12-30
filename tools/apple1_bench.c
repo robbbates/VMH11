@@ -338,16 +338,8 @@ static void junk(void) {                /* power on: nothing is known but that P
 static void restart(void) { pc = 0; s = FETCH; speed_mode = rx_ready = lcr = 0; ncame = 0; flow = 0; card_pins(0); }
 static void card_swap(void) {
     const char *path = getenv("MODEL_CARD2");
-    uint8_t one[512];
-    FILE *f_ = path ? fopen(path, "rb") : 0;
-    if (!f_) { fprintf(stderr, "MODEL_CARD2: there is no second card\n"); exit(2); }
-    for (unsigned long n = 0; n < KEPT; n++) { free(card.sec[n]); card.sec[n] = 0; }
-    for (unsigned long n = 0; n < KEPT && fread(one, 1, 512, f_) == 512; n++) {
-        int used = 0;
-        for (int i = 0; i < 512; i++) used |= one[i];
-        if (used) { card.sec[n] = malloc(512); memcpy(card.sec[n], one, 512); }
-    }
-    fclose(f_);
+    if (!path) { fprintf(stderr, "MODEL_CARD2: there is no second card\n"); exit(2); }
+    card_load(path);
     card_pins(0x22);
     card_power();
 }
@@ -471,7 +463,7 @@ static void compare_out(void) {
 #ifdef KIM1
 static int is_call(unsigned op) { return 0; }       /* (after any code that calls the ROM, the second one takes over all the RAM too) */
 #else
-static int is_call(unsigned op) { return (op & 15) == 3 && op <= 0x93 && op != 0x83; }
+static int is_call(unsigned op) { return (op & 15) == 3 && op <= 0xA3 && op != 0x83; }
 #endif
 
 #ifdef KIM1

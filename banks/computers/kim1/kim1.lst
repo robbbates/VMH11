@@ -509,7 +509,7 @@
                          ;      handler looks first. The UART's line control register is 0 after a reset and never again.
 0000                             PLACE $00               ; BRK
 0000  18 FB                      LDA LCR
-0002  32 31 B9                   JZ  COLD
+0002  32 31 BD                   JZ  COLD
 0005  08 02                      LDA #2                  ; the way back is two bytes on
 0007  B0                         ADDS PCL
 0008  3D 0B                      JNC BRK1
@@ -524,7 +524,7 @@
 0012  CA 01                        + LML SP,#1
 0014  58                           + STA M+
 0015  21 0A                        + DEC SP
-0017  62 30 00 1D 34 75          CALL GETP
+0017  62 30 00 1D 34 79          CALL GETP
 001D  30 08 92                     + JMP ON1
 0892                             PUSHA
 0892                               + ON1:
@@ -606,7 +606,7 @@
 0DBD  30 01 1D                     + JMP NEXTC
 0DC0  (13 not used)
 0680                             LOOSE
-0680  62 30 0D B5 34 FF  IOAD:   CALL PIAR,GOAD
+0680  62 30 0D B5 35 03  IOAD:   CALL PIAR,GOAD
 1DBD                             PLACE $BD               ; LDA nn,X
 1DBD                             ABSIV XX
 1DBD  10                           + LDA M+
@@ -789,7 +789,7 @@
 0EBE  30 01 1D                     + JMP NEXTC
 0EC1  (13 not used)
 1CD6                             LOOSE
-1CD6  62 30 0E B6 34 FF  IOAE:   CALL PIAR,GOAE
+1CD6  62 30 0E B6 35 03  IOAE:   CALL PIAR,GOAE
 1EBE                             PLACE $BE               ; LDX nn,Y
 1EBE                             ABSIV YY
 1EBE  10                           + LDA M+
@@ -877,7 +877,7 @@
 0CBC  30 01 1D                     + JMP NEXTC
 0CBF  (13 not used)
 1DD7                             LOOSE
-1DD7  62 30 0C B4 34 FF  IOAC:   CALL PIAR,GOAC
+1DD7  62 30 0C B4 35 03  IOAC:   CALL PIAR,GOAC
 1CBC                             PLACE $BC               ; LDY nn,X
 1CBC                             ABSIV XX
 1CBC  10                           + LDA M+
@@ -2047,7 +2047,7 @@
 0D3E  45                           + DISP JNC
 0D3F  30 01 1D                     + JMP NEXTC
 1E38                             LOOSE
-1E38  62 30 0D 35 34 FF  IO2D:   CALL PIAR,GO2D
+1E38  62 30 0D 35 35 03  IO2D:   CALL PIAR,GO2D
 1D3D                             PLACE $3D               ; AND nn,X
 1D3D                             ABSIV XX
 1D3D  10                           + LDA M+
@@ -2237,7 +2237,7 @@
 0D1D  45                           + DISP JNC
 0D1E  30 01 1D                     + JMP NEXTC
 1F17                             LOOSE
-1F17  62 30 0D 15 34 FF  IO0D:   CALL PIAR,GO0D
+1F17  62 30 0D 15 35 03  IO0D:   CALL PIAR,GO0D
 1F1D  (2 not used)
 1D1D                             PLACE $1D               ; ORA nn,X
 1D1D                             ABSIV XX
@@ -2426,7 +2426,7 @@
 0D5D  45                           + DISP JNC
 0D5E  30 01 1D                     + JMP NEXTC
 0D61                             LOOSE
-0D61  62 30 0D 55 34 FF  IO4D:   CALL PIAR,GO4D
+0D61  62 30 0D 55 35 03  IO4D:   CALL PIAR,GO4D
 1D5D                             PLACE $5D               ; EOR nn,X
 1D5D                             ABSIV XX
 1D5D  10                           + LDA M+
@@ -2598,7 +2598,7 @@
 0C40  45                           + DISP JNC
 0C41  30 01 1D                     + JMP NEXTC
 11AB                             LOOSE
-11AB  62 30 0C 34 34 FF  IO2C:   CALL PIAR,GO2C
+11AB  62 30 0C 34 35 03  IO2C:   CALL PIAR,GO2C
 1434                             PLACE $34               ; BIT zp,X
 1434                             ZPIV XX
 1434  10                           + LDA M+
@@ -2740,7 +2740,7 @@
 0DE1  45                           + DISP JNC
 0DE2  30 01 1D                     + JMP NEXTC
 01F5                             LOOSE
-01F5  62 30 0D D5 34 FF  IOCD:   CALL PIAR,GOCD
+01F5  62 30 0D D5 35 03  IOCD:   CALL PIAR,GOCD
 1DDD                             PLACE $DD               ; CMP nn,X
 1DDD                             ABSIV XX
 1DDD  10                           + LDA M+
@@ -2940,7 +2940,7 @@
 0D00  45                           + DISP JNC
 0D01  30 01 1D                     + JMP NEXTC
 043D                             LOOSE
-043D  62 30 0C F4 34 FF  IOEC:   CALL PIAR,GOEC
+043D  62 30 0C F4 35 03  IOEC:   CALL PIAR,GOEC
 0443  (1 not used)
 00C0                             PLACE $C0               ; CPY #n
 00C0  10                         LDA M+
@@ -2998,7 +2998,7 @@
 0CDF  45                           + DISP JNC
 0CE0  30 01 1D                     + JMP NEXTC
 0C44                             LOOSE $0C
-0C44  62 30 0C D3 34 FF  IOCC:   CALL PIAR,GOCC
+0C44  62 30 0C D3 35 03  IOCC:   CALL PIAR,GOCC
 0C4A  (2 not used)
 
                          ; ---- ADC and SBC. SBC is an ADC of the byte upside down, flags and all: that is how a 6502 does it.
@@ -3048,7 +3048,7 @@
                                  TWINS ADC2D,ADC2DZ
                                  TWINS SBC2D,SBC2DZ
 09DA                             LOOSE $09
-09DA  62 30 09 E0 2E A4  ADC2D:  CALL DADC
+09DA  62 30 09 E0 2E A5  ADC2D:  CALL DADC
 09E0                             NEXT 2
 09E0  08 02                        + LDA #2
 09E2  B0                           + ADDS PCL
@@ -3057,7 +3057,7 @@
 09E5  30 01 1D                     + JMP NEXTC
 09E8  (1 not used)
 0535                             LOOSE $05
-0535  62 30 05 3B 2E A4  ADC2DZ: CALL DADC
+0535  62 30 05 3B 2E A5  ADC2DZ: CALL DADC
 053B                             NEXT 2
 053B  08 02                        + LDA #2
 053D  B0                           + ADDS PCL
@@ -3088,7 +3088,7 @@
 023E  45                           + DISP JNC
 023F  30 01 1D                     + JMP NEXTC
 0937                             LOOSE $09
-0937  62 30 09 3D 34 05  SBC2D:  CALL DSBC
+0937  62 30 09 3D 34 09  SBC2D:  CALL DSBC
 093D                             NEXT 2
 093D  08 02                        + LDA #2
 093F  B0                           + ADDS PCL
@@ -3096,7 +3096,7 @@
 0941  45                           + DISP JNC
 0942  30 01 1D                     + JMP NEXTC
 0514                             LOOSE $05
-0514  62 30 05 1A 34 05  SBC2DZ: CALL DSBC
+0514  62 30 05 1A 34 09  SBC2DZ: CALL DSBC
 051A                             NEXT 2
 051A  08 02                        + LDA #2
 051C  B0                           + ADDS PCL
@@ -3126,7 +3126,7 @@
 0B07  45                           + DISP JNC
 0B08  30 01 1D                     + JMP NEXTC
 0193                             LOOSE
-0193  62 30 01 99 2E A4  ADC3D:  CALL DADC
+0193  62 30 01 99 2E A5  ADC3D:  CALL DADC
 0199                             NEXT 3
 0199  08 03                        + LDA #3
 019B  B0                           + ADDS PCL
@@ -3156,7 +3156,7 @@
 025E  45                           + DISP JNC
 025F  30 01 1D                     + JMP NEXTC
 0335                             LOOSE
-0335  62 30 03 3B 34 05  SBC3D:  CALL DSBC
+0335  62 30 03 3B 34 09  SBC3D:  CALL DSBC
 033B                             NEXT 3
 033B  08 03                        + LDA #3
 033D  B0                           + ADDS PCL
@@ -3228,7 +3228,7 @@
 0D74  30 0A F0                   JMP ADC3
 0D77  (22 not used)
 0DE5                             LOOSE $0D
-0DE5  62 30 0A F0 34 FF  IO6D:   CALL PIAR,ADC3
+0DE5  62 30 0A F0 35 03  IO6D:   CALL PIAR,ADC3
 0DEB  (2 not used)
 1D7D                             PLACE $7D               ; ADC nn,X
 1D7D                             ABSIV XX
@@ -3373,7 +3373,7 @@
 0DF4  30 02 45                   JMP SBC3
 0DF7  (23 not used)
 0D42                             LOOSE $0D
-0D42  62 30 02 45 34 FF  IOED:   CALL PIAR,SBC3
+0D42  62 30 02 45 35 03  IOED:   CALL PIAR,SBC3
 1DFD                             PLACE $FD               ; SBC nn,X
 1DFD                             ABSIV XX
 1DFD  10                           + LDA M+
@@ -3455,59 +3455,59 @@
 
                          ; ---- DADC: A = A + VM + the carry, in decimal. Negative and zero are those of the answer, as on every 65C02.
                          ;      Overflow is from before the high digit is put right
-2EA4                             LOOSE
-2EA4  8D                 DADC:   LDA VM                  ; the low digits,
-2EA5  09 0F                      AND #15
-2EA7  92                         STA TL
-2EA8                             CARRYIN
-2EA8  84                           + LDA CF
-2EA9  0E 01                        + SUB #1
-2EAB  85                         LDA AA
-2EAC  09 0F                      AND #15
-2EAE  1D 02                      ADC TL
-2EB0  92                         STA TL
-2EB1  0E 0A                      SUB #10
-2EB3  3C BA                      JC  DADC1               ;   and if they came to ten or more,
-2EB5  09 0F                      AND #15                 ;   ten less, and one for the high digits
-2EB7  0A 10                      OR  #$10
-2EB9  92                         STA TL
-2EBA  85                 DADC1:  LDA AA
-2EBB  09 F0                      AND #$F0
-2EBD  93                         STA TH
-2EBE  8D                         LDA VM
-2EBF  09 F0                      AND #$F0
-2EC1  B3                         ADDS TH
-2EC2  07                         SBB A
-2EC3  9B                         STA VV                  ; not 0: the high digits have passed 255
-2EC4  82                         LDA TL
-2EC5  B3                         ADDS TH
-2EC6  07                         SBB A
-2EC7  22 0B                      ORS VV
-2EC9  85                         LDA AA                  ; overflow: A and VM had the same sign, and the sum has not
-2ECA  1B 0D                      XOR VM
-2ECC  0B FF                      XOR #$FF
-2ECE  92                         STA TL
-2ECF  85                         LDA AA
-2ED0  E3                         XOR TH
-2ED1  19 02                      AND TL
-2ED3  09 80                      AND #$80
-2ED5  3A D9                      JZ  DADC2
-2ED7  08 40                      LDA #$40
-2ED9  9D                 DADC2:  STA VM
-2EDA  60 0F 01                   STC VC,#1
-2EDD  8B                         LDA VV
-2EDE  3B E6                      JNZ DADC3
-2EE0  83                         LDA TH
-2EE1  0E A0                      SUB #$A0
-2EE3  34 12 2A                   JC  DADC4
-2EE6  08 60              DADC3:  LDA #$60                ; ten or more in the high digit
-2EE8  1C 03                      ADD TH
-2EEA                             ANSWER AA
-2EEA  95                           + STA AA
-2EEB  96                           + STA ZR
-2EEC  97                           + STA NR
-2EED  D4 00                      STC CF,#0
-2EEF  63 30                      RET DADC
+2EA5                             LOOSE
+2EA5  8D                 DADC:   LDA VM                  ; the low digits,
+2EA6  09 0F                      AND #15
+2EA8  92                         STA TL
+2EA9                             CARRYIN
+2EA9  84                           + LDA CF
+2EAA  0E 01                        + SUB #1
+2EAC  85                         LDA AA
+2EAD  09 0F                      AND #15
+2EAF  1D 02                      ADC TL
+2EB1  92                         STA TL
+2EB2  0E 0A                      SUB #10
+2EB4  3C BB                      JC  DADC1               ;   and if they came to ten or more,
+2EB6  09 0F                      AND #15                 ;   ten less, and one for the high digits
+2EB8  0A 10                      OR  #$10
+2EBA  92                         STA TL
+2EBB  85                 DADC1:  LDA AA
+2EBC  09 F0                      AND #$F0
+2EBE  93                         STA TH
+2EBF  8D                         LDA VM
+2EC0  09 F0                      AND #$F0
+2EC2  B3                         ADDS TH
+2EC3  07                         SBB A
+2EC4  9B                         STA VV                  ; not 0: the high digits have passed 255
+2EC5  82                         LDA TL
+2EC6  B3                         ADDS TH
+2EC7  07                         SBB A
+2EC8  22 0B                      ORS VV
+2ECA  85                         LDA AA                  ; overflow: A and VM had the same sign, and the sum has not
+2ECB  1B 0D                      XOR VM
+2ECD  0B FF                      XOR #$FF
+2ECF  92                         STA TL
+2ED0  85                         LDA AA
+2ED1  E3                         XOR TH
+2ED2  19 02                      AND TL
+2ED4  09 80                      AND #$80
+2ED6  3A DA                      JZ  DADC2
+2ED8  08 40                      LDA #$40
+2EDA  9D                 DADC2:  STA VM
+2EDB  60 0F 01                   STC VC,#1
+2EDE  8B                         LDA VV
+2EDF  3B E7                      JNZ DADC3
+2EE1  83                         LDA TH
+2EE2  0E A0                      SUB #$A0
+2EE4  34 12 2A                   JC  DADC4
+2EE7  08 60              DADC3:  LDA #$60                ; ten or more in the high digit
+2EE9  1C 03                      ADD TH
+2EEB                             ANSWER AA
+2EEB  95                           + STA AA
+2EEC  96                           + STA ZR
+2EED  97                           + STA NR
+2EEE  D4 00                      STC CF,#0
+2EF0  63 30                      RET DADC
 122A                             LOOSE
 122A  83                 DADC4:  LDA TH
 122B                             ANSWER AA
@@ -3520,45 +3520,45 @@
                          ; ---- DSBC: A = A - (VM upside down), less one if the carry is off, in decimal. The 65C02's way: the binary
                          ;      difference, then $60 less if the whole of it borrowed, and 6 less if the low digit did. Negative and
                          ;      zero are the answer's, and carry and overflow the binary difference's
-3405                             LOOSE
-3405  8D                 DSBC:   LDA VM
-3406  09 0F                      AND #15
-3408  92                         STA TL
-3409  84                         LDA CF
-340A  9F                         STA VC
-340B  0E 01                      SUB #1                  ; this machine's carry = the 6502's
-340D  85                         LDA AA
-340E  09 0F                      AND #15
-3410  1D 02                      ADC TL
-3412  09 10                      AND #$10
-3414  92                         STA TL                  ; 0: the low digit borrows
-3415  8F                         LDA VC
-3416  0E 01                      SUB #1
-3418  8D                         LDA VM
-3419  F5                         ADCS AA
-341A  9E                         STA VR
-341B                             CARRY
-341B  07                           + SBB A
-341C  0B FF                        + XOR #$FF
-341E  94                           + STA CF
-341F  33 06 3F                   JNZ DSBC3               ; (A = CF: 0 if nothing was borrowed)
-3422  82                 DSBC1:  LDA TL
-3423  32 06 5F                   JZ  DSBC4
-3426  85                 DSBC2:  LDA AA
-3427                             FLAGS
-3427  96                           + STA ZR
-3428  97                           + STA NR
-3429  63 30                      RET DSBC
+3409                             LOOSE
+3409  8D                 DSBC:   LDA VM
+340A  09 0F                      AND #15
+340C  92                         STA TL
+340D  84                         LDA CF
+340E  9F                         STA VC
+340F  0E 01                      SUB #1                  ; this machine's carry = the 6502's
+3411  85                         LDA AA
+3412  09 0F                      AND #15
+3414  1D 02                      ADC TL
+3416  09 10                      AND #$10
+3418  92                         STA TL                  ; 0: the low digit borrows
+3419  8F                         LDA VC
+341A  0E 01                      SUB #1
+341C  8D                         LDA VM
+341D  F5                         ADCS AA
+341E  9E                         STA VR
+341F                             CARRY
+341F  07                           + SBB A
+3420  0B FF                        + XOR #$FF
+3422  94                           + STA CF
+3423  33 06 3F                   JNZ DSBC3               ; (A = CF: 0 if nothing was borrowed)
+3426  82                 DSBC1:  LDA TL
+3427  32 06 5F                   JZ  DSBC4
+342A  85                 DSBC2:  LDA AA
+342B                             FLAGS
+342B  96                           + STA ZR
+342C  97                           + STA NR
+342D  63 30                      RET DSBC
 063F                             LOOSE
 063F  85                 DSBC3:  LDA AA
 0640  0E 60                      SUB #$60
 0642  95                         STA AA
-0643  30 34 22                   JMP DSBC1
+0643  30 34 26                   JMP DSBC1
 065F                             LOOSE
 065F  85                 DSBC4:  LDA AA
 0660  0E 06                      SUB #6
 0662  95                         STA AA
-0663  30 34 26                   JMP DSBC2
+0663  30 34 2A                   JMP DSBC2
 
                          ; ---- ASL, LSR, ROL, ROR. Each has the 6502's carry in this machine's before it reads the byte, for only
                          ;      sums and shifts touch that: ROL and ROR want it, LSR wants it off, and ASL does not care
@@ -4603,7 +4603,7 @@
 1A84  30 01 1D                     + JMP NEXTC
 1A87  (19 not used)
 0808                             PLACE $08               ; PHP
-0808  62 30 08 0E 34 75          CALL GETP
+0808  62 30 08 0E 34 79          CALL GETP
 080E                             PUSHA
 080E  CA 01                        + LML SP,#1
 0810  58                           + STA M+
@@ -4628,25 +4628,25 @@
 
                          ; ---- GETP: A = the flags as a 6502 has them in a byte: N V 1 B D I Z C. The B is on, as PHP and BRK
                          ;      push it. (On the chip only an interrupt pushes it off)
-3475                             LOOSE
-3475  62 32 34 7B 04 47  GETP:   CALL GETV
-347B  1A 10                      OR  DF
-347D  1A 11                      OR  IFL
-347F  0A 30                      OR  #$30
-3481  9B                         STA VV
-3482  87                         LDA NR
-3483  09 80                      AND #$80
-3485  22 0B                      ORS VV
-3487  84                         LDA CF
-3488  3B 8E                      JNZ GETP1
-348A  08 01                      LDA #1
-348C  22 0B                      ORS VV
-348E  86                 GETP1:  LDA ZR
-348F  3B 95                      JNZ GETP2
-3491  08 02                      LDA #2
-3493  22 0B                      ORS VV
-3495  8B                 GETP2:  LDA VV
-3496  63 30                      RET GETP
+3479                             LOOSE
+3479  62 32 34 7F 04 47  GETP:   CALL GETV
+347F  1A 10                      OR  DF
+3481  1A 11                      OR  IFL
+3483  0A 30                      OR  #$30
+3485  9B                         STA VV
+3486  87                         LDA NR
+3487  09 80                      AND #$80
+3489  22 0B                      ORS VV
+348B  84                         LDA CF
+348C  3B 92                      JNZ GETP1
+348E  08 01                      LDA #1
+3490  22 0B                      ORS VV
+3492  86                 GETP1:  LDA ZR
+3493  3B 99                      JNZ GETP2
+3495  08 02                      LDA #2
+3497  22 0B                      ORS VV
+3499  8B                 GETP2:  LDA VV
+349A  63 30                      RET GETP
                          ; ---- SETP: the flags from the byte in A
 0265                             LOOSE
 0265  97                 SETP:   STA NR
@@ -4767,7 +4767,7 @@
 00D1                             LOOSE
 00D1  82                 JMPT:   LDA TL
 00D2  90                         STA PCL
-00D3  62 32 00 D9 32 4F  TICKGO: CALL TICK
+00D3  62 32 00 D9 32 53  TICKGO: CALL TICK
 00D9  18 66              STOPGO: LDA STOPQ
 00DB  3B 8C                      JNZ STOP1
 00DD  30 01 1E                   JMP GO
@@ -4775,7 +4775,7 @@
 008C  81                 STOP1:  LDA PCH                 ; ST does not stop inside the monitor. But if a program called it, that is not forgotten: with T at 0
 008D  09 F8                      AND #$F8                ;   the next jump backwards asks again
 008F  0B 18                      XOR #$18
-0091  33 31 EC                   JNZ NMI
+0091  33 31 F0                   JNZ NMI
 0094  81                         LDA PCH
 0095  0B 1C                      XOR #$1C                ; here the monitor itself waits for a key: there is nothing to stop
 0097  32 0C 5F                   JZ  STOP2
@@ -4814,25 +4814,25 @@
                          ;      something when they call it.
                          ;      Every tick: the timer, and whether the terminal has sent something. Every 32nd is a TURN: the digits and the keys.
                          ;      The others may draw a piece of a digit
-324F                             LOOSE
-324F  20 2A              TICK:   INC CLK
-3251  18 2C                      LDA RMID                ; 256 less in the timer
-3253  0E 01                      SUB #1
-3255  5B 2C                      STA RMID
-3257  3D 62                      JNC TICK1
-3259  21 2D                      DEC RHI
-325B  0B 80                      XOR #$80                ; it ran out long ago: do not let it come round again
-325D  3B 62                      JNZ TICK1
-325F  60 2D C0                   STC RHI,#$C0
-3262  62 34 32 68 04 70  TICK1:  CALL POLL
-3268  18 2A                      LDA CLK
-326A  09 1F                      AND #31
-326C  32 2D A3                   JZ  TURN
-326F  18 59                      LDA PNON                ; with no panel, and if the terminal is not a teletype: draw
-3271  1A 68                      OR  TTY
-3273  33 32 7C                   JNZ TICK9
-3276  62 34 32 7C 2D 45          CALL DRAW
-327C  63 32              TICK9:  RET TICK
+3253                             LOOSE
+3253  20 2A              TICK:   INC CLK
+3255  18 2C                      LDA RMID                ; 256 less in the timer
+3257  0E 01                      SUB #1
+3259  5B 2C                      STA RMID
+325B  3D 66                      JNC TICK1
+325D  21 2D                      DEC RHI
+325F  0B 80                      XOR #$80                ; it ran out long ago: do not let it come round again
+3261  3B 66                      JNZ TICK1
+3263  60 2D C0                   STC RHI,#$C0
+3266  62 34 32 6C 04 70  TICK1:  CALL POLL
+326C  18 2A                      LDA CLK
+326E  09 1F                      AND #31
+3270  32 2D A3                   JZ  TURN
+3273  18 59                      LDA PNON                ; with no panel, and if the terminal is not a teletype: draw
+3275  1A 68                      OR  TTY
+3277  33 32 80                   JNZ TICK9
+327A  62 34 32 80 2D 45          CALL DRAW
+3280  63 32              TICK9:  RET TICK
 
                          ; ---- WAIT: a tick's time, 3,775 steps, less some 360 for what goes on around it: SCANDS is six of these, six digits, and a look at the keys.
                          ;      As long as nobody has typed a key on the terminal, JIT counts too: so where it stops is chance
@@ -4845,7 +4845,7 @@
 1BA9  20 2F                      INC JIT
 1BAB  20 6F              WAIT2:  INC SPIN
 1BAD  3B A1                      JNZ WAIT1
-1BAF  62 32 1B B5 32 4F          CALL TICK
+1BAF  62 32 1B B5 32 53          CALL TICK
 1BB5  63 30                      RET WAIT
 1BB7  (4 not used)
 
@@ -4858,117 +4858,117 @@
 1BC5  82                         LDA TL
 1BC6  09 03                      AND #3
 1BC8  5B 2E                      STA TDIV
-1BCA  33 31 10                   JNZ TIMS1
+1BCA  33 31 14                   JNZ TIMS1
 1BCD  18 2B                      LDA RLO                 ; 1: half of the count
 1BCF  00                         SHR A
 1BD0  09 7F                      AND #$7F                ; (SHR takes the carry in at the top)
 1BD2  5B 2B                      STA RLO
-1BD4  30 31 36                   JMP TIMS3
+1BD4  30 31 3A                   JMP TIMS3
 1BD7  (4 not used)
-3110                             LOOSE
-3110  60 60 FE           TIMS1:  STC IX,#256-2           ; 8: times 4, which is 2 places to the left
-3113  0B 01                      XOR #1
-3115  3A 23                      JZ  TIMS2
-3117  60 60 FB                   STC IX,#256-5           ; 64: 5 places
-311A  18 2E                      LDA TDIV
-311C  0B 02                      XOR #2
-311E  3A 23                      JZ  TIMS2
-3120  60 60 F7                   STC IX,#256-9           ; 1024: 9 places
-3123  18 2B              TIMS2:  LDA RLO
-3125  04                         ADD A
-3126  5B 2B                      STA RLO
-3128  18 2C                      LDA RMID
-312A  05                         ADC A
-312B  5B 2C                      STA RMID
-312D  18 2D                      LDA RHI
-312F  05                         ADC A
-3130  5B 2D                      STA RHI
-3132  20 60                      INC IX
-3134  3B 23                      JNZ TIMS2
-3136  18 2B              TIMS3:  LDA RLO
-3138  1E 29                      SUB T
-313A  5B 2B                      STA RLO
-313C  18 2C                      LDA RMID
-313E  0F 00                      SBB #0
-3140  5B 2C                      STA RMID
-3142  18 2D                      LDA RHI
-3144  0F 00                      SBB #0
-3146  5B 2D                      STA RHI
-3148  30 01 75                   JMP STO3S               ; (and the byte itself goes into RAM)
+3114                             LOOSE
+3114  60 60 FE           TIMS1:  STC IX,#256-2           ; 8: times 4, which is 2 places to the left
+3117  0B 01                      XOR #1
+3119  3A 27                      JZ  TIMS2
+311B  60 60 FB                   STC IX,#256-5           ; 64: 5 places
+311E  18 2E                      LDA TDIV
+3120  0B 02                      XOR #2
+3122  3A 27                      JZ  TIMS2
+3124  60 60 F7                   STC IX,#256-9           ; 1024: 9 places
+3127  18 2B              TIMS2:  LDA RLO
+3129  04                         ADD A
+312A  5B 2B                      STA RLO
+312C  18 2C                      LDA RMID
+312E  05                         ADC A
+312F  5B 2C                      STA RMID
+3131  18 2D                      LDA RHI
+3133  05                         ADC A
+3134  5B 2D                      STA RHI
+3136  20 60                      INC IX
+3138  3B 27                      JNZ TIMS2
+313A  18 2B              TIMS3:  LDA RLO
+313C  1E 29                      SUB T
+313E  5B 2B                      STA RLO
+3140  18 2C                      LDA RMID
+3142  0F 00                      SBB #0
+3144  5B 2C                      STA RMID
+3146  18 2D                      LDA RHI
+3148  0F 00                      SBB #0
+314A  5B 2D                      STA RHI
+314C  30 01 75                   JMP STO3S               ; (and the byte itself goes into RAM)
 
                          ; ============================================================
                          ;  Reading from page $17
                          ; ============================================================
 
                          ; ---- PIAR: the byte at the address after the code, when its low half could be a port's or a timer's
-34FF                             LOOSE
-34FF                     PIAR:   OPERAND
-34FF  80                           + LDA PCL+
-3500  54                           + LMP
-3501  5A                           + INM
-3502  5A                         INM
-3503  10                         LDA M+
-3504  93                         STA TH
-3505                             OPERAND
-3505  80                           + LDA PCL+
-3506  54                           + LMP
-3507  5A                           + INM
-3508  10                         LDA M+
-3509  92                         STA TL
-350A  83                         LDA TH
-350B  0B 17                      XOR #SCR
-350D  3B 1B                      JNZ PIAR9
-350F  82                         LDA TL
-3510  09 04                      AND #4
-3512  33 2E F1                   JNZ TIMGET              ; $1704 to $1707, or $1744 to $1747
-3515  82                         LDA TL
-3516  0B 40                      XOR #SAD
-3518  32 34 2B                   JZ  SADGET
-351B  82                 PIAR9:  LDA TL+                 ; or it is only RAM: and a port that was stored to is that too
-351C  54                         LMP
-351D  10                         LDA M+
-351E  63 30              PIARET: RET PIAR
+3503                             LOOSE
+3503                     PIAR:   OPERAND
+3503  80                           + LDA PCL+
+3504  54                           + LMP
+3505  5A                           + INM
+3506  5A                         INM
+3507  10                         LDA M+
+3508  93                         STA TH
+3509                             OPERAND
+3509  80                           + LDA PCL+
+350A  54                           + LMP
+350B  5A                           + INM
+350C  10                         LDA M+
+350D  92                         STA TL
+350E  83                         LDA TH
+350F  0B 17                      XOR #SCR
+3511  3B 1F                      JNZ PIAR9
+3513  82                         LDA TL
+3514  09 04                      AND #4
+3516  33 2E F2                   JNZ TIMGET              ; $1704 to $1707, or $1744 to $1747
+3519  82                         LDA TL
+351A  0B 40                      XOR #SAD
+351C  32 34 2F                   JZ  SADGET
+351F  82                 PIAR9:  LDA TL+                 ; or it is only RAM: and a port that was stored to is that too
+3520  54                         LMP
+3521  10                         LDA M+
+3522  63 30              PIARET: RET PIAR
 
                          ; ---- TIMGET: a read of a timer. At an odd address: $80 if it has run out, or 0. At an even one: how far it is.
                          ;      A program that waits for it reads it again and again, and is slower here than on a KIM-1. So a read counts as 6 more of T:
                          ;      then a pause is as long as it was
-2EF1                             LOOSE
-2EF1  08 FA              TIMGET: LDA #256-6
-2EF3  24 29                      ADDS T
-2EF5  3C FD                      JC  TIMG1
-2EF7  62 32 2E FD 32 4F          CALL TICK
-2EFD  18 2B              TIMG1:  LDA RLO                 ; ROW, IX and A = the three bytes, with T
-2EFF  1C 29                      ADD T
-2F01  5B A9                      STA ROW
-2F03  18 2C                      LDA RMID
-2F05  0D 00                      ADC #0
-2F07  5B 60                      STA IX
-2F09  18 2D                      LDA RHI
-2F0B  0D 00                      ADC #0
-2F0D  36 06 1C                   JN  TIMG5
-2F10  5B A0                      STA OPC
-2F12  82                         LDA TL
-2F13  09 01                      AND #1
-2F15  33 02 1E                   JNZ TIMG0
-2F18  18 2E                      LDA TDIV                ; how far: the same way back. 0: times 2
-2F1A  32 12 4B                   JZ  TIMG6
-2F1D  0B 03                      XOR #3
-2F1F  32 00 57                   JZ  TIMG4               ; 1024: 9 places to the right. That is the middle byte, and 1 more
-2F22  0B 02                      XOR #2                  ; (3 XOR 2 = 1, which is TDIV 2)
-2F24  32 34 BB                   JZ  TIMG3
-2F27  18 60                      LDA IX                  ; 8: 2 places
-2F29  62 32 2F 2F 04 F7          CALL TIMR
-2F2F  62 32 2F 35 04 F7          CALL TIMR
-2F35  18 A9                      LDA ROW
-2F37  63 30                      RET PIAR
-34BB                             LOOSE
-34BB  62 32 34 C1 04 F7  TIMG3:  CALL TIMR               ; 64: 5 places
-34C1  62 32 34 C7 04 F7          CALL TIMR
-34C7  62 32 34 CD 04 F7          CALL TIMR
-34CD  62 32 34 D3 04 F7          CALL TIMR
-34D3  62 32 34 D9 04 F7          CALL TIMR
-34D9  18 A9                      LDA ROW
-34DB  63 30                      RET PIAR
+2EF2                             LOOSE
+2EF2  08 FA              TIMGET: LDA #256-6
+2EF4  24 29                      ADDS T
+2EF6  3C FE                      JC  TIMG1
+2EF8  62 32 2E FE 32 53          CALL TICK
+2EFE  18 2B              TIMG1:  LDA RLO                 ; ROW, IX and A = the three bytes, with T
+2F00  1C 29                      ADD T
+2F02  5B A9                      STA ROW
+2F04  18 2C                      LDA RMID
+2F06  0D 00                      ADC #0
+2F08  5B 60                      STA IX
+2F0A  18 2D                      LDA RHI
+2F0C  0D 00                      ADC #0
+2F0E  36 06 1C                   JN  TIMG5
+2F11  5B A0                      STA OPC
+2F13  82                         LDA TL
+2F14  09 01                      AND #1
+2F16  33 02 1E                   JNZ TIMG0
+2F19  18 2E                      LDA TDIV                ; how far: the same way back. 0: times 2
+2F1B  32 12 4B                   JZ  TIMG6
+2F1E  0B 03                      XOR #3
+2F20  32 00 57                   JZ  TIMG4               ; 1024: 9 places to the right. That is the middle byte, and 1 more
+2F23  0B 02                      XOR #2                  ; (3 XOR 2 = 1, which is TDIV 2)
+2F25  32 34 BF                   JZ  TIMG3
+2F28  18 60                      LDA IX                  ; 8: 2 places
+2F2A  62 32 2F 30 04 F7          CALL TIMR
+2F30  62 32 2F 36 04 F7          CALL TIMR
+2F36  18 A9                      LDA ROW
+2F38  63 30                      RET PIAR
+34BF                             LOOSE
+34BF  62 32 34 C5 04 F7  TIMG3:  CALL TIMR               ; 64: 5 places
+34C5  62 32 34 CB 04 F7          CALL TIMR
+34CB  62 32 34 D1 04 F7          CALL TIMR
+34D1  62 32 34 D7 04 F7          CALL TIMR
+34D7  62 32 34 DD 04 F7          CALL TIMR
+34DD  18 A9                      LDA ROW
+34DF  63 30                      RET PIAR
 0057                             LOOSE
 0057  18 A0              TIMG4:  LDA OPC
 0059  0C FF                      ADD #$FF                ; the carry = bit 0 of the high byte, which is 0 or 1
@@ -5002,55 +5002,55 @@
                          ; ---- SADGET: a read of $1740. Which row of keys is asked for, $1742 says: 1, 3 and 5 are the three rows, of seven keys each,
                          ;      and a key that is down is a 0: the first of a row in bit 6. Row 7 is the jumper for the teletype, in bit 0, and
                          ;      bit 7 the teletype's line, which is 0 while a character comes. A bit that is set to be an output reads as it was stored
-342B                             LOOSE
-342B  60 A9 FF           SADGET: STC ROW,#$FF
-342E  4D 42 17                   LML #SBD,#SCR
-3431  10                         LDA M+
-3432  09 1E                      AND #$1E
-3434  32 2F 3D                   JZ  SADG1
-3437  0B 02                      XOR #2
-3439  32 2F 3B                   JZ  SADG2
-343C  0B 06                      XOR #6                  ; (4 XOR 2)
-343E  32 2F 39                   JZ  SADG3
-3441  0B 02                      XOR #2                  ; (6 XOR 4)
-3443  33 2F 59                   JNZ SADG6
-3446  18 68                      LDA TTY
-3448  32 2F 59                   JZ  SADG6
-344B  60 A9 FE                   STC ROW,#$FE
-344E  30 2F 59                   JMP SADG6
-2F39                             LOOSE
-2F39  08 07              SADG3:  LDA #7
-2F3B  0C 07              SADG2:  ADD #7
-2F3D  5B 60              SADG1:  STA IX                  ; the first key of the row
-2F3F  62 38 2F 45 02 85          CALL KEYNOW
-2F45  1E 60                      SUB IX
-2F47  3C 59                      JC  SADG6
-2F49  5B 60                      STA IX
-2F4B  0E 07                      SUB #7
-2F4D  3D 59                      JNC SADG6
-2F4F  62 32 2F 55 03 10          CALL PLACEK
-2F55  0B FF                      XOR #$FF
-2F57  5B A9                      STA ROW
-2F59  18 68              SADG6:  LDA TTY
-2F5B  3A 6E                      JZ  SADG7
-2F5D  18 13                      LDA KR
-2F5F  3A 6E                      JZ  SADG7
-2F61  18 69                      LDA SEEN
-2F63  3B 68                      JNZ SADG8
-2F65  60 69 01                   STC SEEN,#1
-2F68  18 A9              SADG8:  LDA ROW
-2F6A  09 7F                      AND #$7F
-2F6C  5B A9                      STA ROW
-2F6E  4D 41 17           SADG7:  LML #SAD+1,#SCR         ; which bits are outputs
-2F71  10                         LDA M+
-2F72  0B FF                      XOR #$FF
-2F74  19 A9                      AND ROW
-2F76  5B A9                      STA ROW                 ; those that are not
-2F78  4D 40 17                   LML #SAD,#SCR
-2F7B  10                         LDA M+
-2F7C  11                         AND M+
-2F7D  1A A9                      OR  ROW
-2F7F  63 30                      RET PIAR
+342F                             LOOSE
+342F  60 A9 FF           SADGET: STC ROW,#$FF
+3432  4D 42 17                   LML #SBD,#SCR
+3435  10                         LDA M+
+3436  09 1E                      AND #$1E
+3438  32 2F 3E                   JZ  SADG1
+343B  0B 02                      XOR #2
+343D  32 2F 3C                   JZ  SADG2
+3440  0B 06                      XOR #6                  ; (4 XOR 2)
+3442  32 2F 3A                   JZ  SADG3
+3445  0B 02                      XOR #2                  ; (6 XOR 4)
+3447  33 2F 5A                   JNZ SADG6
+344A  18 68                      LDA TTY
+344C  32 2F 5A                   JZ  SADG6
+344F  60 A9 FE                   STC ROW,#$FE
+3452  30 2F 5A                   JMP SADG6
+2F3A                             LOOSE
+2F3A  08 07              SADG3:  LDA #7
+2F3C  0C 07              SADG2:  ADD #7
+2F3E  5B 60              SADG1:  STA IX                  ; the first key of the row
+2F40  62 38 2F 46 02 85          CALL KEYNOW
+2F46  1E 60                      SUB IX
+2F48  3C 5A                      JC  SADG6
+2F4A  5B 60                      STA IX
+2F4C  0E 07                      SUB #7
+2F4E  3D 5A                      JNC SADG6
+2F50  62 32 2F 56 03 10          CALL PLACEK
+2F56  0B FF                      XOR #$FF
+2F58  5B A9                      STA ROW
+2F5A  18 68              SADG6:  LDA TTY
+2F5C  3A 6F                      JZ  SADG7
+2F5E  18 13                      LDA KR
+2F60  3A 6F                      JZ  SADG7
+2F62  18 69                      LDA SEEN
+2F64  3B 69                      JNZ SADG8
+2F66  60 69 01                   STC SEEN,#1
+2F69  18 A9              SADG8:  LDA ROW
+2F6B  09 7F                      AND #$7F
+2F6D  5B A9                      STA ROW
+2F6F  4D 41 17           SADG7:  LML #SAD+1,#SCR         ; which bits are outputs
+2F72  10                         LDA M+
+2F73  0B FF                      XOR #$FF
+2F75  19 A9                      AND ROW
+2F77  5B A9                      STA ROW                 ; those that are not
+2F79  4D 40 17                   LML #SAD,#SCR
+2F7C  10                         LDA M+
+2F7D  11                         AND M+
+2F7E  1A A9                      OR  ROW
+2F80  63 30                      RET PIAR
 
                          ; ---- PLACEK: A = the bit of a key in its row, whose number in the row is in IX: bit 6 for the first, 0. And one place to the right for each
                          ;      after it
@@ -5108,7 +5108,7 @@
 2D1D  0C 70                      ADD #PNSH
 2D1F  5B 58                      STA PNP
 2D21  08 00                      LDA #0
-2D23  62 36 2D 29 33 38          CALL PNPUT
+2D23  62 36 2D 29 33 3C          CALL PNPUT
 2D29  18 5B              EV2:    LDA DIG
 2D2B  5B 5C                      STA LASTD
 2D2D  60 5D 00                   STC LIT,#0
@@ -5133,7 +5133,7 @@
 02D3  5B 58                      STA PNP
 02D5  18 5A                      LDA SEG
 02D7  09 7F                      AND #$7F                ; bit 7 is no segment on a KIM-1, and programs leave it on. Here it would be the point
-02D9  62 36 02 DF 33 38          CALL PNPUT
+02D9  62 36 02 DF 33 3C          CALL PNPUT
 02DF  63 38                      RET LIGHT
 02E1  (1 not used)
 
@@ -5152,7 +5152,7 @@
 2DBA  0E 20                      SUB #AGE-PNSH
 2DBC  5B 58                      STA PNP
 2DBE  08 00                      LDA #0
-2DC0  62 36 2D C6 33 38          CALL PNPUT
+2DC0  62 36 2D C6 33 3C          CALL PNPUT
 2DC6  08 02              TURN2:  LDA #2
 2DC8  24 60                      ADDS IX
 2DCA  0B 9C                      XOR #AGE+12
@@ -5200,10 +5200,10 @@
 08F1                             LOOSE
 08F1  60 58 7C           SHOWSS: STC PNP,#PNSH+12
 08F4  18 67                      LDA SST
-08F6  62 36 08 FC 33 38          CALL PNPUT
+08F6  62 36 08 FC 33 3C          CALL PNPUT
 08FC  60 58 7E                   STC PNP,#PNSH+14
 08FF  18 67                      LDA SST
-0901  62 36 09 07 33 38          CALL PNPUT
+0901  62 36 09 07 33 3C          CALL PNPUT
 0907  63 3A                      RET SHOWSS
 
                          ; ---- The terminal is the keypad. A key that is typed is down for 8 turns, an eighth of a second, and then up for 3: there are games
@@ -5211,9 +5211,9 @@
                          ;      one comes again meanwhile it stays down: so a key that is held, and that the terminal repeats, is held here too
 0BCE                             LOOSE
 0BCE  18 64              TURNK:  LDA VTIM
-0BD0  32 32 7E                   JZ  TURNK3
+0BD0  32 32 82                   JZ  TURNK3
 0BD3  21 64                      DEC VTIM
-0BD5  33 35 41                   JNZ TURNK1
+0BD5  33 35 45                   JNZ TURNK1
 0BD8  18 63                      LDA VKEY
 0BDA  0B FF                      XOR #$FF
 0BDC  32 04 A2                   JZ  TURN9
@@ -5221,35 +5221,35 @@
 0BE2  60 64 03                   STC VTIM,#3
 0BE5  30 04 A2                   JMP TURN9
 0BE8  (3 not used)
-3541                             LOOSE
-3541  18 13              TURNK1: LDA KR
-3543  32 04 A2                   JZ  TURN9
-3546  18 63                      LDA VKEY
-3548  0B FF                      XOR #$FF
-354A  32 04 A2                   JZ  TURN9
-354D  62 34 35 53 00 70          CALL KEYOF
-3553  1B 63                      XOR VKEY
-3555  33 04 A2                   JNZ TURN9
-3558  60 13 00                   STC KR,#0
-355B  60 64 08                   STC VTIM,#8
-355E  30 04 A2                   JMP TURN9
-327E                             LOOSE
-327E  18 13              TURNK3: LDA KR
-3280  32 04 A2                   JZ  TURN9
-3283  60 13 00                   STC KR,#0
-3286  62 34 32 8C 00 70          CALL KEYOF
-328C  5B 57                      STA PNK
-328E  62 38 32 94 14 4A          CALL SWITCH
-3294  18 57                      LDA PNK
-3296  36 04 A2                   JN  TURN9
-3299  0B 15                      XOR #21
-329B  32 04 A2                   JZ  TURN9
-329E  0B 03                      XOR #3
-32A0  32 04 A2                   JZ  TURN9
-32A3  18 57                      LDA PNK
-32A5  5B 63                      STA VKEY
-32A7  60 64 08                   STC VTIM,#8
-32AA  30 04 A2                   JMP TURN9
+3545                             LOOSE
+3545  18 13              TURNK1: LDA KR
+3547  32 04 A2                   JZ  TURN9
+354A  18 63                      LDA VKEY
+354C  0B FF                      XOR #$FF
+354E  32 04 A2                   JZ  TURN9
+3551  62 34 35 57 00 70          CALL KEYOF
+3557  1B 63                      XOR VKEY
+3559  33 04 A2                   JNZ TURN9
+355C  60 13 00                   STC KR,#0
+355F  60 64 08                   STC VTIM,#8
+3562  30 04 A2                   JMP TURN9
+3282                             LOOSE
+3282  18 13              TURNK3: LDA KR
+3284  32 04 A2                   JZ  TURN9
+3287  60 13 00                   STC KR,#0
+328A  62 34 32 90 00 70          CALL KEYOF
+3290  5B 57                      STA PNK
+3292  62 38 32 98 14 4A          CALL SWITCH
+3298  18 57                      LDA PNK
+329A  36 04 A2                   JN  TURN9
+329D  0B 15                      XOR #21
+329F  32 04 A2                   JZ  TURN9
+32A2  0B 03                      XOR #3
+32A4  32 04 A2                   JZ  TURN9
+32A7  18 57                      LDA PNK
+32A9  5B 63                      STA VKEY
+32AB  60 64 08                   STC VTIM,#8
+32AE  30 04 A2                   JMP TURN9
 
                                  MACRO KEYIS             ; if the character is \1, it is key \2
                                  STC IX,#\2
@@ -5356,7 +5356,7 @@
 0290  3A 9E                      JZ  KEYN1
 0292  18 2A                      LDA CLK
 0294  5B 62                      STA KEYT
-0296  62 3A 02 9C 32 1E          CALL PNKEY
+0296  62 3A 02 9C 32 22          CALL PNKEY
 029C  5B 61                      STA KEYC
 029E  18 61              KEYN1:  LDA KEYC
 02A0  63 38                      RET KEYNOW
@@ -5369,9 +5369,9 @@
 2D45                             LOOSE
 2D45  18 FD              DRAW:   LDA LSR
 2D47  09 20                      AND #$20
-2D49  32 34 B9                   JZ  DRAW9
+2D49  32 34 BD                   JZ  DRAW9
 2D4C  18 6B                      LDA DROW
-2D4E  33 30 54                   JNZ DRAW2
+2D4E  33 30 97                   JNZ DRAW2
 2D51  08 02                      LDA #2                  ; the next digit
 2D53  24 6A                      ADDS DD
 2D55  09 0F                      AND #$0F
@@ -5387,7 +5387,7 @@
 2D68  4B 60                      LML IX
 2D6A  10                         LDA M+
 2D6B  1B 6C                      XOR DSEG
-2D6D  32 34 B9                   JZ  DRAW9
+2D6D  32 34 BD                   JZ  DRAW9
 2D70  4B 60                      LML IX
 2D72  18 6C                      LDA DSEG
 2D74  4B 60                      LML IX
@@ -5409,66 +5409,66 @@
 2D93  60 6D 30           DRAW0:  STC DTEN,#'0'
 2D96  18 6E              DRAW1:  LDA DONE
 2D98  0E 0A                      SUB #10
-2D9A  34 30 51                   JC  DRAW2A
+2D9A  34 30 94                   JC  DRAW2A
 2D9D  5B 6E                      STA DONE
 2D9F  20 6D                      INC DTEN
 2DA1  38 96                      JMP DRAW1
-3051                             LOOSE
-3051  60 6B 01           DRAW2A: STC DROW,#1
-3054  08 1B              DRAW2:  LDA #27                 ; "ESC [ line ; column H" puts the cursor there
-3056  5B F8                      STA RBR
-3058  08 5B                      LDA #'['
-305A  5B F8                      STA RBR
-305C  18 6B                      LDA DROW
-305E  0C 31                      ADD #'1'
-3060  5B F8                      STA RBR
-3062  08 3B                      LDA #';'
-3064  5B F8                      STA RBR
-3066  18 6D                      LDA DTEN
-3068  5B F8                      STA RBR
-306A  18 6E                      LDA DONE
-306C  0C 30                      ADD #'0'
-306E  5B F8                      STA RBR
-3070  08 48                      LDA #'H'
-3072  5B F8                      STA RBR
-3074  18 6B                      LDA DROW                ; then a line of the digit:     _      a
-3076  0B 01                      XOR #1                  ;                              |_|   f g b
-3078  33 33 DE                   JNZ DRAW3               ;                              |_|   e d c
-307B  08 20                      LDA #' '
-307D  5B F8                      STA RBR
-307F  18 6C                      LDA DSEG
-3081  09 01                      AND #$01
-3083  62 36 30 89 0B 82          CALL BAR
-3089  08 20                      LDA #' '
-308B  5B F8                      STA RBR
-308D  20 6B                      INC DROW
-308F  63 34                      RET DRAW
-33DE                             LOOSE
-33DE  0B 03              DRAW3:  XOR #3                  ; (1 XOR 2)
-33E0  33 34 98                   JNZ DRAW4
-33E3  18 6C                      LDA DSEG
-33E5  09 20                      AND #$20
-33E7  62 36 33 ED 0C E3          CALL POST
-33ED  18 6C                      LDA DSEG
-33EF  09 40                      AND #$40
-33F1  62 36 33 F7 0B 82          CALL BAR
-33F7  18 6C                      LDA DSEG
-33F9  09 02                      AND #$02
-33FB  62 36 34 01 0C E3          CALL POST
-3401  20 6B                      INC DROW
-3403  63 34                      RET DRAW
-3498                             LOOSE
-3498  18 6C              DRAW4:  LDA DSEG
-349A  09 10                      AND #$10
-349C  62 36 34 A2 0C E3          CALL POST
-34A2  18 6C                      LDA DSEG
-34A4  09 08                      AND #$08
-34A6  62 36 34 AC 0B 82          CALL BAR
-34AC  18 6C                      LDA DSEG
-34AE  09 04                      AND #$04
-34B0  62 36 34 B6 0C E3          CALL POST
-34B6  60 6B 00                   STC DROW,#0
-34B9  63 34              DRAW9:  RET DRAW
+3094                             LOOSE
+3094  60 6B 01           DRAW2A: STC DROW,#1
+3097  08 1B              DRAW2:  LDA #27                 ; "ESC [ line ; column H" puts the cursor there
+3099  5B F8                      STA RBR
+309B  08 5B                      LDA #'['
+309D  5B F8                      STA RBR
+309F  18 6B                      LDA DROW
+30A1  0C 31                      ADD #'1'
+30A3  5B F8                      STA RBR
+30A5  08 3B                      LDA #';'
+30A7  5B F8                      STA RBR
+30A9  18 6D                      LDA DTEN
+30AB  5B F8                      STA RBR
+30AD  18 6E                      LDA DONE
+30AF  0C 30                      ADD #'0'
+30B1  5B F8                      STA RBR
+30B3  08 48                      LDA #'H'
+30B5  5B F8                      STA RBR
+30B7  18 6B                      LDA DROW                ; then a line of the digit:     _      a
+30B9  0B 01                      XOR #1                  ;                              |_|   f g b
+30BB  33 33 E2                   JNZ DRAW3               ;                              |_|   e d c
+30BE  08 20                      LDA #' '
+30C0  5B F8                      STA RBR
+30C2  18 6C                      LDA DSEG
+30C4  09 01                      AND #$01
+30C6  62 36 30 CC 0B 82          CALL BAR
+30CC  08 20                      LDA #' '
+30CE  5B F8                      STA RBR
+30D0  20 6B                      INC DROW
+30D2  63 34                      RET DRAW
+33E2                             LOOSE
+33E2  0B 03              DRAW3:  XOR #3                  ; (1 XOR 2)
+33E4  33 34 9C                   JNZ DRAW4
+33E7  18 6C                      LDA DSEG
+33E9  09 20                      AND #$20
+33EB  62 36 33 F1 0C E3          CALL POST
+33F1  18 6C                      LDA DSEG
+33F3  09 40                      AND #$40
+33F5  62 36 33 FB 0B 82          CALL BAR
+33FB  18 6C                      LDA DSEG
+33FD  09 02                      AND #$02
+33FF  62 36 34 05 0C E3          CALL POST
+3405  20 6B                      INC DROW
+3407  63 34                      RET DRAW
+349C                             LOOSE
+349C  18 6C              DRAW4:  LDA DSEG
+349E  09 10                      AND #$10
+34A0  62 36 34 A6 0C E3          CALL POST
+34A6  18 6C                      LDA DSEG
+34A8  09 08                      AND #$08
+34AA  62 36 34 B0 0B 82          CALL BAR
+34B0  18 6C                      LDA DSEG
+34B2  09 04                      AND #$04
+34B4  62 36 34 BA 0C E3          CALL POST
+34BA  60 6B 00                   STC DROW,#0
+34BD  63 34              DRAW9:  RET DRAW
 0B82                             LOOSE
 0B82  32 0C 7F           BAR:    JZ  BAR0
 0B85  08 5F                      LDA #'_'
@@ -5528,24 +5528,24 @@
                          ;
                          ;      The chip takes our bit as the clock rises, and puts out its own as the clock falls. Its clock
                          ;      must be low for 400 ns, which is 3 steps, and high as long. Here it is low for 15 and high for 12.
-3581                             LOOSE
-3581  5B 54              PNX:    STA PNB
-3583  60 55                      LDM PNN
-3585  F8                         STI #$F8        ; -8: eight bits, counted up to 0
-3586  18 54              PNX1:   LDA PNB
-3588  09 01                      AND #1          ; the select and the clock low, and our bit on the wire
-358A  5B F0                      STA PANEL
-358C  18 F0                      LDA PANEL       ; the wire is bit 7,
-358E  04                         ADD A           ;   and now it is in the carry
-358F  18 54                      LDA PNB
-3591  00                         SHR A           ; in at the top, and our own bit out to the carry
-3592  5B 54                      STA PNB
-3594  08 01                      LDA #1
-3596  05                         ADC A           ; 1 + 1 + our bit: the clock high, and the wire as it was
-3597  5B F0                      STA PANEL
-3599  20 55                      INC PNN
-359B  33 35 86                   JNZ PNX1
-359E  63 34                      RET PNX
+3585                             LOOSE
+3585  5B 54              PNX:    STA PNB
+3587  60 55                      LDM PNN
+3589  F8                         STI #$F8        ; -8: eight bits, counted up to 0
+358A  18 54              PNX1:   LDA PNB
+358C  09 01                      AND #1          ; the select and the clock low, and our bit on the wire
+358E  5B F0                      STA PANEL
+3590  18 F0                      LDA PANEL       ; the wire is bit 7,
+3592  04                         ADD A           ;   and now it is in the carry
+3593  18 54                      LDA PNB
+3595  00                         SHR A           ; in at the top, and our own bit out to the carry
+3596  5B 54                      STA PNB
+3598  08 01                      LDA #1
+359A  05                         ADC A           ; 1 + 1 + our bit: the clock high, and the wire as it was
+359B  5B F0                      STA PANEL
+359D  20 55                      INC PNN
+359F  33 35 8A                   JNZ PNX1
+35A2  63 34                      RET PNX
 
                          ; ---- One command by itself. A = the command
 00AC                             LOOSE
@@ -5553,7 +5553,7 @@
 00AE  08 03                      LDA #3
 00B0  5B F0                      STA PANEL       ; the select goes low, alone: then the clock starts
 00B2  18 56                      LDA PNC
-00B4  62 34 00 BA 35 81          CALL PNX
+00B4  62 34 00 BA 35 85          CALL PNX
 00BA  08 07                      LDA #7
 00BC  5B F0                      STA PANEL       ; and high: the chip does what it was told
 00BE  63 36                      RET PNCMD
@@ -5586,11 +5586,11 @@
 2E2C  08 03                      LDA #3
 2E2E  5B F0                      STA PANEL
 2E30  08 C0                      LDA #$C0        ; $C0: "from place 0 on". It counts the places by itself
-2E32  62 34 2E 38 35 81          CALL PNX
+2E32  62 34 2E 38 35 85          CALL PNX
 2E38  60 57                      LDM PNK
 2E3A  F0                         STI #$F0        ; 16 zeros
 2E3B  08 00              PNINI2: LDA #0
-2E3D  62 34 2E 43 35 81          CALL PNX
+2E3D  62 34 2E 43 35 85          CALL PNX
 2E43  20 57                      INC PNK
 2E45  3B 3B                      JNZ PNINI2
 2E47  08 07                      LDA #7
@@ -5600,72 +5600,72 @@
 2E53  63 30              PNINI3: RET PNINIT
 
                          ; ---- Light something: A = what, PNP = where
-3338                             LOOSE
-3338  5B 56              PNPUT:  STA PNC
-333A  4B 58                      LML PNP
-333C  13                         XOR M+
-333D  3A 62                      JZ  PNPUT1      ; it is lit like that
-333F  18 56                      LDA PNC
-3341  4B 58                      LML PNP         ; (after LDA PNC, which moves MAR)
-3343  58                         STA M+
-3344  18 59                      LDA PNON
-3346  3A 62                      JZ  PNPUT1
-3348  08 03                      LDA #3
-334A  5B F0                      STA PANEL
-334C  18 58                      LDA PNP
-334E  0C 50                      ADD #PNA0       ; $C0 and the place's number
-3350  62 34 33 56 35 81          CALL PNX
-3356  18 56                      LDA PNC
-3358  62 34 33 5E 35 81          CALL PNX
-335E  08 07                      LDA #7
-3360  5B F0                      STA PANEL
-3362  63 36              PNPUT1: RET PNPUT
+333C                             LOOSE
+333C  5B 56              PNPUT:  STA PNC
+333E  4B 58                      LML PNP
+3340  13                         XOR M+
+3341  3A 66                      JZ  PNPUT1      ; it is lit like that
+3343  18 56                      LDA PNC
+3345  4B 58                      LML PNP         ; (after LDA PNC, which moves MAR)
+3347  58                         STA M+
+3348  18 59                      LDA PNON
+334A  3A 66                      JZ  PNPUT1
+334C  08 03                      LDA #3
+334E  5B F0                      STA PANEL
+3350  18 58                      LDA PNP
+3352  0C 50                      ADD #PNA0       ; $C0 and the place's number
+3354  62 34 33 5A 35 85          CALL PNX
+335A  18 56                      LDA PNC
+335C  62 34 33 62 35 85          CALL PNX
+3362  08 07                      LDA #7
+3364  5B F0                      STA PANEL
+3366  63 36              PNPUT1: RET PNPUT
 
                          ; ---- Which key is down? The chip sends four bytes. Each has six keys in it, in bits 0 to 2 and
                          ;      4 to 6. A key's number is where its bit comes in that row of 24
-321E                             LOOSE
-321E  18 59              PNKEY:  LDA PNON
-3220  32 10 2C                   JZ  PNKEY6
-3223  08 03                      LDA #3
-3225  5B F0                      STA PANEL
-3227  08 42                      LDA #$42        ; $42: "send me the keys"
-3229  62 34 32 2F 35 81          CALL PNX
-322F  60 57                      LDM PNK
-3231  00                         STI #0          ; PNK = the number of the first key in the next byte
-3232  08 FF              PNKEY1: LDA #$FF
-3234  62 34 32 3A 35 81          CALL PNX
-323A  18 54                      LDA PNB
-323C  09 77                      AND #$77
-323E  33 33 8E                   JNZ PNKEY2
-3241  08 06                      LDA #6
-3243  24 57                      ADDS PNK
-3245  0B 18                      XOR #24
-3247  3B 32                      JNZ PNKEY1
-3249  60 57                      LDM PNK         ; none
-324B  FF                         STI #$FF
-324C  30 33 A6                   JMP PNKEY5
-338E                             LOOSE
-338E  09 07              PNKEY2: AND #$07
-3390  3B 9C                      JNZ PNKEY3
-3392  08 03                      LDA #3          ; it is one of the upper three
-3394  24 57                      ADDS PNK
-3396  18 54                      LDA PNB
-3398  00                         SHR A           ; (what comes in at the top does no harm: only the three lowest are looked at)
-3399  00                         SHR A
-339A  00                         SHR A
-339B  00                         SHR A
-339C  00                 PNKEY3: SHR A
-339D  3C A6                      JC  PNKEY5
+3222                             LOOSE
+3222  18 59              PNKEY:  LDA PNON
+3224  32 10 2C                   JZ  PNKEY6
+3227  08 03                      LDA #3
+3229  5B F0                      STA PANEL
+322B  08 42                      LDA #$42        ; $42: "send me the keys"
+322D  62 34 32 33 35 85          CALL PNX
+3233  60 57                      LDM PNK
+3235  00                         STI #0          ; PNK = the number of the first key in the next byte
+3236  08 FF              PNKEY1: LDA #$FF
+3238  62 34 32 3E 35 85          CALL PNX
+323E  18 54                      LDA PNB
+3240  09 77                      AND #$77
+3242  33 33 92                   JNZ PNKEY2
+3245  08 06                      LDA #6
+3247  24 57                      ADDS PNK
+3249  0B 18                      XOR #24
+324B  3B 36                      JNZ PNKEY1
+324D  60 57                      LDM PNK         ; none
+324F  FF                         STI #$FF
+3250  30 33 AA                   JMP PNKEY5
+3392                             LOOSE
+3392  09 07              PNKEY2: AND #$07
+3394  3B A0                      JNZ PNKEY3
+3396  08 03                      LDA #3          ; it is one of the upper three
+3398  24 57                      ADDS PNK
+339A  18 54                      LDA PNB
+339C  00                         SHR A           ; (what comes in at the top does no harm: only the three lowest are looked at)
+339D  00                         SHR A
+339E  00                         SHR A
 339F  00                         SHR A
-33A0  3C A4                      JC  PNKEY4
-33A2  20 57                      INC PNK
-33A4  20 57              PNKEY4: INC PNK
-33A6  08 07              PNKEY5: LDA #7
-33A8  5B F0                      STA PANEL
-33AA  08 40                      LDA #$40        ; back to "what comes is to be lit", for PNPUT
-33AC  62 36 33 B2 00 AC          CALL PNCMD
-33B2  18 57                      LDA PNK
-33B4  63 3A                      RET PNKEY
+33A0  00                 PNKEY3: SHR A
+33A1  3C AA                      JC  PNKEY5
+33A3  00                         SHR A
+33A4  3C A8                      JC  PNKEY4
+33A6  20 57                      INC PNK
+33A8  20 57              PNKEY4: INC PNK
+33AA  08 07              PNKEY5: LDA #7
+33AC  5B F0                      STA PANEL
+33AE  08 40                      LDA #$40        ; back to "what comes is to be lit", for PNPUT
+33B0  62 36 33 B6 00 AC          CALL PNCMD
+33B6  18 57                      LDA PNK
+33B8  63 3A                      RET PNKEY
 102C                             LOOSE
 102C  08 FF              PNKEY6: LDA #$FF
 102E  63 3A                      RET PNKEY
@@ -5680,33 +5680,33 @@
 03A3  62 3A 03 A9 2C E7          CALL EVENT              ; (what the program lit before)
 03A9  60 A9 FB                   STC ROW,#$FB
 03AC  60 5B 00                   STC DIG,#0
-03AF  30 31 4B                   JMP SCAN1
-314B                             LOOSE
-314B  4F A9 00           SCAN1:  LML ROW,#0
-314E  10                         LDA M+
-314F  5B 15                      STA HX
-3151  00                         SHR A
-3152  00                         SHR A
-3153  00                         SHR A
-3154  00                         SHR A
-3155  62 30 31 5B 0E 19          CALL FIGURE
-315B  18 15                      LDA HX
-315D  62 30 31 63 0E 19          CALL FIGURE
-3163  21 A9                      DEC ROW
-3165  18 5B                      LDA DIG
-3167  0B 0C                      XOR #12
-3169  3B 4B                      JNZ SCAN1
-316B  08 13                      LDA #$13                ; the port is left as if the last digit had been lit, and put out again
-316D  62 30 31 73 02 E5          CALL PUTOUT
-3173  60 15 FA                   STC HX,#256-6
-3176  62 30 31 7C 1B 9E  SCAN2:  CALL WAIT
-317C  20 15                      INC HX
-317E  3B 76                      JNZ SCAN2
-3180                             NEXT1
-3180  A0                           + INC PCL
-3181  54                           + LMP
-3182  43                           + DISP JNZ
-3183  30 01 1D                     + JMP NEXTC
+03AF  30 31 4F                   JMP SCAN1
+314F                             LOOSE
+314F  4F A9 00           SCAN1:  LML ROW,#0
+3152  10                         LDA M+
+3153  5B 15                      STA HX
+3155  00                         SHR A
+3156  00                         SHR A
+3157  00                         SHR A
+3158  00                         SHR A
+3159  62 30 31 5F 0E 19          CALL FIGURE
+315F  18 15                      LDA HX
+3161  62 30 31 67 0E 19          CALL FIGURE
+3167  21 A9                      DEC ROW
+3169  18 5B                      LDA DIG
+316B  0B 0C                      XOR #12
+316D  3B 4F                      JNZ SCAN1
+316F  08 13                      LDA #$13                ; the port is left as if the last digit had been lit, and put out again
+3171  62 30 31 77 02 E5          CALL PUTOUT
+3177  60 15 FA                   STC HX,#256-6
+317A  62 30 31 80 1B 9E  SCAN2:  CALL WAIT
+3180  20 15                      INC HX
+3182  3B 7A                      JNZ SCAN2
+3184                             NEXT1
+3184  A0                           + INC PCL
+3185  54                           + LMP
+3186  43                           + DISP JNZ
+3187  30 01 1D                     + JMP NEXTC
 0E19                             LOOSE
 0E19  09 0F              FIGURE: AND #15                 ; light the figure A, and go on to the next digit
 0E1B  0C E7                      ADD #TABLE
@@ -5742,22 +5742,22 @@
 13BC  88                         LDA XX
 13BD  09 1E                      AND #$1E
 13BF  0E 08                      SUB #8
-13C1  30 35 A0                   JMP SHOW1
+13C1  30 35 A4                   JMP SHOW1
 13C4  (15 not used)
-35A0                             LOOSE
-35A0  5B 5B              SHOW1:  STA DIG
-35A2  0E 0C                      SUB #12
-35A4  3D AC                      JNC SHOW2
-35A6  62 38 35 AC 02 C5          CALL LIGHT              ; (nothing at all may be lit too: a space)
-35AC  88                 SHOW2:  LDA XX
-35AD  62 30 35 B3 02 E5          CALL PUTOUT
-35B3  62 30 35 B9 1B 9E          CALL WAIT
-35B9                             NEXT1
-35B9  A0                           + INC PCL
-35BA  54                           + LMP
-35BB  43                           + DISP JNZ
-35BC  30 01 1D                     + JMP NEXTC
-35BF  (2625 not used)
+35A4                             LOOSE
+35A4  5B 5B              SHOW1:  STA DIG
+35A6  0E 0C                      SUB #12
+35A8  3D B0                      JNC SHOW2
+35AA  62 38 35 B0 02 C5          CALL LIGHT              ; (nothing at all may be lit too: a space)
+35B0  88                 SHOW2:  LDA XX
+35B1  62 30 35 B7 02 E5          CALL PUTOUT
+35B7  62 30 35 BD 1B 9E          CALL WAIT
+35BD                             NEXT1
+35BD  A0                           + INC PCL
+35BE  54                           + LMP
+35BF  43                           + DISP JNZ
+35C0  30 01 1D                     + JMP NEXTC
+35C3  (2621 not used)
 
                          ; ---- Keys. $C3: is one down that a KIM-1 has? A = 0: no
 03C3                             PLACE $C3
@@ -5925,7 +5925,7 @@
 0B2B                             PLACE $2B
 0B2B  62 36 0B 31 05 B3          CALL TELE
 0B31  62 34 0B 37 04 70          CALL POLL
-0B37  33 30 D1                   JNZ GETC1
+0B37  33 30 11                   JNZ GETC1
 0B3A  62 30 0B 40 1B 9E          CALL WAIT
 0B40  18 66                      LDA STOPQ
 0B42  33 07 94                   JNZ GETC4
@@ -5939,45 +5939,45 @@
 079C  10                         LDA M+
 079D  09 F8                      AND #$F8
 079F  0B 18                      XOR #$18
-07A1  33 31 EC                   JNZ NMI
+07A1  33 31 F0                   JNZ NMI
 07A4  30 01 1E                   JMP GO
-30D1                             LOOSE
-30D1  60 13 00           GETC1:  STC KR,#0
-30D4  60 69 00                   STC SEEN,#0
-30D7  18 12                      LDA KB
-30D9  09 7F                      AND #$7F
-30DB  9B                         STA VV
-30DC  0B 1A                      XOR #$1A
-30DE  32 07 94                   JZ  GETC4
-30E1  8B                         LDA VV
-30E2  0B 0D                      XOR #13
-30E4  3A FF                      JZ  GETC2
-30E6  8B                         LDA VV
-30E7  0E 20                      SUB #$20
-30E9  34 31 06                   JC  GETC3               ; what is not a letter is not printed,
-30EC  8B                         LDA VV
-30ED  0B 7F                      XOR #$7F
-30EF  32 31 06                   JZ  GETC3               ;   nor is Delete
-30F2  8B                         LDA VV                  ; a small letter becomes a capital: a teletype has no others, and Microsoft's BASIC knows no others
-30F3  0E 61                      SUB #'a'
-30F5  3C FF                      JC  GETC2
-30F7  0E 1A                      SUB #26
-30F9  3D FF                      JNC GETC2
-30FB  8B                         LDA VV
-30FC  0E 20                      SUB #$20
-30FE  9B                         STA VV
-30FF  8B                 GETC2:  LDA VV
-3100  62 30 31 06 07 19          CALL EMIT
-3106  8B                 GETC3:  LDA VV
-3107                             ANSWER AA
-3107  95                           + STA AA
-3108  96                           + STA ZR
-3109  97                           + STA NR
-310A                             NEXT1
-310A  A0                           + INC PCL
-310B  54                           + LMP
-310C  43                           + DISP JNZ
-310D  30 01 1D                     + JMP NEXTC
+3011                             LOOSE
+3011  60 13 00           GETC1:  STC KR,#0
+3014  60 69 00                   STC SEEN,#0
+3017  18 12                      LDA KB
+3019  09 7F                      AND #$7F
+301B  9B                         STA VV
+301C  0B 1A                      XOR #$1A
+301E  32 07 94                   JZ  GETC4
+3021  8B                         LDA VV
+3022  0B 0D                      XOR #13
+3024  32 30 42                   JZ  GETC2
+3027  8B                         LDA VV
+3028  0E 20                      SUB #$20
+302A  34 30 49                   JC  GETC3               ; what is not a letter is not printed,
+302D  8B                         LDA VV
+302E  0B 7F                      XOR #$7F
+3030  32 30 49                   JZ  GETC3               ;   nor is Delete
+3033  8B                         LDA VV                  ; a small letter becomes a capital: a teletype has no others, and Microsoft's BASIC knows no others
+3034  0E 61                      SUB #'a'
+3036  34 30 42                   JC  GETC2
+3039  0E 1A                      SUB #26
+303B  35 30 42                   JNC GETC2
+303E  8B                         LDA VV
+303F  0E 20                      SUB #$20
+3041  9B                         STA VV
+3042  8B                 GETC2:  LDA VV
+3043  62 30 30 49 07 19          CALL EMIT
+3049  8B                 GETC3:  LDA VV
+304A                             ANSWER AA
+304A  95                           + STA AA
+304B  96                           + STA ZR
+304C  97                           + STA NR
+304D                             NEXT1
+304D  A0                           + INC PCL
+304E  54                           + LMP
+304F  43                           + DISP JNZ
+3050  30 01 1D                     + JMP NEXTC
                          ; ---- $3B: print A. If a program saw that a character was coming and prints now, it will never read it: that character is lost, as it was
 1B3B                             PLACE $3B
 1B3B  62 36 1B 41 05 B3          CALL TELE
@@ -6009,33 +6009,33 @@
 
                          ; ---- NMI: what a 6502 does for one. The way back and the flags go on the stack, and on where $17FA and $17FB say: a KIM-1's
                          ;      monitor goes there from $FFFA with JMP ($17FA)
-31EC                             LOOSE
-31EC  60 66 00           NMI:    STC STOPQ,#0
-31EF  62 32 31 F5 32 AD          CALL UNTRAP
-31F5  81                         LDA PCH
-31F6                             PUSHA
-31F6  CA 01                        + LML SP,#1
-31F8  58                           + STA M+
-31F9  21 0A                        + DEC SP
-31FB  80                         LDA PCL
-31FC                             PUSHA
-31FC  CA 01                        + LML SP,#1
-31FE  58                           + STA M+
-31FF  21 0A                        + DEC SP
-3201  62 30 32 07 34 75          CALL GETP
-3207  09 EF                      AND #$EF                ; (only BRK and PHP push the B on)
-3209                             PUSHA
-3209  CA 01                        + LML SP,#1
-320B  58                           + STA M+
-320C  21 0A                        + DEC SP
-320E  60 11 04                   STC IFL,#4
-3211  4D FA 17                   LML #$FA,#SCR
-3214  10                         LDA M+
-3215  90                         STA PCL
-3216  4D FB 17                   LML #$FB,#SCR
-3219  10                         LDA M+
-321A  91                         STA PCH
-321B  30 01 1E                   JMP GO
+31F0                             LOOSE
+31F0  60 66 00           NMI:    STC STOPQ,#0
+31F3  62 32 31 F9 32 B1          CALL UNTRAP
+31F9  81                         LDA PCH
+31FA                             PUSHA
+31FA  CA 01                        + LML SP,#1
+31FC  58                           + STA M+
+31FD  21 0A                        + DEC SP
+31FF  80                         LDA PCL
+3200                             PUSHA
+3200  CA 01                        + LML SP,#1
+3202  58                           + STA M+
+3203  21 0A                        + DEC SP
+3205  62 30 32 0B 34 79          CALL GETP
+320B  09 EF                      AND #$EF                ; (only BRK and PHP push the B on)
+320D                             PUSHA
+320D  CA 01                        + LML SP,#1
+320F  58                           + STA M+
+3210  21 0A                        + DEC SP
+3212  60 11 04                   STC IFL,#4
+3215  4D FA 17                   LML #$FA,#SCR
+3218  10                         LDA M+
+3219  90                         STA PCL
+321A  4D FB 17                   LML #$FB,#SCR
+321D  10                         LDA M+
+321E  91                         STA PCH
+321F  30 01 1E                   JMP GO
 
                          ; ---- $F3: the monitor goes back into a program: RTI. If the switch SST is on, for one instruction
 13F3                             PLACE $F3
@@ -6055,7 +6055,7 @@
 1405  10                           + LDA M+
 1406  91                         STA PCH
 1407  18 67                      LDA SST
-1409  33 30 10                   JNZ STEP
+1409  33 30 53                   JNZ STEP
 140C  30 01 1E                   JMP GO
 140F  (5 not used)
 
@@ -6081,59 +6081,59 @@
                                  ADC #0
                                  STA TH
                                  ENDM
-3010                             LOOSE
-3010                     STEP:   PCBYTE 0
-3010  80                           + LDA PCL
-3011  0C 00                        + ADD #0
-3013  92                           + STA TL
-3014  81                           + LDA PCH
-3015  0D 00                        + ADC #0
-3017  C2 00                        + LML TL,#0
-3019  50                           + LMH A
-301A  10                           + LDA M+
-301B  5B A0                      STA OPC
-301D  32 01 3E                   JZ  STEP9               ; BRK goes to the monitor by itself
-3020  0B 20                      XOR #$20
-3022  32 0B 8E                   JZ  STJSR
-3025  0B 60                      XOR #$60                ; ($20 XOR $40)
-3027  32 11 CC                   JZ  STRTI
-302A  0B 20                      XOR #$20
-302C  32 35 20                   JZ  STRTS
-302F  0B E0                      XOR #$E0                ; ($60 XOR $80)
-3031  32 33 B6                   JZ  STBRA
-3034  18 A0                      LDA OPC
-3036  0B 4C                      XOR #$4C
-3038  32 0F 5E                   JZ  STJMP
-303B  0B 20                      XOR #$20
-303D  32 12 C9                   JZ  STIND
-3040  0B 10                      XOR #$10
-3042  32 0B AE                   JZ  STINDX
-3045  18 A0                      LDA OPC
-3047  09 1F                      AND #$1F
-3049  0B 10                      XOR #$10
-304B  32 33 B6                   JZ  STBRA
-304E  30 33 64                   JMP STEP1
+3053                             LOOSE
+3053                     STEP:   PCBYTE 0
+3053  80                           + LDA PCL
+3054  0C 00                        + ADD #0
+3056  92                           + STA TL
+3057  81                           + LDA PCH
+3058  0D 00                        + ADC #0
+305A  C2 00                        + LML TL,#0
+305C  50                           + LMH A
+305D  10                           + LDA M+
+305E  5B A0                      STA OPC
+3060  32 01 3E                   JZ  STEP9               ; BRK goes to the monitor by itself
+3063  0B 20                      XOR #$20
+3065  32 0B 8E                   JZ  STJSR
+3068  0B 60                      XOR #$60                ; ($20 XOR $40)
+306A  32 11 CC                   JZ  STRTI
+306D  0B 20                      XOR #$20
+306F  32 35 24                   JZ  STRTS
+3072  0B E0                      XOR #$E0                ; ($60 XOR $80)
+3074  32 33 BA                   JZ  STBRA
+3077  18 A0                      LDA OPC
+3079  0B 4C                      XOR #$4C
+307B  32 0F 5E                   JZ  STJMP
+307E  0B 20                      XOR #$20
+3080  32 12 C9                   JZ  STIND
+3083  0B 10                      XOR #$10
+3085  32 0B AE                   JZ  STINDX
+3088  18 A0                      LDA OPC
+308A  09 1F                      AND #$1F
+308C  0B 10                      XOR #$10
+308E  32 33 BA                   JZ  STBRA
+3091  30 33 68                   JMP STEP1
 013E                             LOOSE
 013E  30 01 1E           STEP9:  JMP GO
-3364                             LOOSE
-3364  18 A0              STEP1:  LDA OPC                 ; how long is it? The low half of its code says so
-3366  09 0F                      AND #$0F
-3368  5B A9                      STA ROW
-336A  0B 0F                      XOR #$0F
-336C  32 35 61                   JZ  STBB
-336F  0B 0F                      XOR #$0F                ; back to what it was
-3371  0E 0C                      SUB #$0C
-3373  35 05 54                   JNC STEP3               ; $xC to $xE: 3 bytes
-3376  18 A9                      LDA ROW
-3378  0B 09                      XOR #$09                ; $x9: 3 if x is odd, and 2 if not
-337A  32 06 94                   JZ  STEPX9
-337D  18 A9                      LDA ROW
-337F  09 08                      AND #$08                ; $x8, $xA, $xB: 1
-3381  33 0F 44                   JNZ STEPA
-3384  18 A9                      LDA ROW
-3386  0B 03                      XOR #3                  ; $x3: 1. (They call the ROM)
-3388  32 0F 44                   JZ  STEPA
-338B  30 06 9B                   JMP STEP2
+3368                             LOOSE
+3368  18 A0              STEP1:  LDA OPC                 ; how long is it? The low half of its code says so
+336A  09 0F                      AND #$0F
+336C  5B A9                      STA ROW
+336E  0B 0F                      XOR #$0F
+3370  32 35 65                   JZ  STBB
+3373  0B 0F                      XOR #$0F                ; back to what it was
+3375  0E 0C                      SUB #$0C
+3377  35 05 54                   JNC STEP3               ; $xC to $xE: 3 bytes
+337A  18 A9                      LDA ROW
+337C  0B 09                      XOR #$09                ; $x9: 3 if x is odd, and 2 if not
+337E  32 06 94                   JZ  STEPX9
+3381  18 A9                      LDA ROW
+3383  09 08                      AND #$08                ; $x8, $xA, $xB: 1
+3385  33 0F 44                   JNZ STEPA
+3388  18 A9                      LDA ROW
+338A  0B 03                      XOR #3                  ; $x3: 1. (They call the ROM)
+338C  32 0F 44                   JZ  STEPA
+338F  30 06 9B                   JMP STEP2
 0694                             LOOSE
 0694  18 A0              STEPX9: LDA OPC
 0696  09 10                      AND #$10
@@ -6163,7 +6163,7 @@
 0558  81                           + LDA PCH
 0559  0D 00                        + ADC #0
 055B  93                           + STA TH
-055C  62 32 05 62 34 51  STEPT:  CALL TRAP
+055C  62 32 05 62 34 55  STEPT:  CALL TRAP
 0562  30 01 1E                   JMP GO
 0B8E                             LOOSE
 0B8E                     STJSR:  PCBYTE 2                ; JSR: into the routine, or behind this if it is one of the monitor's
@@ -6206,25 +6206,25 @@
 1471  (3 not used)
 11CC                             LOOSE
 11CC  08 02              STRTI:  LDA #2                  ; RTI: past the flags on the stack
-11CE  30 35 22                   JMP STACK
-3520                             LOOSE
-3520  08 01              STRTS:  LDA #1
-3522  1C 0A              STACK:  ADD SP                  ; the address on the stack goes to TL and TH
-3524  5B A9                      STA ROW
-3526  4F A9 01                   LML ROW,#1
-3529  10                         LDA M+
-352A  92                         STA TL
-352B  20 A9                      INC ROW
-352D  4F A9 01                   LML ROW,#1
-3530  10                         LDA M+
-3531  93                         STA TH
-3532  18 A0                      LDA OPC
-3534  0B 40                      XOR #$40
-3536  32 05 5C                   JZ  STEPT
-3539  A2                         INC TL                  ; and RTS goes to the one after it
-353A  33 05 5C                   JNZ STEPT
-353D  A3                         INC TH
-353E  30 05 5C                   JMP STEPT
+11CE  30 35 26                   JMP STACK
+3524                             LOOSE
+3524  08 01              STRTS:  LDA #1
+3526  1C 0A              STACK:  ADD SP                  ; the address on the stack goes to TL and TH
+3528  5B A9                      STA ROW
+352A  4F A9 01                   LML ROW,#1
+352D  10                         LDA M+
+352E  92                         STA TL
+352F  20 A9                      INC ROW
+3531  4F A9 01                   LML ROW,#1
+3534  10                         LDA M+
+3535  93                         STA TH
+3536  18 A0                      LDA OPC
+3538  0B 40                      XOR #$40
+353A  32 05 5C                   JZ  STEPT
+353D  A2                         INC TL                  ; and RTS goes to the one after it
+353E  33 05 5C                   JNZ STEPT
+3541  A3                         INC TH
+3542  30 05 5C                   JMP STEPT
 12C9                             LOOSE
 12C9  62 30 12 CF 14 57  STIND:  CALL OPERND             ; JMP (nn)
 12CF  30 0B B9                   JMP STIND1
@@ -6252,59 +6252,59 @@
 0F64  83                 STJMP1: LDA TH                  ; a jump into the monitor comes back, if it does, to what is on the stack
 0F65  09 F8                      AND #$F8
 0F67  0B 18                      XOR #$18
-0F69  32 35 20                   JZ  STRTS
+0F69  32 35 24                   JZ  STRTS
 0F6C  30 05 5C                   JMP STEPT
-3561                             LOOSE
-3561                     STBB:   PCPLUS 3                ; BBR and BBS
-3561  80                           + LDA PCL
-3562  0C 03                        + ADD #3
-3564  92                           + STA TL
-3565  81                           + LDA PCH
-3566  0D 00                        + ADC #0
-3568  93                           + STA TH
-3569                             PCBYTE 2
-3569  80                           + LDA PCL
-356A  0C 02                        + ADD #2
-356C  92                           + STA TL
-356D  81                           + LDA PCH
-356E  0D 00                        + ADC #0
-3570  C2 00                        + LML TL,#0
-3572  50                           + LMH A
-3573  10                           + LDA M+
-3574  5B A9                      STA ROW
-3576                             PCPLUS 3
-3576  80                           + LDA PCL
-3577  0C 03                        + ADD #3
-3579  92                           + STA TL
-357A  81                           + LDA PCH
-357B  0D 00                        + ADC #0
-357D  93                           + STA TH
-357E  30 33 CB                   JMP STBR1
-33B6                             LOOSE
-33B6                     STBRA:  PCBYTE 1
-33B6  80                           + LDA PCL
-33B7  0C 01                        + ADD #1
-33B9  92                           + STA TL
-33BA  81                           + LDA PCH
-33BB  0D 00                        + ADC #0
-33BD  C2 00                        + LML TL,#0
-33BF  50                           + LMH A
-33C0  10                           + LDA M+
-33C1  5B A9                      STA ROW
-33C3                             PCPLUS 2
-33C3  80                           + LDA PCL
-33C4  0C 02                        + ADD #2
-33C6  92                           + STA TL
-33C7  81                           + LDA PCH
-33C8  0D 00                        + ADC #0
-33CA  93                           + STA TH
-33CB  62 32 33 D1 34 51  STBR1:  CALL TRAP               ; not taken
-33D1  18 A9                      LDA ROW                 ; taken: the offset is a number from -128 to 127
-33D3  36 13 EA                   JN  STBR2
-33D6  B2                         ADDS TL
-33D7  35 05 5C                   JNC STEPT
-33DA  A3                         INC TH
-33DB  30 05 5C                   JMP STEPT
+3565                             LOOSE
+3565                     STBB:   PCPLUS 3                ; BBR and BBS
+3565  80                           + LDA PCL
+3566  0C 03                        + ADD #3
+3568  92                           + STA TL
+3569  81                           + LDA PCH
+356A  0D 00                        + ADC #0
+356C  93                           + STA TH
+356D                             PCBYTE 2
+356D  80                           + LDA PCL
+356E  0C 02                        + ADD #2
+3570  92                           + STA TL
+3571  81                           + LDA PCH
+3572  0D 00                        + ADC #0
+3574  C2 00                        + LML TL,#0
+3576  50                           + LMH A
+3577  10                           + LDA M+
+3578  5B A9                      STA ROW
+357A                             PCPLUS 3
+357A  80                           + LDA PCL
+357B  0C 03                        + ADD #3
+357D  92                           + STA TL
+357E  81                           + LDA PCH
+357F  0D 00                        + ADC #0
+3581  93                           + STA TH
+3582  30 33 CF                   JMP STBR1
+33BA                             LOOSE
+33BA                     STBRA:  PCBYTE 1
+33BA  80                           + LDA PCL
+33BB  0C 01                        + ADD #1
+33BD  92                           + STA TL
+33BE  81                           + LDA PCH
+33BF  0D 00                        + ADC #0
+33C1  C2 00                        + LML TL,#0
+33C3  50                           + LMH A
+33C4  10                           + LDA M+
+33C5  5B A9                      STA ROW
+33C7                             PCPLUS 2
+33C7  80                           + LDA PCL
+33C8  0C 02                        + ADD #2
+33CA  92                           + STA TL
+33CB  81                           + LDA PCH
+33CC  0D 00                        + ADC #0
+33CE  93                           + STA TH
+33CF  62 32 33 D5 34 55  STBR1:  CALL TRAP               ; not taken
+33D5  18 A9                      LDA ROW                 ; taken: the offset is a number from -128 to 127
+33D7  36 13 EA                   JN  STBR2
+33DA  B2                         ADDS TL
+33DB  35 05 5C                   JNC STEPT
+33DE  A3                         INC TH
+33DF  30 05 5C                   JMP STEPT
 13EA                             LOOSE
 13EA  B2                 STBR2:  ADDS TL
 13EB  34 05 5C                   JC  STEPT
@@ -6312,47 +6312,47 @@
 13F0  30 05 5C                   JMP STEPT
 
                          ; ---- TRAP: put $E3 at TL and TH, and keep what was there. The second one comes before the first: they go away in that order
-3451                             LOOSE
-3451  18 A2              TRAP:   LDA T1L
-3453  5B A5                      STA T2L
-3455  18 A3                      LDA T1H
-3457  5B A6                      STA T2H
-3459  18 A4                      LDA T1B
-345B  5B A7                      STA T2B
-345D  82                         LDA TL
-345E  5B A2                      STA T1L
-3460  83                         LDA TH
-3461  5B A3                      STA T1H
-3463  82                         LDA TL+
-3464  54                         LMP
-3465  10                         LDA M+
-3466  5B A4                      STA T1B
-3468  60 A8 E3                   STC TRAPB,#$E3
-346B  62 30 34 71 14 D7          CALL POKE
-3471  20 A1                      INC TRON
-3473  63 32                      RET TRAP
-32AD                             LOOSE
-32AD  18 A1              UNTRAP: LDA TRON
-32AF  3A DA                      JZ  UNTR9
-32B1  18 A2                      LDA T1L
-32B3  92                         STA TL
-32B4  18 A3                      LDA T1H
-32B6  93                         STA TH
-32B7  18 A4                      LDA T1B
-32B9  5B A8                      STA TRAPB
-32BB  62 30 32 C1 14 D7          CALL POKE
-32C1  18 A1                      LDA TRON
-32C3  0B 01                      XOR #1
-32C5  3A D7                      JZ  UNTR8
-32C7  18 A5                      LDA T2L
-32C9  92                         STA TL
-32CA  18 A6                      LDA T2H
-32CC  93                         STA TH
-32CD  18 A7                      LDA T2B
-32CF  5B A8                      STA TRAPB
-32D1  62 30 32 D7 14 D7          CALL POKE
-32D7  60 A1 00           UNTR8:  STC TRON,#0
-32DA  63 32              UNTR9:  RET UNTRAP
+3455                             LOOSE
+3455  18 A2              TRAP:   LDA T1L
+3457  5B A5                      STA T2L
+3459  18 A3                      LDA T1H
+345B  5B A6                      STA T2H
+345D  18 A4                      LDA T1B
+345F  5B A7                      STA T2B
+3461  82                         LDA TL
+3462  5B A2                      STA T1L
+3464  83                         LDA TH
+3465  5B A3                      STA T1H
+3467  82                         LDA TL+
+3468  54                         LMP
+3469  10                         LDA M+
+346A  5B A4                      STA T1B
+346C  60 A8 E3                   STC TRAPB,#$E3
+346F  62 30 34 75 14 D7          CALL POKE
+3475  20 A1                      INC TRON
+3477  63 32                      RET TRAP
+32B1                             LOOSE
+32B1  18 A1              UNTRAP: LDA TRON
+32B3  3A DE                      JZ  UNTR9
+32B5  18 A2                      LDA T1L
+32B7  92                         STA TL
+32B8  18 A3                      LDA T1H
+32BA  93                         STA TH
+32BB  18 A4                      LDA T1B
+32BD  5B A8                      STA TRAPB
+32BF  62 30 32 C5 14 D7          CALL POKE
+32C5  18 A1                      LDA TRON
+32C7  0B 01                      XOR #1
+32C9  3A DB                      JZ  UNTR8
+32CB  18 A5                      LDA T2L
+32CD  92                         STA TL
+32CE  18 A6                      LDA T2H
+32D0  93                         STA TH
+32D1  18 A7                      LDA T2B
+32D3  5B A8                      STA TRAPB
+32D5  62 30 32 DB 14 D7          CALL POKE
+32DB  60 A1 00           UNTR8:  STC TRON,#0
+32DE  63 32              UNTR9:  RET UNTRAP
                          ; ---- POKE: store TRAPB at TL and TH
 14D7                             LOOSE
 14D7  83                 POKE:   LDA TH
@@ -6383,8 +6383,27 @@
 1EFC  63 30                      RET POKE
 
 03E3                             PLACE $E3               ; the code itself. A program that has it for another reason stops too
-03E3  30 31 EC                   JMP NMI
+03E3  30 31 F0                   JMP NMI
 
+                         ; ============================================================
+                         ;  The folders of the card, one for each kind of file. A folder has room for 255 files, and is laid out as docs/sd-card.md says.
+                         ;  Where it starts on the card is the high byte of the sector's number: sector f x 65,536. That byte goes in C2, and stays there.
+                         ;  tools/card.py and simulator/machine.js have the same list.
+                         ; ============================================================
+                         F_B8S   = $00           ; B8Script's programs. This one is at the start of the card
+                         F_BAS   = $10           ; both BASICs'
+                         F_LSP   = $11           ; Lisp's
+                         F_FTH   = $12           ; Forth's, and whatever files its programs make
+                         F_PL    = $13           ; Prolog's
+                         F_Z     = $14           ; Zork's stories and saved games
+                         F_CH8   = $15           ; CHIP-8's games
+                         F_PTP   = $16           ; the KIM-1's paper tapes
+                         F_A1    = $17           ; the Apple 1's
+                         F_TXT   = $18           ; everything else
+
+                                 MACRO SDFOLDER
+                                 STI #F_PTP
+                                 ENDM
                          ; ============================================================
                          ;  What a 6502 program can ask the ROM for, and the SD card a byte at a time. ROM banks 11 and 13 take this file in, after
                          ;  65c02.asm. A code that is no instruction of a 65C02 calls the ROM. These nine are here, $03 to $93, and
@@ -6395,6 +6414,7 @@
                          ;             SDS, SDB, SDSEL, SDP, SDIDLE, SDTO, SDTO2, SDTS, SDN, SDT, SDW, CNTH, CNTL (these two in this order),
                          ;             C0 to C5 (one after the other)
                          ;     SDPRE   C0 less 40, as a byte
+                         ;     SDFOLDER  a macro: C2 = this ROM's folder of the card. MAR is at C2, so an STI does it
                          ;     names   RBR, LSR, MCR and MSR: the UART
                          ; ============================================================
 
@@ -6485,7 +6505,7 @@
 
                          ; ---- The rest are the card's. Each leaves the carry off if it went well, and on if not
 1333                             PLACE $33               ; start the card
-1333  62 34 13 39 32 DC          CALL SDSTART
+1333  62 34 13 39 32 E0          CALL SDSTART
 1339  30 16 2E                   JMP CARDOK
 133C  (23 not used)
 0343                             PLACE $43               ; get ready to read from sector A (high) X (low)
@@ -6509,7 +6529,7 @@
 135F  (20 not used)
 1373                             PLACE $73               ; A is the next byte to the card
 1373  85                         LDA AA
-1374  62 36 13 7A 31 86          CALL SDPUT
+1374  62 36 13 7A 31 8A          CALL SDPUT
 137A  30 16 2E                   JMP CARDOK
 137D  (22 not used)
 1393                             PLACE $93               ; finish the sector: read the rest of it, or fill it up with zeros
@@ -6522,7 +6542,7 @@
 13A5  30 01 1E                   JMP GO
 13A8                             LOOSE
 13A8  08 00              CLOSE1: LDA #0
-13AA  62 36 13 B0 31 86          CALL SDPUT
+13AA  62 36 13 B0 31 8A          CALL SDPUT
 13B0  30 01 1E                   JMP GO
 162E                             LOOSE
 162E  D4 FF              CARDOK: STC CF,#$FF
@@ -6532,7 +6552,7 @@
 1632  43                           + DISP JNZ
 1633  30 01 1D                     + JMP NEXTC
 0A18                             LOOSE
-0A18  62 30 0A 1E 33 0B  SDFAIL: CALL SDX/SDOFF          ; the card is let go
+0A18  62 30 0A 1E 33 0F  SDFAIL: CALL SDX/SDOFF          ; the card is let go
 0A1E  61 21 00 00                STC CNTH,#0,#0
 0A22  D4 00                      STC CF,#0
 0A24                             NEXT1
@@ -6550,61 +6570,61 @@
 
                          ; ---- One byte each way. A = the byte to send. A = the byte that came. CALL SDX/SDRCV sends $FF,
                          ;      which is how a byte is fetched. CALL SDX/SDOFF lets go of the card first, and gives it 8 clocks
-330B                             LOOSE
-330B  60 18 27           SDOFF:  STC SDSEL,#$27
-330E  08 FF              SDRCV:  LDA #$FF
-3310  5B 16              SDX:    STA SDS
-3312  60 17 01                   STC SDB,#1              ; a 1 that moves left until it falls out
-3315  18 FE              SDX1:   LDA MSR                 ; bit 7 is the card's line, upside down,
-3317  04                         ADD A                   ;   and now it is in the carry
-3318  18 16                      LDA SDS
-331A  05                         ADC A                   ; in at the bottom, and the top bit out to the carry
-331B  5B 16                      STA SDS
-331D  18 18                      LDA SDSEL               ; $2F: flow control, select low, clock low, data low.
-331F  0F 00                      SBB #0                  ;   A 1 to send takes one off: data high
-3321  5B FC                      STA MCR                 ; the clock falls, and our bit is on the line
-3323  09 FB                      AND #$FB
-3325  5B FC                      STA MCR                 ; the clock rises: the card takes the bit
-3327  18 17                      LDA SDB
-3329  04                         ADD A
-332A  5B 17                      STA SDB
-332C  3D 15                      JNC SDX1
-332E  18 FE                      LDA MSR                 ; the eighth bit of the card's
-3330  04                         ADD A
-3331  18 16                      LDA SDS
-3333  05                         ADC A
-3334  0B FF                      XOR #$FF                ; (its line is upside down)
-3336  63 30                      RET SDX
+330F                             LOOSE
+330F  60 18 27           SDOFF:  STC SDSEL,#$27
+3312  08 FF              SDRCV:  LDA #$FF
+3314  5B 16              SDX:    STA SDS
+3316  60 17 01                   STC SDB,#1              ; a 1 that moves left until it falls out
+3319  18 FE              SDX1:   LDA MSR                 ; bit 7 is the card's line, upside down,
+331B  04                         ADD A                   ;   and now it is in the carry
+331C  18 16                      LDA SDS
+331E  05                         ADC A                   ; in at the bottom, and the top bit out to the carry
+331F  5B 16                      STA SDS
+3321  18 18                      LDA SDSEL               ; $2F: flow control, select low, clock low, data low.
+3323  0F 00                      SBB #0                  ;   A 1 to send takes one off: data high
+3325  5B FC                      STA MCR                 ; the clock falls, and our bit is on the line
+3327  09 FB                      AND #$FB
+3329  5B FC                      STA MCR                 ; the clock rises: the card takes the bit
+332B  18 17                      LDA SDB
+332D  04                         ADD A
+332E  5B 17                      STA SDB
+3330  3D 19                      JNC SDX1
+3332  18 FE                      LDA MSR                 ; the eighth bit of the card's
+3334  04                         ADD A
+3335  18 16                      LDA SDS
+3337  05                         ADC A
+3338  0B FF                      XOR #$FF                ; (its line is upside down)
+333A  63 30                      RET SDX
 
                          ; ---- Send a command. A = its first byte, and C1 to C5 are the rest. A = the card's answer XOR $FF,
                          ;      or 0 if none came. CALL SDCMD/SDWAIT only waits, for the first byte that is not $FF, and
                          ;      CALL SDCMD/SDWAIT0 for the first that is not SDIDLE. First 40 bytes are fetched and dropped
-3091                             LOOSE
-3091  5B 23              SDCMD:  STA C0
-3093  60 19 FB                   STC SDP,#SDPRE
-3096  62 30 30 9C 33 0E  SDCMD0: CALL SDX/SDRCV
-309C  20 19                      INC SDP
-309E  0B 23                      XOR #C0
-30A0  3B 96                      JNZ SDCMD0
-30A2  60 18 2F                   STC SDSEL,#$2F          ; the card is taken hold of
-30A5  4B 19              SDCMD1: LML SDP                 ; (MAR = the cell SDP points at)
-30A7  10                         LDA M+
-30A8  62 30 30 AE 33 10          CALL SDX
-30AE  20 19                      INC SDP
-30B0  0B 29                      XOR #C0+6
-30B2  3B A5                      JNZ SDCMD1
-30B4  60 1A FF           SDWAIT: STC SDIDLE,#$FF
-30B7                     SDWAIT0:
-30B7  18 1D                      LDA SDTS
-30B9  5B 1C                      STA SDTO2
-30BB  62 30 30 C1 33 0E  SDW1:   CALL SDX/SDRCV
-30C1  1B 1A                      XOR SDIDLE
-30C3  3B CF                      JNZ SDW2
-30C5  20 1B                      INC SDTO
-30C7  33 30 BB                   JNZ SDW1
-30CA  20 1C                      INC SDTO2
-30CC  33 30 BB                   JNZ SDW1
-30CF  63 32              SDW2:   RET SDCMD
+30D4                             LOOSE
+30D4  5B 23              SDCMD:  STA C0
+30D6  60 19 FB                   STC SDP,#SDPRE
+30D9  62 30 30 DF 33 12  SDCMD0: CALL SDX/SDRCV
+30DF  20 19                      INC SDP
+30E1  0B 23                      XOR #C0
+30E3  3B D9                      JNZ SDCMD0
+30E5  60 18 2F                   STC SDSEL,#$2F          ; the card is taken hold of
+30E8  4B 19              SDCMD1: LML SDP                 ; (MAR = the cell SDP points at)
+30EA  10                         LDA M+
+30EB  62 30 30 F1 33 14          CALL SDX
+30F1  20 19                      INC SDP
+30F3  0B 29                      XOR #C0+6
+30F5  3B E8                      JNZ SDCMD1
+30F7  60 1A FF           SDWAIT: STC SDIDLE,#$FF
+30FA                     SDWAIT0:
+30FA  18 1D                      LDA SDTS
+30FC  5B 1C                      STA SDTO2
+30FE  62 30 31 04 33 12  SDW1:   CALL SDX/SDRCV
+3104  1B 1A                      XOR SDIDLE
+3106  3B 12                      JNZ SDW2
+3108  20 1B                      INC SDTO
+310A  33 30 FE                   JNZ SDW1
+310D  20 1C                      INC SDTO2
+310F  33 30 FE                   JNZ SDW1
+3112  63 32              SDW2:   RET SDCMD
 
                          ; ---- SDGET: A = the next byte of the sector. SDPUT: A is the next byte of it. The first of a sector
                          ;      gives the card its command, and the last sees it through
@@ -6613,102 +6633,105 @@
 0375  1A 21                      OR  CNTH
 0377  3B 91                      JNZ SDGET1
 0379  08 51                      LDA #$51                ; command 17: read a sector
-037B  62 32 03 81 30 91          CALL SDCMD
+037B  62 32 03 81 30 D4          CALL SDCMD
 0381  0B FF                      XOR #$FF
 0383  33 0A 18                   JNZ SDFAIL
-0386  62 32 03 8C 30 B4          CALL SDCMD/SDWAIT       ; the card says $FE when it has found it
+0386  62 32 03 8C 30 F7          CALL SDCMD/SDWAIT       ; the card says $FE when it has found it
 038C  0B 01                      XOR #$01
 038E  33 0A 18                   JNZ SDFAIL
-0391  62 30 03 97 33 0E  SDGET1: CALL SDX/SDRCV
+0391  62 30 03 97 33 12  SDGET1: CALL SDX/SDRCV
 0397  5B 1F                      STA SDT
-0399  62 34 03 9F 2F C9          CALL SDCOUNT
+0399  62 34 03 9F 2F CA          CALL SDCOUNT
 039F  18 1F                      LDA SDT
 03A1  63 36                      RET SDGET
-3186                             LOOSE
-3186  5B 1F              SDPUT:  STA SDT
-3188  18 22                      LDA CNTL
-318A  1A 21                      OR  CNTH
-318C  3B A9                      JNZ SDPUT1
-318E  08 58                      LDA #$58                ; command 24: write one
-3190  62 32 31 96 30 91          CALL SDCMD
-3196  0B FF                      XOR #$FF
-3198  33 0A 18                   JNZ SDFAIL
-319B  62 30 31 A1 33 0E          CALL SDX/SDRCV          ; a byte's gap, and then $FE says that the sector follows
-31A1  08 FE                      LDA #$FE
-31A3  62 30 31 A9 33 10          CALL SDX
-31A9  18 1F              SDPUT1: LDA SDT
-31AB  62 30 31 B1 33 10          CALL SDX
-31B1  62 34 31 B7 2F C9          CALL SDCOUNT
-31B7  63 36                      RET SDPUT
+318A                             LOOSE
+318A  5B 1F              SDPUT:  STA SDT
+318C  18 22                      LDA CNTL
+318E  1A 21                      OR  CNTH
+3190  3B AD                      JNZ SDPUT1
+3192  08 58                      LDA #$58                ; command 24: write one
+3194  62 32 31 9A 30 D4          CALL SDCMD
+319A  0B FF                      XOR #$FF
+319C  33 0A 18                   JNZ SDFAIL
+319F  62 30 31 A5 33 12          CALL SDX/SDRCV          ; a byte's gap, and then $FE says that the sector follows
+31A5  08 FE                      LDA #$FE
+31A7  62 30 31 AD 33 14          CALL SDX
+31AD  18 1F              SDPUT1: LDA SDT
+31AF  62 30 31 B5 33 14          CALL SDX
+31B5  62 34 31 BB 2F CA          CALL SDCOUNT
+31BB  63 36                      RET SDPUT
                          ; ---- One more byte of the sector is done. After the last come two of checksum, which nothing looks at
-2FC9                             LOOSE
-2FC9                     SDCOUNT:
-2FC9  20 22                      INC CNTL
-2FCB  33 30 0E                   JNZ SDCNT9
-2FCE  20 21                      INC CNTH
-2FD0  0B 02                      XOR #2
-2FD2  33 30 0E                   JNZ SDCNT9
-2FD5  60 21 00                   STC CNTH,#0
-2FD8  62 30 2F DE 33 0E          CALL SDX/SDRCV
-2FDE  62 30 2F E4 33 0E          CALL SDX/SDRCV
-2FE4  18 20                      LDA SDW
-2FE6  32 30 02                   JZ  SDCNT1
-2FE9  62 32 2F EF 30 B4          CALL SDCMD/SDWAIT       ; written: does the card say that it took it?
-2FEF  09 1F                      AND #$1F
-2FF1  0B 1A                      XOR #$1A
-2FF3  33 0A 18                   JNZ SDFAIL
-2FF6  60 1A 00                   STC SDIDLE,#0           ; then wait while it is busy
-2FF9  62 32 2F FF 30 B7          CALL SDCMD/SDWAIT0
-2FFF  32 0A 18                   JZ  SDFAIL
-3002  62 30 30 08 33 0B  SDCNT1: CALL SDX/SDOFF
-3008  20 27                      INC C4
-300A  3B 0E                      JNZ SDCNT9
-300C  20 26                      INC C3
-300E  63 34              SDCNT9: RET SDCOUNT
+2FCA                             LOOSE
+2FCA                     SDCOUNT:
+2FCA  20 22                      INC CNTL
+2FCC  33 30 0F                   JNZ SDCNT9
+2FCF  20 21                      INC CNTH
+2FD1  0B 02                      XOR #2
+2FD3  33 30 0F                   JNZ SDCNT9
+2FD6  60 21 00                   STC CNTH,#0
+2FD9  62 30 2F DF 33 12          CALL SDX/SDRCV
+2FDF  62 30 2F E5 33 12          CALL SDX/SDRCV
+2FE5  18 20                      LDA SDW
+2FE7  32 30 03                   JZ  SDCNT1
+2FEA  62 32 2F F0 30 F7          CALL SDCMD/SDWAIT       ; written: does the card say that it took it?
+2FF0  09 1F                      AND #$1F
+2FF2  0B 1A                      XOR #$1A
+2FF4  33 0A 18                   JNZ SDFAIL
+2FF7  60 1A 00                   STC SDIDLE,#0           ; then wait while it is busy
+2FFA  62 32 30 00 30 FA          CALL SDCMD/SDWAIT0
+3000  32 0A 18                   JZ  SDFAIL
+3003  62 30 30 09 33 0F  SDCNT1: CALL SDX/SDOFF
+3009  20 27                      INC C4
+300B  3B 0F                      JNZ SDCNT9
+300D  20 26                      INC C3
+300F  63 34              SDCNT9: RET SDCOUNT
 
                          ; ---- Start the card. The first command has a short wait, and a few tries: so an empty slot costs a tenth
                          ;      of a second, and not a whole one, at every reset
-32DC                             LOOSE
-32DC                     SDSTART:
-32DC  60 1D FF                   STC SDTS,#$FF
-32DF  60 1E F8                   STC SDN,#$F8
-32E2  60 18 27           SDST0:  STC SDSEL,#$27          ; let go: the 40 bytes before the command are its 74 clocks
-32E5  61 24 00 00                STC C1,#0,#0            ; command 0, "go idle", with its checksum
-32E9  61 26 00 00                STC C3,#0,#0
-32ED  60 28 95                   STC C5,#$95
-32F0  08 40                      LDA #$40
-32F2  62 32 32 F8 30 91          CALL SDCMD
-32F8  0B FE                      XOR #$FE
-32FA  32 2E 55                   JZ  SDST1               ; the answer must be 1, "idle"
-32FD  62 30 33 03 33 0B          CALL SDX/SDOFF
-3303  20 1E                      INC SDN
-3305  33 32 E2                   JNZ SDST0
-3308  30 0A 18                   JMP SDFAIL
+32E0                             LOOSE
+32E0                     SDSTART:
+32E0  60 1D FF                   STC SDTS,#$FF
+32E3  60 1E F8                   STC SDN,#$F8
+32E6  60 18 27           SDST0:  STC SDSEL,#$27          ; let go: the 40 bytes before the command are its 74 clocks
+32E9  61 24 00 00                STC C1,#0,#0            ; command 0, "go idle", with its checksum
+32ED  61 26 00 00                STC C3,#0,#0
+32F1  60 28 95                   STC C5,#$95
+32F4  08 40                      LDA #$40
+32F6  62 32 32 FC 30 D4          CALL SDCMD
+32FC  0B FE                      XOR #$FE
+32FE  32 2E 55                   JZ  SDST1               ; the answer must be 1, "idle"
+3301  62 30 33 07 33 0F          CALL SDX/SDOFF
+3307  20 1E                      INC SDN
+3309  33 32 E6                   JNZ SDST0
+330C  30 0A 18                   JMP SDFAIL
 2E55                             LOOSE
 2E55  60 1D C0           SDST1:  STC SDTS,#$C0
 2E58  61 26 01 00                STC C3,#1,#0            ; command 8: "3.3 volts", with its checksum
 2E5C  60 28 D5                   STC C5,#$D5
 2E5F  08 48                      LDA #$48
-2E61  62 32 2E 67 30 91          CALL SDCMD
+2E61  62 32 2E 67 30 D4          CALL SDCMD
 2E67  60 24 40                   STC C1,#$40             ; commands 55 and 41, "start, and I can count in sectors", until it has
 2E6A  60 26 00                   STC C3,#0
 2E6D  60 1E 00                   STC SDN,#0
 2E70  20 1E              SDST2:  INC SDN
 2E72  32 0A 18                   JZ  SDFAIL
 2E75  08 77                      LDA #$77
-2E77  62 32 2E 7D 30 91          CALL SDCMD
+2E77  62 32 2E 7D 30 D4          CALL SDCMD
 2E7D  08 69                      LDA #$69
-2E7F  62 32 2E 85 30 91          CALL SDCMD
+2E7F  62 32 2E 85 30 D4          CALL SDCMD
 2E85  32 0A 18                   JZ  SDFAIL
 2E88  0B FF                      XOR #$FF
 2E8A  3B 70                      JNZ SDST2
-2E8C  60 24 00                   STC C1,#0
-2E8F  08 7A                      LDA #$7A                ; command 58: does it count in sectors? One that counts in bytes is too old
-2E91  62 32 2E 97 30 91          CALL SDCMD
-2E97  62 30 2E 9D 33 0E          CALL SDX/SDRCV
-2E9D  09 40                      AND #$40
-2E9F  32 0A 18                   JZ  SDFAIL
-2EA2  63 34                      RET SDSTART
+2E8C  61 24                      LDM C1                  ; (a sector's number starts with a 0 on every card,
+2E8E  00                         STI #0
+                                 SDFOLDER                ;   and then comes the folder)
+2E8F  16                           + STI #F_PTP
+2E90  08 7A                      LDA #$7A                ; command 58: does it count in sectors? One that counts in bytes is too old
+2E92  62 32 2E 98 30 D4          CALL SDCMD
+2E98  62 30 2E 9E 33 12          CALL SDX/SDRCV
+2E9E  09 40                      AND #$40
+2EA0  32 0A 18                   JZ  SDFAIL
+2EA3  63 34                      RET SDSTART
 
 
                          ; ============================================================
@@ -6717,125 +6740,125 @@
                          ; ============================================================
 
 0202                             PLACE $02
-0202  30 31 EC                   JMP NMI
+0202  30 31 F0                   JMP NMI
 0222                             PLACE $22
-0222  30 31 EC                   JMP NMI
+0222  30 31 F0                   JMP NMI
 0242                             PLACE $42
-0242  30 31 EC                   JMP NMI
+0242  30 31 F0                   JMP NMI
 0444                             PLACE $44
-0444  30 31 EC                   JMP NMI
+0444  30 31 F0                   JMP NMI
 1454                             PLACE $54
-1454  30 31 EC                   JMP NMI
+1454  30 31 F0                   JMP NMI
 1C5C                             PLACE $5C
-1C5C  30 31 EC                   JMP NMI
+1C5C  30 31 F0                   JMP NMI
 1C5F  (29 not used)
 0262                             PLACE $62
-0262  30 31 EC                   JMP NMI
+0262  30 31 F0                   JMP NMI
 1B7B                             PLACE $7B
-1B7B  30 31 EC                   JMP NMI
+1B7B  30 31 F0                   JMP NMI
 0282                             PLACE $82
-0282  30 31 EC                   JMP NMI
+0282  30 31 F0                   JMP NMI
 0B8B                             PLACE $8B
-0B8B  30 31 EC                   JMP NMI
+0B8B  30 31 F0                   JMP NMI
 1B9B                             PLACE $9B
-1B9B  30 31 EC                   JMP NMI
+1B9B  30 31 F0                   JMP NMI
 0BAB                             PLACE $AB
-0BAB  30 31 EC                   JMP NMI
+0BAB  30 31 F0                   JMP NMI
 1BBB                             PLACE $BB
-1BBB  30 31 EC                   JMP NMI
+1BBB  30 31 F0                   JMP NMI
 02C2                             PLACE $C2
-02C2  30 31 EC                   JMP NMI
+02C2  30 31 F0                   JMP NMI
 0BCB                             PLACE $CB
-0BCB  30 31 EC                   JMP NMI
+0BCB  30 31 F0                   JMP NMI
 14D4                             PLACE $D4
-14D4  30 31 EC                   JMP NMI
+14D4  30 31 F0                   JMP NMI
 1BDB                             PLACE $DB
-1BDB  30 31 EC                   JMP NMI
+1BDB  30 31 F0                   JMP NMI
 1BDE  (29 not used)
 1CDC                             PLACE $DC
-1CDC  30 31 EC                   JMP NMI
+1CDC  30 31 F0                   JMP NMI
 1CDF  (29 not used)
 02E2                             PLACE $E2
-02E2  30 31 EC                   JMP NMI
+02E2  30 31 F0                   JMP NMI
 0BEB                             PLACE $EB
-0BEB  30 31 EC                   JMP NMI
+0BEB  30 31 F0                   JMP NMI
 0BEE  (30 not used)
 14F4                             PLACE $F4
-14F4  30 31 EC                   JMP NMI
+14F4  30 31 F0                   JMP NMI
 14F7  (30 not used)
 1BFB                             PLACE $FB
-1BFB  30 31 EC                   JMP NMI
+1BFB  30 31 F0                   JMP NMI
 1BFE  (30 not used)
 1CFC                             PLACE $FC
-1CFC  30 31 EC                   JMP NMI
+1CFC  30 31 F0                   JMP NMI
 1CFF  (30 not used)
 
                          ; ============================================================
                          ;  Starting
                          ; ============================================================
-31B9                             LOOSE
-31B9  08 83              COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
-31BB  5B FB                      STA LCR
-31BD  5B FA                      STA FCR                 ; FIFOs on, and flow control at 8 characters
-31BF  08 04                      LDA #4                  ; (7,372,800 Hz / 16 / 4 = 115,200)
-31C1  5B F8                      STA RBR
-31C3  08 00                      LDA #0
-31C5  5B F9                      STA DLM
-31C7  08 03                      LDA #3
-31C9  5B FB                      STA LCR                 ; (and now it is not 0: see BRK)
-31CB  08 22                      LDA #$22                ; flow control on
-31CD  5B FC                      STA MCR
-31CF  62 30 31 D5 2D FC          CALL PNINIT
+31BD                             LOOSE
+31BD  08 83              COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
+31BF  5B FB                      STA LCR
+31C1  5B FA                      STA FCR                 ; FIFOs on, and flow control at 8 characters
+31C3  08 04                      LDA #4                  ; (7,372,800 Hz / 16 / 4 = 115,200)
+31C5  5B F8                      STA RBR
+31C7  08 00                      LDA #0
+31C9  5B F9                      STA DLM
+31CB  08 03                      LDA #3
+31CD  5B FB                      STA LCR                 ; (and now it is not 0: see BRK)
+31CF  08 22                      LDA #$22                ; flow control on
+31D1  5B FC                      STA MCR
+31D3  62 30 31 D9 2D FC          CALL PNINIT
                          ; Has this been running? Then RS was pressed. If not, there is junk in the cells, and in the vectors
-31D5  18 AA                      LDA SIG1
-31D7  0B 4B                      XOR #'K'
-31D9  33 34 DD                   JNZ COLD1
-31DC  18 AB                      LDA SIG2
-31DE  0B 31                      XOR #'1'
-31E0  33 34 DD                   JNZ COLD1
-31E3  62 32 31 E9 32 AD          CALL UNTRAP             ; (RS in the middle of a step)
-31E9  30 2F 81                   JMP COLD2
-34DD                             LOOSE
-34DD  60 67 00           COLD1:  STC SST,#0
-34E0  60 A1 00                   STC TRON,#0
-34E3  4D FA 17                   LML #$FA,#SCR           ; ST and SST, and BRK, go to the monitor. On a KIM-1 these had to be typed in first
-34E6  59 00                      STI #$00
-34E8  59 1C                      STI #$1C
-34EA  4D FE 17                   LML #$FE,#SCR
-34ED  59 00                      STI #$00
-34EF  59 1C                      STI #$1C
-34F1  4D F1 00                   LML #$F1,#0             ; and G starts a program with no flag set, so not in decimal mode. On a KIM-1 the book has you type this in too
-34F4  59 00                      STI #0
-34F6  60 AA 4B                   STC SIG1,#'K'
-34F9  60 AB 31                   STC SIG2,#'1'
-34FC  30 2F 81                   JMP COLD2
-2F81                             LOOSE
-2F81  60 68 00           COLD2:  STC TTY,#0              ; RS always brings the digits back: a program may have left the terminal a teletype
-2F84  60 60 90                   STC IX,#AGE             ; no digit is lit
-2F87  4B 60              COLD3:  LML IX
-2F89  59 00                      STI #0
-2F8B  20 60                      INC IX
-2F8D  0B A0                      XOR #AGE+16
-2F8F  3B 87                      JNZ COLD3
-2F91  61 29 00 00                STC T,#0,#0             ; (and CLK)
-2F95  60 2D C0                   STC RHI,#$C0            ; no timer is running
-2F98  60 2E 00                   STC TDIV,#0
-2F9B  61 5C 0C 01                STC LASTD,#12,#1        ; (and LIT)
-2F9F  60 62 01                   STC KEYT,#1             ; (not CLK: the panel is to be asked)
-2FA2  60 63 FF                   STC VKEY,#$FF
-2FA5  60 64 00                   STC VTIM,#0
-2FA8  60 65 FF                   STC PREVK,#$FF
-2FAB  60 66 00                   STC STOPQ,#0
-2FAE  60 69 00                   STC SEEN,#0
-2FB1  61 6A 00 00                STC DD,#0,#0            ; (and DROW)
-2FB5  60 13 00                   STC KR,#0
-2FB8  4D 40 17                   LML #SAD,#SCR           ; the ports are inputs
-2FBB  59 00                      STI #0
-2FBD  59 00                      STI #0
-2FBF  4D 42 17                   LML #SBD,#SCR
-2FC2  59 00                      STI #0
-2FC4  59 00                      STI #0
-2FC6  30 20 0F                   JMP COLD4
+31D9  18 AA                      LDA SIG1
+31DB  0B 4B                      XOR #'K'
+31DD  33 34 E1                   JNZ COLD1
+31E0  18 AB                      LDA SIG2
+31E2  0B 31                      XOR #'1'
+31E4  33 34 E1                   JNZ COLD1
+31E7  62 32 31 ED 32 B1          CALL UNTRAP             ; (RS in the middle of a step)
+31ED  30 2F 82                   JMP COLD2
+34E1                             LOOSE
+34E1  60 67 00           COLD1:  STC SST,#0
+34E4  60 A1 00                   STC TRON,#0
+34E7  4D FA 17                   LML #$FA,#SCR           ; ST and SST, and BRK, go to the monitor. On a KIM-1 these had to be typed in first
+34EA  59 00                      STI #$00
+34EC  59 1C                      STI #$1C
+34EE  4D FE 17                   LML #$FE,#SCR
+34F1  59 00                      STI #$00
+34F3  59 1C                      STI #$1C
+34F5  4D F1 00                   LML #$F1,#0             ; and G starts a program with no flag set, so not in decimal mode. On a KIM-1 the book has you type this in too
+34F8  59 00                      STI #0
+34FA  60 AA 4B                   STC SIG1,#'K'
+34FD  60 AB 31                   STC SIG2,#'1'
+3500  30 2F 82                   JMP COLD2
+2F82                             LOOSE
+2F82  60 68 00           COLD2:  STC TTY,#0              ; RS always brings the digits back: a program may have left the terminal a teletype
+2F85  60 60 90                   STC IX,#AGE             ; no digit is lit
+2F88  4B 60              COLD3:  LML IX
+2F8A  59 00                      STI #0
+2F8C  20 60                      INC IX
+2F8E  0B A0                      XOR #AGE+16
+2F90  3B 88                      JNZ COLD3
+2F92  61 29 00 00                STC T,#0,#0             ; (and CLK)
+2F96  60 2D C0                   STC RHI,#$C0            ; no timer is running
+2F99  60 2E 00                   STC TDIV,#0
+2F9C  61 5C 0C 01                STC LASTD,#12,#1        ; (and LIT)
+2FA0  60 62 01                   STC KEYT,#1             ; (not CLK: the panel is to be asked)
+2FA3  60 63 FF                   STC VKEY,#$FF
+2FA6  60 64 00                   STC VTIM,#0
+2FA9  60 65 FF                   STC PREVK,#$FF
+2FAC  60 66 00                   STC STOPQ,#0
+2FAF  60 69 00                   STC SEEN,#0
+2FB2  61 6A 00 00                STC DD,#0,#0            ; (and DROW)
+2FB6  60 13 00                   STC KR,#0
+2FB9  4D 40 17                   LML #SAD,#SCR           ; the ports are inputs
+2FBC  59 00                      STI #0
+2FBE  59 00                      STI #0
+2FC0  4D 42 17                   LML #SBD,#SCR
+2FC3  59 00                      STI #0
+2FC5  59 00                      STI #0
+2FC7  30 20 0F                   JMP COLD4
                          ; The 6502 code. The RAM below $1400 stays as it was
 200F                             LOOSE
 200F                     COLD4:  IMAGE EXTRA,software/extra.bin

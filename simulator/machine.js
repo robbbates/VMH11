@@ -575,75 +575,102 @@ class Card {
 
   // ---- the files on it, as docs/sd-card.md lays them out. tools/card.py does the same
   // A part of the card as an image: its sectors from first on, up to the last of so many that
-  // holds something. With no numbers: the whole card, which is 56 MB if CP/M's drives are on it
-  image(first = 0, count = 1 << 20) {
+  // holds something. The whole card would be 800 MB, nearly all zeros: pieces() gives that, a megabyte at a time
+  image(first, count) {
     let last = first - 1;
     for (const [n, d] of this.sectors) if (n > last && n < first + count && d.some(b => b)) last = n;
     const out = new Uint8Array((last + 1 - first) * 512);
     for (const [n, d] of this.sectors) if (n >= first && n <= last) out.set(d, (n - first) * 512);
     return out;
   }
-  imageSize(first = 0, count = 1 << 20) {       // how long that image would be, without making it
+  *pieces() {
+    const end = this.imageSize(0, ALL) / 512, by = new Map();
+    for (const [n, d] of this.sectors) if (d.some(b => b)) { if (!by.has(n >> 11)) by.set(n >> 11, []); by.get(n >> 11).push([n & 2047, d]); }
+    for (let i = 0; i * 2048 < end; i++) {
+      const piece = new Uint8Array(Math.min(2048, end - i * 2048) * 512);
+      for (const [n, d] of by.get(i) || []) piece.set(d, n * 512);
+      yield piece;
+    }
+  }
+  imageSize(first, count) {       // how long that image would be, without making it
     let last = first - 1;
     for (const [n, d] of this.sectors) if (n > last && n < first + count && d.some(b => b)) last = n;
     return (last + 1 - first) * 512;
   }
-  open(image, first = 0, count = 1 << 20) {     // an image in place of a part of the card, or of all of it
+  open(image, first = 0, count = ALL) {         // an image in place of a part of the card, or of all of it
     for (const n of [...this.sectors.keys()]) if (n >= first && n < first + count) this.sectors.delete(n);
+    this.more(image, first, count);
+    this.power();
+  }
+  more(image, first, count = ALL) {             // the bytes of an image, from sector first on
     for (let n = 0; n * 512 < image.length && n < count; n++) {
       const d = image.subarray(n * 512, n * 512 + 512);
       if (d.some(b => b)) { const s = new Uint8Array(512); s.set(d); this.sectors.set(first + n, s); }
     }
-    this.power();
   }
   sector(n) { if (!this.sectors.has(n)) this.sectors.set(n, new Uint8Array(512)); return this.sectors.get(n); }
-  ours() { const s = this.sectors.get(0); return !!s && s[0] === 0x42 && s[1] === 0x31; }
-  format() {                            // a new card of ours. What CP/M has on it stays
-    for (const n of [...this.sectors.keys()]) if (n < CPM_FIRST) this.sectors.delete(n);
-    this.sector(0).set([0x42, 0x31]); this.power();
+  // Our own files are in folders, one for each kind. This is the list of banks/shared/folders.asm: the name, and the high byte of the sector where
+  // it starts. An ending says which folder a file goes in. One that says nothing goes in `here`
+  static folderOf(name, here = 'TXT') {
+    const end = (/\.([^.]*)/.exec(name) || ['', ''])[1].toUpperCase();
+    return end[0] === 'Z' ? 'Z' : { FS: 'FTH', FB: 'FTH', '4TH': 'FTH', SAV: 'Z' }[end] || (end in Card.FOLDERS && end !== 'TXT' ? end : here);
   }
-  files() {                             // [{n, name, length}]
+  static at(folder) { return Card.FOLDERS[folder] * 65536; }
+  ours(folder = 'B8S') { const s = this.sectors.get(Card.at(folder)); return !!s && s[0] === 0x42 && s[1] === 0x31; }
+  format() {                            // a new card of ours. What CP/M has on it stays
+    const them = new Set(Object.values(Card.FOLDERS));
+    for (const n of [...this.sectors.keys()]) if (them.has(n >> 16)) this.sectors.delete(n);
+    for (const folder in Card.FOLDERS) this.sector(Card.at(folder)).set([0x42, 0x31]);
+    this.power();
+  }
+  files(folder) {                       // [{folder, n, name, length}] of one folder, or of them all
+    if (!folder) return Object.keys(Card.FOLDERS).flatMap(f => this.files(f));
     const out = [];
     for (let n = 1; n < 256; n++) {
-      const s = this.sectors.get(n >> 4), at = (n & 15) * 16;
+      const s = this.sectors.get(Card.at(folder) + (n >> 4)), at = (n & 15) * 16;
       if (!s || !s[at]) continue;
       let name = '';
       for (let i = 0; i < 13 && s[at + i]; i++) name += String.fromCharCode(s[at + i]);
-      out.push({ n, name, length: s[at + 13] | s[at + 14] << 8 | s[at + 15] << 16 });      // (the third byte: a story can be 128K)
+      out.push({ folder, n, name, length: s[at + 13] | s[at + 14] << 8 | s[at + 15] << 16 });      // (the third byte: a story can be 128K)
     }
     return out;
   }
-  read(name) {
-    const f = this.files().find(f => f.name === name);
+  // With no folder given: the one that the name's ending says, and then the others
+  find(name, folder) {
+    const all = this.files(folder).filter(f => f.name === name);
+    return all.find(f => f.folder === Card.folderOf(name)) || all[0];
+  }
+  read(name, folder) {
+    const f = this.find(name, folder);
     if (!f) return null;
     const out = new Uint8Array(f.length);
-    for (let k = 0; k * 512 < f.length; k++) out.set((this.sectors.get(f.n * 256 + k) || new Uint8Array(512)).slice(0, f.length - k * 512), k * 512);
+    for (let k = 0; k * 512 < f.length; k++) out.set((this.sectors.get(Card.at(f.folder) + f.n * 256 + k) || new Uint8Array(512)).slice(0, f.length - k * 512), k * 512);
     return out;
   }
-  write(name, data) {                   // in place of one of that name, if there is one. Returns what is wrong, or ''
+  write(name, data, folder = Card.folderOf(name)) {     // in place of one of that name, if there is one. Returns what is wrong, or ''
     if (!name || name.length > 12 || /[^\x20-\x7e]/.test(name)) return 'A name is 1 to 12 characters.';
     if (data.length > 131072) return 'A file is 131,072 bytes at the most.';
-    const files = this.files(), used = new Set(files.map(f => f.n));
+    const files = this.files(folder), used = new Set(files.map(f => f.n));
     let n = (files.find(f => f.name === name) || {}).n;
     for (let i = 1; !n && i < 256; i++) if (!used.has(i)) n = i;
-    if (!n) return 'The card is full: 255 files.';
+    if (!n) return `The folder ${folder} is full: 255 files.`;
     for (let k = 0; k * 512 <= data.length && k < 256; k++) {   // a 0 follows the file's last byte, if there is room for one
       const s = new Uint8Array(512); s.set(data.slice(k * 512, k * 512 + 512));
-      this.sectors.set(n * 256 + k, s);
+      this.sectors.set(Card.at(folder) + n * 256 + k, s);
     }
     const e = new Uint8Array(16);
     for (let i = 0; i < name.length; i++) e[i] = name.charCodeAt(i);
     e[13] = data.length & 255; e[14] = data.length >> 8 & 255; e[15] = data.length >> 16;
-    this.sector(n >> 4).set(e, (n & 15) * 16);
+    this.sector(Card.at(folder) + (n >> 4)).set(e, (n & 15) * 16);
     return '';
   }
-  remove(name) {
-    const f = this.files().find(f => f.name === name);
-    if (f) { const s = this.sector(f.n >> 4), at = (f.n & 15) * 16; s[at] = 0; s[at + 15] = 0; }      // (B8Script and BASIC do not store the third byte of a length)
+  remove(name, folder) {
+    const f = this.find(name, folder);
+    if (f) { const s = this.sector(Card.at(f.folder) + (f.n >> 4)), at = (f.n & 15) * 16; s[at] = 0; s[at + 15] = 0; }      // (B8Script and BASIC do not store the third byte of a length)
   }
 
-  // ---- CP/M's four drives, as docs/cpm.md lays them out. tools/card.py does the same, and
-  //      tools/test_simulator.py holds the two together. A drive is d, 0 to 3. Only user 0's
+  // ---- CP/M's sixteen drives, as docs/cpm.md lays them out. tools/card.py does the same, and
+  //      tools/test_simulator.py holds the two together. A drive is d, 0 to 15. Only user 0's
   //      files are looked at. A file is whole records of 128 bytes
   hasCpm() { const s = this.sectors.get(CPM_FIRST); return !!s && s[0] === 0xC3; }     // CP/M starts with a jump
   dirAt(d) { return CPM_FIRST + d * DRIVE_SECTORS + 64; }       // a drive's directory, after the track that is kept back
@@ -659,26 +686,26 @@ class Card {
     }
   }
   cpmFormatted(d) {                     // has it a directory? An entry starts with a user's number, or $E5 for none
-    const dir = this.bytes(this.dirAt(d), 16);
+    const dir = this.bytes(this.dirAt(d), 32);
     if (!dir.some(b => b)) return false;
-    for (let i = 0; i < 8192; i += 32) if (dir[i] !== 0xE5 && dir[i] >= 32) return false;
+    for (let i = 0; i < CPM_BLOCK; i += 32) if (dir[i] !== 0xE5 && dir[i] >= 32) return false;
     return true;
   }
-  cpmFormat(d) { this.store(this.dirAt(d), new Uint8Array(8192).fill(0xE5)); }
+  cpmFormat(d) { this.store(this.dirAt(d), new Uint8Array(CPM_BLOCK).fill(0xE5)); }
   static cpmName(name) {                // a name as CP/M keeps it: 8 characters and 3, in capitals. Or null
     const [stem, kind = '', more] = name.toUpperCase().split('.');
     if (more !== undefined || !stem || stem.length > 8 || kind.length > 3 || /[^\x21-\x7e]|[<>.,;:=?*[\]]/.test(stem + kind)) return null;
     return stem.padEnd(8) + kind.padEnd(3);
   }
   cpmEntries(d) {                       // [{at, name, extent, records, blocks}] for user 0, and the directory itself
-    const dir = this.bytes(this.dirAt(d), 16), out = [];
-    for (let at = 0; at < 8192; at += 32) {
+    const dir = this.bytes(this.dirAt(d), 32), out = [];
+    for (let at = 0; at < CPM_BLOCK; at += 32) {
       if (dir[at] !== 0) continue;
       let name = '';
       for (let i = 1; i < 12; i++) name += String.fromCharCode(dir[at + i] & 127);
-      const extent = (dir[at + 14] & 63) * 32 + (dir[at + 12] & 31), blocks = [];      // an entry holds two extents of 16K
+      const extent = (dir[at + 14] & 63) * 32 + (dir[at + 12] & 31), blocks = [];      // an entry holds eight extents of 16K
       for (let i = 16; i < 32; i += 2) if (dir[at + i] | dir[at + i + 1]) blocks.push(dir[at + i] | dir[at + i + 1] << 8);
-      out.push({ at, name, extent, records: (extent & 1) * 128 + dir[at + 15], blocks });
+      out.push({ at, name, extent, records: (extent & 7) * 128 + dir[at + 15], blocks });
     }
     return { dir, entries: out };
   }
@@ -686,27 +713,27 @@ class Card {
     const files = new Map();
     for (const e of this.cpmEntries(d).entries) {
       const name = e.name.slice(0, 8).trimEnd() + (e.name.slice(8).trimEnd() ? '.' + e.name.slice(8).trimEnd() : '');
-      files.set(name, Math.max(files.get(name) || 0, (e.extent >> 1) * 32768 + e.records * 128));
+      files.set(name, Math.max(files.get(name) || 0, (e.extent >> 3) * 131072 + e.records * 128));
     }
     return [...files].map(([name, length]) => ({ name, length })).sort((a, b) => a.name < b.name ? -1 : 1);
   }
   cpmFree(d) {                          // {blocks, entries} that are free
     const { dir, entries } = this.cpmEntries(d), used = new Set();
     let free = 0;
-    for (let at = 0; at < 8192; at += 32) {
+    for (let at = 0; at < CPM_BLOCK; at += 32) {
       if (dir[at] === 0xE5) { free++; continue; }
       for (let i = 16; i < 32; i += 2) used.add(dir[at + i] | dir[at + i + 1] << 8);
     }
-    used.delete(0); used.delete(1);     // (the directory's own two blocks)
-    return { blocks: CPM_BLOCKS - 2 - used.size, entries: free, used };
+    used.delete(0);                     // (the directory's own block)
+    return { blocks: CPM_BLOCKS - 1 - used.size, entries: free, used };
   }
   cpmRead(d, name) {                    // the file's records, or null
     const want = Card.cpmName(name), parts = this.cpmEntries(d).entries.filter(e => e.name === want).sort((a, b) => a.extent - b.extent);
     if (!want || !parts.length) return null;
     const out = [];
     for (const e of parts) {
-      const data = new Uint8Array(e.blocks.length * 4096);
-      e.blocks.forEach((b, i) => data.set(this.bytes(this.dirAt(d) + b * 8, 8), i * 4096));
+      const data = new Uint8Array(e.blocks.length * CPM_BLOCK);
+      e.blocks.forEach((b, i) => data.set(this.bytes(this.dirAt(d) + b * 32, 32), i * CPM_BLOCK));
       out.push(data.subarray(0, e.records * 128));
     }
     const all = new Uint8Array(out.reduce((n, p) => n + p.length, 0));
@@ -719,24 +746,24 @@ class Card {
     this.store(this.dirAt(d), dir);
   }
   cpmWrite(d, name, data) {             // whole records, in place of a file of that name. Returns what is wrong, or ''
-    const want = Card.cpmName(name), letter = 'ABCD'[d];
+    const want = Card.cpmName(name), letter = LETTERS[d];
     if (!want) return `${name} is not a name for CP/M: 8 characters, a dot, and 3.`;
     this.cpmRemove(d, name);
     const { dir } = this.cpmEntries(d), { used } = this.cpmFree(d), slots = [], free = [];
-    for (let at = 0; at < 8192; at += 32) if (dir[at] === 0xE5) slots.push(at);
-    for (let b = 2; b < CPM_BLOCKS; b++) if (!used.has(b)) free.push(b);
-    const records = data.length >> 7, need = Math.max(1, Math.ceil(records / 256));      // an entry holds 256 records: 32K
+    for (let at = 0; at < CPM_BLOCK; at += 32) if (dir[at] === 0xE5) slots.push(at);
+    for (let b = 1; b < CPM_BLOCKS; b++) if (!used.has(b)) free.push(b);
+    const records = data.length >> 7, need = Math.max(1, Math.ceil(records / 1024));     // an entry holds 1,024 records: 128K
     if (need > slots.length) return `The directory of ${letter}: is full.`;
-    if (Math.ceil(data.length / 4096) > free.length) return `Drive ${letter}: is full.`;
+    if (Math.ceil(data.length / CPM_BLOCK) > free.length) return `Drive ${letter}: is full.`;
     for (let i = 0; i < need; i++) {
-      const n = Math.min(256, records - 256 * i), extent = 2 * i + (Math.max(0, n - 1) >> 7), at = slots[i];
+      const n = Math.min(1024, records - 1024 * i), extent = 8 * i + (Math.max(0, n - 1) >> 7), at = slots[i];
       dir.fill(0, at, at + 32);
       for (let k = 0; k < 11; k++) dir[at + 1 + k] = want.charCodeAt(k);
       dir[at + 12] = extent & 31; dir[at + 14] = extent >> 5; dir[at + 15] = n - 128 * (Math.max(0, n - 1) >> 7);
-      for (let j = 0; j * 32 < n; j++) {
-        const b = free.shift(), part = new Uint8Array(4096);
-        part.set(data.subarray(256 * i * 128 + j * 4096, 256 * i * 128 + j * 4096 + 4096));
-        this.store(this.dirAt(d) + b * 8, part);
+      for (let j = 0; j * 128 < n; j++) {
+        const b = free.shift(), part = new Uint8Array(CPM_BLOCK), from = 1024 * i * 128 + j * CPM_BLOCK;
+        part.set(data.subarray(from, from + CPM_BLOCK));
+        this.store(this.dirAt(d) + b * 32, part);
         dir[at + 16 + 2 * j] = b & 255; dir[at + 17 + 2 * j] = b >> 8;
       }
     }
@@ -1104,10 +1131,13 @@ Machine.prototype.breakIt = function (id) {     // no id: mend it
   if (f.mute) this.say = () => {};
 };
 
-const CPM_FIRST = 65536, DRIVE_SECTORS = 16384, CPM_BLOCKS = 2040;      // the card's second 32 MB: four drives of 8 MB
+Card.FOLDERS = { B8S: 0x00, BAS: 0x10, LSP: 0x11, FTH: 0x12, PL: 0x13, Z: 0x14, CH8: 0x15, PTP: 0x16, A1: 0x17, TXT: 0x18 };
+const ALL = 25 * 65536;                         // the sectors that anything here uses: 800 MB, up to the end of the last folder
+const CPM_FIRST = 8 * 65536, DRIVE_SECTORS = 16384, CPM_BLOCK = 16384, CPM_BLOCKS = 510;        // from 256 MB on: 16 drives of 8 MB
+const LETTERS = 'ABCDEFGHIJKLMNOP';
 const UNITS = [4, 5, 9, 10, 11, 12], VOL_FIRST = 131072, VOL_SECTORS = 32768;   // and from 64 MB on the p-System's six volumes, 16 MB for each
 const FLEX_FIRST = 327680, FLEX_SECTORS = 32768;      // and from 160 MB on FLEX's four drives, 16 MB for each
 const RK_FIRST = 458752, RK_SECTORS = 4872;     // and from 224 MB on the PDP-11's four, 4 MB apart
 const OS8_FIRST = 491520, OS8_SECTORS = 6496;   // and from 240 MB on the PDP-8's two
 
-if (typeof module !== 'undefined') module.exports = { Machine, Card, Panel, FlexDisk, FAULTS, CLOCK, BANK, BANKS, CPM_FIRST, DRIVE_SECTORS, UNITS, VOL_SECTORS, FLEX_FIRST, FLEX_SECTORS, RK_FIRST, RK_SECTORS, OS8_FIRST, OS8_SECTORS, inflate };
+if (typeof module !== 'undefined') module.exports = { Machine, Card, Panel, FlexDisk, FAULTS, CLOCK, BANK, BANKS, ALL, CPM_FIRST, DRIVE_SECTORS, UNITS, VOL_SECTORS, FLEX_FIRST, FLEX_SECTORS, RK_FIRST, RK_SECTORS, OS8_FIRST, OS8_SECTORS, inflate };

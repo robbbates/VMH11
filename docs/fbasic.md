@@ -246,7 +246,7 @@ second only some were.
 | `SWAP` | 80 to 90 |
 | `PRINT USING`, `RENUM`, `DELETE` | Left out from the start |
 
-23 bytes are free. About 25 more could be had by sharing what is written out twice, for nothing.
+10 bytes are free. About 25 more could be had by sharing what is written out twice, for nothing.
 
 ---
 
@@ -414,7 +414,7 @@ the second set `$B5` to `$C0`.
 | What old listings have, and longer names | 67 |
 | `WHILE` and `WEND` | 198 |
 | `INSTR`, less what was shared to make room for it | -9 |
-| **In all** | **16,361 of 16,384. 23 are free** |
+| **In all** | **16,374 of 16,384. 10 are free** |
 
 The pieces of code that the assembler may put anywhere (`LOOSE`) fill the gaps between `DISP`'s places, as in
 step 2; the 23 are what is left after them.

@@ -175,7 +175,7 @@ These four keep programs on an SD card.
 |---|---|
 | `SAVE` name`$` | Puts the program on the card as a file of that name, in place of one that has it. The file is the listing, as plain text |
 | `LOAD` name`$` | `NEW`, and then the file's lines are stored as if they were typed. They are shown as they come. A line with no number is run, and ends the load |
-| `FILES` | The names of the `.BAS` files on the card, five on a line |
+| `FILES` | The names of the files in BASIC's folder on the card, five on a line |
 | `KILL` name`$` | Takes that file off the card |
 
 The name is any string, of 1 to 12 characters. More are cut off. With no dot in it, it gets
@@ -259,12 +259,12 @@ line number if a program line was running. After either, `OK` is printed.
 | `OC` | An old card, of 2 GB or less, which can't be used |
 | `IO` | The card answered wrongly, or stopped answering |
 | `FF` | No file of that name |
-| `DF` | The card's directory is full: 255 files |
+| `DF` | BASIC's folder on the card is full: 255 files |
 | `UC` | The card is not one of ours: it has not been formatted |
 
 ## What is not in the ROM
 
-BASIC is 9,557 bytes of the 16,384 in its ROM bank, and 6,827 are free: [the sizes](#sizes). These are not in the ROM. There would be room for them. Their words are not keywords, so their letters are read as names.
+BASIC is 9,583 bytes of the 16,384 in its ROM bank, and 6,801 are free: [the sizes](#sizes). These are not in the ROM. There would be room for them. Their words are not keywords, so their letters are read as names.
 
 | | What it would do | About how many bytes |
 |---|---|---|

@@ -430,7 +430,7 @@
 0012  CA 01                        + LML SP,#1
 0014  58                           + STA M+
 0015  21 0A                        + DEC SP
-0017  62 30 00 1D 29 4C          CALL GETP
+0017  62 30 00 1D 29 5A          CALL GETP
 001D  30 08 92                     + JMP ON1
 0892                             PUSHA
 0892                               + ON1:
@@ -513,7 +513,7 @@
 0DBD  30 01 1D                     + JMP NEXTC
 0DC0  (13 not used)
 0680                             LOOSE
-0680  62 30 0D B5 28 D4  IOAD:   CALL PIAR,GOAD
+0680  62 30 0D B5 28 E1  IOAD:   CALL PIAR,GOAD
 1DBD                             PLACE $BD               ; LDA nn,X
 1DBD                             ABSIV XX
 1DBD  10                           + LDA M+
@@ -699,7 +699,7 @@
 0EBE  30 01 1D                     + JMP NEXTC
 0EC1  (13 not used)
 1CD6                             LOOSE
-1CD6  62 30 0E B6 28 D4  IOAE:   CALL PIAR,GOAE
+1CD6  62 30 0E B6 28 E1  IOAE:   CALL PIAR,GOAE
 1EBE                             PLACE $BE               ; LDX nn,Y
 1EBE                             ABSIV YY
 1EBE  10                           + LDA M+
@@ -787,7 +787,7 @@
 0CBC  30 01 1D                     + JMP NEXTC
 0CBF  (13 not used)
 1DD7                             LOOSE
-1DD7  62 30 0C B4 28 D4  IOAC:   CALL PIAR,GOAC
+1DD7  62 30 0C B4 28 E1  IOAC:   CALL PIAR,GOAC
 1CBC                             PLACE $BC               ; LDY nn,X
 1CBC                             ABSIV XX
 1CBC  10                           + LDA M+
@@ -1982,7 +1982,7 @@
 0D3E  45                           + DISP JNC
 0D3F  30 01 1D                     + JMP NEXTC
 1E38                             LOOSE
-1E38  62 30 0D 35 28 D4  IO2D:   CALL PIAR,GO2D
+1E38  62 30 0D 35 28 E1  IO2D:   CALL PIAR,GO2D
 1D3D                             PLACE $3D               ; AND nn,X
 1D3D                             ABSIV XX
 1D3D  10                           + LDA M+
@@ -2173,7 +2173,7 @@
 0D1D  45                           + DISP JNC
 0D1E  30 01 1D                     + JMP NEXTC
 142D                             LOOSE
-142D  62 30 0D 15 28 D4  IO0D:   CALL PIAR,GO0D
+142D  62 30 0D 15 28 E1  IO0D:   CALL PIAR,GO0D
 1433  (1 not used)
 1D1D                             PLACE $1D               ; ORA nn,X
 1D1D                             ABSIV XX
@@ -2365,7 +2365,7 @@
 0D5E  30 01 1D                     + JMP NEXTC
 0D61  (12 not used)
 1C34                             LOOSE
-1C34  62 30 0D 55 28 D4  IO4D:   CALL PIAR,GO4D
+1C34  62 30 0D 55 28 E1  IO4D:   CALL PIAR,GO4D
 1C3A  (2 not used)
 1D5D                             PLACE $5D               ; EOR nn,X
 1D5D                             ABSIV XX
@@ -2541,7 +2541,7 @@
 0C40  45                           + DISP JNC
 0C41  30 01 1D                     + JMP NEXTC
 0D04                             LOOSE
-0D04  62 30 0C 34 28 D4  IO2C:   CALL PIAR,GO2C
+0D04  62 30 0C 34 28 E1  IO2C:   CALL PIAR,GO2C
 0D0A  (3 not used)
 1434                             PLACE $34               ; BIT zp,X
 1434                             ZPIV XX
@@ -2685,7 +2685,7 @@
 0DE1  45                           + DISP JNC
 0DE2  30 01 1D                     + JMP NEXTC
 12C9                             LOOSE
-12C9  62 30 0D D5 28 D4  IOCD:   CALL PIAR,GOCD
+12C9  62 30 0D D5 28 E1  IOCD:   CALL PIAR,GOCD
 12CF  (3 not used)
 1DDD                             PLACE $DD               ; CMP nn,X
 1DDD                             ABSIV XX
@@ -2887,7 +2887,7 @@
 0D00  45                           + DISP JNC
 0D01  30 01 1D                     + JMP NEXTC
 18AE                             LOOSE
-18AE  62 30 0C F4 28 D4  IOEC:   CALL PIAR,GOEC
+18AE  62 30 0C F4 28 E1  IOEC:   CALL PIAR,GOEC
 18B4  (4 not used)
 00C0                             PLACE $C0               ; CPY #n
 00C0  10                         LDA M+
@@ -2946,7 +2946,7 @@
 0CDF  45                           + DISP JNC
 0CE0  30 01 1D                     + JMP NEXTC
 0C44                             LOOSE $0C
-0C44  62 30 0C D3 28 D4  IOCC:   CALL PIAR,GOCC
+0C44  62 30 0C D3 28 E1  IOCC:   CALL PIAR,GOCC
 0C4A  (2 not used)
 
                          ; ---- ADC and SBC. SBC is an ADC of the byte upside down, flags and all: that is how a 6502 does it.
@@ -2996,7 +2996,7 @@
                                  TWINS ADC2D,ADC2DZ
                                  TWINS SBC2D,SBC2DZ
 09DA                             LOOSE $09
-09DA  62 30 09 E0 27 47  ADC2D:  CALL DADC
+09DA  62 30 09 E0 27 53  ADC2D:  CALL DADC
 09E0                             NEXT 2
 09E0  08 02                        + LDA #2
 09E2  B0                           + ADDS PCL
@@ -3005,7 +3005,7 @@
 09E5  30 01 1D                     + JMP NEXTC
 09E8  (1 not used)
 0535                             LOOSE $05
-0535  62 30 05 3B 27 47  ADC2DZ: CALL DADC
+0535  62 30 05 3B 27 53  ADC2DZ: CALL DADC
 053B                             NEXT 2
 053B  08 02                        + LDA #2
 053D  B0                           + ADDS PCL
@@ -3036,7 +3036,7 @@
 023E  45                           + DISP JNC
 023F  30 01 1D                     + JMP NEXTC
 0937                             LOOSE $09
-0937  62 30 09 3D 29 26  SBC2D:  CALL DSBC
+0937  62 30 09 3D 29 34  SBC2D:  CALL DSBC
 093D                             NEXT 2
 093D  08 02                        + LDA #2
 093F  B0                           + ADDS PCL
@@ -3044,7 +3044,7 @@
 0941  45                           + DISP JNC
 0942  30 01 1D                     + JMP NEXTC
 0514                             LOOSE $05
-0514  62 30 05 1A 29 26  SBC2DZ: CALL DSBC
+0514  62 30 05 1A 29 34  SBC2DZ: CALL DSBC
 051A                             NEXT 2
 051A  08 02                        + LDA #2
 051C  B0                           + ADDS PCL
@@ -3074,7 +3074,7 @@
 0B07  45                           + DISP JNC
 0B08  30 01 1D                     + JMP NEXTC
 0335                             LOOSE
-0335  62 30 03 3B 27 47  ADC3D:  CALL DADC
+0335  62 30 03 3B 27 53  ADC3D:  CALL DADC
 033B                             NEXT 3
 033B  08 03                        + LDA #3
 033D  B0                           + ADDS PCL
@@ -3104,7 +3104,7 @@
 025E  45                           + DISP JNC
 025F  30 01 1D                     + JMP NEXTC
 04F7                             LOOSE
-04F7  62 30 04 FD 29 26  SBC3D:  CALL DSBC
+04F7  62 30 04 FD 29 34  SBC3D:  CALL DSBC
 04FD                             NEXT 3
 04FD  08 03                        + LDA #3
 04FF  B0                           + ADDS PCL
@@ -3177,7 +3177,7 @@
 0D74  30 0A F0                   JMP ADC3
 0D77  (22 not used)
 0DE5                             LOOSE $0D
-0DE5  62 30 0A F0 28 D4  IO6D:   CALL PIAR,ADC3
+0DE5  62 30 0A F0 28 E1  IO6D:   CALL PIAR,ADC3
 0DEB  (2 not used)
 1D7D                             PLACE $7D               ; ADC nn,X
 1D7D                             ABSIV XX
@@ -3323,7 +3323,7 @@
 0DF4  30 02 45                   JMP SBC3
 0DF7  (23 not used)
 0D42                             LOOSE $0D
-0D42  62 30 02 45 28 D4  IOED:   CALL PIAR,SBC3
+0D42  62 30 02 45 28 E1  IOED:   CALL PIAR,SBC3
 0D48  (5 not used)
 1DFD                             PLACE $FD               ; SBC nn,X
 1DFD                             ABSIV XX
@@ -3405,59 +3405,59 @@
 
                          ; ---- DADC: A = A + VM + the carry, in decimal. Negative and zero are those of the answer, as on every 65C02.
                          ;      Overflow is from before the high digit is put right
-2747                             LOOSE
-2747  8D                 DADC:   LDA VM                  ; the low digits,
-2748  09 0F                      AND #15
-274A  92                         STA TL
-274B                             CARRYIN
-274B  84                           + LDA CF
-274C  0E 01                        + SUB #1
-274E  85                         LDA AA
-274F  09 0F                      AND #15
-2751  1D 02                      ADC TL
-2753  92                         STA TL
-2754  0E 0A                      SUB #10
-2756  3C 5D                      JC  DADC1               ;   and if they came to ten or more,
-2758  09 0F                      AND #15                 ;   ten less, and one for the high digits
-275A  0A 10                      OR  #$10
-275C  92                         STA TL
-275D  85                 DADC1:  LDA AA
-275E  09 F0                      AND #$F0
-2760  93                         STA TH
-2761  8D                         LDA VM
-2762  09 F0                      AND #$F0
-2764  B3                         ADDS TH
-2765  07                         SBB A
-2766  9B                         STA VV                  ; not 0: the high digits have passed 255
-2767  82                         LDA TL
-2768  B3                         ADDS TH
-2769  07                         SBB A
-276A  22 0B                      ORS VV
-276C  85                         LDA AA                  ; overflow: A and VM had the same sign, and the sum has not
-276D  1B 0D                      XOR VM
-276F  0B FF                      XOR #$FF
-2771  92                         STA TL
-2772  85                         LDA AA
-2773  E3                         XOR TH
-2774  19 02                      AND TL
-2776  09 80                      AND #$80
-2778  3A 7C                      JZ  DADC2
-277A  08 40                      LDA #$40
-277C  9D                 DADC2:  STA VM
-277D  60 0F 01                   STC VC,#1
-2780  8B                         LDA VV
-2781  3B 89                      JNZ DADC3
-2783  83                         LDA TH
-2784  0E A0                      SUB #$A0
-2786  34 12 2A                   JC  DADC4
-2789  08 60              DADC3:  LDA #$60                ; ten or more in the high digit
-278B  1C 03                      ADD TH
-278D                             ANSWER AA
-278D  95                           + STA AA
-278E  96                           + STA ZR
-278F  97                           + STA NR
-2790  D4 00                      STC CF,#0
-2792  63 30                      RET DADC
+2753                             LOOSE
+2753  8D                 DADC:   LDA VM                  ; the low digits,
+2754  09 0F                      AND #15
+2756  92                         STA TL
+2757                             CARRYIN
+2757  84                           + LDA CF
+2758  0E 01                        + SUB #1
+275A  85                         LDA AA
+275B  09 0F                      AND #15
+275D  1D 02                      ADC TL
+275F  92                         STA TL
+2760  0E 0A                      SUB #10
+2762  3C 69                      JC  DADC1               ;   and if they came to ten or more,
+2764  09 0F                      AND #15                 ;   ten less, and one for the high digits
+2766  0A 10                      OR  #$10
+2768  92                         STA TL
+2769  85                 DADC1:  LDA AA
+276A  09 F0                      AND #$F0
+276C  93                         STA TH
+276D  8D                         LDA VM
+276E  09 F0                      AND #$F0
+2770  B3                         ADDS TH
+2771  07                         SBB A
+2772  9B                         STA VV                  ; not 0: the high digits have passed 255
+2773  82                         LDA TL
+2774  B3                         ADDS TH
+2775  07                         SBB A
+2776  22 0B                      ORS VV
+2778  85                         LDA AA                  ; overflow: A and VM had the same sign, and the sum has not
+2779  1B 0D                      XOR VM
+277B  0B FF                      XOR #$FF
+277D  92                         STA TL
+277E  85                         LDA AA
+277F  E3                         XOR TH
+2780  19 02                      AND TL
+2782  09 80                      AND #$80
+2784  3A 88                      JZ  DADC2
+2786  08 40                      LDA #$40
+2788  9D                 DADC2:  STA VM
+2789  60 0F 01                   STC VC,#1
+278C  8B                         LDA VV
+278D  3B 95                      JNZ DADC3
+278F  83                         LDA TH
+2790  0E A0                      SUB #$A0
+2792  34 12 2A                   JC  DADC4
+2795  08 60              DADC3:  LDA #$60                ; ten or more in the high digit
+2797  1C 03                      ADD TH
+2799                             ANSWER AA
+2799  95                           + STA AA
+279A  96                           + STA ZR
+279B  97                           + STA NR
+279C  D4 00                      STC CF,#0
+279E  63 30                      RET DADC
 122A                             LOOSE
 122A  83                 DADC4:  LDA TH
 122B                             ANSWER AA
@@ -3470,45 +3470,45 @@
                          ; ---- DSBC: A = A - (VM upside down), less one if the carry is off, in decimal. The 65C02's way: the binary
                          ;      difference, then $60 less if the whole of it borrowed, and 6 less if the low digit did. Negative and
                          ;      zero are the answer's, and carry and overflow the binary difference's
-2926                             LOOSE
-2926  8D                 DSBC:   LDA VM
-2927  09 0F                      AND #15
-2929  92                         STA TL
-292A  84                         LDA CF
-292B  9F                         STA VC
-292C  0E 01                      SUB #1                  ; this machine's carry = the 6502's
-292E  85                         LDA AA
-292F  09 0F                      AND #15
-2931  1D 02                      ADC TL
-2933  09 10                      AND #$10
-2935  92                         STA TL                  ; 0: the low digit borrows
-2936  8F                         LDA VC
-2937  0E 01                      SUB #1
-2939  8D                         LDA VM
-293A  F5                         ADCS AA
-293B  9E                         STA VR
-293C                             CARRY
-293C  07                           + SBB A
-293D  0B FF                        + XOR #$FF
-293F  94                           + STA CF
-2940  33 06 3F                   JNZ DSBC3               ; (A = CF: 0 if nothing was borrowed)
-2943  82                 DSBC1:  LDA TL
-2944  32 06 5F                   JZ  DSBC4
-2947  85                 DSBC2:  LDA AA
-2948                             FLAGS
-2948  96                           + STA ZR
-2949  97                           + STA NR
-294A  63 30                      RET DSBC
+2934                             LOOSE
+2934  8D                 DSBC:   LDA VM
+2935  09 0F                      AND #15
+2937  92                         STA TL
+2938  84                         LDA CF
+2939  9F                         STA VC
+293A  0E 01                      SUB #1                  ; this machine's carry = the 6502's
+293C  85                         LDA AA
+293D  09 0F                      AND #15
+293F  1D 02                      ADC TL
+2941  09 10                      AND #$10
+2943  92                         STA TL                  ; 0: the low digit borrows
+2944  8F                         LDA VC
+2945  0E 01                      SUB #1
+2947  8D                         LDA VM
+2948  F5                         ADCS AA
+2949  9E                         STA VR
+294A                             CARRY
+294A  07                           + SBB A
+294B  0B FF                        + XOR #$FF
+294D  94                           + STA CF
+294E  33 06 3F                   JNZ DSBC3               ; (A = CF: 0 if nothing was borrowed)
+2951  82                 DSBC1:  LDA TL
+2952  32 06 5F                   JZ  DSBC4
+2955  85                 DSBC2:  LDA AA
+2956                             FLAGS
+2956  96                           + STA ZR
+2957  97                           + STA NR
+2958  63 30                      RET DSBC
 063F                             LOOSE
 063F  85                 DSBC3:  LDA AA
 0640  0E 60                      SUB #$60
 0642  95                         STA AA
-0643  30 29 43                   JMP DSBC1
+0643  30 29 51                   JMP DSBC1
 065F                             LOOSE
 065F  85                 DSBC4:  LDA AA
 0660  0E 06                      SUB #6
 0662  95                         STA AA
-0663  30 29 47                   JMP DSBC2
+0663  30 29 55                   JMP DSBC2
 
                          ; ---- ASL, LSR, ROL, ROR. Each has the 6502's carry in this machine's before it reads the byte, for only
                          ;      sums and shifts touch that: ROL and ROR want it, LSR wants it off, and ASL does not care
@@ -4545,7 +4545,7 @@
 1A84  30 01 1D                     + JMP NEXTC
 1A87  (19 not used)
 0808                             PLACE $08               ; PHP
-0808  62 30 08 0E 29 4C          CALL GETP
+0808  62 30 08 0E 29 5A          CALL GETP
 080E                             PUSHA
 080E  CA 01                        + LML SP,#1
 0810  58                           + STA M+
@@ -4571,26 +4571,26 @@
 
                          ; ---- GETP: A = the flags as a 6502 has them in a byte: N V 1 B D I Z C. The B is on, as PHP and BRK
                          ;      push it. (On the chip only an interrupt pushes it off)
-294C                             LOOSE
-294C  62 32 29 52 02 85  GETP:   CALL GETV
-2952  1A 10                      OR  DF
-2954  1A 11                      OR  IFL
-2956  0A 30                      OR  #$30
-2958  9B                         STA VV
-2959  87                         LDA NR
-295A  09 80                      AND #$80
-295C  22 0B                      ORS VV
-295E  84                         LDA CF
-295F  3B 65                      JNZ GETP1
-2961  08 01                      LDA #1
-2963  22 0B                      ORS VV
-2965  86                 GETP1:  LDA ZR
-2966  3B 6C                      JNZ GETP2
-2968  08 02                      LDA #2
+295A                             LOOSE
+295A  62 32 29 60 02 85  GETP:   CALL GETV
+2960  1A 10                      OR  DF
+2962  1A 11                      OR  IFL
+2964  0A 30                      OR  #$30
+2966  9B                         STA VV
+2967  87                         LDA NR
+2968  09 80                      AND #$80
 296A  22 0B                      ORS VV
-296C  8B                 GETP2:  LDA VV
-296D  63 30                      RET GETP
-296F  (5777 not used)
+296C  84                         LDA CF
+296D  3B 73                      JNZ GETP1
+296F  08 01                      LDA #1
+2971  22 0B                      ORS VV
+2973  86                 GETP1:  LDA ZR
+2974  3B 7A                      JNZ GETP2
+2976  08 02                      LDA #2
+2978  22 0B                      ORS VV
+297A  8B                 GETP2:  LDA VV
+297B  63 30                      RET GETP
+297D  (5763 not used)
                          ; ---- SETP: the flags from the byte in A
 0265                             LOOSE
 0265  97                 SETP:   STA NR
@@ -4708,36 +4708,36 @@
                          ; ============================================================
 
                          ; ---- PIAR: the byte at the address after the code, when its low half could be the keyboard's
-28D4                             LOOSE
-28D4                     PIAR:   OPERAND
-28D4  80                           + LDA PCL+
-28D5  54                           + LMP
-28D6  5A                           + INM
-28D7  5A                         INM
-28D8  10                         LDA M+
-28D9  93                         STA TH
-28DA                             OPERAND
-28DA  80                           + LDA PCL+
-28DB  54                           + LMP
-28DC  5A                           + INM
-28DD  10                         LDA M+
-28DE  92                         STA TL
-28DF  83                         LDA TH
-28E0  0B D0                      XOR #>KBD
-28E2  3B F8                      JNZ PIAR9
-28E4  82                         LDA TL
-28E5  0B 10                      XOR #$10
-28E7  32 28 FD                   JZ  PIAKEY              ; $D010: the key
-28EA  0B 01                      XOR #$01
-28EC  32 04 1E                   JZ  PIARDY              ; $D011: is there one?
-28EF  0B 03                      XOR #$03
-28F1  32 06 1C                   JZ  PIASCR              ; $D012: may a character be printed?
-28F4  0B 01                      XOR #$01
-28F6  3A FB                      JZ  PIARET              ; $D013: 0
-28F8  82                 PIAR9:  LDA TL+                 ; or it is only RAM
-28F9  54                         LMP
-28FA  10                         LDA M+
-28FB  63 30              PIARET: RET PIAR
+28E1                             LOOSE
+28E1                     PIAR:   OPERAND
+28E1  80                           + LDA PCL+
+28E2  54                           + LMP
+28E3  5A                           + INM
+28E4  5A                         INM
+28E5  10                         LDA M+
+28E6  93                         STA TH
+28E7                             OPERAND
+28E7  80                           + LDA PCL+
+28E8  54                           + LMP
+28E9  5A                           + INM
+28EA  10                         LDA M+
+28EB  92                         STA TL
+28EC  83                         LDA TH
+28ED  0B D0                      XOR #>KBD
+28EF  33 29 06                   JNZ PIAR9
+28F2  82                         LDA TL
+28F3  0B 10                      XOR #$10
+28F5  32 29 0B                   JZ  PIAKEY              ; $D010: the key
+28F8  0B 01                      XOR #$01
+28FA  32 04 1E                   JZ  PIARDY              ; $D011: is there one?
+28FD  0B 03                      XOR #$03
+28FF  32 06 1C                   JZ  PIASCR              ; $D012: may a character be printed?
+2902  0B 01                      XOR #$01
+2904  3A 09                      JZ  PIARET              ; $D013: 0
+2906  82                 PIAR9:  LDA TL+                 ; or it is only RAM
+2907  54                         LMP
+2908  10                         LDA M+
+2909  63 30              PIARET: RET PIAR
 061C                             LOOSE
 061C  18 FD              PIASCR: LDA LSR
 061E  09 20                      AND #$20
@@ -4746,31 +4746,50 @@
 0623  04                         ADD A
 0624  63 30                      RET PIAR
 041E                             LOOSE
-041E  62 32 28 FB 00 AC  PIARDY: CALL POLL,PIARET
-28FD                             LOOSE
-28FD  60 13 00           PIAKEY: STC KR,#0               ; reading the key clears $D011
-2900  18 12                      LDA KB
-2902  09 7F                      AND #$7F
-2904  0B 7F                      XOR #$7F
-2906  32 0A 06                   JZ  PIADEL              ; Delete and Backspace are both the Apple 1's rubout
-2909  0B 77                      XOR #$77
-290B  32 0A 06                   JZ  PIADEL
+041E  62 32 29 09 00 AC  PIARDY: CALL POLL,PIARET
+290B                             LOOSE
+290B  60 13 00           PIAKEY: STC KR,#0               ; reading the key clears $D011
 290E  18 12                      LDA KB
 2910  09 7F                      AND #$7F
-2912  0E 61                      SUB #'a'
-2914  3C 20                      JC  PIACAP
-2916  0E 1A                      SUB #26
-2918  3D 20                      JNC PIACAP
-291A  18 12                      LDA KB
-291C  0E 20                      SUB #$20                ; the Apple 1 had no small letters
-291E  5B 12                      STA KB
-2920  18 12              PIACAP: LDA KB
-2922  0A 80                      OR  #$80
-2924  63 30                      RET PIAR
+2912  0B 7F                      XOR #$7F
+2914  32 0A 06                   JZ  PIADEL              ; Delete and Backspace are both the Apple 1's rubout
+2917  0B 77                      XOR #$77
+2919  32 0A 06                   JZ  PIADEL
+291C  18 12                      LDA KB
+291E  09 7F                      AND #$7F
+2920  0E 61                      SUB #'a'
+2922  3C 2E                      JC  PIACAP
+2924  0E 1A                      SUB #26
+2926  3D 2E                      JNC PIACAP
+2928  18 12                      LDA KB
+292A  0E 20                      SUB #$20                ; the Apple 1 had no small letters
+292C  5B 12                      STA KB
+292E  18 12              PIACAP: LDA KB
+2930  0A 80                      OR  #$80
+2932  63 30                      RET PIAR
 0A06                             LOOSE
 0A06  08 DF              PIADEL: LDA #$DF
 0A08  63 30                      RET PIAR
 
+                         ; ============================================================
+                         ;  The folders of the card, one for each kind of file. A folder has room for 255 files, and is laid out as docs/sd-card.md says.
+                         ;  Where it starts on the card is the high byte of the sector's number: sector f x 65,536. That byte goes in C2, and stays there.
+                         ;  tools/card.py and simulator/machine.js have the same list.
+                         ; ============================================================
+                         F_B8S   = $00           ; B8Script's programs. This one is at the start of the card
+                         F_BAS   = $10           ; both BASICs'
+                         F_LSP   = $11           ; Lisp's
+                         F_FTH   = $12           ; Forth's, and whatever files its programs make
+                         F_PL    = $13           ; Prolog's
+                         F_Z     = $14           ; Zork's stories and saved games
+                         F_CH8   = $15           ; CHIP-8's games
+                         F_PTP   = $16           ; the KIM-1's paper tapes
+                         F_A1    = $17           ; the Apple 1's
+                         F_TXT   = $18           ; everything else
+
+                                 MACRO SDFOLDER
+                                 STI #F_A1
+                                 ENDM
                          ; ============================================================
                          ;  What a 6502 program can ask the ROM for, and the SD card a byte at a time. ROM banks 11 and 13 take this file in, after
                          ;  65c02.asm. A code that is no instruction of a 65C02 calls the ROM. These nine are here, $03 to $93, and
@@ -4781,6 +4800,7 @@
                          ;             SDS, SDB, SDSEL, SDP, SDIDLE, SDTO, SDTO2, SDTS, SDN, SDT, SDW, CNTH, CNTL (these two in this order),
                          ;             C0 to C5 (one after the other)
                          ;     SDPRE   C0 less 40, as a byte
+                         ;     SDFOLDER  a macro: C2 = this ROM's folder of the card. MAR is at C2, so an STI does it
                          ;     names   RBR, LSR, MCR and MSR: the UART
                          ; ============================================================
 
@@ -4872,7 +4892,7 @@
 
                          ; ---- The rest are the card's. Each leaves the carry off if it went well, and on if not
 1333                             PLACE $33               ; start the card
-1333  62 34 13 39 28 79          CALL SDSTART
+1333  62 34 13 39 28 86          CALL SDSTART
 1339  30 12 6A                   JMP CARDOK
 133C  (23 not used)
 0343                             PLACE $43               ; get ready to read from sector A (high) X (low)
@@ -4888,7 +4908,7 @@
 0370  30 12 6A                   JMP CARDOK
 0373  (16 not used)
 1353                             PLACE $53               ; A = the next byte from the card. One sector runs on into the next
-1353  62 36 13 59 28 49          CALL SDGET
+1353  62 36 13 59 28 56          CALL SDGET
 1359                             ANSWER AA
 1359  95                           + STA AA
 135A  96                           + STA ZR
@@ -4897,7 +4917,7 @@
 135F  (20 not used)
 1373                             PLACE $73               ; A is the next byte to the card
 1373  85                         LDA AA
-1374  62 36 13 7A 28 16          CALL SDPUT
+1374  62 36 13 7A 28 23          CALL SDPUT
 137A  30 12 6A                   JMP CARDOK
 137D  (22 not used)
 1393                             PLACE $93               ; finish the sector: read the rest of it, or fill it up with zeros
@@ -4906,11 +4926,11 @@
 1397  32 12 6A                   JZ  CARDOK
 139A  18 20                      LDA SDW
 139C  33 0C 21                   JNZ CLOSE1
-139F  62 36 13 A5 28 49          CALL SDGET
+139F  62 36 13 A5 28 56          CALL SDGET
 13A5  30 01 1E                   JMP GO
 0C21                             LOOSE
 0C21  08 00              CLOSE1: LDA #0
-0C23  62 36 0C 29 28 16          CALL SDPUT
+0C23  62 36 0C 29 28 23          CALL SDPUT
 0C29  30 01 1E                   JMP GO
 126A                             LOOSE
 126A  D4 FF              CARDOK: STC CF,#$FF
@@ -4920,7 +4940,7 @@
 126E  43                           + DISP JNZ
 126F  30 01 1D                     + JMP NEXTC
 04B2                             LOOSE
-04B2  62 30 04 B8 28 A7  SDFAIL: CALL SDX/SDOFF          ; the card is let go
+04B2  62 30 04 B8 28 B4  SDFAIL: CALL SDX/SDOFF          ; the card is let go
 04B8  61 21 00 00                STC CNTH,#0,#0
 04BC  D4 00                      STC CF,#0
 04BE                             NEXT1
@@ -4938,166 +4958,178 @@
 
                          ; ---- One byte each way. A = the byte to send. A = the byte that came. CALL SDX/SDRCV sends $FF,
                          ;      which is how a byte is fetched. CALL SDX/SDOFF lets go of the card first, and gives it 8 clocks
-28A7                             LOOSE
-28A7  60 18 27           SDOFF:  STC SDSEL,#$27
-28AA  08 FF              SDRCV:  LDA #$FF
-28AC  5B 16              SDX:    STA SDS
-28AE  60 17 01                   STC SDB,#1              ; a 1 that moves left until it falls out
-28B1  18 FE              SDX1:   LDA MSR                 ; bit 7 is the card's line, upside down,
-28B3  04                         ADD A                   ;   and now it is in the carry
-28B4  18 16                      LDA SDS
-28B6  05                         ADC A                   ; in at the bottom, and the top bit out to the carry
-28B7  5B 16                      STA SDS
-28B9  18 18                      LDA SDSEL               ; $2F: flow control, select low, clock low, data low.
-28BB  0F 00                      SBB #0                  ;   A 1 to send takes one off: data high
-28BD  5B FC                      STA MCR                 ; the clock falls, and our bit is on the line
-28BF  09 FB                      AND #$FB
-28C1  5B FC                      STA MCR                 ; the clock rises: the card takes the bit
-28C3  18 17                      LDA SDB
-28C5  04                         ADD A
-28C6  5B 17                      STA SDB
-28C8  3D B1                      JNC SDX1
-28CA  18 FE                      LDA MSR                 ; the eighth bit of the card's
-28CC  04                         ADD A
-28CD  18 16                      LDA SDS
-28CF  05                         ADC A
-28D0  0B FF                      XOR #$FF                ; (its line is upside down)
-28D2  63 30                      RET SDX
+28B4                             LOOSE
+28B4  60 18 27           SDOFF:  STC SDSEL,#$27
+28B7  08 FF              SDRCV:  LDA #$FF
+28B9  5B 16              SDX:    STA SDS
+28BB  60 17 01                   STC SDB,#1              ; a 1 that moves left until it falls out
+28BE  18 FE              SDX1:   LDA MSR                 ; bit 7 is the card's line, upside down,
+28C0  04                         ADD A                   ;   and now it is in the carry
+28C1  18 16                      LDA SDS
+28C3  05                         ADC A                   ; in at the bottom, and the top bit out to the carry
+28C4  5B 16                      STA SDS
+28C6  18 18                      LDA SDSEL               ; $2F: flow control, select low, clock low, data low.
+28C8  0F 00                      SBB #0                  ;   A 1 to send takes one off: data high
+28CA  5B FC                      STA MCR                 ; the clock falls, and our bit is on the line
+28CC  09 FB                      AND #$FB
+28CE  5B FC                      STA MCR                 ; the clock rises: the card takes the bit
+28D0  18 17                      LDA SDB
+28D2  04                         ADD A
+28D3  5B 17                      STA SDB
+28D5  3D BE                      JNC SDX1
+28D7  18 FE                      LDA MSR                 ; the eighth bit of the card's
+28D9  04                         ADD A
+28DA  18 16                      LDA SDS
+28DC  05                         ADC A
+28DD  0B FF                      XOR #$FF                ; (its line is upside down)
+28DF  63 30                      RET SDX
 
                          ; ---- Send a command. A = its first byte, and C1 to C5 are the rest. A = the card's answer XOR $FF,
                          ;      or 0 if none came. CALL SDCMD/SDWAIT only waits, for the first byte that is not $FF, and
                          ;      CALL SDCMD/SDWAIT0 for the first that is not SDIDLE. First 40 bytes are fetched and dropped
-27D8                             LOOSE
-27D8  5B 23              SDCMD:  STA C0
-27DA  60 19 FB                   STC SDP,#SDPRE
-27DD  62 30 27 E3 28 AA  SDCMD0: CALL SDX/SDRCV
-27E3  20 19                      INC SDP
-27E5  0B 23                      XOR #C0
-27E7  3B DD                      JNZ SDCMD0
-27E9  60 18 2F                   STC SDSEL,#$2F          ; the card is taken hold of
-27EC  4B 19              SDCMD1: LML SDP                 ; (MAR = the cell SDP points at)
-27EE  10                         LDA M+
-27EF  62 30 27 F5 28 AC          CALL SDX
-27F5  20 19                      INC SDP
-27F7  0B 29                      XOR #C0+6
-27F9  3B EC                      JNZ SDCMD1
-27FB  60 1A FF           SDWAIT: STC SDIDLE,#$FF
-27FE                     SDWAIT0:
-27FE  18 1D                      LDA SDTS
-2800  5B 1C                      STA SDTO2
-2802  62 30 28 08 28 AA  SDW1:   CALL SDX/SDRCV
-2808  1B 1A                      XOR SDIDLE
-280A  3B 14                      JNZ SDW2
-280C  20 1B                      INC SDTO
-280E  3B 02                      JNZ SDW1
-2810  20 1C                      INC SDTO2
-2812  3B 02                      JNZ SDW1
-2814  63 32              SDW2:   RET SDCMD
+27E4                             LOOSE
+27E4  5B 23              SDCMD:  STA C0
+27E6  60 19 FB                   STC SDP,#SDPRE
+27E9  62 30 27 EF 28 B7  SDCMD0: CALL SDX/SDRCV
+27EF  20 19                      INC SDP
+27F1  0B 23                      XOR #C0
+27F3  3B E9                      JNZ SDCMD0
+27F5  60 18 2F                   STC SDSEL,#$2F          ; the card is taken hold of
+27F8  4B 19              SDCMD1: LML SDP                 ; (MAR = the cell SDP points at)
+27FA  10                         LDA M+
+27FB  62 30 28 01 28 B9          CALL SDX
+2801  20 19                      INC SDP
+2803  0B 29                      XOR #C0+6
+2805  33 27 F8                   JNZ SDCMD1
+2808  60 1A FF           SDWAIT: STC SDIDLE,#$FF
+280B                     SDWAIT0:
+280B  18 1D                      LDA SDTS
+280D  5B 1C                      STA SDTO2
+280F  62 30 28 15 28 B7  SDW1:   CALL SDX/SDRCV
+2815  1B 1A                      XOR SDIDLE
+2817  3B 21                      JNZ SDW2
+2819  20 1B                      INC SDTO
+281B  3B 0F                      JNZ SDW1
+281D  20 1C                      INC SDTO2
+281F  3B 0F                      JNZ SDW1
+2821  63 32              SDW2:   RET SDCMD
 
                          ; ---- SDGET: A = the next byte of the sector. SDPUT: A is the next byte of it. The first of a sector
                          ;      gives the card its command, and the last sees it through
-2849                             LOOSE
-2849  18 22              SDGET:  LDA CNTL
-284B  1A 21                      OR  CNTH
-284D  3B 67                      JNZ SDGET1
-284F  08 51                      LDA #$51                ; command 17: read a sector
-2851  62 32 28 57 27 D8          CALL SDCMD
-2857  0B FF                      XOR #$FF
-2859  33 04 B2                   JNZ SDFAIL
-285C  62 32 28 62 27 FB          CALL SDCMD/SDWAIT       ; the card says $FE when it has found it
-2862  0B 01                      XOR #$01
-2864  33 04 B2                   JNZ SDFAIL
-2867  62 30 28 6D 28 AA  SDGET1: CALL SDX/SDRCV
-286D  5B 1F                      STA SDT
-286F  62 34 28 75 27 94          CALL SDCOUNT
-2875  18 1F                      LDA SDT
-2877  63 36                      RET SDGET
-2816                             LOOSE
-2816  5B 1F              SDPUT:  STA SDT
-2818  18 22                      LDA CNTL
-281A  1A 21                      OR  CNTH
-281C  3B 39                      JNZ SDPUT1
-281E  08 58                      LDA #$58                ; command 24: write one
-2820  62 32 28 26 27 D8          CALL SDCMD
-2826  0B FF                      XOR #$FF
-2828  33 04 B2                   JNZ SDFAIL
-282B  62 30 28 31 28 AA          CALL SDX/SDRCV          ; a byte's gap, and then $FE says that the sector follows
-2831  08 FE                      LDA #$FE
-2833  62 30 28 39 28 AC          CALL SDX
-2839  18 1F              SDPUT1: LDA SDT
-283B  62 30 28 41 28 AC          CALL SDX
-2841  62 34 28 47 27 94          CALL SDCOUNT
-2847  63 36                      RET SDPUT
+2856                             LOOSE
+2856  18 22              SDGET:  LDA CNTL
+2858  1A 21                      OR  CNTH
+285A  3B 74                      JNZ SDGET1
+285C  08 51                      LDA #$51                ; command 17: read a sector
+285E  62 32 28 64 27 E4          CALL SDCMD
+2864  0B FF                      XOR #$FF
+2866  33 04 B2                   JNZ SDFAIL
+2869  62 32 28 6F 28 08          CALL SDCMD/SDWAIT       ; the card says $FE when it has found it
+286F  0B 01                      XOR #$01
+2871  33 04 B2                   JNZ SDFAIL
+2874  62 30 28 7A 28 B7  SDGET1: CALL SDX/SDRCV
+287A  5B 1F                      STA SDT
+287C  62 34 28 82 27 A0          CALL SDCOUNT
+2882  18 1F                      LDA SDT
+2884  63 36                      RET SDGET
+2823                             LOOSE
+2823  5B 1F              SDPUT:  STA SDT
+2825  18 22                      LDA CNTL
+2827  1A 21                      OR  CNTH
+2829  3B 46                      JNZ SDPUT1
+282B  08 58                      LDA #$58                ; command 24: write one
+282D  62 32 28 33 27 E4          CALL SDCMD
+2833  0B FF                      XOR #$FF
+2835  33 04 B2                   JNZ SDFAIL
+2838  62 30 28 3E 28 B7          CALL SDX/SDRCV          ; a byte's gap, and then $FE says that the sector follows
+283E  08 FE                      LDA #$FE
+2840  62 30 28 46 28 B9          CALL SDX
+2846  18 1F              SDPUT1: LDA SDT
+2848  62 30 28 4E 28 B9          CALL SDX
+284E  62 34 28 54 27 A0          CALL SDCOUNT
+2854  63 36                      RET SDPUT
                          ; ---- One more byte of the sector is done. After the last come two of checksum, which nothing looks at
-2794                             LOOSE
-2794                     SDCOUNT:
-2794  20 22                      INC CNTL
-2796  3B D6                      JNZ SDCNT9
-2798  20 21                      INC CNTH
-279A  0B 02                      XOR #2
-279C  3B D6                      JNZ SDCNT9
-279E  60 21 00                   STC CNTH,#0
-27A1  62 30 27 A7 28 AA          CALL SDX/SDRCV
-27A7  62 30 27 AD 28 AA          CALL SDX/SDRCV
-27AD  18 20                      LDA SDW
-27AF  3A CA                      JZ  SDCNT1
-27B1  62 32 27 B7 27 FB          CALL SDCMD/SDWAIT       ; written: does the card say that it took it?
-27B7  09 1F                      AND #$1F
-27B9  0B 1A                      XOR #$1A
-27BB  33 04 B2                   JNZ SDFAIL
-27BE  60 1A 00                   STC SDIDLE,#0           ; then wait while it is busy
-27C1  62 32 27 C7 27 FE          CALL SDCMD/SDWAIT0
-27C7  32 04 B2                   JZ  SDFAIL
-27CA  62 30 27 D0 28 A7  SDCNT1: CALL SDX/SDOFF
-27D0  20 27                      INC C4
-27D2  3B D6                      JNZ SDCNT9
-27D4  20 26                      INC C3
-27D6  63 34              SDCNT9: RET SDCOUNT
+27A0                             LOOSE
+27A0                     SDCOUNT:
+27A0  20 22                      INC CNTL
+27A2  3B E2                      JNZ SDCNT9
+27A4  20 21                      INC CNTH
+27A6  0B 02                      XOR #2
+27A8  3B E2                      JNZ SDCNT9
+27AA  60 21 00                   STC CNTH,#0
+27AD  62 30 27 B3 28 B7          CALL SDX/SDRCV
+27B3  62 30 27 B9 28 B7          CALL SDX/SDRCV
+27B9  18 20                      LDA SDW
+27BB  3A D6                      JZ  SDCNT1
+27BD  62 32 27 C3 28 08          CALL SDCMD/SDWAIT       ; written: does the card say that it took it?
+27C3  09 1F                      AND #$1F
+27C5  0B 1A                      XOR #$1A
+27C7  33 04 B2                   JNZ SDFAIL
+27CA  60 1A 00                   STC SDIDLE,#0           ; then wait while it is busy
+27CD  62 32 27 D3 28 0B          CALL SDCMD/SDWAIT0
+27D3  32 04 B2                   JZ  SDFAIL
+27D6  62 30 27 DC 28 B4  SDCNT1: CALL SDX/SDOFF
+27DC  20 27                      INC C4
+27DE  3B E2                      JNZ SDCNT9
+27E0  20 26                      INC C3
+27E2  63 34              SDCNT9: RET SDCOUNT
 
                          ; ---- Start the card. The first command has a short wait, and a few tries: so an empty slot costs a tenth
                          ;      of a second, and not a whole one, at every reset
-2879                             LOOSE
-2879                     SDSTART:
-2879  60 1D FF                   STC SDTS,#$FF
-287C  60 1E F8                   STC SDN,#$F8
-287F  60 18 27           SDST0:  STC SDSEL,#$27          ; let go: the 40 bytes before the command are its 74 clocks
-2882  61 24 00 00                STC C1,#0,#0            ; command 0, "go idle", with its checksum
-2886  61 26 00 00                STC C3,#0,#0
-288A  60 28 95                   STC C5,#$95
-288D  08 40                      LDA #$40
-288F  62 32 28 95 27 D8          CALL SDCMD
-2895  0B FE                      XOR #$FE
-2897  32 26 F8                   JZ  SDST1               ; the answer must be 1, "idle"
-289A  62 30 28 A0 28 A7          CALL SDX/SDOFF
-28A0  20 1E                      INC SDN
-28A2  3B 7F                      JNZ SDST0
-28A4  30 04 B2                   JMP SDFAIL
-26F8                             LOOSE
-26F8  60 1D C0           SDST1:  STC SDTS,#$C0
-26FB  61 26 01 00                STC C3,#1,#0            ; command 8: "3.3 volts", with its checksum
-26FF  60 28 D5                   STC C5,#$D5
-2702  08 48                      LDA #$48
-2704  62 32 27 0A 27 D8          CALL SDCMD
-270A  60 24 40                   STC C1,#$40             ; commands 55 and 41, "start, and I can count in sectors", until it has
-270D  60 26 00                   STC C3,#0
-2710  60 1E 00                   STC SDN,#0
-2713  20 1E              SDST2:  INC SDN
-2715  32 04 B2                   JZ  SDFAIL
-2718  08 77                      LDA #$77
-271A  62 32 27 20 27 D8          CALL SDCMD
-2720  08 69                      LDA #$69
-2722  62 32 27 28 27 D8          CALL SDCMD
-2728  32 04 B2                   JZ  SDFAIL
-272B  0B FF                      XOR #$FF
-272D  3B 13                      JNZ SDST2
-272F  60 24 00                   STC C1,#0
-2732  08 7A                      LDA #$7A                ; command 58: does it count in sectors? One that counts in bytes is too old
-2734  62 32 27 3A 27 D8          CALL SDCMD
-273A  62 30 27 40 28 AA          CALL SDX/SDRCV
-2740  09 40                      AND #$40
-2742  32 04 B2                   JZ  SDFAIL
-2745  63 34                      RET SDSTART
+2886                             LOOSE
+2886                     SDSTART:
+2886  60 1D FF                   STC SDTS,#$FF
+2889  60 1E F8                   STC SDN,#$F8
+288C  60 18 27           SDST0:  STC SDSEL,#$27          ; let go: the 40 bytes before the command are its 74 clocks
+288F  61 24 00 00                STC C1,#0,#0            ; command 0, "go idle", with its checksum
+2893  61 26 00 00                STC C3,#0,#0
+2897  60 28 95                   STC C5,#$95
+289A  08 40                      LDA #$40
+289C  62 32 28 A2 27 E4          CALL SDCMD
+28A2  0B FE                      XOR #$FE
+28A4  32 27 03                   JZ  SDST1               ; the answer must be 1, "idle"
+28A7  62 30 28 AD 28 B4          CALL SDX/SDOFF
+28AD  20 1E                      INC SDN
+28AF  3B 8C                      JNZ SDST0
+28B1  30 04 B2                   JMP SDFAIL
+2703                             LOOSE
+2703  60 1D C0           SDST1:  STC SDTS,#$C0
+2706  61 26 01 00                STC C3,#1,#0            ; command 8: "3.3 volts", with its checksum
+270A  60 28 D5                   STC C5,#$D5
+270D  08 48                      LDA #$48
+270F  62 32 27 15 27 E4          CALL SDCMD
+2715  60 24 40                   STC C1,#$40             ; commands 55 and 41, "start, and I can count in sectors", until it has
+2718  60 26 00                   STC C3,#0
+271B  60 1E 00                   STC SDN,#0
+271E  20 1E              SDST2:  INC SDN
+2720  32 04 B2                   JZ  SDFAIL
+2723  08 77                      LDA #$77
+2725  62 32 27 2B 27 E4          CALL SDCMD
+272B  08 69                      LDA #$69
+272D  62 32 27 33 27 E4          CALL SDCMD
+2733  32 04 B2                   JZ  SDFAIL
+2736  0B FF                      XOR #$FF
+2738  3B 1E                      JNZ SDST2
+273A  61 24                      LDM C1                  ; (a sector's number starts with a 0 on every card,
+273C  00                         STI #0
+                                 SDFOLDER                ;   and then comes the folder)
+273D  17                           + STI #F_A1
+273E  08 7A                      LDA #$7A                ; command 58: does it count in sectors? One that counts in bytes is too old
+2740  62 32 27 46 27 E4          CALL SDCMD
+2746  62 30 27 4C 28 B7          CALL SDX/SDRCV
+274C  09 40                      AND #$40
+274E  32 04 B2                   JZ  SDFAIL
+2751  63 34                      RET SDSTART
 
+03A3                             PLACE $A3               ; from now on the card's sectors are those of folder A: folders.asm has their numbers. Starting the card
+03A3  85                         LDA AA                  ;   goes back to our own
+03A4  5B 25                      STA C2
+03A6                             NEXT1
+03A6  A0                           + INC PCL
+03A7  54                           + LMP
+03A8  43                           + DISP JNZ
+03A9  30 01 1D                     + JMP NEXTC
+03AC  (23 not used)
 
                          ; ============================================================
                          ;  The other codes that are no instruction stop, and so do WAI ($CB) and STP ($DB), which wait for what never comes here
@@ -5147,9 +5179,6 @@
 1B9B                             PLACE $9B
 1B9B  30 03 86                   JMP BAD
 1B9E  (29 not used)
-03A3                             PLACE $A3
-03A3  30 03 86                   JMP BAD
-03A6  (29 not used)
 0BAB                             PLACE $AB
 0BAB  30 03 86                   JMP BAD
 0BAE  (29 not used)
@@ -5260,14 +5289,14 @@
 2032  4C                           + STI #'L'
 2033  C9                           + STI #201
 2034  C1                           + STI #193
-2035  6A                           + STI #'j'
+2035  75                           + STI #'u'
 2036  C5                           + STI #197
 2037  00                           + STI #0
 2038  59 00                        + STI #0
 203A  59 00                        + STI #0
 203C  59 00                        + STI #0
 203E  4D 12 C1                     + LML #<CARD+18,#>CARD+18
-2041  5D C0                        + STI #192
+2041  5D C5                        + STI #197
 2043  C2                           + STI #194
 2044  00                           + STI #0
 2045  59 00                        + STI #0
@@ -5275,7 +5304,7 @@
 2049  59 00                        + STI #0
 204B  4D 18 C1                     + LML #<CARD+24,#>CARD+24
 204E  5D 20                        + STI #32
-2050  42                           + STI #'B'
+2050  47                           + STI #'G'
 2051  C2                           + STI #194
 2052  6C                           + STI #'l'
 2053  FC                           + STI #252
@@ -5294,7 +5323,7 @@
 2060  00                           + STI #0
 2061  4D 2A C1                     + LML #<CARD+42,#>CARD+42
 2064  5D 8E                        + STI #142
-2066  41                           + STI #'A'
+2066  4C                           + STI #'L'
 2067  C5                           + STI #197
 2068  AD                           + STI #173
 2069  11                           + STI #17
@@ -5324,7 +5353,7 @@
 2084  F0                           + STI #240
 2085  12                           + STI #18
 2086  9D                           + STI #157
-2087  6A                           + STI #'j'
+2087  75                           + STI #'u'
 2088  C5                           + STI #197
 2089  E8                           + STI #232
 208A  E0                           + STI #224
@@ -5350,13 +5379,13 @@
 20A1  C1                           + STI #193
 20A2  BA                           + STI #186
 20A3  8E                           + STI #142
-20A4  67                           + STI #'g'
+20A4  72                           + STI #'r'
 20A5  C5                           + STI #197
 20A6  A2                           + STI #162
 20A7  FF                           + STI #255
 20A8  E8                           + STI #232
 20A9  BD                           + STI #189
-20AA  6A                           + STI #'j'
+20AA  75                           + STI #'u'
 20AB  C5                           + STI #197
 20AC  C9                           + STI #201
 20AD  20                           + STI #32
@@ -5373,13 +5402,13 @@
 20BB  F0                           + STI #240
 20BC  6A                           + STI #'j'
 20BD  8E                           + STI #142
-20BE  68                           + STI #'h'
+20BE  73                           + STI #'s'
 20BF  C5                           + STI #197
 20C0  20                           + STI #32
-20C1  BA                           + STI #186
+20C1  C5                           + STI #197
 20C2  C4                           + STI #196
 20C3  EC                           + STI #236
-20C4  68                           + STI #'h'
+20C4  73                           + STI #'s'
 20C5  C5                           + STI #197
 20C6  F0                           + STI #240
 20C7  26                           + STI #'&'
@@ -5403,7 +5432,7 @@
 20DC  C1                           + STI #193
 20DD  E8                           + STI #232
 20DE  20                           + STI #32
-20DF  BA                           + STI #186
+20DF  C5                           + STI #197
 20E0  C4                           + STI #196
 20E1  C9                           + STI #201
 20E2  00                           + STI #0
@@ -5413,33 +5442,33 @@
 20E9  0E                           + STI #14
 20EA  E8                           + STI #232
 20EB  BD                           + STI #189
-20EC  6A                           + STI #'j'
+20EC  75                           + STI #'u'
 20ED  C5                           + STI #197
 20EE  C9                           + STI #201
 20EF  20                           + STI #32
 20F0  F0                           + STI #240
 20F1  F8                           + STI #248
 20F2  20                           + STI #32
-20F3  44                           + STI #'D'
+20F3  4F                           + STI #'O'
 20F4  C4                           + STI #196
 20F5  4C                           + STI #'L'
-20F6  E1                           + STI #225
+20F6  E6                           + STI #230
 20F7  C2                           + STI #194
 20F8  AE                           + STI #174
-20F9  68                           + STI #'h'
+20F9  73                           + STI #'s'
 20FA  C5                           + STI #197
 20FB  20                           + STI #32
 20FC  00                           + STI #0
 20FD  4D A8 C1                     + LML #<CARD+168,#>CARD+168
-2100  5D 44                        + STI #'D'
+2100  5D 4F                        + STI #'O'
 2102  C4                           + STI #196
 2103  20                           + STI #32
-2104  46                           + STI #'F'
+2104  4B                           + STI #'K'
 2105  C2                           + STI #194
 2106  A0                           + STI #160
 2107  46                           + STI #'F'
 2108  20                           + STI #32
-2109  2B                           + STI #'+'
+2109  30                           + STI #'0'
 210A  C2                           + STI #194
 210B  AD                           + STI #173
 210C  17                           + STI #23
@@ -5464,13 +5493,13 @@
 2122  CF                           + STI #207
 2123  C1                           + STI #193
 2124  4C                           + STI #'L'
-2125  E1                           + STI #225
+2125  E6                           + STI #230
 2126  C2                           + STI #194
 2127  20                           + STI #32
 2128  CF                           + STI #207
 2129  C1                           + STI #193
 212A  4C                           + STI #'L'
-212B  46                           + STI #'F'
+212B  4B                           + STI #'K'
 212C  C2                           + STI #194
 212D  BA                           + STI #186
 212E  E8                           + STI #232
@@ -5478,1263 +5507,1274 @@
 2130  00                           + STI #0
 2131  4D D2 C1                     + LML #<CARD+210,#>CARD+210
 2134  5D 8E                        + STI #142
-2136  67                           + STI #'g'
+2136  72                           + STI #'r'
 2137  C5                           + STI #197
 2138  A2                           + STI #162
 2139  00                           + STI #0
 213A  4D D7 C1                     + LML #<CARD+215,#>CARD+215
 213D  5D 8E                        + STI #142
-213F  41                           + STI #'A'
+213F  4C                           + STI #'L'
 2140  C5                           + STI #197
 2141  4C                           + STI #'L'
-2142  44                           + STI #'D'
+2142  4F                           + STI #'O'
 2143  C4                           + STI #196
 2144  A9                           + STI #169
 2145  01                           + STI #1
 2146  8D                           + STI #141
-2147  43                           + STI #'C'
+2147  4E                           + STI #'N'
 2148  C5                           + STI #197
-2149  20                           + STI #32
-214A  EB                           + STI #235
-214B  C3                           + STI #195
-214C  20                           + STI #32
-214D  1B                           + STI #27
-214E  C4                           + STI #196
-214F  AD                           + STI #173
-2150  55                           + STI #'U'
-2151  C5                           + STI #197
-2152  F0                           + STI #240
+2149  A9                           + STI #169
+214A  FF                           + STI #255
+214B  20                           + STI #32
+214C  E9                           + STI #233
+214D  C1                           + STI #193
+214E  A9                           + STI #169
+214F  02                           + STI #2
+2150  8D                           + STI #141
+2151  4D                           + STI #'M'
+2152  C5                           + STI #197
 2153  00                           + STI #0
 2154  4D EC C1                     + LML #<CARD+236,#>CARD+236
-2157  5D 2B                        + STI #'+'
-2159  20                           + STI #32
-215A  94                           + STI #148
-215B  C4                           + STI #196
-215C  D0                           + STI #208
-215D  26                           + STI #'&'
-215E  CE                           + STI #206
-215F  43                           + STI #'C'
+2157  5D 20                        + STI #32
+2159  F0                           + STI #240
+215A  C3                           + STI #195
+215B  20                           + STI #32
+215C  26                           + STI #'&'
+215D  C4                           + STI #196
+215E  AD                           + STI #173
+215F  60                           + STI #'`'
 2160  C5                           + STI #197
-2161  D0                           + STI #208
-2162  0A                           + STI #10
-2163  A9                           + STI #169
-2164  03                           + STI #3
-2165  8D                           + STI #141
-2166  43                           + STI #'C'
-2167  C5                           + STI #197
+2161  F0                           + STI #240
+2162  26                           + STI #'&'
+2163  CE                           + STI #206
+2164  4E                           + STI #'N'
+2165  C5                           + STI #197
+2166  D0                           + STI #208
+2167  0A                           + STI #10
 2168  A9                           + STI #169
-2169  0D                           + STI #13
-216A  20                           + STI #32
-216B  EF                           + STI #239
-216C  FF                           + STI #255
+2169  03                           + STI #3
+216A  8D                           + STI #141
+216B  4E                           + STI #'N'
+216C  C5                           + STI #197
 216D  00                           + STI #0
 216E  4D 01 C2                     + LML #<CARD+257,#>CARD+257
-2171  5D A2                        + STI #162
-2173  00                           + STI #0
-2174  4D 03 C2                     + LML #<CARD+259,#>CARD+259
-2177  5D BD                        + STI #189
-2179  55                           + STI #'U'
-217A  C5                           + STI #197
-217B  F0                           + STI #240
-217C  06                           + STI #6
-217D  20                           + STI #32
-217E  EF                           + STI #239
-217F  FF                           + STI #255
-2180  E8                           + STI #232
-2181  D0                           + STI #208
-2182  F5                           + STI #245
-2183  A9                           + STI #169
-2184  20                           + STI #32
-2185  20                           + STI #32
-2186  EF                           + STI #239
-2187  FF                           + STI #255
-2188  E8                           + STI #232
-2189  E0                           + STI #224
-218A  0D                           + STI #13
-218B  90                           + STI #144
-218C  F6                           + STI #246
-218D  00                           + STI #0
-218E  4D 18 C2                     + LML #<CARD+280,#>CARD+280
-2191  5D AD                        + STI #173
-2193  65                           + STI #'e'
-2194  C5                           + STI #197
-2195  C9                           + STI #201
-2196  FF                           + STI #255
-2197  D0                           + STI #208
-2198  C6                           + STI #198
-2199  93                           + STI #147
-219A  B0                           + STI #176
-219B  01                           + STI #1
-219C  60                           + STI #'`'
-219D  A2                           + STI #162
-219E  07                           + STI #7
-219F  8A                           + STI #138
-21A0  A8                           + STI #168
-21A1  AE                           + STI #174
-21A2  67                           + STI #'g'
-21A3  C5                           + STI #197
-21A4  9A                           + STI #154
-21A5  AD                           + STI #173
-21A6  41                           + STI #'A'
-21A7  00                           + STI #0
-21A8  4D 2D C2                     + LML #<CARD+301,#>CARD+301
-21AB  5D C5                        + STI #197
-21AD  D0                           + STI #208
-21AE  10                           + STI #16
-21AF  A9                           + STI #169
-21B0  0D                           + STI #13
-21B1  20                           + STI #32
-21B2  EF                           + STI #239
-21B3  FF                           + STI #255
-21B4  B9                           + STI #185
-21B5  F6                           + STI #246
-21B6  C4                           + STI #196
-21B7  20                           + STI #32
-21B8  EF                           + STI #239
-21B9  FF                           + STI #255
-21BA  C8                           + STI #200
-21BB  C9                           + STI #201
-21BC  80                           + STI #128
-21BD  90                           + STI #144
-21BE  F5                           + STI #245
-21BF  38                           + STI #'8'
-21C0  60                           + STI #'`'
-21C1  00                           + STI #0
-21C2  4D 42 C2                     + LML #<CARD+322,#>CARD+322
-21C5  5D BA                        + STI #186
-21C7  8E                           + STI #142
-21C8  67                           + STI #'g'
-21C9  C5                           + STI #197
-21CA  20                           + STI #32
-21CB  B3                           + STI #179
-21CC  C3                           + STI #195
-21CD  A2                           + STI #162
-21CE  1E                           + STI #30
-21CF  B0                           + STI #176
-21D0  D8                           + STI #216
-21D1  A2                           + STI #162
-21D2  FD                           + STI #253
-21D3  A9                           + STI #169
-21D4  00                           + STI #0
-21D5  4D 51 C2                     + LML #<CARD+337,#>CARD+337
-21D8  5D FD                        + STI #253
-21DA  65                           + STI #'e'
-21DB  C4                           + STI #196
-21DC  9D                           + STI #157
-21DD  54                           + STI #'T'
-21DE  C4                           + STI #196
-21DF  E8                           + STI #232
-21E0  D0                           + STI #208
-21E1  F5                           + STI #245
-21E2  AD                           + STI #173
-21E3  65                           + STI #'e'
-21E4  C5                           + STI #197
-21E5  43                           + STI #'C'
-21E6  B0                           + STI #176
-21E7  C3                           + STI #195
-21E8  A2                           + STI #162
-21E9  03                           + STI #3
-21EA  BD                           + STI #189
-21EB  EB                           + STI #235
-21EC  C4                           + STI #196
-21ED  9D                           + STI #157
-21EE  00                           + STI #0
-21EF  4D 66 C2                     + LML #<CARD+358,#>CARD+358
-21F2  5D 14                        + STI #20
-21F4  C1                           + STI #193
-21F5  CA                           + STI #202
-21F6  10                           + STI #16
-21F7  F7                           + STI #247
-21F8  AD                           + STI #173
-21F9  42                           + STI #'B'
-21FA  C5                           + STI #197
+2171  5D A9                        + STI #169
+2173  0D                           + STI #13
+2174  20                           + STI #32
+2175  EF                           + STI #239
+2176  FF                           + STI #255
+2177  A2                           + STI #162
+2178  00                           + STI #0
+2179  4D 08 C2                     + LML #<CARD+264,#>CARD+264
+217C  5D BD                        + STI #189
+217E  60                           + STI #'`'
+217F  C5                           + STI #197
+2180  F0                           + STI #240
+2181  06                           + STI #6
+2182  20                           + STI #32
+2183  EF                           + STI #239
+2184  FF                           + STI #255
+2185  E8                           + STI #232
+2186  D0                           + STI #208
+2187  F5                           + STI #245
+2188  A9                           + STI #169
+2189  20                           + STI #32
+218A  20                           + STI #32
+218B  EF                           + STI #239
+218C  FF                           + STI #255
+218D  E8                           + STI #232
+218E  E0                           + STI #224
+218F  0D                           + STI #13
+2190  90                           + STI #144
+2191  F6                           + STI #246
+2192  00                           + STI #0
+2193  4D 1D C2                     + LML #<CARD+285,#>CARD+285
+2196  5D AD                        + STI #173
+2198  70                           + STI #'p'
+2199  C5                           + STI #197
+219A  C9                           + STI #201
+219B  FF                           + STI #255
+219C  D0                           + STI #208
+219D  CB                           + STI #203
+219E  93                           + STI #147
+219F  B0                           + STI #176
+21A0  01                           + STI #1
+21A1  60                           + STI #'`'
+21A2  A2                           + STI #162
+21A3  07                           + STI #7
+21A4  8A                           + STI #138
+21A5  A8                           + STI #168
+21A6  AE                           + STI #174
+21A7  72                           + STI #'r'
+21A8  C5                           + STI #197
+21A9  9A                           + STI #154
+21AA  AD                           + STI #173
+21AB  4C                           + STI #'L'
+21AC  00                           + STI #0
+21AD  4D 32 C2                     + LML #<CARD+306,#>CARD+306
+21B0  5D C5                        + STI #197
+21B2  D0                           + STI #208
+21B3  10                           + STI #16
+21B4  A9                           + STI #169
+21B5  0D                           + STI #13
+21B6  20                           + STI #32
+21B7  EF                           + STI #239
+21B8  FF                           + STI #255
+21B9  B9                           + STI #185
+21BA  01                           + STI #1
+21BB  C5                           + STI #197
+21BC  20                           + STI #32
+21BD  EF                           + STI #239
+21BE  FF                           + STI #255
+21BF  C8                           + STI #200
+21C0  C9                           + STI #201
+21C1  80                           + STI #128
+21C2  90                           + STI #144
+21C3  F5                           + STI #245
+21C4  38                           + STI #'8'
+21C5  60                           + STI #'`'
+21C6  00                           + STI #0
+21C7  4D 47 C2                     + LML #<CARD+327,#>CARD+327
+21CA  5D BA                        + STI #186
+21CC  8E                           + STI #142
+21CD  72                           + STI #'r'
+21CE  C5                           + STI #197
+21CF  20                           + STI #32
+21D0  B8                           + STI #184
+21D1  C3                           + STI #195
+21D2  A2                           + STI #162
+21D3  1E                           + STI #30
+21D4  B0                           + STI #176
+21D5  D8                           + STI #216
+21D6  A2                           + STI #162
+21D7  FD                           + STI #253
+21D8  A9                           + STI #169
+21D9  00                           + STI #0
+21DA  4D 56 C2                     + LML #<CARD+342,#>CARD+342
+21DD  5D FD                        + STI #253
+21DF  70                           + STI #'p'
+21E0  C4                           + STI #196
+21E1  9D                           + STI #157
+21E2  5F                           + STI #'_'
+21E3  C4                           + STI #196
+21E4  E8                           + STI #232
+21E5  D0                           + STI #208
+21E6  F5                           + STI #245
+21E7  AD                           + STI #173
+21E8  70                           + STI #'p'
+21E9  C5                           + STI #197
+21EA  43                           + STI #'C'
+21EB  B0                           + STI #176
+21EC  C3                           + STI #195
+21ED  A2                           + STI #162
+21EE  03                           + STI #3
+21EF  BD                           + STI #189
+21F0  F6                           + STI #246
+21F1  C4                           + STI #196
+21F2  9D                           + STI #157
+21F3  00                           + STI #0
+21F4  4D 6B C2                     + LML #<CARD+363,#>CARD+363
+21F7  5D 14                        + STI #20
+21F9  C1                           + STI #193
+21FA  CA                           + STI #202
 21FB  10                           + STI #16
-21FC  0E                           + STI #14
-21FD  E8                           + STI #232
-21FE  20                           + STI #32
-21FF  C3                           + STI #195
-2200  C2                           + STI #194
-2201  B0                           + STI #176
-2202  41                           + STI #'A'
-2203  9D                           + STI #157
-2204  14                           + STI #20
-2205  C1                           + STI #193
-2206  E8                           + STI #232
-2207  E0                           + STI #224
-2208  00                           + STI #0
-2209  4D 7B C2                     + LML #<CARD+379,#>CARD+379
-220C  5D 04                        + STI #4
-220E  D0                           + STI #208
-220F  F3                           + STI #243
-2210  AD                           + STI #173
-2211  14                           + STI #20
-2212  C1                           + STI #193
-2213  8D                           + STI #141
-2214  C0                           + STI #192
-2215  C2                           + STI #194
-2216  AD                           + STI #173
-2217  15                           + STI #21
-2218  C1                           + STI #193
-2219  8D                           + STI #141
-221A  C1                           + STI #193
-221B  C2                           + STI #194
-221C  AD                           + STI #173
+21FC  F7                           + STI #247
+21FD  AD                           + STI #173
+21FE  4D                           + STI #'M'
+21FF  C5                           + STI #197
+2200  10                           + STI #16
+2201  0E                           + STI #14
+2202  E8                           + STI #232
+2203  20                           + STI #32
+2204  C8                           + STI #200
+2205  C2                           + STI #194
+2206  B0                           + STI #176
+2207  41                           + STI #'A'
+2208  9D                           + STI #157
+2209  14                           + STI #20
+220A  C1                           + STI #193
+220B  E8                           + STI #232
+220C  E0                           + STI #224
+220D  00                           + STI #0
+220E  4D 80 C2                     + LML #<CARD+384,#>CARD+384
+2211  5D 04                        + STI #4
+2213  D0                           + STI #208
+2214  F3                           + STI #243
+2215  AD                           + STI #173
+2216  14                           + STI #20
+2217  C1                           + STI #193
+2218  8D                           + STI #141
+2219  C5                           + STI #197
+221A  C2                           + STI #194
+221B  AD                           + STI #173
+221C  15                           + STI #21
 221D  C1                           + STI #193
-221E  C2                           + STI #194
-221F  C9                           + STI #201
-2220  FE                           + STI #254
-2221  F0                           + STI #240
-2222  00                           + STI #0
-2223  4D 90 C2                     + LML #<CARD+400,#>CARD+400
-2226  5D 26                        + STI #'&'
-2228  C9                           + STI #201
-2229  C1                           + STI #193
-222A  90                           + STI #144
-222B  04                           + STI #4
-222C  C9                           + STI #201
-222D  C6                           + STI #198
-222E  90                           + STI #144
-222F  1E                           + STI #30
-2230  20                           + STI #32
-2231  C3                           + STI #195
-2232  C2                           + STI #194
-2233  B0                           + STI #176
-2234  0E                           + STI #14
+221E  8D                           + STI #141
+221F  C6                           + STI #198
+2220  C2                           + STI #194
+2221  AD                           + STI #173
+2222  C6                           + STI #198
+2223  C2                           + STI #194
+2224  C9                           + STI #201
+2225  FE                           + STI #254
+2226  F0                           + STI #240
+2227  00                           + STI #0
+2228  4D 95 C2                     + LML #<CARD+405,#>CARD+405
+222B  5D 26                        + STI #'&'
+222D  C9                           + STI #201
+222E  C1                           + STI #193
+222F  90                           + STI #144
+2230  04                           + STI #4
+2231  C9                           + STI #201
+2232  C6                           + STI #198
+2233  90                           + STI #144
+2234  1E                           + STI #30
 2235  20                           + STI #32
-2236  BF                           + STI #191
+2236  C8                           + STI #200
 2237  C2                           + STI #194
-2238  EE                           + STI #238
-2239  C0                           + STI #192
-223A  C2                           + STI #194
-223B  D0                           + STI #208
-223C  00                           + STI #0
-223D  4D A5 C2                     + LML #<CARD+421,#>CARD+421
-2240  5D F3                        + STI #243
-2242  EE                           + STI #238
-2243  C1                           + STI #193
-2244  C2                           + STI #194
-2245  4C                           + STI #'L'
-2246  8A                           + STI #138
-2247  C2                           + STI #194
-2248  AE                           + STI #174
-2249  42                           + STI #'B'
-224A  C5                           + STI #197
-224B  30                           + STI #'0'
-224C  03                           + STI #3
-224D  20                           + STI #32
-224E  BF                           + STI #191
-224F  C2                           + STI #194
-2250  4C                           + STI #'L'
-2251  1F                           + STI #31
-2252  C2                           + STI #194
-2253  20                           + STI #32
-2254  1F                           + STI #31
-2255  C2                           + STI #194
-2256  00                           + STI #0
-2257  4D BA C2                     + LML #<CARD+442,#>CARD+442
-225A  5D A2                        + STI #162
-225C  25                           + STI #'%'
-225D  4C                           + STI #'L'
-225E  25                           + STI #'%'
-225F  C2                           + STI #194
-2260  8D                           + STI #141
-2261  FF                           + STI #255
-2262  FF                           + STI #255
-2263  60                           + STI #'`'
-2264  20                           + STI #32
-2265  D3                           + STI #211
-2266  C2                           + STI #194
-2267  F0                           + STI #240
-2268  04                           + STI #4
-2269  53                           + STI #'S'
-226A  B0                           + STI #176
-226B  05                           + STI #5
-226C  60                           + STI #'`'
-226D  A9                           + STI #169
-226E  00                           + STI #0
-226F  4D CE C2                     + LML #<CARD+462,#>CARD+462
-2272  5D 38                        + STI #'8'
-2274  60                           + STI #'`'
-2275  4C                           + STI #'L'
-2276  23                           + STI #'#'
-2277  C2                           + STI #194
-2278  EE                           + STI #238
-2279  51                           + STI #'Q'
-227A  C5                           + STI #197
-227B  D0                           + STI #208
-227C  08                           + STI #8
+2238  B0                           + STI #176
+2239  0E                           + STI #14
+223A  20                           + STI #32
+223B  C4                           + STI #196
+223C  C2                           + STI #194
+223D  EE                           + STI #238
+223E  C5                           + STI #197
+223F  C2                           + STI #194
+2240  D0                           + STI #208
+2241  00                           + STI #0
+2242  4D AA C2                     + LML #<CARD+426,#>CARD+426
+2245  5D F3                        + STI #243
+2247  EE                           + STI #238
+2248  C6                           + STI #198
+2249  C2                           + STI #194
+224A  4C                           + STI #'L'
+224B  8F                           + STI #143
+224C  C2                           + STI #194
+224D  AE                           + STI #174
+224E  4D                           + STI #'M'
+224F  C5                           + STI #197
+2250  30                           + STI #'0'
+2251  03                           + STI #3
+2252  20                           + STI #32
+2253  C4                           + STI #196
+2254  C2                           + STI #194
+2255  4C                           + STI #'L'
+2256  24                           + STI #'$'
+2257  C2                           + STI #194
+2258  20                           + STI #32
+2259  24                           + STI #'$'
+225A  C2                           + STI #194
+225B  00                           + STI #0
+225C  4D BF C2                     + LML #<CARD+447,#>CARD+447
+225F  5D A2                        + STI #162
+2261  25                           + STI #'%'
+2262  4C                           + STI #'L'
+2263  2A                           + STI #'*'
+2264  C2                           + STI #194
+2265  8D                           + STI #141
+2266  FF                           + STI #255
+2267  FF                           + STI #255
+2268  60                           + STI #'`'
+2269  20                           + STI #32
+226A  D8                           + STI #216
+226B  C2                           + STI #194
+226C  F0                           + STI #240
+226D  04                           + STI #4
+226E  53                           + STI #'S'
+226F  B0                           + STI #176
+2270  05                           + STI #5
+2271  60                           + STI #'`'
+2272  A9                           + STI #169
+2273  00                           + STI #0
+2274  4D D3 C2                     + LML #<CARD+467,#>CARD+467
+2277  5D 38                        + STI #'8'
+2279  60                           + STI #'`'
+227A  4C                           + STI #'L'
+227B  28                           + STI #'('
+227C  C2                           + STI #194
 227D  EE                           + STI #238
-227E  52                           + STI #'R'
+227E  5C                           + STI #'\'
 227F  C5                           + STI #197
 2280  D0                           + STI #208
-2281  03                           + STI #3
+2281  08                           + STI #8
 2282  EE                           + STI #238
-2283  53                           + STI #'S'
+2283  5D                           + STI #']'
 2284  C5                           + STI #197
-2285  60                           + STI #'`'
-2286  A2                           + STI #162
-2287  3C                           + STI #'<'
-2288  00                           + STI #0
-2289  4D E3 C2                     + LML #<CARD+483,#>CARD+483
-228C  5D AD                        + STI #173
-228E  42                           + STI #'B'
-228F  C5                           + STI #197
-2290  10                           + STI #16
-2291  6B                           + STI #'k'
-2292  AD                           + STI #173
-2293  10                           + STI #16
-2294  C1                           + STI #193
-2295  CD                           + STI #205
-2296  0E                           + STI #14
-2297  C1                           + STI #193
-2298  AD                           + STI #173
-2299  11                           + STI #17
-229A  C1                           + STI #193
-229B  ED                           + STI #237
-229C  0F                           + STI #15
-229D  C1                           + STI #193
-229E  90                           + STI #144
-229F  5D                           + STI #']'
-22A0  20                           + STI #32
-22A1  B3                           + STI #179
-22A2  00                           + STI #0
-22A3  4D F8 C2                     + LML #<CARD+504,#>CARD+504
-22A6  5D C3                        + STI #195
-22A8  AD                           + STI #173
-22A9  65                           + STI #'e'
-22AA  C5                           + STI #197
-22AB  90                           + STI #144
-22AC  0A                           + STI #10
-22AD  A2                           + STI #162
-22AE  33                           + STI #'3'
-22AF  AD                           + STI #173
-22B0  66                           + STI #'f'
-22B1  C5                           + STI #197
-22B2  8D                           + STI #141
-22B3  65                           + STI #'e'
-22B4  C5                           + STI #197
-22B5  F0                           + STI #240
-22B6  4B                           + STI #'K'
-22B7  A2                           + STI #162
-22B8  00                           + STI #0
-22B9  4D 0A C3                     + LML #<CARD+522,#>CARD+522
-22BC  5D 8E                        + STI #142
-22BE  51                           + STI #'Q'
-22BF  C5                           + STI #197
-22C0  8E                           + STI #142
-22C1  52                           + STI #'R'
-22C2  C5                           + STI #197
-22C3  8E                           + STI #142
-22C4  53                           + STI #'S'
-22C5  C5                           + STI #197
-22C6  63                           + STI #'c'
-22C7  B0                           + STI #176
-22C8  40                           + STI #'@'
-22C9  A2                           + STI #162
-22CA  02                           + STI #2
-22CB  AD                           + STI #173
-22CC  0E                           + STI #14
-22CD  C1                           + STI #193
-22CE  20                           + STI #32
-22CF  A2                           + STI #162
-22D0  C3                           + STI #195
-22D1  AD                           + STI #173
-22D2  00                           + STI #0
-22D3  4D 1F C3                     + LML #<CARD+543,#>CARD+543
-22D6  5D 0F                        + STI #15
-22D8  C1                           + STI #193
-22D9  20                           + STI #32
-22DA  A2                           + STI #162
-22DB  C3                           + STI #195
-22DC  CA                           + STI #202
-22DD  D0                           + STI #208
-22DE  F1                           + STI #241
-22DF  AD                           + STI #173
-22E0  0E                           + STI #14
-22E1  C1                           + STI #193
-22E2  8D                           + STI #141
-22E3  34                           + STI #'4'
-22E4  C3                           + STI #195
-22E5  AD                           + STI #173
-22E6  0F                           + STI #15
-22E7  C1                           + STI #193
-22E8  8D                           + STI #141
-22E9  35                           + STI #'5'
-22EA  C3                           + STI #195
-22EB  AD                           + STI #173
-22EC  00                           + STI #0
-22ED  4D 34 C3                     + LML #<CARD+564,#>CARD+564
-22F0  5D FF                        + STI #255
-22F2  FF                           + STI #255
-22F3  20                           + STI #32
-22F4  A2                           + STI #162
-22F5  C3                           + STI #195
-22F6  AD                           + STI #173
-22F7  34                           + STI #'4'
-22F8  C3                           + STI #195
-22F9  CD                           + STI #205
-22FA  10                           + STI #16
-22FB  C1                           + STI #193
-22FC  D0                           + STI #208
-22FD  08                           + STI #8
-22FE  AD                           + STI #173
-22FF  35                           + STI #'5'
-2300  C3                           + STI #195
-2301  CD                           + STI #205
-2302  11                           + STI #17
-2303  C1                           + STI #193
-2304  F0                           + STI #240
-2305  10                           + STI #16
-2306  00                           + STI #0
-2307  4D 49 C3                     + LML #<CARD+585,#>CARD+585
-230A  5D EE                        + STI #238
-230C  34                           + STI #'4'
-230D  C3                           + STI #195
-230E  D0                           + STI #208
-230F  E5                           + STI #229
-2310  EE                           + STI #238
-2311  35                           + STI #'5'
+2285  D0                           + STI #208
+2286  03                           + STI #3
+2287  EE                           + STI #238
+2288  5E                           + STI #'^'
+2289  C5                           + STI #197
+228A  60                           + STI #'`'
+228B  A2                           + STI #162
+228C  3C                           + STI #'<'
+228D  00                           + STI #0
+228E  4D E8 C2                     + LML #<CARD+488,#>CARD+488
+2291  5D AD                        + STI #173
+2293  4D                           + STI #'M'
+2294  C5                           + STI #197
+2295  10                           + STI #16
+2296  6B                           + STI #'k'
+2297  AD                           + STI #173
+2298  10                           + STI #16
+2299  C1                           + STI #193
+229A  CD                           + STI #205
+229B  0E                           + STI #14
+229C  C1                           + STI #193
+229D  AD                           + STI #173
+229E  11                           + STI #17
+229F  C1                           + STI #193
+22A0  ED                           + STI #237
+22A1  0F                           + STI #15
+22A2  C1                           + STI #193
+22A3  90                           + STI #144
+22A4  5D                           + STI #']'
+22A5  20                           + STI #32
+22A6  B8                           + STI #184
+22A7  00                           + STI #0
+22A8  4D FD C2                     + LML #<CARD+509,#>CARD+509
+22AB  5D C3                        + STI #195
+22AD  AD                           + STI #173
+22AE  70                           + STI #'p'
+22AF  C5                           + STI #197
+22B0  90                           + STI #144
+22B1  0A                           + STI #10
+22B2  A2                           + STI #162
+22B3  33                           + STI #'3'
+22B4  AD                           + STI #173
+22B5  71                           + STI #'q'
+22B6  C5                           + STI #197
+22B7  8D                           + STI #141
+22B8  70                           + STI #'p'
+22B9  C5                           + STI #197
+22BA  F0                           + STI #240
+22BB  4B                           + STI #'K'
+22BC  A2                           + STI #162
+22BD  00                           + STI #0
+22BE  4D 0F C3                     + LML #<CARD+527,#>CARD+527
+22C1  5D 8E                        + STI #142
+22C3  5C                           + STI #'\'
+22C4  C5                           + STI #197
+22C5  8E                           + STI #142
+22C6  5D                           + STI #']'
+22C7  C5                           + STI #197
+22C8  8E                           + STI #142
+22C9  5E                           + STI #'^'
+22CA  C5                           + STI #197
+22CB  63                           + STI #'c'
+22CC  B0                           + STI #176
+22CD  40                           + STI #'@'
+22CE  A2                           + STI #162
+22CF  02                           + STI #2
+22D0  AD                           + STI #173
+22D1  0E                           + STI #14
+22D2  C1                           + STI #193
+22D3  20                           + STI #32
+22D4  A7                           + STI #167
+22D5  C3                           + STI #195
+22D6  AD                           + STI #173
+22D7  00                           + STI #0
+22D8  4D 24 C3                     + LML #<CARD+548,#>CARD+548
+22DB  5D 0F                        + STI #15
+22DD  C1                           + STI #193
+22DE  20                           + STI #32
+22DF  A7                           + STI #167
+22E0  C3                           + STI #195
+22E1  CA                           + STI #202
+22E2  D0                           + STI #208
+22E3  F1                           + STI #241
+22E4  AD                           + STI #173
+22E5  0E                           + STI #14
+22E6  C1                           + STI #193
+22E7  8D                           + STI #141
+22E8  39                           + STI #'9'
+22E9  C3                           + STI #195
+22EA  AD                           + STI #173
+22EB  0F                           + STI #15
+22EC  C1                           + STI #193
+22ED  8D                           + STI #141
+22EE  3A                           + STI #':'
+22EF  C3                           + STI #195
+22F0  AD                           + STI #173
+22F1  00                           + STI #0
+22F2  4D 39 C3                     + LML #<CARD+569,#>CARD+569
+22F5  5D FF                        + STI #255
+22F7  FF                           + STI #255
+22F8  20                           + STI #32
+22F9  A7                           + STI #167
+22FA  C3                           + STI #195
+22FB  AD                           + STI #173
+22FC  39                           + STI #'9'
+22FD  C3                           + STI #195
+22FE  CD                           + STI #205
+22FF  10                           + STI #16
+2300  C1                           + STI #193
+2301  D0                           + STI #208
+2302  08                           + STI #8
+2303  AD                           + STI #173
+2304  3A                           + STI #':'
+2305  C3                           + STI #195
+2306  CD                           + STI #205
+2307  11                           + STI #17
+2308  C1                           + STI #193
+2309  F0                           + STI #240
+230A  10                           + STI #16
+230B  00                           + STI #0
+230C  4D 4E C3                     + LML #<CARD+590,#>CARD+590
+230F  5D EE                        + STI #238
+2311  39                           + STI #'9'
 2312  C3                           + STI #195
 2313  D0                           + STI #208
-2314  E0                           + STI #224
-2315  4C                           + STI #'L'
-2316  25                           + STI #'%'
-2317  C2                           + STI #194
-2318  4C                           + STI #'L'
-2319  23                           + STI #'#'
-231A  C2                           + STI #194
-231B  A9                           + STI #169
-231C  00                           + STI #0
-231D  4D 5B C3                     + LML #<CARD+603,#>CARD+603
-2320  5D 73                        + STI #'s'
-2322  B0                           + STI #176
-2323  F8                           + STI #248
-2324  20                           + STI #32
-2325  1F                           + STI #31
-2326  C2                           + STI #194
-2327  20                           + STI #32
-2328  A8                           + STI #168
-2329  C3                           + STI #195
-232A  43                           + STI #'C'
-232B  A2                           + STI #162
-232C  00                           + STI #0
-232D  4D 67 C3                     + LML #<CARD+615,#>CARD+615
-2330  5D 20                        + STI #32
-2332  C8                           + STI #200
-2333  C2                           + STI #194
-2334  9D                           + STI #157
-2335  92                           + STI #146
-2336  C5                           + STI #197
-2337  E8                           + STI #232
-2338  D0                           + STI #208
-2339  F7                           + STI #247
-233A  20                           + STI #32
-233B  1F                           + STI #31
-233C  C2                           + STI #194
-233D  AD                           + STI #173
-233E  65                           + STI #'e'
-233F  C5                           + STI #197
-2340  0A                           + STI #10
-2341  0A                           + STI #10
-2342  0A                           + STI #10
-2343  0A                           + STI #10
-2344  AA                           + STI #170
-2345  A0                           + STI #160
-2346  00                           + STI #0
-2347  4D 7C C3                     + LML #<CARD+636,#>CARD+636
-234A  59 00                        + STI #0
-234C  5D B9                        + STI #185
-234E  44                           + STI #'D'
-234F  C5                           + STI #197
-2350  9D                           + STI #157
-2351  92                           + STI #146
-2352  C5                           + STI #197
-2353  E8                           + STI #232
-2354  C8                           + STI #200
-2355  C0                           + STI #192
-2356  10                           + STI #16
-2357  D0                           + STI #208
-2358  F4                           + STI #244
-2359  20                           + STI #32
-235A  A8                           + STI #168
-235B  C3                           + STI #195
-235C  63                           + STI #'c'
-235D  A2                           + STI #162
-235E  00                           + STI #0
-235F  4D 8F C3                     + LML #<CARD+655,#>CARD+655
-2362  5D BD                        + STI #189
-2364  92                           + STI #146
-2365  C5                           + STI #197
-2366  73                           + STI #'s'
-2367  B0                           + STI #176
-2368  C1                           + STI #193
-2369  E8                           + STI #232
-236A  D0                           + STI #208
-236B  F7                           + STI #247
-236C  20                           + STI #32
-236D  1F                           + STI #31
-236E  C2                           + STI #194
-236F  A0                           + STI #160
-2370  41                           + STI #'A'
+2314  E5                           + STI #229
+2315  EE                           + STI #238
+2316  3A                           + STI #':'
+2317  C3                           + STI #195
+2318  D0                           + STI #208
+2319  E0                           + STI #224
+231A  4C                           + STI #'L'
+231B  2A                           + STI #'*'
+231C  C2                           + STI #194
+231D  4C                           + STI #'L'
+231E  28                           + STI #'('
+231F  C2                           + STI #194
+2320  A9                           + STI #169
+2321  00                           + STI #0
+2322  4D 60 C3                     + LML #<CARD+608,#>CARD+608
+2325  5D 73                        + STI #'s'
+2327  B0                           + STI #176
+2328  F8                           + STI #248
+2329  20                           + STI #32
+232A  24                           + STI #'$'
+232B  C2                           + STI #194
+232C  20                           + STI #32
+232D  AD                           + STI #173
+232E  C3                           + STI #195
+232F  43                           + STI #'C'
+2330  A2                           + STI #162
+2331  00                           + STI #0
+2332  4D 6C C3                     + LML #<CARD+620,#>CARD+620
+2335  5D 20                        + STI #32
+2337  CD                           + STI #205
+2338  C2                           + STI #194
+2339  9D                           + STI #157
+233A  9D                           + STI #157
+233B  C5                           + STI #197
+233C  E8                           + STI #232
+233D  D0                           + STI #208
+233E  F7                           + STI #247
+233F  20                           + STI #32
+2340  24                           + STI #'$'
+2341  C2                           + STI #194
+2342  AD                           + STI #173
+2343  70                           + STI #'p'
+2344  C5                           + STI #197
+2345  0A                           + STI #10
+2346  0A                           + STI #10
+2347  0A                           + STI #10
+2348  0A                           + STI #10
+2349  AA                           + STI #170
+234A  A0                           + STI #160
+234B  00                           + STI #0
+234C  4D 81 C3                     + LML #<CARD+641,#>CARD+641
+234F  59 00                        + STI #0
+2351  5D B9                        + STI #185
+2353  4F                           + STI #'O'
+2354  C5                           + STI #197
+2355  9D                           + STI #157
+2356  9D                           + STI #157
+2357  C5                           + STI #197
+2358  E8                           + STI #232
+2359  C8                           + STI #200
+235A  C0                           + STI #192
+235B  10                           + STI #16
+235C  D0                           + STI #208
+235D  F4                           + STI #244
+235E  20                           + STI #32
+235F  AD                           + STI #173
+2360  C3                           + STI #195
+2361  63                           + STI #'c'
+2362  A2                           + STI #162
+2363  00                           + STI #0
+2364  4D 94 C3                     + LML #<CARD+660,#>CARD+660
+2367  5D BD                        + STI #189
+2369  9D                           + STI #157
+236A  C5                           + STI #197
+236B  73                           + STI #'s'
+236C  B0                           + STI #176
+236D  C1                           + STI #193
+236E  E8                           + STI #232
+236F  D0                           + STI #208
+2370  F7                           + STI #247
 2371  20                           + STI #32
-2372  2B                           + STI #'+'
+2372  24                           + STI #'$'
 2373  C2                           + STI #194
-2374  18                           + STI #24
-2375  60                           + STI #'`'
-2376  73                           + STI #'s'
-2377  B0                           + STI #176
-2378  00                           + STI #0
-2379  4D A4 C3                     + LML #<CARD+676,#>CARD+676
-237C  5D B1                        + STI #177
-237E  4C                           + STI #'L'
-237F  D3                           + STI #211
-2380  C2                           + STI #194
-2381  AD                           + STI #173
-2382  65                           + STI #'e'
-2383  C5                           + STI #197
-2384  4A                           + STI #'J'
-2385  4A                           + STI #'J'
-2386  4A                           + STI #'J'
-2387  4A                           + STI #'J'
-2388  AA                           + STI #170
-2389  A9                           + STI #169
-238A  00                           + STI #0
-238B  4D B2 C3                     + LML #<CARD+690,#>CARD+690
-238E  5D 60                        + STI #'`'
-2390  20                           + STI #32
-2391  EB                           + STI #235
-2392  C3                           + STI #195
-2393  20                           + STI #32
-2394  1B                           + STI #27
-2395  C4                           + STI #196
-2396  A2                           + STI #162
-2397  00                           + STI #0
-2398  4D BB C3                     + LML #<CARD+699,#>CARD+699
-239B  5D AD                        + STI #173
-239D  55                           + STI #'U'
-239E  C5                           + STI #197
-239F  D0                           + STI #208
-23A0  0D                           + STI #13
-23A1  AD                           + STI #173
-23A2  66                           + STI #'f'
+2374  A0                           + STI #160
+2375  41                           + STI #'A'
+2376  20                           + STI #32
+2377  30                           + STI #'0'
+2378  C2                           + STI #194
+2379  18                           + STI #24
+237A  60                           + STI #'`'
+237B  73                           + STI #'s'
+237C  B0                           + STI #176
+237D  00                           + STI #0
+237E  4D A9 C3                     + LML #<CARD+681,#>CARD+681
+2381  5D B1                        + STI #177
+2383  4C                           + STI #'L'
+2384  D8                           + STI #216
+2385  C2                           + STI #194
+2386  AD                           + STI #173
+2387  70                           + STI #'p'
+2388  C5                           + STI #197
+2389  4A                           + STI #'J'
+238A  4A                           + STI #'J'
+238B  4A                           + STI #'J'
+238C  4A                           + STI #'J'
+238D  AA                           + STI #170
+238E  A9                           + STI #169
+238F  00                           + STI #0
+2390  4D B7 C3                     + LML #<CARD+695,#>CARD+695
+2393  5D 60                        + STI #'`'
+2395  20                           + STI #32
+2396  F0                           + STI #240
+2397  C3                           + STI #195
+2398  20                           + STI #32
+2399  26                           + STI #'&'
+239A  C4                           + STI #196
+239B  A2                           + STI #162
+239C  00                           + STI #0
+239D  4D C0 C3                     + LML #<CARD+704,#>CARD+704
+23A0  5D AD                        + STI #173
+23A2  60                           + STI #'`'
 23A3  C5                           + STI #197
 23A4  D0                           + STI #208
-23A5  1A                           + STI #26
+23A5  0D                           + STI #13
 23A6  AD                           + STI #173
-23A7  65                           + STI #'e'
+23A7  71                           + STI #'q'
 23A8  C5                           + STI #197
-23A9  8D                           + STI #141
-23AA  66                           + STI #'f'
-23AB  C5                           + STI #197
-23AC  D0                           + STI #208
-23AD  12                           + STI #18
-23AE  BD                           + STI #189
-23AF  55                           + STI #'U'
+23A9  D0                           + STI #208
+23AA  1A                           + STI #26
+23AB  AD                           + STI #173
+23AC  70                           + STI #'p'
+23AD  C5                           + STI #197
+23AE  8D                           + STI #141
+23AF  71                           + STI #'q'
 23B0  C5                           + STI #197
-23B1  00                           + STI #0
-23B2  4D D0 C3                     + LML #<CARD+720,#>CARD+720
-23B5  5D DD                        + STI #221
-23B7  44                           + STI #'D'
-23B8  C5                           + STI #197
-23B9  D0                           + STI #208
-23BA  0A                           + STI #10
-23BB  E8                           + STI #232
-23BC  C9                           + STI #201
-23BD  00                           + STI #0
-23BE  4D D8 C3                     + LML #<CARD+728,#>CARD+728
-23C1  5D D0                        + STI #208
-23C3  F3                           + STI #243
-23C4  20                           + STI #32
-23C5  1F                           + STI #31
-23C6  C2                           + STI #194
-23C7  18                           + STI #24
-23C8  60                           + STI #'`'
-23C9  AD                           + STI #173
-23CA  65                           + STI #'e'
-23CB  C5                           + STI #197
-23CC  C9                           + STI #201
-23CD  FF                           + STI #255
-23CE  D0                           + STI #208
-23CF  D0                           + STI #208
-23D0  20                           + STI #32
-23D1  1F                           + STI #31
-23D2  C2                           + STI #194
-23D3  38                           + STI #'8'
-23D4  60                           + STI #'`'
-23D5  33                           + STI #'3'
-23D6  A2                           + STI #162
-23D7  00                           + STI #0
-23D8  4D ED C3                     + LML #<CARD+749,#>CARD+749
-23DB  59 00                        + STI #0
-23DD  5D B0                        + STI #176
-23DF  72                           + STI #'r'
-23E0  A9                           + STI #169
-23E1  00                           + STI #0
-23E2  4D F2 C3                     + LML #<CARD+754,#>CARD+754
-23E5  5D AA                        + STI #170
-23E7  8D                           + STI #141
-23E8  66                           + STI #'f'
-23E9  C5                           + STI #197
-23EA  8D                           + STI #141
-23EB  65                           + STI #'e'
-23EC  C5                           + STI #197
-23ED  CE                           + STI #206
-23EE  65                           + STI #'e'
-23EF  C5                           + STI #197
-23F0  43                           + STI #'C'
-23F1  B0                           + STI #176
-23F2  19                           + STI #25
-23F3  20                           + STI #32
-23F4  1B                           + STI #27
-23F5  C4                           + STI #196
-23F6  A2                           + STI #162
-23F7  11                           + STI #17
-23F8  AD                           + STI #173
-23F9  55                           + STI #'U'
+23B1  D0                           + STI #208
+23B2  12                           + STI #18
+23B3  BD                           + STI #189
+23B4  60                           + STI #'`'
+23B5  C5                           + STI #197
+23B6  00                           + STI #0
+23B7  4D D5 C3                     + LML #<CARD+725,#>CARD+725
+23BA  5D DD                        + STI #221
+23BC  4F                           + STI #'O'
+23BD  C5                           + STI #197
+23BE  D0                           + STI #208
+23BF  0A                           + STI #10
+23C0  E8                           + STI #232
+23C1  C9                           + STI #201
+23C2  00                           + STI #0
+23C3  4D DD C3                     + LML #<CARD+733,#>CARD+733
+23C6  5D D0                        + STI #208
+23C8  F3                           + STI #243
+23C9  20                           + STI #32
+23CA  24                           + STI #'$'
+23CB  C2                           + STI #194
+23CC  18                           + STI #24
+23CD  60                           + STI #'`'
+23CE  AD                           + STI #173
+23CF  70                           + STI #'p'
+23D0  C5                           + STI #197
+23D1  C9                           + STI #201
+23D2  FF                           + STI #255
+23D3  D0                           + STI #208
+23D4  D0                           + STI #208
+23D5  20                           + STI #32
+23D6  24                           + STI #'$'
+23D7  C2                           + STI #194
+23D8  38                           + STI #'8'
+23D9  60                           + STI #'`'
+23DA  33                           + STI #'3'
+23DB  A2                           + STI #162
+23DC  00                           + STI #0
+23DD  4D F2 C3                     + LML #<CARD+754,#>CARD+754
+23E0  59 00                        + STI #0
+23E2  5D B0                        + STI #176
+23E4  78                           + STI #'x'
+23E5  A9                           + STI #169
+23E6  00                           + STI #0
+23E7  4D F7 C3                     + LML #<CARD+759,#>CARD+759
+23EA  5D AC                        + STI #172
+23EC  4D                           + STI #'M'
+23ED  C5                           + STI #197
+23EE  30                           + STI #'0'
+23EF  01                           + STI #1
+23F0  A3                           + STI #163
+23F1  AA                           + STI #170
+23F2  8D                           + STI #141
+23F3  71                           + STI #'q'
+23F4  C5                           + STI #197
+23F5  8D                           + STI #141
+23F6  70                           + STI #'p'
+23F7  C5                           + STI #197
+23F8  CE                           + STI #206
+23F9  70                           + STI #'p'
 23FA  C5                           + STI #197
-23FB  00                           + STI #0
-23FC  4D 07 C4                     + LML #<CARD+775,#>CARD+775
-23FF  5D C9                        + STI #201
-2401  42                           + STI #'B'
-2402  D0                           + STI #208
-2403  08                           + STI #8
-2404  AD                           + STI #173
-2405  56                           + STI #'V'
-2406  C5                           + STI #197
-2407  C9                           + STI #201
-2408  31                           + STI #'1'
-2409  D0                           + STI #208
-240A  01                           + STI #1
-240B  60                           + STI #'`'
-240C  20                           + STI #32
-240D  1F                           + STI #31
-240E  C2                           + STI #194
-240F  90                           + STI #144
-2410  4A                           + STI #'J'
-2411  4C                           + STI #'L'
-2412  23                           + STI #'#'
-2413  C2                           + STI #194
-2414  EE                           + STI #238
-2415  00                           + STI #0
-2416  4D 1C C4                     + LML #<CARD+796,#>CARD+796
-2419  5D 65                        + STI #'e'
-241B  C5                           + STI #197
-241C  AD                           + STI #173
-241D  65                           + STI #'e'
-241E  C5                           + STI #197
-241F  29                           + STI #')'
-2420  0F                           + STI #15
-2421  D0                           + STI #208
-2422  03                           + STI #3
-2423  20                           + STI #32
-2424  1F                           + STI #31
-2425  C2                           + STI #194
-2426  A2                           + STI #162
-2427  00                           + STI #0
-2428  4D 2A C4                     + LML #<CARD+810,#>CARD+810
-242B  5D 20                        + STI #32
-242D  C8                           + STI #200
-242E  C2                           + STI #194
-242F  E0                           + STI #224
-2430  0D                           + STI #13
-2431  B0                           + STI #176
-2432  0A                           + STI #10
-2433  C9                           + STI #201
-2434  61                           + STI #'a'
-2435  90                           + STI #144
-2436  06                           + STI #6
-2437  C9                           + STI #201
-2438  7B                           + STI #'{'
-2439  B0                           + STI #176
-243A  02                           + STI #2
-243B  29                           + STI #')'
-243C  DF                           + STI #223
-243D  9D                           + STI #157
-243E  55                           + STI #'U'
-243F  C5                           + STI #197
-2440  E8                           + STI #232
-2441  00                           + STI #0
-2442  4D 3F C4                     + LML #<CARD+831,#>CARD+831
-2445  5D E0                        + STI #224
-2447  10                           + STI #16
-2448  D0                           + STI #208
-2449  E7                           + STI #231
-244A  60                           + STI #'`'
-244B  A0                           + STI #160
+23FB  43                           + STI #'C'
+23FC  B0                           + STI #176
+23FD  19                           + STI #25
+23FE  20                           + STI #32
+23FF  26                           + STI #'&'
+2400  00                           + STI #0
+2401  4D 0C C4                     + LML #<CARD+780,#>CARD+780
+2404  5D C4                        + STI #196
+2406  A2                           + STI #162
+2407  11                           + STI #17
+2408  AD                           + STI #173
+2409  60                           + STI #'`'
+240A  C5                           + STI #197
+240B  C9                           + STI #201
+240C  42                           + STI #'B'
+240D  D0                           + STI #208
+240E  08                           + STI #8
+240F  AD                           + STI #173
+2410  61                           + STI #'a'
+2411  C5                           + STI #197
+2412  C9                           + STI #201
+2413  31                           + STI #'1'
+2414  D0                           + STI #208
+2415  01                           + STI #1
+2416  60                           + STI #'`'
+2417  20                           + STI #32
+2418  24                           + STI #'$'
+2419  C2                           + STI #194
+241A  00                           + STI #0
+241B  4D 21 C4                     + LML #<CARD+801,#>CARD+801
+241E  5D 90                        + STI #144
+2420  4A                           + STI #'J'
+2421  4C                           + STI #'L'
+2422  28                           + STI #'('
+2423  C2                           + STI #194
+2424  EE                           + STI #238
+2425  70                           + STI #'p'
+2426  C5                           + STI #197
+2427  AD                           + STI #173
+2428  70                           + STI #'p'
+2429  C5                           + STI #197
+242A  29                           + STI #')'
+242B  0F                           + STI #15
+242C  D0                           + STI #208
+242D  03                           + STI #3
+242E  20                           + STI #32
+242F  24                           + STI #'$'
+2430  C2                           + STI #194
+2431  A2                           + STI #162
+2432  00                           + STI #0
+2433  4D 35 C4                     + LML #<CARD+821,#>CARD+821
+2436  5D 20                        + STI #32
+2438  CD                           + STI #205
+2439  C2                           + STI #194
+243A  E0                           + STI #224
+243B  0D                           + STI #13
+243C  B0                           + STI #176
+243D  0A                           + STI #10
+243E  C9                           + STI #201
+243F  61                           + STI #'a'
+2440  90                           + STI #144
+2441  06                           + STI #6
+2442  C9                           + STI #201
+2443  7B                           + STI #'{'
+2444  B0                           + STI #176
+2445  02                           + STI #2
+2446  29                           + STI #')'
+2447  DF                           + STI #223
+2448  9D                           + STI #157
+2449  60                           + STI #'`'
+244A  C5                           + STI #197
+244B  E8                           + STI #232
 244C  00                           + STI #0
-244D  4D 46 C4                     + LML #<CARD+838,#>CARD+838
-2450  5D 8C                        + STI #140
-2452  69                           + STI #'i'
-2453  C5                           + STI #197
-2454  BD                           + STI #189
-2455  6A                           + STI #'j'
-2456  C5                           + STI #197
-2457  C9                           + STI #201
-2458  21                           + STI #'!'
-2459  90                           + STI #144
-245A  15                           + STI #21
-245B  C9                           + STI #201
-245C  2E                           + STI #'.'
-245D  D0                           + STI #208
-245E  03                           + STI #3
-245F  8D                           + STI #141
-2460  69                           + STI #'i'
+244D  4D 4A C4                     + LML #<CARD+842,#>CARD+842
+2450  5D E0                        + STI #224
+2452  10                           + STI #16
+2453  D0                           + STI #208
+2454  E7                           + STI #231
+2455  60                           + STI #'`'
+2456  A0                           + STI #160
+2457  00                           + STI #0
+2458  4D 51 C4                     + LML #<CARD+849,#>CARD+849
+245B  5D 8C                        + STI #140
+245D  74                           + STI #'t'
+245E  C5                           + STI #197
+245F  BD                           + STI #189
+2460  75                           + STI #'u'
 2461  C5                           + STI #197
-2462  99                           + STI #153
-2463  55                           + STI #'U'
-2464  C5                           + STI #197
-2465  E8                           + STI #232
-2466  00                           + STI #0
-2467  4D 5B C4                     + LML #<CARD+859,#>CARD+859
-246A  5D C8                        + STI #200
-246C  C0                           + STI #192
-246D  0D                           + STI #13
-246E  90                           + STI #144
-246F  E9                           + STI #233
-2470  A2                           + STI #162
-2471  3C                           + STI #'<'
-2472  4C                           + STI #'L'
-2473  25                           + STI #'%'
-2474  C2                           + STI #194
-2475  AD                           + STI #173
-2476  69                           + STI #'i'
-2477  C5                           + STI #197
-2478  D0                           + STI #208
-2479  0D                           + STI #13
-247A  AA                           + STI #170
-247B  BD                           + STI #189
-247C  EF                           + STI #239
-247D  C4                           + STI #196
-247E  99                           + STI #153
-247F  55                           + STI #'U'
-2480  00                           + STI #0
-2481  4D 70 C4                     + LML #<CARD+880,#>CARD+880
-2484  5D C5                        + STI #197
-2486  C8                           + STI #200
-2487  E8                           + STI #232
-2488  E0                           + STI #224
-2489  03                           + STI #3
-248A  D0                           + STI #208
-248B  F4                           + STI #244
-248C  C0                           + STI #192
-248D  0D                           + STI #13
-248E  B0                           + STI #176
-248F  E5                           + STI #229
-2490  A9                           + STI #169
-2491  00                           + STI #0
-2492  4D 7D C4                     + LML #<CARD+893,#>CARD+893
-2495  5D 99                        + STI #153
-2497  55                           + STI #'U'
-2498  C5                           + STI #197
-2499  20                           + STI #32
-249A  94                           + STI #148
-249B  C4                           + STI #196
-249C  D0                           + STI #208
-249D  DB                           + STI #219
-249E  8C                           + STI #140
-249F  42                           + STI #'B'
-24A0  C5                           + STI #197
-24A1  A2                           + STI #162
-24A2  0C                           + STI #12
-24A3  BD                           + STI #189
-24A4  55                           + STI #'U'
-24A5  C5                           + STI #197
-24A6  9D                           + STI #157
-24A7  44                           + STI #'D'
-24A8  C5                           + STI #197
-24A9  CA                           + STI #202
-24AA  10                           + STI #16
-24AB  00                           + STI #0
-24AC  4D 92 C4                     + LML #<CARD+914,#>CARD+914
-24AF  5D F7                        + STI #247
-24B1  60                           + STI #'`'
-24B2  A2                           + STI #162
-24B3  FF                           + STI #255
-24B4  E8                           + STI #232
-24B5  BD                           + STI #189
-24B6  55                           + STI #'U'
-24B7  C5                           + STI #197
-24B8  D0                           + STI #208
-24B9  FA                           + STI #250
-24BA  8E                           + STI #142
-24BB  68                           + STI #'h'
-24BC  C5                           + STI #197
-24BD  A0                           + STI #160
-24BE  02                           + STI #2
-24BF  20                           + STI #32
-24C0  AB                           + STI #171
-24C1  C4                           + STI #196
-24C2  F0                           + STI #240
-24C3  13                           + STI #19
-24C4  AE                           + STI #174
-24C5  00                           + STI #0
-24C6  4D A7 C4                     + LML #<CARD+935,#>CARD+935
-24C9  5D 68                        + STI #'h'
-24CB  C5                           + STI #197
-24CC  A0                           + STI #160
-24CD  06                           + STI #6
-24CE  BD                           + STI #189
-24CF  54                           + STI #'T'
-24D0  C5                           + STI #197
-24D1  D9                           + STI #217
-24D2  EF                           + STI #239
-24D3  C4                           + STI #196
-24D4  D0                           + STI #208
-24D5  06                           + STI #6
-24D6  CA                           + STI #202
-24D7  88                           + STI #136
-24D8  C9                           + STI #201
-24D9  2E                           + STI #'.'
-24DA  D0                           + STI #208
-24DB  F2                           + STI #242
-24DC  60                           + STI #'`'
-24DD  A9                           + STI #169
-24DE  00                           + STI #0
-24DF  4D BC C4                     + LML #<CARD+956,#>CARD+956
-24E2  5D 8D                        + STI #141
-24E4  10                           + STI #16
-24E5  C1                           + STI #193
-24E6  8D                           + STI #141
-24E7  11                           + STI #17
-24E8  C1                           + STI #193
-24E9  BD                           + STI #189
-24EA  6A                           + STI #'j'
-24EB  C5                           + STI #197
-24EC  49                           + STI #'I'
-24ED  30                           + STI #'0'
-24EE  C9                           + STI #201
-24EF  0A                           + STI #10
-24F0  90                           + STI #144
-24F1  08                           + STI #8
-24F2  E9                           + STI #233
-24F3  71                           + STI #'q'
-24F4  C9                           + STI #201
-24F5  06                           + STI #6
-24F6  B0                           + STI #176
-24F7  16                           + STI #22
-24F8  00                           + STI #0
-24F9  4D D1 C4                     + LML #<CARD+977,#>CARD+977
-24FC  5D 69                        + STI #'i'
-24FE  0A                           + STI #10
-24FF  A0                           + STI #160
-2500  04                           + STI #4
-2501  0E                           + STI #14
-2502  10                           + STI #16
-2503  C1                           + STI #193
-2504  2E                           + STI #'.'
-2505  11                           + STI #17
-2506  C1                           + STI #193
-2507  88                           + STI #136
-2508  D0                           + STI #208
-2509  F7                           + STI #247
-250A  0D                           + STI #13
-250B  10                           + STI #16
-250C  C1                           + STI #193
-250D  8D                           + STI #141
-250E  10                           + STI #16
-250F  C1                           + STI #193
-2510  E8                           + STI #232
-2511  D0                           + STI #208
-2512  00                           + STI #0
-2513  4D E6 C4                     + LML #<CARD+998,#>CARD+998
-2516  5D DB                        + STI #219
-2518  BD                           + STI #189
-2519  6A                           + STI #'j'
-251A  C5                           + STI #197
-251B  60                           + STI #'`'
-251C  00                           + STI #0
-251D  5D 05                        + STI #5
-251F  00                           + STI #0
-2520  4D EE C4                     + LML #<CARD+1006,#>CARD+1006
-2523  5D E0                        + STI #224
-2525  2E                           + STI #'.'
-2526  41                           + STI #'A'
-2527  31                           + STI #'1'
-2528  2E                           + STI #'.'
-2529  42                           + STI #'B'
-252A  38                           + STI #'8'
-252B  53                           + STI #'S'
-252C  4E                           + STI #'N'
-252D  4F                           + STI #'O'
-252E  20                           + STI #32
-252F  43                           + STI #'C'
-2530  41                           + STI #'A'
-2531  52                           + STI #'R'
-2532  C4                           + STI #196
-2533  43                           + STI #'C'
-2534  41                           + STI #'A'
-2535  52                           + STI #'R'
-2536  44                           + STI #'D'
-2537  20                           + STI #32
-2538  45                           + STI #'E'
-2539  00                           + STI #0
-253A  4D 03 C5                     + LML #<CARD+1027,#>CARD+1027
-253D  5D 52                        + STI #'R'
-253F  52                           + STI #'R'
-2540  4F                           + STI #'O'
-2541  D2                           + STI #210
-2542  4E                           + STI #'N'
-2543  4F                           + STI #'O'
-2544  54                           + STI #'T'
-2545  20                           + STI #32
-2546  46                           + STI #'F'
-2547  4F                           + STI #'O'
-2548  52                           + STI #'R'
-2549  4D                           + STI #'M'
-254A  41                           + STI #'A'
-254B  54                           + STI #'T'
-254C  54                           + STI #'T'
-254D  45                           + STI #'E'
-254E  C4                           + STI #196
-254F  4E                           + STI #'N'
-2550  4F                           + STI #'O'
-2551  20                           + STI #32
-2552  46                           + STI #'F'
-2553  00                           + STI #0
-2554  4D 18 C5                     + LML #<CARD+1048,#>CARD+1048
-2557  5D 49                        + STI #'I'
-2559  4C                           + STI #'L'
-255A  C5                           + STI #197
-255B  43                           + STI #'C'
-255C  41                           + STI #'A'
-255D  4E                           + STI #'N'
-255E  4E                           + STI #'N'
-255F  4F                           + STI #'O'
-2560  54                           + STI #'T'
-2561  20                           + STI #32
-2562  4C                           + STI #'L'
-2563  4F                           + STI #'O'
-2564  41                           + STI #'A'
-2565  44                           + STI #'D'
-2566  20                           + STI #32
-2567  49                           + STI #'I'
-2568  D4                           + STI #212
-2569  43                           + STI #'C'
-256A  41                           + STI #'A'
-256B  52                           + STI #'R'
-256C  44                           + STI #'D'
-256D  00                           + STI #0
-256E  4D 2D C5                     + LML #<CARD+1069,#>CARD+1069
-2571  5D 20                        + STI #32
-2573  46                           + STI #'F'
-2574  55                           + STI #'U'
-2575  4C                           + STI #'L'
-2576  CC                           + STI #204
-2577  57                           + STI #'W'
-2578  48                           + STI #'H'
-2579  41                           + STI #'A'
-257A  54                           + STI #'T'
-257B  BF                           + STI #191
-257C  53                           + STI #'S'
-257D  41                           + STI #'A'
-257E  56                           + STI #'V'
-257F  45                           + STI #'E'
-2580  C4                           + STI #196
-2581  54                           + STI #'T'
-2582  59                           + STI #'Y'
-2583  50                           + STI #'P'
-2584  45                           + STI #'E'
-2585  A0                           + STI #160
-2586  01                           + STI #1
-2587  00                           + STI #0
-2588  4D 42 C5                     + LML #<CARD+1090,#>CARD+1090
-258B  5D FF                        + STI #255
-258D  00                           + STI #0
-258E  5D 57                        + STI #'W'
-2590  4F                           + STI #'O'
-2591  5A                           + STI #'Z'
-2592  4D                           + STI #'M'
-2593  4F                           + STI #'O'
-2594  4E                           + STI #'N'
-2595  2E                           + STI #'.'
-2596  41                           + STI #'A'
-2597  31                           + STI #'1'
+2462  C9                           + STI #201
+2463  21                           + STI #'!'
+2464  90                           + STI #144
+2465  15                           + STI #21
+2466  C9                           + STI #201
+2467  2E                           + STI #'.'
+2468  D0                           + STI #208
+2469  03                           + STI #3
+246A  8D                           + STI #141
+246B  74                           + STI #'t'
+246C  C5                           + STI #197
+246D  99                           + STI #153
+246E  60                           + STI #'`'
+246F  C5                           + STI #197
+2470  E8                           + STI #232
+2471  00                           + STI #0
+2472  4D 66 C4                     + LML #<CARD+870,#>CARD+870
+2475  5D C8                        + STI #200
+2477  C0                           + STI #192
+2478  0D                           + STI #13
+2479  90                           + STI #144
+247A  E9                           + STI #233
+247B  A2                           + STI #162
+247C  3C                           + STI #'<'
+247D  4C                           + STI #'L'
+247E  2A                           + STI #'*'
+247F  C2                           + STI #194
+2480  AD                           + STI #173
+2481  74                           + STI #'t'
+2482  C5                           + STI #197
+2483  D0                           + STI #208
+2484  0D                           + STI #13
+2485  AA                           + STI #170
+2486  BD                           + STI #189
+2487  FA                           + STI #250
+2488  C4                           + STI #196
+2489  99                           + STI #153
+248A  60                           + STI #'`'
+248B  00                           + STI #0
+248C  4D 7B C4                     + LML #<CARD+891,#>CARD+891
+248F  5D C5                        + STI #197
+2491  C8                           + STI #200
+2492  E8                           + STI #232
+2493  E0                           + STI #224
+2494  03                           + STI #3
+2495  D0                           + STI #208
+2496  F4                           + STI #244
+2497  C0                           + STI #192
+2498  0D                           + STI #13
+2499  B0                           + STI #176
+249A  E5                           + STI #229
+249B  A9                           + STI #169
+249C  00                           + STI #0
+249D  4D 88 C4                     + LML #<CARD+904,#>CARD+904
+24A0  5D 99                        + STI #153
+24A2  60                           + STI #'`'
+24A3  C5                           + STI #197
+24A4  20                           + STI #32
+24A5  9F                           + STI #159
+24A6  C4                           + STI #196
+24A7  D0                           + STI #208
+24A8  DB                           + STI #219
+24A9  8C                           + STI #140
+24AA  4D                           + STI #'M'
+24AB  C5                           + STI #197
+24AC  A2                           + STI #162
+24AD  0C                           + STI #12
+24AE  BD                           + STI #189
+24AF  60                           + STI #'`'
+24B0  C5                           + STI #197
+24B1  9D                           + STI #157
+24B2  4F                           + STI #'O'
+24B3  C5                           + STI #197
+24B4  CA                           + STI #202
+24B5  10                           + STI #16
+24B6  00                           + STI #0
+24B7  4D 9D C4                     + LML #<CARD+925,#>CARD+925
+24BA  5D F7                        + STI #247
+24BC  60                           + STI #'`'
+24BD  A2                           + STI #162
+24BE  FF                           + STI #255
+24BF  E8                           + STI #232
+24C0  BD                           + STI #189
+24C1  60                           + STI #'`'
+24C2  C5                           + STI #197
+24C3  D0                           + STI #208
+24C4  FA                           + STI #250
+24C5  8E                           + STI #142
+24C6  73                           + STI #'s'
+24C7  C5                           + STI #197
+24C8  A0                           + STI #160
+24C9  02                           + STI #2
+24CA  20                           + STI #32
+24CB  B6                           + STI #182
+24CC  C4                           + STI #196
+24CD  F0                           + STI #240
+24CE  13                           + STI #19
+24CF  AE                           + STI #174
+24D0  00                           + STI #0
+24D1  4D B2 C4                     + LML #<CARD+946,#>CARD+946
+24D4  5D 73                        + STI #'s'
+24D6  C5                           + STI #197
+24D7  A0                           + STI #160
+24D8  06                           + STI #6
+24D9  BD                           + STI #189
+24DA  5F                           + STI #'_'
+24DB  C5                           + STI #197
+24DC  D9                           + STI #217
+24DD  FA                           + STI #250
+24DE  C4                           + STI #196
+24DF  D0                           + STI #208
+24E0  06                           + STI #6
+24E1  CA                           + STI #202
+24E2  88                           + STI #136
+24E3  C9                           + STI #201
+24E4  2E                           + STI #'.'
+24E5  D0                           + STI #208
+24E6  F2                           + STI #242
+24E7  60                           + STI #'`'
+24E8  A9                           + STI #169
+24E9  00                           + STI #0
+24EA  4D C7 C4                     + LML #<CARD+967,#>CARD+967
+24ED  5D 8D                        + STI #141
+24EF  10                           + STI #16
+24F0  C1                           + STI #193
+24F1  8D                           + STI #141
+24F2  11                           + STI #17
+24F3  C1                           + STI #193
+24F4  BD                           + STI #189
+24F5  75                           + STI #'u'
+24F6  C5                           + STI #197
+24F7  49                           + STI #'I'
+24F8  30                           + STI #'0'
+24F9  C9                           + STI #201
+24FA  0A                           + STI #10
+24FB  90                           + STI #144
+24FC  08                           + STI #8
+24FD  E9                           + STI #233
+24FE  71                           + STI #'q'
+24FF  C9                           + STI #201
+2500  06                           + STI #6
+2501  B0                           + STI #176
+2502  16                           + STI #22
+2503  00                           + STI #0
+2504  4D DC C4                     + LML #<CARD+988,#>CARD+988
+2507  5D 69                        + STI #'i'
+2509  0A                           + STI #10
+250A  A0                           + STI #160
+250B  04                           + STI #4
+250C  0E                           + STI #14
+250D  10                           + STI #16
+250E  C1                           + STI #193
+250F  2E                           + STI #'.'
+2510  11                           + STI #17
+2511  C1                           + STI #193
+2512  88                           + STI #136
+2513  D0                           + STI #208
+2514  F7                           + STI #247
+2515  0D                           + STI #13
+2516  10                           + STI #16
+2517  C1                           + STI #193
+2518  8D                           + STI #141
+2519  10                           + STI #16
+251A  C1                           + STI #193
+251B  E8                           + STI #232
+251C  D0                           + STI #208
+251D  00                           + STI #0
+251E  4D F1 C4                     + LML #<CARD+1009,#>CARD+1009
+2521  5D DB                        + STI #219
+2523  BD                           + STI #189
+2524  75                           + STI #'u'
+2525  C5                           + STI #197
+2526  60                           + STI #'`'
+2527  00                           + STI #0
+2528  5D 05                        + STI #5
+252A  00                           + STI #0
+252B  4D F9 C4                     + LML #<CARD+1017,#>CARD+1017
+252E  5D E0                        + STI #224
+2530  2E                           + STI #'.'
+2531  41                           + STI #'A'
+2532  31                           + STI #'1'
+2533  2E                           + STI #'.'
+2534  42                           + STI #'B'
+2535  38                           + STI #'8'
+2536  53                           + STI #'S'
+2537  4E                           + STI #'N'
+2538  4F                           + STI #'O'
+2539  20                           + STI #32
+253A  43                           + STI #'C'
+253B  41                           + STI #'A'
+253C  52                           + STI #'R'
+253D  C4                           + STI #196
+253E  43                           + STI #'C'
+253F  41                           + STI #'A'
+2540  52                           + STI #'R'
+2541  44                           + STI #'D'
+2542  20                           + STI #32
+2543  45                           + STI #'E'
+2544  00                           + STI #0
+2545  4D 0E C5                     + LML #<CARD+1038,#>CARD+1038
+2548  5D 52                        + STI #'R'
+254A  52                           + STI #'R'
+254B  4F                           + STI #'O'
+254C  D2                           + STI #210
+254D  4E                           + STI #'N'
+254E  4F                           + STI #'O'
+254F  54                           + STI #'T'
+2550  20                           + STI #32
+2551  46                           + STI #'F'
+2552  4F                           + STI #'O'
+2553  52                           + STI #'R'
+2554  4D                           + STI #'M'
+2555  41                           + STI #'A'
+2556  54                           + STI #'T'
+2557  54                           + STI #'T'
+2558  45                           + STI #'E'
+2559  C4                           + STI #196
+255A  4E                           + STI #'N'
+255B  4F                           + STI #'O'
+255C  20                           + STI #32
+255D  46                           + STI #'F'
+255E  00                           + STI #0
+255F  4D 23 C5                     + LML #<CARD+1059,#>CARD+1059
+2562  5D 49                        + STI #'I'
+2564  4C                           + STI #'L'
+2565  C5                           + STI #197
+2566  43                           + STI #'C'
+2567  41                           + STI #'A'
+2568  4E                           + STI #'N'
+2569  4E                           + STI #'N'
+256A  4F                           + STI #'O'
+256B  54                           + STI #'T'
+256C  20                           + STI #32
+256D  4C                           + STI #'L'
+256E  4F                           + STI #'O'
+256F  41                           + STI #'A'
+2570  44                           + STI #'D'
+2571  20                           + STI #32
+2572  49                           + STI #'I'
+2573  D4                           + STI #212
+2574  43                           + STI #'C'
+2575  41                           + STI #'A'
+2576  52                           + STI #'R'
+2577  44                           + STI #'D'
+2578  00                           + STI #0
+2579  4D 38 C5                     + LML #<CARD+1080,#>CARD+1080
+257C  5D 20                        + STI #32
+257E  46                           + STI #'F'
+257F  55                           + STI #'U'
+2580  4C                           + STI #'L'
+2581  CC                           + STI #204
+2582  57                           + STI #'W'
+2583  48                           + STI #'H'
+2584  41                           + STI #'A'
+2585  54                           + STI #'T'
+2586  BF                           + STI #191
+2587  53                           + STI #'S'
+2588  41                           + STI #'A'
+2589  56                           + STI #'V'
+258A  45                           + STI #'E'
+258B  C4                           + STI #196
+258C  54                           + STI #'T'
+258D  59                           + STI #'Y'
+258E  50                           + STI #'P'
+258F  45                           + STI #'E'
+2590  A0                           + STI #160
+2591  01                           + STI #1
+2592  00                           + STI #0
+2593  4D 4D C5                     + LML #<CARD+1101,#>CARD+1101
+2596  5D FF                        + STI #255
 2598  00                           + STI #0
+2599  5D 57                        + STI #'W'
+259B  4F                           + STI #'O'
+259C  5A                           + STI #'Z'
+259D  4D                           + STI #'M'
+259E  4F                           + STI #'O'
+259F  4E                           + STI #'N'
+25A0  2E                           + STI #'.'
+25A1  41                           + STI #'A'
+25A2  31                           + STI #'1'
+25A3  00                           + STI #0
                                  IMAGE MON,software/monitor.bin
-2599  4D 00 FF                     + LML #<MON+0,#>MON+0
-259C  5D D8                        + STI #216
-259E  A9                           + STI #169
-259F  5C                           + STI #'\'
-25A0  20                           + STI #32
-25A1  EF                           + STI #239
-25A2  FF                           + STI #255
-25A3  D0                           + STI #208
-25A4  17                           + STI #23
-25A5  AD                           + STI #173
-25A6  11                           + STI #17
-25A7  D0                           + STI #208
-25A8  10                           + STI #16
-25A9  FB                           + STI #251
-25AA  AD                           + STI #173
-25AB  10                           + STI #16
-25AC  D0                           + STI #208
-25AD  29                           + STI #')'
-25AE  7F                           + STI #127
-25AF  C9                           + STI #201
-25B0  0A                           + STI #10
-25B1  F0                           + STI #240
-25B2  00                           + STI #0
-25B3  4D 15 FF                     + LML #<MON+21,#>MON+21
-25B6  5D F2                        + STI #242
-25B8  60                           + STI #'`'
-25B9  88                           + STI #136
-25BA  10                           + STI #16
+25A4  4D 00 FF                     + LML #<MON+0,#>MON+0
+25A7  5D D8                        + STI #216
+25A9  A9                           + STI #169
+25AA  5C                           + STI #'\'
+25AB  20                           + STI #32
+25AC  EF                           + STI #239
+25AD  FF                           + STI #255
+25AE  D0                           + STI #208
+25AF  17                           + STI #23
+25B0  AD                           + STI #173
+25B1  11                           + STI #17
+25B2  D0                           + STI #208
+25B3  10                           + STI #16
+25B4  FB                           + STI #251
+25B5  AD                           + STI #173
+25B6  10                           + STI #16
+25B7  D0                           + STI #208
+25B8  29                           + STI #')'
+25B9  7F                           + STI #127
+25BA  C9                           + STI #201
 25BB  0A                           + STI #10
-25BC  30                           + STI #'0'
-25BD  03                           + STI #3
-25BE  6C                           + STI #'l'
-25BF  24                           + STI #'$'
-25C0  00                           + STI #0
-25C1  5D 20                        + STI #32
-25C3  F3                           + STI #243
-25C4  FF                           + STI #255
-25C5  A0                           + STI #160
-25C6  00                           + STI #0
-25C7  4D 24 FF                     + LML #<MON+36,#>MON+36
-25CA  5D 20                        + STI #32
-25CC  08                           + STI #8
-25CD  FF                           + STI #255
-25CE  C9                           + STI #201
-25CF  1B                           + STI #27
-25D0  F0                           + STI #240
-25D1  D5                           + STI #213
-25D2  20                           + STI #32
-25D3  EF                           + STI #239
-25D4  FF                           + STI #255
-25D5  C9                           + STI #201
-25D6  5F                           + STI #'_'
-25D7  F0                           + STI #240
-25D8  E5                           + STI #229
-25D9  99                           + STI #153
-25DA  00                           + STI #0
-25DB  4D 34 FF                     + LML #<MON+52,#>MON+52
-25DE  5D 02                        + STI #2
+25BC  F0                           + STI #240
+25BD  00                           + STI #0
+25BE  4D 15 FF                     + LML #<MON+21,#>MON+21
+25C1  5D F2                        + STI #242
+25C3  60                           + STI #'`'
+25C4  88                           + STI #136
+25C5  10                           + STI #16
+25C6  0A                           + STI #10
+25C7  30                           + STI #'0'
+25C8  03                           + STI #3
+25C9  6C                           + STI #'l'
+25CA  24                           + STI #'$'
+25CB  00                           + STI #0
+25CC  5D 20                        + STI #32
+25CE  F3                           + STI #243
+25CF  FF                           + STI #255
+25D0  A0                           + STI #160
+25D1  00                           + STI #0
+25D2  4D 24 FF                     + LML #<MON+36,#>MON+36
+25D5  5D 20                        + STI #32
+25D7  08                           + STI #8
+25D8  FF                           + STI #255
+25D9  C9                           + STI #201
+25DA  1B                           + STI #27
+25DB  F0                           + STI #240
+25DC  D5                           + STI #213
+25DD  20                           + STI #32
+25DE  EF                           + STI #239
+25DF  FF                           + STI #255
 25E0  C9                           + STI #201
-25E1  0D                           + STI #13
+25E1  5F                           + STI #'_'
 25E2  F0                           + STI #240
-25E3  05                           + STI #5
-25E4  C8                           + STI #200
-25E5  10                           + STI #16
-25E6  E8                           + STI #232
-25E7  30                           + STI #'0'
-25E8  C2                           + STI #194
-25E9  A0                           + STI #160
-25EA  00                           + STI #0
-25EB  5D A2                        + STI #162
-25ED  00                           + STI #0
-25EE  5D 86                        + STI #134
-25F0  2B                           + STI #'+'
-25F1  B9                           + STI #185
-25F2  00                           + STI #0
-25F3  4D 46 FF                     + LML #<MON+70,#>MON+70
-25F6  5D 02                        + STI #2
-25F8  C8                           + STI #200
-25F9  C9                           + STI #201
-25FA  0D                           + STI #13
-25FB  F0                           + STI #240
-25FC  D3                           + STI #211
-25FD  C9                           + STI #201
-25FE  2E                           + STI #'.'
-25FF  90                           + STI #144
-2600  F4                           + STI #244
-2601  F0                           + STI #240
-2602  04                           + STI #4
-2603  C9                           + STI #201
-2604  3A                           + STI #':'
-2605  D0                           + STI #208
-2606  04                           + STI #4
-2607  85                           + STI #133
-2608  2B                           + STI #'+'
-2609  F0                           + STI #240
-260A  EA                           + STI #234
-260B  C9                           + STI #201
-260C  00                           + STI #0
-260D  4D 5B FF                     + LML #<MON+91,#>MON+91
-2610  5D 52                        + STI #'R'
-2612  F0                           + STI #240
-2613  BE                           + STI #190
-2614  88                           + STI #136
-2615  84                           + STI #132
-2616  2A                           + STI #'*'
-2617  86                           + STI #134
-2618  28                           + STI #'('
-2619  86                           + STI #134
-261A  29                           + STI #')'
-261B  B9                           + STI #185
-261C  00                           + STI #0
-261D  4D 67 FF                     + LML #<MON+103,#>MON+103
-2620  5D 02                        + STI #2
-2622  49                           + STI #'I'
-2623  30                           + STI #'0'
-2624  C9                           + STI #201
-2625  0A                           + STI #10
-2626  90                           + STI #144
-2627  08                           + STI #8
-2628  E9                           + STI #233
-2629  71                           + STI #'q'
-262A  C9                           + STI #201
-262B  06                           + STI #6
-262C  B0                           + STI #176
-262D  12                           + STI #18
-262E  69                           + STI #'i'
-262F  0A                           + STI #10
-2630  A2                           + STI #162
-2631  04                           + STI #4
-2632  06                           + STI #6
-2633  28                           + STI #'('
-2634  26                           + STI #'&'
-2635  29                           + STI #')'
-2636  00                           + STI #0
-2637  4D 7C FF                     + LML #<MON+124,#>MON+124
-263A  5D CA                        + STI #202
-263C  D0                           + STI #208
-263D  F9                           + STI #249
-263E  05                           + STI #5
-263F  28                           + STI #'('
-2640  85                           + STI #133
-2641  28                           + STI #'('
-2642  C8                           + STI #200
-2643  D0                           + STI #208
-2644  DF                           + STI #223
-2645  C4                           + STI #196
-2646  2A                           + STI #'*'
-2647  F0                           + STI #240
-2648  9F                           + STI #159
-2649  A5                           + STI #165
-264A  2B                           + STI #'+'
-264B  F0                           + STI #240
-264C  10                           + STI #16
-264D  C9                           + STI #201
-264E  2E                           + STI #'.'
-264F  F0                           + STI #240
-2650  00                           + STI #0
-2651  4D 91 FF                     + LML #<MON+145,#>MON+145
-2654  5D 1A                        + STI #26
-2656  A5                           + STI #165
-2657  28                           + STI #'('
-2658  81                           + STI #129
-2659  26                           + STI #'&'
-265A  E6                           + STI #230
-265B  26                           + STI #'&'
-265C  D0                           + STI #208
-265D  AA                           + STI #170
-265E  E6                           + STI #230
-265F  27                           + STI #39
-2660  B0                           + STI #176
-2661  A6                           + STI #166
-2662  A2                           + STI #162
-2663  02                           + STI #2
-2664  B5                           + STI #181
-2665  27                           + STI #39
-2666  95                           + STI #149
-2667  23                           + STI #'#'
-2668  95                           + STI #149
-2669  25                           + STI #'%'
-266A  00                           + STI #0
-266B  4D A6 FF                     + LML #<MON+166,#>MON+166
-266E  5D CA                        + STI #202
-2670  D0                           + STI #208
-2671  F7                           + STI #247
-2672  20                           + STI #32
-2673  C7                           + STI #199
-2674  FF                           + STI #255
-2675  A5                           + STI #165
-2676  24                           + STI #'$'
-2677  C5                           + STI #197
-2678  28                           + STI #'('
-2679  A5                           + STI #165
-267A  25                           + STI #'%'
-267B  E5                           + STI #229
-267C  29                           + STI #')'
-267D  B0                           + STI #176
-267E  8C                           + STI #140
-267F  20                           + STI #32
-2680  BB                           + STI #187
-2681  FF                           + STI #255
-2682  D0                           + STI #208
-2683  F1                           + STI #241
-2684  00                           + STI #0
-2685  4D BB FF                     + LML #<MON+187,#>MON+187
-2688  5D E6                        + STI #230
-268A  24                           + STI #'$'
-268B  D0                           + STI #208
-268C  02                           + STI #2
-268D  E6                           + STI #230
-268E  25                           + STI #'%'
-268F  A5                           + STI #165
-2690  24                           + STI #'$'
-2691  29                           + STI #')'
-2692  07                           + STI #7
-2693  D0                           + STI #208
-2694  10                           + STI #16
-2695  20                           + STI #32
-2696  F3                           + STI #243
-2697  FF                           + STI #255
-2698  A5                           + STI #165
+25E3  E5                           + STI #229
+25E4  99                           + STI #153
+25E5  00                           + STI #0
+25E6  4D 34 FF                     + LML #<MON+52,#>MON+52
+25E9  5D 02                        + STI #2
+25EB  C9                           + STI #201
+25EC  0D                           + STI #13
+25ED  F0                           + STI #240
+25EE  05                           + STI #5
+25EF  C8                           + STI #200
+25F0  10                           + STI #16
+25F1  E8                           + STI #232
+25F2  30                           + STI #'0'
+25F3  C2                           + STI #194
+25F4  A0                           + STI #160
+25F5  00                           + STI #0
+25F6  5D A2                        + STI #162
+25F8  00                           + STI #0
+25F9  5D 86                        + STI #134
+25FB  2B                           + STI #'+'
+25FC  B9                           + STI #185
+25FD  00                           + STI #0
+25FE  4D 46 FF                     + LML #<MON+70,#>MON+70
+2601  5D 02                        + STI #2
+2603  C8                           + STI #200
+2604  C9                           + STI #201
+2605  0D                           + STI #13
+2606  F0                           + STI #240
+2607  D3                           + STI #211
+2608  C9                           + STI #201
+2609  2E                           + STI #'.'
+260A  90                           + STI #144
+260B  F4                           + STI #244
+260C  F0                           + STI #240
+260D  04                           + STI #4
+260E  C9                           + STI #201
+260F  3A                           + STI #':'
+2610  D0                           + STI #208
+2611  04                           + STI #4
+2612  85                           + STI #133
+2613  2B                           + STI #'+'
+2614  F0                           + STI #240
+2615  EA                           + STI #234
+2616  C9                           + STI #201
+2617  00                           + STI #0
+2618  4D 5B FF                     + LML #<MON+91,#>MON+91
+261B  5D 52                        + STI #'R'
+261D  F0                           + STI #240
+261E  BE                           + STI #190
+261F  88                           + STI #136
+2620  84                           + STI #132
+2621  2A                           + STI #'*'
+2622  86                           + STI #134
+2623  28                           + STI #'('
+2624  86                           + STI #134
+2625  29                           + STI #')'
+2626  B9                           + STI #185
+2627  00                           + STI #0
+2628  4D 67 FF                     + LML #<MON+103,#>MON+103
+262B  5D 02                        + STI #2
+262D  49                           + STI #'I'
+262E  30                           + STI #'0'
+262F  C9                           + STI #201
+2630  0A                           + STI #10
+2631  90                           + STI #144
+2632  08                           + STI #8
+2633  E9                           + STI #233
+2634  71                           + STI #'q'
+2635  C9                           + STI #201
+2636  06                           + STI #6
+2637  B0                           + STI #176
+2638  12                           + STI #18
+2639  69                           + STI #'i'
+263A  0A                           + STI #10
+263B  A2                           + STI #162
+263C  04                           + STI #4
+263D  06                           + STI #6
+263E  28                           + STI #'('
+263F  26                           + STI #'&'
+2640  29                           + STI #')'
+2641  00                           + STI #0
+2642  4D 7C FF                     + LML #<MON+124,#>MON+124
+2645  5D CA                        + STI #202
+2647  D0                           + STI #208
+2648  F9                           + STI #249
+2649  05                           + STI #5
+264A  28                           + STI #'('
+264B  85                           + STI #133
+264C  28                           + STI #'('
+264D  C8                           + STI #200
+264E  D0                           + STI #208
+264F  DF                           + STI #223
+2650  C4                           + STI #196
+2651  2A                           + STI #'*'
+2652  F0                           + STI #240
+2653  9F                           + STI #159
+2654  A5                           + STI #165
+2655  2B                           + STI #'+'
+2656  F0                           + STI #240
+2657  10                           + STI #16
+2658  C9                           + STI #201
+2659  2E                           + STI #'.'
+265A  F0                           + STI #240
+265B  00                           + STI #0
+265C  4D 91 FF                     + LML #<MON+145,#>MON+145
+265F  5D 1A                        + STI #26
+2661  A5                           + STI #165
+2662  28                           + STI #'('
+2663  81                           + STI #129
+2664  26                           + STI #'&'
+2665  E6                           + STI #230
+2666  26                           + STI #'&'
+2667  D0                           + STI #208
+2668  AA                           + STI #170
+2669  E6                           + STI #230
+266A  27                           + STI #39
+266B  B0                           + STI #176
+266C  A6                           + STI #166
+266D  A2                           + STI #162
+266E  02                           + STI #2
+266F  B5                           + STI #181
+2670  27                           + STI #39
+2671  95                           + STI #149
+2672  23                           + STI #'#'
+2673  95                           + STI #149
+2674  25                           + STI #'%'
+2675  00                           + STI #0
+2676  4D A6 FF                     + LML #<MON+166,#>MON+166
+2679  5D CA                        + STI #202
+267B  D0                           + STI #208
+267C  F7                           + STI #247
+267D  20                           + STI #32
+267E  C7                           + STI #199
+267F  FF                           + STI #255
+2680  A5                           + STI #165
+2681  24                           + STI #'$'
+2682  C5                           + STI #197
+2683  28                           + STI #'('
+2684  A5                           + STI #165
+2685  25                           + STI #'%'
+2686  E5                           + STI #229
+2687  29                           + STI #')'
+2688  B0                           + STI #176
+2689  8C                           + STI #140
+268A  20                           + STI #32
+268B  BB                           + STI #187
+268C  FF                           + STI #255
+268D  D0                           + STI #208
+268E  F1                           + STI #241
+268F  00                           + STI #0
+2690  4D BB FF                     + LML #<MON+187,#>MON+187
+2693  5D E6                        + STI #230
+2695  24                           + STI #'$'
+2696  D0                           + STI #208
+2697  02                           + STI #2
+2698  E6                           + STI #230
 2699  25                           + STI #'%'
-269A  20                           + STI #32
-269B  DC                           + STI #220
-269C  FF                           + STI #255
-269D  A5                           + STI #165
-269E  00                           + STI #0
-269F  4D D0 FF                     + LML #<MON+208,#>MON+208
-26A2  5D 24                        + STI #'$'
-26A4  20                           + STI #32
-26A5  DC                           + STI #220
-26A6  FF                           + STI #255
-26A7  A9                           + STI #169
-26A8  3A                           + STI #':'
-26A9  03                           + STI #3
-26AA  A9                           + STI #169
-26AB  20                           + STI #32
-26AC  03                           + STI #3
-26AD  A1                           + STI #161
-26AE  24                           + STI #'$'
-26AF  48                           + STI #'H'
-26B0  4A                           + STI #'J'
-26B1  4A                           + STI #'J'
-26B2  4A                           + STI #'J'
-26B3  4A                           + STI #'J'
-26B4  20                           + STI #32
-26B5  E5                           + STI #229
-26B6  FF                           + STI #255
-26B7  68                           + STI #'h'
-26B8  00                           + STI #0
-26B9  4D E5 FF                     + LML #<MON+229,#>MON+229
-26BC  5D 29                        + STI #')'
-26BE  0F                           + STI #15
-26BF  C9                           + STI #201
-26C0  0A                           + STI #10
-26C1  90                           + STI #144
-26C2  02                           + STI #2
-26C3  69                           + STI #'i'
-26C4  06                           + STI #6
-26C5  69                           + STI #'i'
-26C6  30                           + STI #'0'
-26C7  8D                           + STI #141
-26C8  12                           + STI #18
-26C9  D0                           + STI #208
-26CA  60                           + STI #'`'
-26CB  A9                           + STI #169
-26CC  0D                           + STI #13
-26CD  D0                           + STI #208
-26CE  F8                           + STI #248
-26CF  00                           + STI #0
-26D0  59 00                        + STI #0
-26D2  4D F9 FF                     + LML #<MON+249,#>MON+249
-26D5  59 00                        + STI #0
-26D7  59 00                        + STI #0
-26D9  5D 0F                        + STI #15
-26DB  00                           + STI #0
-26DC  5D FF                        + STI #255
-26DE  00                           + STI #0
-26DF  59 00                        + STI #0
-26E1  60 13 00                   STC KR,#0
-26E4  61 10 00 04                STC DF,#0,#4            ; no decimal mode, and interrupts off
-26E8  D4 00                      STC CF,#0
-26EA  60 0F 01                   STC VC,#1
-26ED  61 21 00 00                STC CNTH,#0,#0
-26F1  D0 03                      STC PCL,#<BOOT
-26F3  D1 C1                      STC PCH,#>BOOT          ; the card's code looks for a WOZMON.A1, and then goes to the monitor
-26F5  30 01 1E                   JMP GO
+269A  A5                           + STI #165
+269B  24                           + STI #'$'
+269C  29                           + STI #')'
+269D  07                           + STI #7
+269E  D0                           + STI #208
+269F  10                           + STI #16
+26A0  20                           + STI #32
+26A1  F3                           + STI #243
+26A2  FF                           + STI #255
+26A3  A5                           + STI #165
+26A4  25                           + STI #'%'
+26A5  20                           + STI #32
+26A6  DC                           + STI #220
+26A7  FF                           + STI #255
+26A8  A5                           + STI #165
+26A9  00                           + STI #0
+26AA  4D D0 FF                     + LML #<MON+208,#>MON+208
+26AD  5D 24                        + STI #'$'
+26AF  20                           + STI #32
+26B0  DC                           + STI #220
+26B1  FF                           + STI #255
+26B2  A9                           + STI #169
+26B3  3A                           + STI #':'
+26B4  03                           + STI #3
+26B5  A9                           + STI #169
+26B6  20                           + STI #32
+26B7  03                           + STI #3
+26B8  A1                           + STI #161
+26B9  24                           + STI #'$'
+26BA  48                           + STI #'H'
+26BB  4A                           + STI #'J'
+26BC  4A                           + STI #'J'
+26BD  4A                           + STI #'J'
+26BE  4A                           + STI #'J'
+26BF  20                           + STI #32
+26C0  E5                           + STI #229
+26C1  FF                           + STI #255
+26C2  68                           + STI #'h'
+26C3  00                           + STI #0
+26C4  4D E5 FF                     + LML #<MON+229,#>MON+229
+26C7  5D 29                        + STI #')'
+26C9  0F                           + STI #15
+26CA  C9                           + STI #201
+26CB  0A                           + STI #10
+26CC  90                           + STI #144
+26CD  02                           + STI #2
+26CE  69                           + STI #'i'
+26CF  06                           + STI #6
+26D0  69                           + STI #'i'
+26D1  30                           + STI #'0'
+26D2  8D                           + STI #141
+26D3  12                           + STI #18
+26D4  D0                           + STI #208
+26D5  60                           + STI #'`'
+26D6  A9                           + STI #169
+26D7  0D                           + STI #13
+26D8  D0                           + STI #208
+26D9  F8                           + STI #248
+26DA  00                           + STI #0
+26DB  59 00                        + STI #0
+26DD  4D F9 FF                     + LML #<MON+249,#>MON+249
+26E0  59 00                        + STI #0
+26E2  59 00                        + STI #0
+26E4  5D 0F                        + STI #15
+26E6  00                           + STI #0
+26E7  5D FF                        + STI #255
+26E9  00                           + STI #0
+26EA  59 00                        + STI #0
+26EC  60 13 00                   STC KR,#0
+26EF  61 10 00 04                STC DF,#0,#4            ; no decimal mode, and interrupts off
+26F3  D4 00                      STC CF,#0
+26F5  60 0F 01                   STC VC,#1
+26F8  61 21 00 00                STC CNTH,#0,#0
+26FC  D0 03                      STC PCL,#<BOOT
+26FE  D1 C1                      STC PCH,#>BOOT          ; the card's code looks for a WOZMON.A1, and then goes to the monitor
+2700  30 01 1E                   JMP GO
 

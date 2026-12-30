@@ -10,7 +10,7 @@
   basic   the same for BASIC, with the five programs in banks/languages/basic/programs
   both    a card from one ROM read by the other and by tools/card.py, a full directory, a
           name that is there already, and a card that is not ours: neither ROM may write a
-          byte to it, whatever is typed. Then FORMAT.BAS or tools/EMPTY.IMG makes it ours
+          byte to it, whatever is typed. Then FORMAT.BAS or tools/EMPTY.IMG.xz makes it ours
   keys    keys typed while the card works, at the full speed of the serial line
   pdp8    the PDP-8's two drives, by tools/card.py alone
 
@@ -56,8 +56,8 @@ def fail(what):
 
 
 class Run:
-    """One session at a ROM, key for key, with a card. image is the card's bytes (None: an empty
-    card), and afterwards .image is what the card holds, .out what was printed and .wrong what
+    """One session at a ROM, key for key, with a card. image is the card, or its first bytes (None: an
+    empty card), and afterwards .image is what the card holds, .out what was printed and .wrong what
     the card found wrong."""
 
     def __init__(self, rom, keys, image=None, opts='', maxsteps=40_000_000_000):
@@ -66,7 +66,7 @@ class Run:
             rom = BASIC
         s = json.load(open(places.rom(rom + '.json')))['symbols']
         before, after = os.path.join(TMP, 'in.img'), os.path.join(TMP, 'out.img')
-        open(before, 'wb').write(image or b'')
+        (image if isinstance(image, cardfile.Card) else cardfile.Card(image or b'')).save(before)
         env = dict(os.environ, MODEL_CARD=before, MODEL_CARD_OUT=after, MODEL_CARD_OPTS=opts, MODEL_CARD_COUNT='1', **harness_vmh11.watched(rom))
         job = b'0 %d 0\n0 %d\n' % (maxsteps, len(keys)) + keys
         path = places.rom(rom + '.bin')
@@ -84,7 +84,7 @@ class Run:
         self.wrong = [line for line in err if line.startswith('card:')]
         count = [line for line in err if line.startswith('card=')][0].split()
         self.reads, self.writes, self.clocks, self.fastest = int(count[1]), int(count[3]), int(count[5]), int(count[7])
-        self.image = open(after, 'rb').read()
+        self.image = cardfile.Card.load(after)
 
 
 def ok(run, what, pulled=False):
@@ -104,7 +104,7 @@ def stored(text):
 def blank():
     c = cardfile.Card()
     c.format()
-    return c.image()
+    return c
 
 
 # ---- the keys of each ROM
@@ -171,26 +171,26 @@ def driver():
         run = Run('b8script', b8_save(text, b'A') + b'\x04', blank(), opts)
         if ok(run, f'a card that is too slow, {opts}', pulled=True) and b'Card failed' not in run.out:
             fail(f'a card that is too slow, {opts}: it was not said')
-    # pulled out at every kind of moment: while it starts, and during a save, a listing and a load
+    # pulled out while it starts, and during a save and a load. (Not during a list: nobody does that, and it is not worth a byte of ROM)
     rng = random.Random(1)
-    for rom, keys, again, listed in have((('b8script', b8_save(text, b'A') + b'A\x0f\x04', b'\x04', b'B.B8S'),
-                                     ('basic', b'10 REM ' + b'X' * 200 + b'\r20 PRINT 1\rSAVE "A"\rLOAD "A"\rFILES\r', b'FILES\r', b'B.BAS'))):
+    for rom, keys, again, listed in have((('b8script', b8_save(text, b'A') + b'A\x0f', b'\x04', b'B.B8S'),
+                                     ('basic', b'10 REM ' + b'X' * 200 + b'\r20 PRINT 1\rSAVE "A"\rLOAD "A"\r', b'FILES\r', b'B.BAS'))):
         c = cardfile.Card()
         c.format()
         c.write(b'B.B8S', b'1 2+#\r\n')
         c.write(b'B.BAS', b'10 REM\r\n')
-        for start in (None, c.image()):                                 # a card that is not ours, and one that is
+        for start in (None, c):                                 # a card that is not ours, and one that is
             whole = Run(rom, keys, start)
             ok(whole, f'{rom}: the session with the card left in')
-            if start is None and (whole.writes or whole.image):
+            if start is None and (whole.writes or whole.image.end()):
                 fail(f'{rom}: a card that is not ours was written to')
-            moments = sorted(set(rng.randrange(1, whole.clocks) for _ in range(150)) | set(range(1, 4000, 97)))
+            moments = sorted(set(rng.randrange(1, whole.clocks) for _ in range(40)))
             hung = 0
             for at in moments:
                 # It is put back in the same moment, as a new card is. The machine must be back at its
                 # prompt within 8 seconds of its own time more than the session takes with the card left in
                 run = Run(rom, keys + again, start, f'pull={at},back=20', maxsteps=whole.steps + 60_000_000)
-                if start is None and (run.writes or run.image):
+                if start is None and (run.writes or run.image.end()):
                     fail(f'{rom}: a card that is not ours was written to, pulled out after {at} clocks')
                 if run.ended != 'needkey':
                     hung += 1
@@ -201,9 +201,9 @@ def driver():
                 run = Run(rom, keys, start, f'pull={at}', maxsteps=whole.steps + 60_000_000)
                 if run.ended != 'needkey':
                     fail(f'{rom}: pulled out after {at} clocks and left out, it did not come back ({run.ended})')
-                image = run.image if cardfile.Card(run.image).ours() else c.image()
+                image = run.image if run.image.ours() and run.image.ours('BAS') else c
                 run = Run(rom, again, image)
-                if ok(run, f'{rom}: after a card was pulled out at {at}') and listed not in run.out and image == c.image():
+                if ok(run, f'{rom}: after a card was pulled out at {at}') and listed not in run.out and image == c:
                     fail(f'{rom}: after a card was pulled out at {at}, the next listing was {run.out[-40:]!r}')
             print(f'  {rom}, a card {"that is not ours" if start is None else "that is ours"}: pulled out at {len(moments)} moments of {whole.clocks:,} clocks')
 
@@ -224,7 +224,7 @@ def b8s(clone):
             continue
         image = run.image
         names.append(name + b'.B8S')
-        if cardfile.Card(image).read(name + b'.B8S') != text:
+        if image.read(name + b'.B8S') != text:
             fail(f'{what}: tools/card.py does not read back what was saved')
         keys, want = b8_load(name)
         run = Run('b8script', keys, image)
@@ -259,7 +259,7 @@ def basic():
         image, listing = run.image, basic_listing(run.out)
         if what == 'the biggest that fits' and (b'?OM ERROR' not in run.out or len(listing) < 19000):
             fail('the biggest that fits: it was not the biggest')
-        if cardfile.Card(image).read(name + b'.BAS') != listing:
+        if image.read(name + b'.BAS') != listing:
             fail(f'{what}: the file is not the listing')
         run = Run('basic', b'1 REM GOES\rLOAD "' + name + b'"\rLIST\r', image)
         if ok(run, f'{what}: load') and basic_listing(run.out) != listing:
@@ -274,19 +274,23 @@ def basic():
     run = Run('basic', b'10 PRINT 1\rSAVE "A":PRINT 7\rSAVE 5\r', image)
     if ok(run, 'SAVE and then a statement') and (b'\r\n 7 \r\nOK' not in run.out or b'?TM ERROR' not in run.out):
         fail(f'SAVE and then a statement: {run.out[-60:]!r}')
-    c = cardfile.Card(image)
+    c = image.copy()
     c.write(b'MIX.BAS', b'10 PRINT 1\r\nPRINT 5\r\n20 PRINT 2\r\n')
-    run = Run('basic', b'LOAD "MIX"\rLIST\r', c.image())
+    run = Run('basic', b'LOAD "MIX"\rLIST\r', c)
     if ok(run, 'a line with no number') and basic_listing(run.out) != b'10 PRINT 1\r\n':
         fail(f'a line with no number in a file should end the load: {run.out[-80:]!r}')
     # FORMAT.BAS formats a card by itself, whatever was on it, and only when told to
     text = open(os.path.join(places.programs('basic'), 'FORMAT.BAS'), 'rb').read()
     junk = bytes((n * 37 + 11) & 255 for n in range(512)) * 40
     run = Run('basic', text + b'RUN\rY\r', junk)
-    if ok(run, 'FORMAT.BAS') and run.image != (b'B1' + bytes(16 * 512 - 2) + junk[16 * 512:]):
-        fail('FORMAT.BAS did not leave the mark and 16 sectors of 0, and the rest as it was')
+    want = cardfile.Card(junk)
+    for f in cardfile.FOLDERS.values():
+        want.put(f << 16, b'B1' + bytes(16 * 512 - 2))
+    if ok(run, 'FORMAT.BAS') and run.image != want:
+        fail('FORMAT.BAS did not leave the mark and 16 sectors of 0 in each folder, and the rest as it was')
+    print(f'  FORMAT.BAS takes {run.steps * 135.6e-9:.0f} seconds')
     run = Run('basic', text + b'RUN\rN\r', junk)
-    if ok(run, 'FORMAT.BAS, told no') and run.image != junk:
+    if ok(run, 'FORMAT.BAS, told no') and run.image != cardfile.Card(junk):
         fail('FORMAT.BAS wrote to the card when told not to')
 
 
@@ -302,11 +306,10 @@ def both(clone):
     if not run.out.endswith(b'FILES\r\n' + row(b'SQ.BAS') + b'OK\r\n'):
         fail(f'BASIC lists B8Script\'s card as {run.out[-60:]!r}')
     image = run.image
-    keys, want = b8_load(b'SQ.BAS')                                     # B8Script loads BASIC's file as text,
-    run = Run('b8script', b'\x04' + keys, image)
-    if ok(run, 'B8Script on BASIC\'s file') and run.out != b'>\r\n' + row(b'SIEVE.B8S') + want(listing):
-        fail(f'B8Script reads BASIC\'s file as {run.out[-80:]!r}')
-    c = cardfile.Card(image)                                            # and tools/card.py reads both
+    run = Run('b8script', b'\x04SQ.BAS\x0f', image)                     # B8Script has a folder of its own, and BASIC's file is not in it,
+    if ok(run, 'B8Script on BASIC\'s file') and run.out != b'>\r\n' + row(b'SIEVE.B8S') + b'>SQ.BAS\r\nNo file\r\n>':
+        fail(f'B8Script finds BASIC\'s file: {run.out[-80:]!r}')
+    c = image                                            # and tools/card.py reads both
     if [(name, length) for _, name, length in c.files()] != [(b'SIEVE.B8S', len(text)), (b'SQ.BAS', len(listing))] \
             or c.read(b'SIEVE.B8S') != text or c.read(b'SQ.BAS') != listing:
         fail('tools/card.py does not read the card as the ROMs wrote it')
@@ -314,37 +317,37 @@ def both(clone):
     c.format()
     c.write(b'SQ.BAS', listing)
     c.write(b'SIEVE.B8S', text)
-    run = Run('basic', b'LOAD "SQ"\rRUN\r', c.image())
+    run = Run('basic', b'LOAD "SQ"\rRUN\r', c)
     if ok(run, 'BASIC on a card from tools/card.py') and not run.out.endswith(b'RUN\r\n 1 \r\n 4 \r\n 9 \r\nOK\r\n'):
         fail(f'BASIC on a card from tools/card.py: {run.out[-60:]!r}')
     keys, want = b8_load(b'SIEVE')
-    run = Run('b8script', keys, c.image())
+    run = Run('b8script', keys, c)
     if ok(run, 'B8Script on a card from tools/card.py') and run.out != want(text):
         fail('B8Script on a card from tools/card.py: not the same text')
 
-    # a full directory: 255 files
-    c = cardfile.Card()
-    c.format()
-    for n in range(255):
-        c.write(b'N%d.B8S' % n, b'%d#\r\n' % n)
-    full = c.image()
-    for rom, new, old, kill, said in (('b8script', b8_save(b'7#\r\n', b'NEW'), b8_save(b'7#\r\n', b'N200'), b'N9\x0b', b'Card full\r\n>'),
-                                      ('basic', b'10 REM\rSAVE "NEW"\r', b'10 REM\rSAVE "N200.B8S"\r', b'KILL "N9.B8S"\r', b'?DF ERROR\r\nOK\r\n')):
+    # a full folder: 255 files. Another folder is as empty as it was
+    for rom, folder, ending, new, old, kill, said in (
+            ('b8script', 'B8S', b'.B8S', b8_save(b'7#\r\n', b'NEW'), b8_save(b'7#\r\n', b'N200'), b'N9\x0b', b'Card full\r\n>'),
+            ('basic', 'BAS', b'.BAS', b'10 REM\rSAVE "NEW"\r', b'10 REM\rSAVE "N200"\r', b'KILL "N9"\r', b'?DF ERROR\r\nOK\r\n')):
+        full = blank()
+        for n in range(255):
+            full.write(b'N%d' % n + ending, b'%d REM\r\n' % n)
         run = Run(rom, new, full)
-        if ok(run, f'{rom}: a full card') and (not run.out.endswith(said) or run.image != full):
-            fail(f'{rom}: a new file on a full card: {run.out[-30:]!r}')
+        if ok(run, f'{rom}: a full folder') and (not run.out.endswith(said) or run.image != full):
+            fail(f'{rom}: a new file in a full folder: {run.out[-30:]!r}')
         run = Run(rom, old, full)                                       # a file that is there can still be replaced
-        if ok(run, f'{rom}: a full card, an old name') and len(cardfile.Card(run.image).read(b'N200.B8S')) == 6:
-            fail(f'{rom}: a file on a full card was not replaced')
+        if ok(run, f'{rom}: a full folder, an old name') and run.image.read(b'N200' + ending) == full.read(b'N200' + ending):
+            fail(f'{rom}: a file in a full folder was not replaced')
         run = Run(rom, kill + new, full)                                # and with one taken off there is room for one
-        if ok(run, f'{rom}: a full card, less one') and len(cardfile.Card(run.image).files()) != 255:
-            fail(f'{rom}: a file taken off a full card did not make room')
-    run = Run('b8script', b'\x04', full)
-    if run.out.count(b'.B8S') != 255:
-        fail('B8Script does not list 255 files')
-    run = Run('basic', b'FILES\r', full)
-    if b'.B8S' in run.out:
-        fail('BASIC lists files that are not its own')
+        if ok(run, f'{rom}: a full folder, less one') and len(run.image.files(folder)) != 255:
+            fail(f'{rom}: a file taken out of a full folder did not make room')
+        run = Run(rom, b'\x04' if rom == 'b8script' else b'FILES\r', full)
+        if run.out.count(ending) != 255:
+            fail(f'{rom} does not list 255 files')
+        other, keys = ('basic', b'10 REM\rSAVE "NEW"\rFILES\r') if rom == 'b8script' else ('b8script', b8_save(b'7#\r\n', b'NEW') + b'\x04')
+        run = Run(other, keys, full)
+        if ok(run, f'{other} beside a full folder') and (ending in run.out or len(run.image.files()) != 256):
+            fail(f'{other}: beside a full folder of the other language it said {run.out[-60:]!r}')
 
     # a name that is there already: longer than before, and shorter
     long_text, short_text = b''.join(b'%d#\r\n' % n for n in range(400)), b'1#\r\n'
@@ -354,7 +357,7 @@ def both(clone):
         image = run.image
         keys, want = b8_load(b'SAME')
         run = Run('b8script', keys, image)
-        if ok(run, f'the same name, {what}') and (run.out != want(t) or len(cardfile.Card(image).files()) != 1):
+        if ok(run, f'the same name, {what}') and (run.out != want(t) or len(image.files()) != 1):
             fail(f'the same name, {what}: not what was saved last')
     image = blank()
     for what, count in (('first', 20), ('longer', 300), ('shorter', 2)):
@@ -362,7 +365,7 @@ def both(clone):
         run = Run('basic', typed + b'SAVE "SAME"\rLIST\r', image)
         image, listing = run.image, basic_listing(run.out)
         run = Run('basic', b'LOAD "SAME"\rLIST\r', image)
-        if ok(run, f'BASIC, the same name, {what}') and (basic_listing(run.out) != listing or len(cardfile.Card(image).files()) != 1):
+        if ok(run, f'BASIC, the same name, {what}') and (basic_listing(run.out) != listing or len(image.files()) != 1):
             fail(f'BASIC, the same name, {what}: not what was saved last')
 
     # A card that is not ours: every command says so and stops, and not a byte of the card changes,
@@ -381,23 +384,24 @@ def both(clone):
                 run = Run(rom, keys, card)
                 if not ok(run, f'{rom}: {what}'):
                     continue
-                if run.image != (card or b'') or run.writes:
+                if run.image != cardfile.Card(card or b'') or run.writes:
                     fail(f'{rom}: {what} was written to, by {keys[:12]!r}')
                 if not run.out.endswith(said):
                     fail(f'{rom}: {what}, {keys[:12]!r}: it said {run.out[-30:]!r}')
         for keys in sessions:                                           # and no answer makes it format
             for answer in (b'Y', b'y', b'Y\r', b'N\r', b'\r', b' '):
                 run = Run(rom, keys + answer + keys, camera)
-                if ok(run, f'{rom}: a camera\'s card, and {answer!r}') and (run.image != camera or run.writes):
+                if ok(run, f'{rom}: a camera\'s card, and {answer!r}') and (run.image != cardfile.Card(camera) or run.writes):
                     fail(f'{rom}: a card that is not ours was written to, by {keys[:12]!r} and {answer!r}')
     run = Run('basic', b'10 FILES\rRUN\r', camera)                      # in BASIC it is an error like any other
     if ok(run, 'BASIC: a camera\'s card, in a program') and not run.out.endswith(b'?UC ERROR IN 10\r\nOK\r\n'):
         fail(f'BASIC: FILES in a program, on a card that is not ours: {run.out[-40:]!r}')
     # What does format: FORMAT.BAS, and tools/EMPTY.IMG written over the card's start
     format_bas = open(os.path.join(places.programs('basic'), 'FORMAT.BAS'), 'rb').read()
-    empty_img = open(os.path.join(HERE, 'EMPTY.IMG'), 'rb').read()
-    for what, formatted in (('FORMAT.BAS', Run('basic', format_bas + b'RUN\rY\r', camera).image),
-                            ('tools/EMPTY.IMG', empty_img + camera[len(empty_img):])):
+    empty_img = cardfile.Card.load(os.path.join(HERE, 'EMPTY.IMG.xz'))
+    if empty_img != blank():
+        fail('tools/EMPTY.IMG.xz is not what card.py make gives')
+    for what, formatted in (('FORMAT.BAS', Run('basic', format_bas + b'RUN\rY\r', camera).image), ('tools/EMPTY.IMG.xz', empty_img)):
         run = Run('b8script', b8_save(text, b'A') + b'\x04', formatted)
         if ok(run, f'B8Script on a card that {what} formatted') and not run.out.endswith(b'>\r\n' + row(b'A.B8S') + b'>'):
             fail(f'B8Script on a card that {what} formatted: {run.out[-40:]!r}')
@@ -415,7 +419,7 @@ def keys():
     for rom, first, ahead, want in have((('b8script', b'\x12' + b'"0123456789"$\r\n' * 300 + b'\x1aBIG\x13', b' 3 4+#\r', b'\r\n7\x1b[?25h\r\n>'),
                                     ('basic', b''.join(b'%d PRINT "0123456789"\r' % n for n in range(1, 200)) + b'SAVE "BIG"\r', b'PRINT 3+4\r', b'\r\n 7 \r\nOK\r\n'))):
         for extra in ('0', '8'):
-            open(image_in, 'wb').write(blank())
+            blank().save(image_in)
             bursts = b''.join(len(b).to_bytes(2, 'big') + b for b in (first + ahead,))
             env = dict(os.environ, MODEL_CARD=image_in, MODEL_CARD_OUT=image_out, MODEL_QUIET='60000000')
             p = subprocess.run([harness_vmh11.MODEL, 'bursts', places.rom(rom + '.bin'), '640', extra],

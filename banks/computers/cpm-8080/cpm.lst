@@ -277,7 +277,7 @@
 1FFF                             PLACE $FF               ; RST 7
 1FFF  08 38                      LDA #$38
 2001  97                         STA TL
-2002  30 22 FD                   JMP RSTGO
+2002  30 23 10                   JMP RSTGO
 
                          ; ---- MOV r,r: one register to another. 4 steps, and the 9 of NEXT1
                                  MACRO MOV
@@ -1502,6 +1502,7 @@
 0898  54                           + LMP
 0899  43                           + DISP JNZ
 089A  30 02 3E                     + JMP NEXTC
+089D  (11 not used)
 0989                             PLACE $89               ; ADC C
 0989                             ADCR CC
 0989  80                           + LDA CC
@@ -2013,7 +2014,6 @@
 08B2  54                           + LMP
 08B3  43                           + DISP JNZ
 08B4  30 02 3E                     + JMP NEXTC
-08B7  (17 not used)
 09A9                             PLACE $A9               ; XRA C
 09A9                             XRAR CC
 09A9  80                           + LDA CC
@@ -3670,6 +3670,7 @@
 00F4  54                           + LMP
 00F5  43                           + DISP JNZ
 00F6  30 02 3E                     + JMP NEXTC
+00F9  (8 not used)
 08E8                             PLACE $E8               ; RPE
 08E8                             EVEN1 RETT,RPE1
 08E8  8E                           + LDA ZR+
@@ -3729,72 +3730,72 @@
 07C7                             RST 0
 07C7  08 00                        + LDA #0
 07C9  97                           + STA TL
-07CA  30 22 FD                     + JMP RSTGO
+07CA  30 23 10                     + JMP RSTGO
 07CD  (26 not used)
 0FCF                             PLACE $CF               ; RST 1
 0FCF                             RST 8
 0FCF  08 08                        + LDA #8
 0FD1  97                           + STA TL
-0FD2  30 22 FD                     + JMP RSTGO
+0FD2  30 23 10                     + JMP RSTGO
 0FD5  (26 not used)
 17D7                             PLACE $D7               ; RST 2
 17D7                             RST 16
 17D7  08 10                        + LDA #16
 17D9  97                           + STA TL
-17DA  30 22 FD                     + JMP RSTGO
+17DA  30 23 10                     + JMP RSTGO
 17DD  (26 not used)
 1FDF                             PLACE $DF               ; RST 3
 1FDF                             RST 24
 1FDF  08 18                        + LDA #24
 1FE1  97                           + STA TL
-1FE2  30 22 FD                     + JMP RSTGO
+1FE2  30 23 10                     + JMP RSTGO
 1FE5  (26 not used)
 07E7                             PLACE $E7               ; RST 4
 07E7                             RST 32
 07E7  08 20                        + LDA #32
 07E9  97                           + STA TL
-07EA  30 22 FD                     + JMP RSTGO
+07EA  30 23 10                     + JMP RSTGO
 07ED  (27 not used)
 0FEF                             PLACE $EF               ; RST 5
 0FEF                             RST 40
 0FEF  08 28                        + LDA #40
 0FF1  97                           + STA TL
-0FF2  30 22 FD                     + JMP RSTGO
+0FF2  30 23 10                     + JMP RSTGO
 0FF5  (27 not used)
 17F7                             PLACE $F7               ; RST 6
 17F7                             RST 48
 17F7  08 30                        + LDA #48
 17F9  97                           + STA TL
-17FA  30 22 FD                     + JMP RSTGO
+17FA  30 23 10                     + JMP RSTGO
 17FD  (27 not used)
-22FD                             LOOSE
-22FD                     RSTGO:  SPDOWN RSTGO1
-22FD  08 FE                        + LDA #$FE
-22FF  BA                           + ADDS SPL
-2300  3C 04                        + JC RSTGO1
-2302  21 0B                        + DEC SPH
-2304                     RSTGO1: PUSHPC 1
-2304  8B                           + LDA SPH
-2305  CA FD                        + LML SPL,#>SCR
-2307  58                           + STA M+
-2308  88                           + LDA PCL
-2309  0C 01                        + ADD #1
-230B  CA FD                        + LML SPL,#>SCR
-230D  52                           + LMH M+
-230E  58                           + STA M+
-230F  89                           + LDA PCH
-2310  0D 00                        + ADC #0
-2312  CA FD                        + LML SPL,#>SCR
-2314  52                           + LMH M+
-2315  5A                           + INM
-2316  58                           + STA M+
-2317  08 00                      LDA #0
-2319  99                         STA PCH
-231A  87                         LDA TL
-231B  98                         STA PCL+
-231C  54                         LMP
-231D  40                         DISP
-231E  (7394 not used)
+2310                             LOOSE
+2310                     RSTGO:  SPDOWN RSTGO1
+2310  08 FE                        + LDA #$FE
+2312  BA                           + ADDS SPL
+2313  3C 17                        + JC RSTGO1
+2315  21 0B                        + DEC SPH
+2317                     RSTGO1: PUSHPC 1
+2317  8B                           + LDA SPH
+2318  CA FD                        + LML SPL,#>SCR
+231A  58                           + STA M+
+231B  88                           + LDA PCL
+231C  0C 01                        + ADD #1
+231E  CA FD                        + LML SPL,#>SCR
+2320  52                           + LMH M+
+2321  58                           + STA M+
+2322  89                           + LDA PCH
+2323  0D 00                        + ADC #0
+2325  CA FD                        + LML SPL,#>SCR
+2327  52                           + LMH M+
+2328  5A                           + INM
+2329  58                           + STA M+
+232A  08 00                      LDA #0
+232C  99                         STA PCH
+232D  87                         LDA TL
+232E  98                         STA PCL+
+232F  54                         LMP
+2330  40                         DISP
+2331  (7375 not used)
 
                          ; ---- PCHL and SPHL: H and L to PC, or to SP
 09E9                             PLACE $E9               ; PCHL
@@ -3903,7 +3904,7 @@
                          ; PUSH PSW: A, and under it the flags as an 8080 has them in a byte, put together in WL
 15F5                             PLACE $F5               ; PUSH PSW
 15F5  8F                         LDA MK
-15F6  32 00 F9                   JZ  PUSHF3
+15F6  32 00 78                   JZ  PUSHF3
 15F9  62 26 15 FF 00 0B          CALL HALF
 15FF  5B 11                      STA WL
 1601  CE FF                      LML ZR,#>PTAB
@@ -3937,11 +3938,11 @@
 1570  54                           + LMP
 1571  43                           + DISP JNZ
 1572  30 02 3E                     + JMP NEXTC
-00F9                             LOOSE
-00F9  8D                 PUSHF3: LDA HX                  ; odd flags: they are here
-00FA  09 D4                      AND #$D4                ; (without the carry, which may have changed since)
-00FC  0A 02                      OR  #2
-00FE  30 16 06                   JMP PUSHF1
+0078                             LOOSE
+0078  8D                 PUSHF3: LDA HX                  ; odd flags: they are here
+0079  09 D4                      AND #$D4                ; (without the carry, which may have changed since)
+007B  0A 02                      OR  #2
+007D  30 16 06                   JMP PUSHF1
 
                          ; ---- POP: two bytes off the stack, to a pair
 01C1                             PLACE $C1               ; POP B
@@ -4269,34 +4270,34 @@
                                  ENDM
 0020                             PLACE $20               ; read a record
 0020  61 24 0E A5                STC R_FAIL,#>RWFAIL,#<RWFAIL
-0024  62 2A 00 2A 22 D2          CALL GETSEC
+0024  62 2A 00 2A 22 A5          CALL GETSEC
 002A  83                         LDA DD
 002B  5B 10                      STA VV
 002D  8C                         LDA AA
 002E  97                         STA TL
 002F  81                         LDA BB
-0030  33 1A 03                   JNZ READB
-0033                     READA:  GIVE SDBUF,READA1
-0033  83                           + LDA DD
-0034  C2 FD                        + LML EE,#>SCR
-0036  58                           + STA M+
-0037  C7 FB                        + LML TL,#>SDBUF
-0039  10                           + LDA M+
-003A  C2 FD                        + LML EE,#>SCR
-003C  52                           + LMH M+
-003D  38 68                        + JMP ON1
-003F  (1 not used)
+0030  09 01                      AND #1
+0032  33 1A 03                   JNZ READB
+0035                     READA:  GIVE SDBUF,READA1
+0035  83                           + LDA DD
+0036  C2 FD                        + LML EE,#>SCR
+0038  58                           + STA M+
+0039  C7 FB                        + LML TL,#>SDBUF
+003B  10                           + LDA M+
+003C  38 68                        + JMP ON1
+003E  (2 not used)
 0068                               + ON1:
-0068  58                           + STA M+
-0069  A2                           + INC EE
-006A  3B 6D                        + JNZ READA1
-006C  A3                           + INC DD
-006D                     READA1: MORE READA
-006D  A7                           + INC TL
-006E  09 7F                        + AND #$7F
-0070  3B 33                        + JNZ READA
-0072  30 0B FD                   JMP COPIED
-0075  (11 not used)
+0068  C2 FD                        + LML EE,#>SCR
+006A  52                           + LMH M+
+006B  58                           + STA M+
+006C  A2                           + INC EE
+006D  3B 70                        + JNZ READA1
+006F  A3                           + INC DD
+0070                     READA1: MORE READA
+0070  A7                           + INC TL
+0071  09 7F                        + AND #$7F
+0073  3B 35                        + JNZ READA
+0075  30 0B FD                   JMP COPIED
 1A03                             LOOSE
 1A03                     READB:  GIVE SDBUF2,READB1
 1A03  83                           + LDA DD
@@ -4351,32 +4352,34 @@
                                  ENDM
 0828                             PLACE $28               ; write a record
 0828  61 24 0E A5                STC R_FAIL,#>RWFAIL,#<RWFAIL
-082C  62 2A 08 32 22 D2          CALL GETSEC
+082C  62 2A 08 32 22 A5          CALL GETSEC
 0832  60 23 01                   STC DIRTY,#1
 0835  83                         LDA DD
 0836  5B 10                      STA VV
 0838  8C                         LDA AA
 0839  97                         STA TL
 083A  81                         LDA BB
-083B  33 00 8E                   JNZ WRITEB
-083E                     WRITEA: GET SDBUF,WRITEA1
-083E  82                           + LDA EE+
-083F  54                           + LMP
-0840  10                           + LDA M+
-0841  C7 FB                        + LML TL,#>SDBUF
-0843  58                           + STA M+
-0844  A2                           + INC EE
-0845  38 9D                        + JMP ON4
+083B  09 01                      AND #1
+083D  33 00 8E                   JNZ WRITEB
+0840                     WRITEA: GET SDBUF,WRITEA1
+0840  82                           + LDA EE+
+0841  54                           + LMP
+0842  10                           + LDA M+
+0843  C7 FB                        + LML TL,#>SDBUF
+0845  38 B7                        + JMP ON4
 0847  (1 not used)
-089D                               + ON4:
-089D  3B A0                        + JNZ WRITEA1
-089F  A3                           + INC DD
-08A0                     WRITEA1:
-08A0                             MORE WRITEA
-08A0  A7                           + INC TL
-08A1  09 7F                        + AND #$7F
-08A3  3B 3E                        + JNZ WRITEA
-08A5  30 05 10                   JMP WRITTEN
+08B7                               + ON4:
+08B7  58                           + STA M+
+08B8  A2                           + INC EE
+08B9  3B BC                        + JNZ WRITEA1
+08BB  A3                           + INC DD
+08BC                     WRITEA1:
+08BC                             MORE WRITEA
+08BC  A7                           + INC TL
+08BD  09 7F                        + AND #$7F
+08BF  3B 40                        + JNZ WRITEA
+08C1  30 05 10                   JMP WRITTEN
+08C4  (4 not used)
 008E                             LOOSE
 008E                     WRITEB: GET SDBUF2,WRITEB1
 008E  82                           + LDA EE+
@@ -4410,7 +4413,7 @@
 1030                             PLACE $30
 1030  61 24 0E E5                STC R_FAIL,#>WARMF,#<WARMF
 1034  62 2C 10 3A 01 8F          CALL FLUSH
-103A  62 2A 10 40 22 A5  WARM1:  CALL LOADSYS
+103A  62 2A 10 40 22 E2  WARM1:  CALL LOADSYS
 1040                             NEXT1
 1040  A8                           + INC PCL
 1041  54                           + LMP
@@ -4421,28 +4424,39 @@
 0EE5  62 28 0E EB 19 DC  WARMF:  CALL LOST
 0EEB  30 10 3A                   JMP WARM1
 
-                         ; ---- make the sector in H and L the one in SDBUF
-22D2                             LOOSE
-22D2  18 22              GETSEC: LDA CURV
-22D4  3A E0                      JZ  GETSEC1
-22D6  85                         LDA HH
-22D7  1B 1F                      XOR C3
-22D9  3B E0                      JNZ GETSEC1
-22DB  84                         LDA LL
-22DC  1B 20                      XOR C4
-22DE  3A FB                      JZ  GETSEC2             ; it is there already
-22E0                     GETSEC1:
-22E0  62 2C 22 E6 01 8F          CALL FLUSH
-22E6  60 22 00                   STC CURV,#0
-22E9  85                         LDA HH
-22EA  5B 1F                      STA C3
-22EC  84                         LDA LL
-22ED  5B 20                      STA C4
-22EF  60 13 FB                   STC BH,#>SDBUF
-22F2  62 2C 22 F8 20 05          CALL SDRD
-22F8  60 22 01                   STC CURV,#1
-22FB                     GETSEC2:
-22FB  63 2A                      RET GETSEC
+                         ; ---- make the sector in B, H and L the one in SDBUF
+22A5                             LOOSE
+22A5  18 22              GETSEC: LDA CURV
+22A7  3A BD                      JZ  GETSEC1
+22A9  81                         LDA BB                  ; the sector's number has three bytes. The high one is $08 and up: CP/M's part of the card starts at
+22AA  00                         SHR A                   ;   sector 524,288, and B says which 65,536 of it, above the bit that says which half of the sector
+22AB  09 7F                      AND #$7F
+22AD  0C 08                      ADD #8
+22AF  1B 1E                      XOR C2
+22B1  3B BD                      JNZ GETSEC1
+22B3  85                         LDA HH
+22B4  1B 1F                      XOR C3
+22B6  3B BD                      JNZ GETSEC1
+22B8  84                         LDA LL
+22B9  1B 20                      XOR C4
+22BB  3A E0                      JZ  GETSEC2             ; it is there already
+22BD                     GETSEC1:
+22BD  62 2C 22 C3 01 8F          CALL FLUSH
+22C3  60 22 00                   STC CURV,#0
+22C6  81                         LDA BB
+22C7  00                         SHR A
+22C8  09 7F                      AND #$7F
+22CA  0C 08                      ADD #8
+22CC  5B 1E                      STA C2
+22CE  85                         LDA HH
+22CF  5B 1F                      STA C3
+22D1  84                         LDA LL
+22D2  5B 20                      STA C4
+22D4  60 13 FB                   STC BH,#>SDBUF
+22D7  62 2C 22 DD 20 05          CALL SDRD
+22DD  60 22 01                   STC CURV,#1
+22E0                     GETSEC2:
+22E0  63 2A                      RET GETSEC
 
                          ; ---- if SDBUF was changed, write it to the card
 018F                             LOOSE
@@ -4915,33 +4929,33 @@
 2251  D6 00                      STC CF,#0               ; the flags: something that an instruction could have left
 2253  61 0E 00 20                STC ZR,#0,#K_OFF
 2257  60 23 00                   STC DIRTY,#0
-225A  62 2A 22 60 22 A5          CALL LOADSYS
+225A  62 2A 22 60 22 E2          CALL LOADSYS
 2260  61 08 00 F4                STC PCL,#<BIOS,#>BIOS   ; and the BIOS's first jump is its cold start
 2264  30 00 DD                   JMP GO
 
                          ; ---- Start the card, and read CP/M to where it runs: SYSSECS sectors, from the first of
-                         ;      CP/M's part of the card, which is sector 65,536
-22A5                             LOOSE
-22A5                     LOADSYS:
-22A5  61 24 0B CE                STC R_FAIL,#>NOCARD,#<NOCARD
-22A9  62 2C 22 AF 21 39          CALL SDINIT
-22AF  61 1E                      LDM C2
-22B1  01                         STI #1
-22B2  00                         STI #0
-22B3  59 00                      STI #0
-22B5  60 13 DE                   STC BH,#>CCP
-22B8                     LOADSYS1:
-22B8  62 2C 22 BE 20 05          CALL SDRD
-22BE  20 20                      INC C4
-22C0  0B 0C                      XOR #SYSSECS
-22C2  3B B8                      JNZ LOADSYS1
-22C4                             AT  CCP
-22C4  4D 00 DE                     + LML #<CCP,#>CCP
-22C7  10                         LDA M+
-22C8  0B C3                      XOR #$C3
-22CA  33 0B CE                   JNZ NOCARD              ; CP/M starts with a jump. If this is not one, the card has no CP/M
-22CD  60 22 00                   STC CURV,#0
-22D0  63 2A                      RET LOADSYS
+                         ;      CP/M's part of the card, which is sector 524,288
+22E2                             LOOSE
+22E2                     LOADSYS:
+22E2  61 24 0B CE                STC R_FAIL,#>NOCARD,#<NOCARD
+22E6  62 2C 22 EC 21 39          CALL SDINIT
+22EC  61 1E                      LDM C2
+22EE  08                         STI #8
+22EF  00                         STI #0
+22F0  59 00                      STI #0
+22F2  60 13 DE                   STC BH,#>CCP
+22F5                     LOADSYS1:
+22F5  62 2C 22 FB 20 05          CALL SDRD
+22FB  20 20                      INC C4
+22FD  0B 0C                      XOR #SYSSECS
+22FF  33 22 F5                   JNZ LOADSYS1
+2302                             AT  CCP
+2302  4D 00 DE                     + LML #<CCP,#>CCP
+2305  10                         LDA M+
+2306  0B C3                      XOR #$C3
+2308  33 0B CE                   JNZ NOCARD              ; CP/M starts with a jump. If this is not one, the card has no CP/M
+230B  60 22 00                   STC CURV,#0
+230E  63 2A                      RET LOADSYS
 
                          ; ---- No card, or not one with CP/M: say so, wait for a key, and try again
 0BCE                             LOOSE
@@ -4962,5 +4976,5 @@
 0BE2  09 01                      AND #1
 0BE4  3A E0                      JZ  BOOTKEY
 0BE6  18 F8                      LDA RBR
-0BE8  30 22 A5                   JMP LOADSYS
+0BE8  30 22 E2                   JMP LOADSYS
 

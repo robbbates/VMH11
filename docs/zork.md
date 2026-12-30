@@ -72,7 +72,7 @@ written over. `restore` asks the same, and puts you back where you were, whateve
 happened since, and whether or not the power has been off.
 
 - **A saved game is as big as the story's dynamic memory, and a little more:** 12K for the three
-  Zorks, and 42K for The Dreamhold. A card has room for 255 files.
+  Zorks, and 42K for The Dreamhold. Zork's folder on the card has room for 255 files.
 - **If it cannot be saved,** the story says so (`Failed.` in a Zork) and goes on: the card is out, or full, or
   will not be written. Nothing is lost but the save. Put the card right and save again.
 - **A saved game belongs to its story.** Restoring Zork II's into Zork I fails.
@@ -183,7 +183,7 @@ a sector is 17 thousandths of a second to read, bit by bit.
 
 ## Putting a story on a card
 
-A story is one of our own files, beside [B8Script](https://github.com/robbbates/B8Script)'s and BASIC's programs. [`sd-card.md`](sd-card.md#getting-files-to-and-from-a-pc)
+Stories and saved games have [a folder of their own](sd-card.md#the-folders) on the card, `Z`. [`sd-card.md`](sd-card.md#getting-files-to-and-from-a-pc)
 has the tools:
 
 ```
@@ -221,8 +221,8 @@ The +16 toggle chooses Zork's ROM.
   file" brings the picked one to the PC, and "Add a file" puts one back. Between visits the
   browser keeps the card, where it lets a page keep anything: so a game saved today can be
   restored tomorrow.
-- **"Format", for our own files, puts the three Zorks back** and takes everything else off:
-  programs, other stories and saved games. It asks first, by its own label.
+- **"Format", for Zork's folder, puts the three Zorks back** and takes everything else off:
+  other stories and saved games. It asks first, by its own label.
 - **On a phone** the keys beside the screen are the six directions, `l`, `i` and `y`. The
   screen stays where it is when the keyboard opens.
 - **On claude.ai** a page may save only some kinds of file, so `GAME.SAV` comes out as

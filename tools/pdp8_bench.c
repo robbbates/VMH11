@@ -26,7 +26,6 @@
    up, in an instruction, the reference gets it just before the same instruction. The disk both have to do for themselves.
 
    CFG is a text file of name=value lines, which tools/test_pdp8.py writes from the ROM's names. */
-#define KEPT 524288                     /* the card's sectors that the model keeps: 256 MB, past the RK05 drives */
 #define main model_main
 #include "model.c"
 #undef main

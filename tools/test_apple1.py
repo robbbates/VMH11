@@ -85,7 +85,7 @@ class Ran:
         if card is not None:
             env['MODEL_CARD'] = built(name + '.img')
             env['MODEL_CARD_OUT'] = built(name + '.img.out')
-            open(env['MODEL_CARD'], 'wb').write(card.image() if hasattr(card, 'image') else card)
+            (card if isinstance(card, cardfile.Card) else cardfile.Card(card)).save(env['MODEL_CARD'])
         if opts: env['MODEL_CARD_OPTS'] = opts
         if 'BENCH_CARD2' in env: env['MODEL_CARD2'] = env.pop('BENCH_CARD2')
         keys = keys if isinstance(keys, bytes) else keys.encode('latin-1')
@@ -97,7 +97,7 @@ class Ran:
         self.stats = json.load(open(built(name + '.json')))
         self.ram = open(built(name + '.dump'), 'rb').read()
         self.ended = self.stats['ended']
-        if card is not None: self.card = cardfile.Card(open(env['MODEL_CARD_OUT'], 'rb').read())
+        if card is not None: self.card = cardfile.Card.load(env['MODEL_CARD_OUT'])
         self.seconds = (self.stats['steps'] - self.stats['started']) / CLOCK
 
     def speed(self):
@@ -277,7 +277,7 @@ def stray():
     check(r.out.count('\n0302 1B\\\n') == 2, 'it was not reported')
     check(r.out.count('0300: EA EA 1B') == 1, 'the RAM was lost')
     check(r.out.endswith(f'C200: {r.ram[0xC200]:02X}\nFF00\n\nFF00: D8\n'), 'the ROM did not put its own code back')
-    calls = [h << 4 | 3 for h in (0, 1, 2, 3, 4, 5, 6, 7, 9)]
+    calls = [h << 4 | 3 for h in (0, 1, 2, 3, 4, 5, 6, 7, 9, 10)]
     none = [i for i, (name, _) in enumerate(r.stats['names']) if name == '???' and i not in calls]          # WAI and STP too
     check(len(none) == 256 - 210 - len(calls) and {0xCB, 0xDB} < set(none), 'which codes there are')
     r = Ran('stray2', ''.join(f'300: EA {i:02X}\r300R\r' for i in none))
@@ -352,7 +352,7 @@ def files():
     check([(a.upper(), b) for a, b in after[:len(want)]] == want, f'{after}')
     check('302R\n\n0302: A9!\n' in r.out, 'HI.A1 does not run')
     three = lambda *names: ''.join(n.ljust(13) for n in names) + '\n'        # three on a line of 40
-    check('\n*\n\n' + three('HI.A1', 'BIG.A1', 'GAME.B8S') + three('BAD.A1', 'EMPTY.A1', 'OVER.A1') + three('OWN.A1', 'TWO.A1', 'SECTOR.A1') in r.out, 'the list')
+    check('\n*\n\n' + three('HI.A1', 'BIG.A1', 'BAD.A1') + three('EMPTY.A1', 'OVER.A1', 'OWN.A1') + three('TWO.A1', 'SECTOR.A1', 'GAME.B8S') in r.out, 'the list')
     check(r.out.endswith('\n*\n*NONX_E\n\nNO FILE\n'), 'Esc and rubout')
     check(r.ram[0x2000:0x2000 + 3000] == big and r.ram[0x500:0x50A] == b'"HELLO"\r\n\0', 'what was loaded')
     check(r.ram[0x300:0x30A] == HI.image()[1][:10], 'TWO.A1 did not come back')
@@ -407,11 +407,11 @@ def bad_cards():
     said('blank', bytes(512 * 40), ['NOT FORMATTED'] * 3)
     other = noise(512 * 40)
     r = said('other', other, ['NOT FORMATTED'] * 3)
-    check(r.card.image()[:len(other)] == other, 'it wrote on a card that is not ours')
+    check(r.card == cardfile.Card(other), 'it wrote on a card that is not ours')
     full = cardfile.Card(); full.format()
     for i in range(255): full.write(f'F{i}.A1'.encode(), b'\0\3\0\3' + bytes([i]))
     r = said('full', full, ['F0.A1        F1.A1        F2.A1        ', 'NO FILE', 'CARD FULL'])
-    check(r.card.image() == full.image(), 'the full card was changed')
+    check(r.card == full, 'the full card was changed')
     last = cardfile.Card(); last.format()
     for i in range(255): last.write(f'F{i}.A1'.encode(), b'\0\3\0\3' + bytes([i]))
     last.delete(b'F254.A1')
@@ -421,7 +421,7 @@ def bad_cards():
     said('ours', ours, ['HI.A1        ', 'TYPE 0302R', 'SAVED'])
     keys = b'C100R\rHI\r\xf9C100R\r300.3FF NEW\r\xf8C100R\r300.3FF NEW\r'
     said('refuses', ours, ['TYPE 0302R', 'CARD ERROR', 'SAVED'], keys=keys)
-    open(built('second.img'), 'wb').write(new_card(TWO_A1=a1(HI, 'START')).image())
+    new_card(TWO_A1=a1(HI, 'START')).save(built('second.img'))
     said('swapped', ours, ['HI.A1        ', 'TWO.A1       '], keys=b'C100R\r\r\xfbC100R\r\r', card2=built('second.img'))
     return ', '.join(out)
 

@@ -75,7 +75,7 @@ It moves a byte in nearly every tick, some 7 million in a second. By the count o
 | **Use it** | [The simulator](simulator/README.md), then the page of the machine that you like, in the table above. [Files on the SD card](docs/sd-card.md) |
 | **Know the hardware** | [How it works](docs/hardware.md), [every pin](docs/wiring.md), [the GALs](gal), [the steps](gal/steps.txt). [The front panel](docs/panel.md), an accessory with keys and digits |
 | **Program it** | [The instruction set](docs/instruction-set.md), [the cheat sheet](docs/cheat-sheet.md), and any `.asm` file in [`banks/`](banks/README.md) |
-| **Build one** | [What you need](#what-you-need-to-build-one), below. [The power-up guide](docs/power-up.md): a few chips at a time, and what to measure. [What each of 1,464 faults looks like](docs/faults.md) |
+| **Build one** | [What you need](#what-you-need-to-build-one), below. [The power-up guide](docs/power-up.md): a few chips at a time, and what to measure. [What each of 1,468 faults looks like](docs/faults.md) |
 | **Change it** | [Building and testing](docs/building.md), [why it is as it is](docs/decisions.md), [what to know before you change a ROM](docs/maintaining.md) |
 
 **The folders.** [`banks/`](banks/README.md) has every ROM, on the same shelves as the toggles: its source, example programs, and the software that others wrote for it. `gal/` has the logic chips, `kicad/` the board, `tools/` the assembler, the simulators and the tests.

@@ -164,10 +164,10 @@ body.over #banks table{max-width:420px}body.touch #banks td,body.touch #banks td
   </div>
   <div class="more line">
     <button class="sw" id="cardin" role="switch" aria-checked="true" aria-label="The SD card is in its slot"><i></i>Card</button>
-    <select id="cardwhere" aria-label="Which part of the card the list and the buttons are for"><option value="ours" title="Programs, stories and saved games">Our own files</option><option value="0">CP/M's drive A:</option><option value="1">Drive B:</option><option value="2">Drive C:</option><option value="3">Drive D:</option><option value="4">Pascal's unit 4: the system</option><option value="5">Unit 5: utilities</option><option value="9">Unit 9: your own work</option><option value="10">Unit 10: example programs</option><option value="11">Unit 11</option><option value="12">Unit 12</option><option value="f0">FLEX's drive 0: the system</option><option value="f1">FLEX's drive 1</option><option value="f2">FLEX's drive 2</option><option value="f3">FLEX's drive 3</option><option value="r0">The PDP-11's drive 0: it starts from this</option><option value="r1">The PDP-11's drive 1</option><option value="r2">The PDP-11's drive 2</option><option value="r3">The PDP-11's drive 3</option><option value="e0">The PDP-8's drive 0: OS/8</option><option value="e1">The PDP-8's drive 1</option><option value="all">The whole card</option></select>
+    <select id="cardwhere" aria-label="Which part of the card the list and the buttons are for"><optgroup label="Our own folders"><option value="B8S">B8Script's folder</option><option value="BAS">BASIC's folder</option><option value="LSP">Lisp's folder</option><option value="FTH">Forth's folder</option><option value="PL">Prolog's folder</option><option value="Z">Zork's folder: stories, saved games</option><option value="CH8">CHIP-8's folder</option><option value="PTP">The KIM-1's folder: paper tapes</option><option value="A1">The Apple 1's folder</option><option value="TXT">Texts, and all others</option></optgroup><optgroup label="CP/M's drives"><option value="d0">Drive A:</option><option value="d1">Drive B:</option><option value="d2">Drive C:</option><option value="d3">Drive D:</option><option value="d4">Drive E:</option><option value="d5">Drive F:</option><option value="d6">Drive G:</option><option value="d7">Drive H:</option><option value="d8">Drive I:</option><option value="d9">Drive J:</option><option value="d10">Drive K:</option><option value="d11">Drive L:</option><option value="d12">Drive M:</option><option value="d13">Drive N:</option><option value="d14">Drive O:</option><option value="d15">Drive P:</option></optgroup><optgroup label="Other machines' disks"><option value="4">Pascal's unit 4: the system</option><option value="5">Unit 5: utilities</option><option value="9">Unit 9: your own work</option><option value="10">Unit 10: example programs</option><option value="11">Unit 11</option><option value="12">Unit 12</option><option value="f0">FLEX's drive 0: the system</option><option value="f1">FLEX's drive 1</option><option value="f2">FLEX's drive 2</option><option value="f3">FLEX's drive 3</option><option value="r0">The PDP-11's drive 0: it starts from this</option><option value="r1">The PDP-11's drive 1</option><option value="r2">The PDP-11's drive 2</option><option value="r3">The PDP-11's drive 3</option><option value="e0">The PDP-8's drive 0: OS/8</option><option value="e1">The PDP-8's drive 1</option></optgroup><option value="all">The whole card</option></select>
     <select id="cardfiles" aria-label="The files on that part of the card"></select>
     <button id="cardadd" title="A file from this computer or phone goes on that part of the card">Add a file</button><button id="cardget" title="The file that is picked in the list, as a file here">Save the file</button><button id="carddel">Delete it</button>
-    <button id="cardfmt" title="That part of the card as it was at the start: our own part with every program, story and game of the page, drive A: with CP/M and its programs, drive D: with B8Script Lite, the other drives empty, Pascal's units 4, 5 and 10 with what came on them, FLEX's drive 0 with FLEX, its others empty disks, the PDP-11's drives as they are in your folder, or empty, and the PDP-8's drive 0 with OS/8">Format</button><button id="cardopen" title="An image in place of that part of the card">Open an image</button><button id="cardsave" title="That part of the card as one file">Save the image</button>
+    <button id="cardfmt" title="That part of the card as it was at the start: each of our folders with the programs, stories and games of the page, drives A: to D: with CP/M, its programs and what else came on them, the other drives empty, Pascal's units 4, 5 and 10 with what came on them, FLEX's drive 0 with FLEX, its others empty disks, the PDP-11's drives as they are in your folder, or empty, and the PDP-8's drive 0 with OS/8">Format</button><button id="cardopen" title="An image in place of that part of the card">Open an image</button><button id="cardsave" title="That part of the card as one file">Save the image</button>
     <input type="file" id="cardfile" hidden><input type="file" id="cardimg" hidden>
   </div>
   <p id="say" class="line"></p>
@@ -450,6 +450,7 @@ function tick(now) {
 const TOGGLES = [['sw2', 1], ['sw3', 2], ['sw4', 4], ['sw5', 8], ['sw6', 16]];
 // Which of the panel's keys mean something to each ROM, and which ROMs send their program back. A ROM of the person's own has them all
 const KEYS = { b8s: [7, 3, 12, 16, 14], basic: [7, 3, 12, 14], fbasic: [7, 3, 12, 14], lisp: [3], prolog: [3], forth: [3], cpm: [3], apple: [3], kim: [], zork: [], files: [], bench: [], pascal: [], flex: [3], unix: [3], os8: [3], test: [], free: [], edit: [], chip8: [], reversi: [], chess: [] };
+const FOLDER_OF = { basic: 'BAS', fbasic: 'BAS', lisp: 'LSP', forth: 'FTH', prolog: 'PL', zork: 'Z', chip8: 'CH8', kim: 'PTP', apple: 'A1', files: 'TXT', edit: 'TXT' };       // the card's folder for each ROM
 const SAVES = ['b8s', 'basic', 'fbasic', 'lisp', 'prolog'];
 function showBank() {
   const b = m.bank;
@@ -460,7 +461,7 @@ function showBank() {
   for (const key of document.querySelectorAll('#panel [data-ctl]')) key.disabled = !!use && !use.includes(+key.dataset.ctl);
   $('save').disabled = !!use && !SAVES.includes(kinds[b]);
   showBanks();
-  $('cardwhere').value = kinds[b] === 'cpm' ? '0' : kinds[b] === 'pascal' ? '9' : kinds[b] === 'flex' ? 'f1' : kinds[b] === 'unix' ? 'r0' : kinds[b] === 'os8' ? 'e0' : 'ours';
+  $('cardwhere').value = kinds[b] === 'cpm' ? 'd0' : kinds[b] === 'pascal' ? '9' : kinds[b] === 'flex' ? 'f1' : kinds[b] === 'unix' ? 'r0' : kinds[b] === 'os8' ? 'e0' : FOLDER_OF[kinds[b]] || 'B8S';
   kimShows();
   const own = ['edit', 'chip8', 'reversi', 'chess'].includes(kinds[b]) ? kinds[b] : '';
   if (own !== padsOf) {
@@ -713,7 +714,7 @@ TYPED.sort((a, b) => a.file < b.file ? -1 : 1);
 // Zork's list is the stories on the card: ours, and any that a person has put there
 const STORIES = JSON.parse($('stories').textContent), byFile = {};      // [{file, name, info, data}]
 for (const st of STORIES) byFile[st.file] = st;
-const stories = () => card.in && card.ours() ? card.files().filter(f => /\.z.$/i.test(f.name)) : [];   // (what the ROM takes for a story: .Z and one character at the end of its name. NAME.Z8B is a part of NAME.Z8)
+const stories = () => card.in && card.ours() ? card.files('Z').filter(f => /\.z.$/i.test(f.name)) : [];   // (what the ROM takes for a story: .Z and one character at the end of its name. NAME.Z8B is a part of NAME.Z8)
 
 // A person's own files. simulator/start.cmd puts what is in the folder VMH11-files, beside the repository's folder, into
 // MY_FILES: [{path, data}], with data in base64. A folder says which ROM its files are for, and for a file that is in none
@@ -1018,9 +1019,9 @@ function chipPads() {
 // The games in the ROM's order: the lines of CHIP8.TXT on the card, and then every other .CH8
 function chipGames() {
   if (!card.in || !card.ours()) return [];
-  const files = card.files(), list = files.find(f => f.name === 'CHIP8.TXT');
+  const files = card.files('CH8'), list = files.find(f => f.name === 'CHIP8.TXT');
   if (!list) return [];                         // (then it is the ROM's own five that it lists, and the arrows are the way to choose)
-  const games = chars(card.read('CHIP8.TXT')).split('\n').map(line => line.replace(/\r$/, '')).filter(line => line && line[0] !== ';').map(line => {
+  const games = chars(card.read('CHIP8.TXT', 'CH8')).split('\n').map(line => line.replace(/\r$/, '')).filter(line => line && line[0] !== ';').map(line => {
     const [file, speed, , title = file, author = '', keys = ''] = line.split('|'); return { file, speed, title, author, keys };
   });
   for (const f of files) if (/\.CH8$/.test(f.name) && !games.some(g => g.file === f.name)) games.push({ file: f.name, speed: 15, title: f.name, author: '', keys: '' });
@@ -1045,7 +1046,7 @@ async function openChip(f) {                    // a game from the PC goes on th
   const data = new Uint8Array(await f.arrayBuffer()), name = realName(f.name).replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9_-]/g, '').toUpperCase().slice(0, 8) + '.CH8';
   if (!/\.(ch8|c8|rom|bin)(\.txt)?$/i.test(f.name)) { say(`${f.name} is no game for CHIP-8: those are files that end in .ch8.`); return; }
   if (!data.length || data.length > 3584) { say(`${f.name} has ${data.length.toLocaleString('en')} bytes, and a CHIP-8 has room for 3,584. The longer ones are for its successors, SUPER-CHIP and XO-CHIP.`); return; }
-  const wrong = !card.in ? 'Put the card in first.' : !card.ours() ? 'Format the card first.' : card.write(name, data);
+  const wrong = !card.in ? 'Put the card in first.' : !card.ours() ? 'Format the card first.' : card.write(name, data, 'CH8');
   if (wrong) { say(`${f.name} did not go on the card. ${wrong}`); return; }
   chooseRom('chip8'); cardChanged();
   const n = chipGames().findIndex(g => g.file === name);
@@ -1112,7 +1113,7 @@ async function openStory(f) {
   const base = realName(f.name).replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9_-]/g, '').toUpperCase().slice(0, 8) || 'STORY';
   const name = base + '.Z' + got[0];
   for (let i = 0; i * 131072 < got.length; i++) {
-    const bad = card.write(name + (i ? 'ABCD'[i] : ''), got.slice(i * 131072, (i + 1) * 131072));
+    const bad = card.write(name + (i ? 'ABCD'[i] : ''), got.slice(i * 131072, (i + 1) * 131072), 'Z');
     if (bad) { say(`${f.name} did not go on the card. ${bad}`); cardChanged(); return; }
   }
   for (let i = Math.ceil(got.length / 131072); i < 4; i++)      // and no parts are left from a longer story of that name
@@ -1139,24 +1140,26 @@ async function openFile(f) {
   if (isProlog() && !/\.(com|bas|b8s|lsp)(\.txt)?$/i.test(f.name)) { pads([[], []]); toProlog(f.name, [...new Uint8Array(await f.arrayBuffer())]); return; }
   if (isKim()) {                                // a paper tape goes on the card. Its name starts with its number, two hex digits: it gets the next free one if it has none
     if (!card.in || !card.ours()) { say(card.in ? 'Format the card first.' : 'Put the card in first.'); return; }
-    const plain = realName(f.name).toUpperCase().replace(/\.[^.]*$/, '').replace(/[^A-Z0-9_-]/g, ''), taken = card.files().map(e => e.name.slice(0, 2));
+    const plain = realName(f.name).toUpperCase().replace(/\.[^.]*$/, '').replace(/[^A-Z0-9_-]/g, ''), taken = card.files('PTP').map(e => e.name.slice(0, 2));
     let number = plain.slice(0, 2);
     if (!/^[0-9A-F]{2}$/.test(number) || number === '00' || number === 'FF') for (let n = 0x10; n < 0xFF; n++) if (!taken.includes(number = n.toString(16).toUpperCase())) break;
-    const name = (plain.startsWith(number) ? plain : number + plain).slice(0, 8) + '.PTP', wrong = card.write(name, new Uint8Array(await f.arrayBuffer()));
+    const name = (plain.startsWith(number) ? plain : number + plain).slice(0, 8) + '.PTP', wrong = card.write(name, new Uint8Array(await f.arrayBuffer()), 'PTP');
     cardChanged();
     say(wrong ? `${f.name} did not go on the card. ${wrong}` : `${name} is on the card, as number ${number}. AD 17F9 DA ${number} AD 1873 GO loads it, and the digits say 0000. Then AD, the address where it starts, and GO.`);
     return;
   }
   if (isApple() || isFiles() || isEdit()) {     // these have no program of their own to load: a file goes on the card
-    const name = realName(f.name).toUpperCase(), wrong = !card.in ? 'Put the card in first.' : !card.ours() ? 'Format the card first.' : card.write(name, new Uint8Array(await f.arrayBuffer()));
+    const name = realName(f.name).toUpperCase(), folder = Card.folderOf(name, onFolder() ? where() : 'TXT');
+    const wrong = !card.in ? 'Put the card in first.' : !card.ours() ? 'Format the card first.' : card.write(name, new Uint8Array(await f.arrayBuffer()), folder);
+    if (!wrong) $('cardwhere').value = folder;
     cardChanged();
-    say(wrong ? `${f.name} did not go on the card. ${wrong}` : `${name} is on the card.` + (isApple() ? ` Type C100R, and at the * ${name.replace(/\.A1$/, '')}.` : isEdit() ? ' Ctrl-O lists it.' : ''));
+    say(wrong ? `${f.name} did not go on the card. ${wrong}` : `${name} is on the card.` + (isApple() ? ` Type C100R, and at the * ${name.replace(/\.A1$/, '')}.` : isEdit() ? ` Ctrl-O lists it, in folder ${folder}.` : ` It is in folder ${folder}.`));
     return;
   }
   if (/\.(fth|4th|fs|fb)(\.txt)?$/i.test(f.name)) chooseRom('forth');
   if (isForth() && !/\.(com|bas|b8s|lsp)(\.txt)?$/i.test(f.name)) {       // on to the card, and if it is text it is run
     const [, first, end] = /^(.*?)(\.[^.]*)?$/.exec(realName(f.name).toUpperCase().replace(/[^A-Z0-9_.-]/g, ''));
-    const name = first.replace(/\./g, '').slice(0, 8) + (end || '.FTH').slice(0, 4), wrong = !card.in ? 'Put the card in first.' : !card.ours() ? 'Format the card first.' : card.write(name, new Uint8Array(await f.arrayBuffer()));
+    const name = first.replace(/\./g, '').slice(0, 8) + (end || '.FTH').slice(0, 4), wrong = !card.in ? 'Put the card in first.' : !card.ours() ? 'Format the card first.' : card.write(name, new Uint8Array(await f.arrayBuffer()), 'FTH');
     cardChanged(); pads([[], []]);
     if (wrong) say(`${f.name} did not go on the card. ${wrong}`);
     else if (/\.(FTH|4TH|FS|F|TXT)$/.test(name)) onForth(name, '', `${name} is on the card, and INCLUDE ${name} has been typed.`);
@@ -1172,7 +1175,7 @@ async function openFile(f) {
   if (isPascal() && !/\.(com|bas|b8s|lsp)(\.txt)?$/i.test(f.name)) { await toUnit(f, onUnit() ? drive() : 9, m.bank !== was); return; }
   if (/\.com(\.txt)?$/i.test(f.name)) chooseRom('cpm');
   if (isCpm()) {                                // under CP/M a file goes on a drive: A: if none is picked
-    await toDrive(f, +$('cardwhere').value || 0, m.bank !== was);
+    await toDrive(f, onDrive() ? drive() : 0, m.bank !== was);
     if (m.bank !== was) { restart(false); term.reset(); }
     return;
   }
@@ -1219,9 +1222,9 @@ const HELLO_REVERSI = '<b>Reversi.</b> Type a square, <code>d3</code>, and Enter
   + 'It thinks while you think: the line under the board says how deep it has come. <code>Esc</code> makes it play at once.';
 const HELLO_CHESS = '<b>Chess.</b> Type a move as from and to, <code>e2e4</code>, and Enter. You are White, with the capital letters on light squares of their own. <code>N</code> is a knight. A king castles with his own move, <code>e1g1</code>, and <code>e7e8n</code> makes a knight of a pawn. '
   + '<code>1</code> to <code>4</code> is how long it thinks, <code>T</code> takes back, <code>S</code> changes sides, <code>N</code> alone is a new game. It thinks while you think: the line under the board says how deep it has come. <code>Esc</code> makes it play at once.';
-const HELLO_FILES = '<b>The file manager.</b> <code>L</code> lists the card, and <code>D NAME</code> deletes a file. <code>R</code> and <code>S</code> are for the real machine, with a program at the other end that speaks XMODEM or YMODEM. '
+const HELLO_FILES = '<b>The file manager.</b> <code>F BAS</code> goes to that folder of the card, and <code>F</code> alone names them all. <code>L</code> lists the folder, and <code>D NAME</code> deletes a file. <code>R</code> and <code>S</code> are for the real machine, with a program at the other end that speaks XMODEM or YMODEM. '
   + 'This page does not: here the buttons by the card put files on it and take them off.';
-const HELLO_EDIT = '<b>The text editor,</b> for files on the card. The arrows choose one, and Enter opens it. Then just type: <code>Ctrl-S</code> saves, <code>Ctrl-O</code> opens another, <code>Ctrl-F</code> finds, <code>Ctrl-Z</code> takes back. '
+const HELLO_EDIT = '<b>The text editor,</b> for files on the card. Tab goes to the next folder, the arrows choose a file, and Enter opens it. Then just type: <code>Ctrl-S</code> saves, <code>Ctrl-O</code> opens another, <code>Ctrl-F</code> finds, <code>Ctrl-Z</code> takes back. '
   + '<code>Ctrl-X</code> cuts this line and <code>Ctrl-C</code> copies it, several if pressed again, and <code>Alt-V</code> puts them in: your browser has Ctrl-V, which pastes what your computer holds. To run a program, save it as NAME.B8S or NAME.BAS, and set the toggles to its language.';
 const HELLO_PASCAL = '<b>The UCSD p-System.</b> Its first line says which keys it takes, and one key is a command: <code>E</code> edits, <code>R</code> compiles and runs, <code>F</code> files. The list above runs a program that is on unit 10. '
   + 'In the editor <code>I</code> inserts and Ctrl-C ends that, and <code>Q</code> <code>U</code> leaves it. Your own files are on unit 9, and a .PAS file that you open goes there. '
@@ -1253,17 +1256,17 @@ function say(text) {                            // only this page's own texts ho
 // ---------------------------------------------------------------- the SD card
 // It is on J3, and the ROM's own commands use it: in B8Script a name and Ctrl-S, Ctrl-O or
 // Ctrl-K, and Ctrl-D for the list; in BASIC SAVE, LOAD, KILL and FILES; in Lisp (save "N"),
-// (load "N"), (delete "N") and (files). CP/M has its four
-// drives on the same card, 32 MB in, and the p-System its six volumes, 64 MB in. The buttons here are a PC's side of it: files on and off
+// (load "N"), (delete "N") and (files). Each language has a folder of its own there. CP/M has its sixteen
+// drives on the same card, 256 MB in, and the p-System its six volumes, 64 MB in. The buttons here are a PC's side of it: files on and off
 // a part of the card, and that part as an image. The part is picked in the list beside them:
-// our own files, one of CP/M's drives, one of the p-System's units, or the whole card.
+// one of our folders, one of CP/M's drives, one of the p-System's units, or the whole card.
 const card = m.card;
 const FILES = JSON.parse($('files').textContent);               // [{file, data}]: BASIC and B8Script for the Apple 1, and the KIM-1's tapes
 // Each of them as bytes: a program is text, whose lines end with CR LF, the last one too
 const onCard = st => st.data ? Uint8Array.from(atob(st.data), ch => ch.charCodeAt(0)) : Uint8Array.from(ascii(st.src.replace(/\x1a[^]*$/, '').replace(/\r\n?|\n/g, '\n').replace(/[^\n]$/, '$&\n').replace(/\n/g, '\r\n')));
 // The card as the page comes: our own part with all of its files, and CP/M's part from the page
 // itself, with CP/M and its programs on drive A:. Only the sectors that hold something are kept,
-// here and in the machine: the whole card would be 113 MB.
+// here and in the machine: the whole card would be 800 MB.
 const BUILT = new Map();
 {
   const built = JSON.parse($('cpmcard').textContent);
@@ -1272,20 +1275,13 @@ const BUILT = new Map();
     const bytes = inflate(Uint8Array.from(atob(data), ch => ch.charCodeAt(0)));
     for (let i = 0; i * 512 < bytes.length; i++) { const s = bytes.slice(i * 512, i * 512 + 512); if (s.some(x => x)) BUILT.set(first + i, s); }
   }
-  BUILT.set(0, new Uint8Array(512)); BUILT.get(0).set([0x42, 0x31]);      // our mark: "B1"
-  // The files' numbers. Those that the page has had for longest come first: the Zorks, the Apple 1's and the KIM-1's. The others are far behind
-  // them, for where they are not, a person's own files may already be. 17 to 80 are free
-  const shelves = [[/\.FTH$/, 81], [/\.B8S$/, 100], [/\.BAS$/, 162], [/\.LSP$/, 173], [/^CHIP8\.TXT$|\.CH8$/, 181], [/\.PL$/, 233], [/./, 1]], next = shelves.map(s => s[1]), taken = new Set();
-  [...STORIES, ...FILES, ...TYPED].forEach(st => {
-    const shelf = st.src || !/\.B8S$/.test(st.file) ? shelves.findIndex(s => s[0].test(st.file)) : shelves.length - 1, n = next[shelf]++, bytes = onCard(st);
-    if (n > 255 || taken.has(n)) throw new Error(`no place on the card for ${st.file}`);          // (tools/test_page.js would see that)
-    taken.add(n);
-    for (let k = 0; k * 512 <= bytes.length; k++) { const s = new Uint8Array(512); s.set(bytes.subarray(k * 512, k * 512 + 512)); BUILT.set(n * 256 + k, s); }
-    const entry = n >> 4;                       // the directory's sector, 16 files in each
-    if (!BUILT.has(entry)) BUILT.set(entry, new Uint8Array(512));
-    BUILT.get(entry).set(ascii(st.file), n % 16 * 16);
-    BUILT.get(entry).set([bytes.length & 255, bytes.length >> 8 & 255, bytes.length >> 16], n % 16 * 16 + 13);
-  });
+  const made = new Card();                      // our own folders, with the page's files in them. CHIP8.TXT is the games' list, and goes with them
+  made.format();
+  for (const st of [...STORIES, ...FILES, ...TYPED]) {
+    const wrong = made.write(st.file, onCard(st), st.file === 'CHIP8.TXT' ? 'CH8' : undefined);
+    if (wrong) throw new Error(`${st.file}: ${wrong}`);         // (tools/test_page.js would see that)
+  }
+  for (const [n, s] of made.sectors) BUILT.set(n, s);
 }
 // FLEX's drives 1, 2 and 3 can have a disk of the person's own. Then that is what the drive is made of, in place of the page's: so
 // only the sectors that change have to be kept between visits. Which disk it is, is kept by its name
@@ -1377,34 +1373,36 @@ function keepCard() {                           // between visits, where the bro
       if (b ? !same(d, b) : d.some(x => x)) kept[n] = btoa(String.fromCharCode.apply(null, d));
     }
     for (const n of BUILT.keys()) if (!card.sectors.has(n)) kept[n] = '';
-    localStorage.setItem('card2', JSON.stringify(kept)); full = false;
+    localStorage.setItem('card3', JSON.stringify(kept)); full = false;
   } catch (e) {                                 // it keeps about 5 million characters for a page, and that is 7,500 sectors
     if (e.name !== 'QuotaExceededError' || full) return;
     full = true; say('The card now holds more than this browser keeps for a page. All goes on working, but what is written from now on is gone when the page is closed: save the image of the drive that matters. '
       + "(A disk in your own folder counts only for what was changed on it.)");
   }
 }
-const PARTS = { ours: [0, CPM_FIRST], all: [0, 1 << 20] };
-for (let d = 0; d < 4; d++) PARTS[d] = [CPM_FIRST + d * DRIVE_SECTORS, DRIVE_SECTORS];
+const PARTS = { all: [0, ALL] };
+for (const folder in Card.FOLDERS) PARTS[folder] = [Card.at(folder), 65536];
+for (let d = 0; d < 16; d++) PARTS['d' + d] = [CPM_FIRST + d * DRIVE_SECTORS, DRIVE_SECTORS];
 for (const u of UNITS) PARTS[u] = [card.volAt(u), VOL_SECTORS];
 for (let d = 0; d < 4; d++) PARTS['f' + d] = [card.flexAt(d), FLEX_SECTORS];
 for (let d = 0; d < 4; d++) PARTS['r' + d] = [card.rkAt(d), RK_SECTORS];
 for (let d = 0; d < 2; d++) PARTS['e' + d] = [card.os8At(d), OS8_SECTORS];
-const onRk = () => where()[0] in RKKINDS;                      // (no other part of the card may begin with r or e)
-const where = () => $('cardwhere').value, drive = () => +where(), onDrive = () => +where() < 4, onUnit = () => +where() >= 4;
+const onRk = () => where()[0] in RKKINDS;                      // (no other part of the card may begin with r or e, or with d or f)
+const where = () => $('cardwhere').value, onDrive = () => where()[0] === 'd', onUnit = () => /^\d/.test(where()), onFolder = () => where() in Card.FOLDERS;
+const drive = () => +where().replace('d', '');  // the number of the drive, or of the unit
 const onFlex = () => where()[0] === 'f', flexDrive = () => +where()[1];
-const letter = () => 'ABCD'[drive()];
+const letter = () => LETTERS[drive()];
 const kb = n => n < 1 << 20 ? `${Math.ceil(n / 1024).toLocaleString('en')}K` : `${(n / (1 << 20)).toFixed(n < 10 << 20 ? 1 : 0)} MB`;
 function showCard() {
   let files = [], head;
   if (!card.in) head = 'No card';
-  else if (where() === 'all') head = `The whole card: ${kb(card.imageSize())} as an image`;
+  else if (where() === 'all') head = `The whole card, as an image`;
   else if (onDrive()) {
     if (!card.hasCpm()) head = 'No CP/M on the card: Format puts it back';
     else if (!card.cpmFormatted(drive())) head = `Drive ${letter()}: has no directory: Format makes one`;
     else {
       files = card.cpmFiles(drive());
-      head = `${letter()}: ${files.length} file${files.length === 1 ? '' : 's'}, ${(card.cpmFree(drive()).blocks * 4).toLocaleString('en')}K free…`;
+      head = `${letter()}: ${files.length} file${files.length === 1 ? '' : 's'}, ${(card.cpmFree(drive()).blocks * 16).toLocaleString('en')}K free…`;
     }
   } else if (onFlex()) {
     const disk = card.flexDisk(flexDrive());
@@ -1423,8 +1421,9 @@ function showCard() {
       files = v.files; head = `${v.name}: ${files.length} file${files.length === 1 ? '' : 's'}, ${Math.floor(v.free / 2).toLocaleString('en')}K free…`;
     }
   } else {
-    files = card.ours() ? card.files() : [];
-    head = !card.ours() ? 'A card that is not formatted' : files.length ? `${files.length} file${files.length > 1 ? 's' : ''} on the card…` : 'No files of ours on the card';
+    const folder = where(), there = card.ours(folder);
+    files = there ? card.files(folder) : [];
+    head = !there ? 'A folder that is not formatted' : files.length ? `${files.length} file${files.length > 1 ? 's' : ''} of 255…` : 'Nothing in this folder yet';
   }
   if (isZork() || isChip()) fillMenu();         // its list is the card's stories, or games
   $('cardfiles').replaceChildren(new Option(head, ''), ...files.map(f => new Option(`${f.name}  ${f.length.toLocaleString('en')}`, f.name)));
@@ -1464,24 +1463,64 @@ for (const p of ['r0', 'r1', 'r2', 'r3', 'e0', 'e1']) {
   if (path && !f) remember('mine' + rkKey(p), null);
   if (f) try { rkBase(p, rkBytes(unpack(f.data), p)); rkMine[p] = f; } catch (e) {}
 }
+// The files that somebody has put in a folder, out of the sectors that were kept: those whose first sector is there. A sector that is not
+// there is as in the page's own file of that name, or all zeros. first: where the folder starts
+function theirsOf(kept, first, folder) {
+  const was = new Card(), bytesOf = text => Uint8Array.from(atob(text), ch => ch.charCodeAt(0));
+  for (const n in kept) if (+n >= first && +n < first + 65536 && kept[n]) was.sectors.set(+n - first, bytesOf(kept[n]));
+  return was.files('B8S').filter(f => was.sectors.has(f.n * 256)).map(f => {
+    const data = new Uint8Array(f.length), own = [...STORIES, ...FILES, ...TYPED].find(st => st.file === f.name);
+    if (own) data.set(onCard(own).subarray(0, f.length));
+    for (let k = 0; k * 512 < f.length; k++) if (was.sectors.has(f.n * 256 + k)) data.set(was.sectors.get(f.n * 256 + k).subarray(0, f.length - k * 512), k * 512);
+    return [f.name, data, folder];
+  });
+}
+// And those on CP/M's drives, as they were then: four, 32 MB into the card, with blocks of 4K and 256 entries
+function theirsOnOld(kept) {
+  const at = n => kept[n] && Uint8Array.from(atob(kept[n]), ch => ch.charCodeAt(0)), out = [];
+  for (let d = 0; d < 4; d++) {
+    const dir = 65536 + d * 16384 + 64, parts = new Map();
+    for (let s = 0; s < 16; s++) {
+      const them = at(dir + s) || [];
+      for (let i = 0; i < them.length; i += 32) if (them[i] === 0) {
+        const text = (from, to) => String.fromCharCode(...them.subarray(i + from, i + to).map(b => b & 127)).trimEnd(), name = text(1, 9) + (text(9, 12) && '.' + text(9, 12));
+        const extent = (them[i + 14] & 63) * 32 + (them[i + 12] & 31), length = ((extent & 1) * 128 + them[i + 15]) * 128, data = new Uint8Array(length);
+        let all = true;                         // (a sector of zeros was not kept: only the first says whether the file is theirs)
+        for (let k = 0; k * 512 < length; k++) {
+          const b = i + 16 + 2 * (k >> 3), sector = at(dir + (them[b] | them[b + 1] << 8) * 8 + (k & 7));
+          if (sector) data.set(sector.subarray(0, length - k * 512), k * 512); else if (!k) all = false;
+        }
+        if (length && all) parts.set(name, [...parts.get(name) || [], [extent, data]]);
+      }
+    }
+    for (const [name, them] of parts) {
+      const whole = them.sort((a, b) => a[0] - b[0]).flatMap(([, data]) => [...data]);
+      out.push([name, Uint8Array.from(whole), d]);
+    }
+  }
+  return out;
+}
 fresh(...PARTS.all);
 try {
-  const old = JSON.parse(localStorage.getItem('card') || 'null');       // as the page kept it before CP/M: only our own part
-  const kept = JSON.parse(localStorage.getItem('card2') || 'null') || old || {};
+  const old = JSON.parse(localStorage.getItem('card2') || 'null');      // the card as this page kept it before it had folders: see theirsOf
+  const kept = JSON.parse(localStorage.getItem('card3') || 'null') || {}, back = [];             // back: [name, bytes, folder] and [name, bytes, drive], to be put on again
+  if (old && !localStorage.getItem('card3')) {
+    for (const n in old) if (+n >= 131072 && +n < CPM_FIRST) kept[n] = old[n];
+    back.push(...theirsOf(old, 0), ...theirsOnOld(old)); moved = true;
+  }
   // What is kept is only the sectors that differ from the page's own. If the page has come with another drive A: or D: since, those would
   // no longer fit round the new files: a directory of the old drive with the blocks of the new one. So then that drive is the page's.
   // And so are the p-System's units 4, 5 and 10. What somebody files is on unit 9, and that comes empty. But the workfile is on unit 4:
-  // files there with a name that the page's volume has not got are put on the new one
-  // But drive D: was empty before the page had Lite on it: files that were kept on that one stay, and Format brings Lite
-  for (const [d, key] of [[0, 'driveA'], [3, 'driveD'], [4, 'unit4'], [5, 'unit5'], [10, 'unit10'], ['f0', 'flex0'], ['f1', 'flex1'], ['f2', 'flex2'], ['f3', 'flex3'], ['r0', 'rk0'], ['r1', 'rk1'], ['r2', 'rk2'], ['r3', 'rk3'], ['e0', 'os80'], ['e1', 'os81']]) {
+  // files there with a name that the page's volume has not got are put on the new one. The same is done with what somebody has in our own folders
+  for (const [d, key] of [...Object.keys(Card.FOLDERS).map(f => [f, 'folder' + f]), ['d0', 'driveA'], ['d1', 'driveB'], ['d2', 'driveC'], ['d3', 'driveD'], [4, 'unit4'], [5, 'unit5'], [10, 'unit10'], ['f0', 'flex0'], ['f1', 'flex1'], ['f2', 'flex2'], ['f3', 'flex3'], ['r0', 'rk0'], ['r1', 'rk1'], ['r2', 'rk2'], ['r3', 'rk3'], ['e0', 'os80'], ['e1', 'os81']]) {
     const [first, count] = PARTS[d], on = n => +n >= first && +n < first + count;
     const mark = markOf(d);
     const before = localStorage.getItem(key), theirs = Object.keys(kept).filter(on);
     localStorage.setItem(key, mark);
     if (before === String(mark) || !theirs.length) continue;
-    if (before === null && d === 3) {
-      for (const n of [...card.sectors.keys()]) if (on(n)) card.sectors.delete(n);
-      card.cpmFormat(3); moved = true;
+    if (d in Card.FOLDERS) {
+      back.push(...theirsOf(kept, first, d)); moved = true;
+      for (const n of theirs) delete kept[n];
     } else if (before === null && d === 'f2') {  // and FLEX's drive 2 was empty before the page had the free programs: a disk that was kept there stays whole
       for (const n of [...card.sectors.keys()]) if (on(n)) card.sectors.delete(n);
       moved = true;
@@ -1491,7 +1530,7 @@ try {
       if (d === 'f0') newFlex = true;
       else if (d[0] in RKKINDS) newRk += (newRk && ' and ') + rkName(d);
       else if (d[0] === 'f') { if (!goneDisk) newDisk += (newDisk && ' and ') + d[1]; }
-      else if (d < 4) newDrive += (newDrive && ' and ') + 'ABCD'[d] + ':';
+      else if (d[0] === 'd') newDrive += (newDrive && ' and ') + LETTERS[d[1]] + ':';
       else {
         newUnit += (newUnit && ' and ') + d;
         const has = card.vol(d).files.map(f => f.name);
@@ -1503,12 +1542,9 @@ try {
   for (const n in kept) {
     if (kept[n]) card.sectors.set(+n, Uint8Array.from(atob(kept[n]), ch => ch.charCodeAt(0))); else card.sectors.delete(+n);
   }
-  // A card that was kept before the page had Zork, or the Apple 1, has none of their files on it: they are put on, once
-  for (const [once, them] of [['zork', STORIES], ['apple', FILES], ['chess', FILES], ['kim', FILES], ['chip8', FILES], ['forth', FILES], ['typed', TYPED]]) if (!localStorage.getItem(once)) {
-    for (const st of them) if (card.ours() && !card.files().some(f => f.name === st.file)) card.write(st.file, onCard(st));
-    localStorage.setItem(once, '1');
-  }
+  for (const [name, bytes, to] of back) if (typeof to === 'number') card.cpmWrite(to, name, bytes); else card.write(name, bytes, to || Card.folderOf(name));
   if (moved) keepCard();
+  if (old && localStorage.getItem('card3')) localStorage.removeItem('card2');
 } catch (e) { fresh(...PARTS.all); }
 $('cardwhere').onchange = () => { calm(); showCard(); };
 const picked = () => onRk() ? (say(where()[0] === 'e' ? "The files on that disk are OS/8's, and this page cannot read them. OS/8 can: TYPE shows one. Or save the image of the drive: tools/os8.py reads it." : "The files on that disk are Unix's, and this page cannot read them. Unix can: cat shows one. Or save the image of the drive: tools/rk05.py reads it."), '') : $('cardfiles').value || (say('Pick a file in the list of the card first.'), '');
@@ -1518,7 +1554,7 @@ const realName = name => name.replace(/(\.[^.]{1,3})\.txt$/i, '$1');
 $('cardin').onclick = () => { card.put(!card.in); showCard(); say(card.in ? 'The card is in.' : 'The card is out.'); };
 $('cardadd').onclick = () => $('cardfile').click();
 async function toDrive(f, d, starting) {        // a file from this computer or phone, on to one of CP/M's drives
-  const name = realName(f.name).toUpperCase(), on = `${'ABCD'[d]}:`;
+  const name = realName(f.name).toUpperCase(), on = `${LETTERS[d]}:`;
   if (!card.hasCpm() || !card.cpmFormatted(d)) { say(`Drive ${on} is not ready: pick it by the card, and press Format.`); return; }
   const wrong = card.cpmAdd(d, name, new Uint8Array(await f.arrayBuffer()));
   cardChanged();
@@ -1557,30 +1593,31 @@ $('cardfile').onchange = async e => {
   if (onDrive()) { toDrive(f, drive()); return; }
   if (onFlex()) { toFlex(f, flexDrive()); return; }
   if (onRk()) { await rkImage(f, where()); return; }
-  if (!card.ours()) { say('Format the card first.'); return; }
+  if (!card.ours(where())) { say('Format that folder first.'); return; }
   let data = new Uint8Array(await f.arrayBuffer());
   if (isText(f.name)) {                         // text is stored with CR LF at the end of every line, the last one too
     const text = String.fromCharCode.apply(null, data).replace(/\r\n?|\n/g, '\n').replace(/[^\n]$/, '$&\n').replace(/\n/g, '\r\n');
     data = Uint8Array.from(ascii(text));
   }
-  const wrong = card.write(f.name, data);
-  cardChanged(); say(wrong ? `${f.name} did not go on the card. ${wrong}` : `${f.name} is on the card.`);
+  const folder = Card.folderOf(f.name, where()), wrong = card.write(f.name, data, folder);
+  if (!wrong) $('cardwhere').value = folder;
+  cardChanged(); say(wrong ? `${f.name} did not go on the card. ${wrong}` : `${f.name} is on the card, in folder ${folder}.`);
 };
 const chars = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); return s; };
 $('cardget').onclick = () => {
   const name = picked(); if (!name) return;
   if (onUnit()) { const data = card.volTake(drive(), name); give(name.replace(/\.TEXT$/, '.PAS'), /\.TEXT$/.test(name) ? chars(data) : data); return; }
   if (onFlex()) { const data = card.flexDisk(flexDrive()).takeOff(name); give(name, FlexDisk.text(name) ? chars(data) : data); return; }
-  if (!onDrive()) { give(name, isText(name) ? chars(card.read(name)) : card.read(name)); return; }
+  if (!onDrive()) { const data = card.read(name, where()); give(name, isText(name) ? chars(data) : data); return; }
   const data = card.cpmTake(drive(), name);
   give(name, Card.cpmText(name, data) ? chars(data) : data);
 };
 $('carddel').onclick = () => {
   const name = picked(); if (!name) return;
   if (onFlex()) { const disk = card.flexDisk(flexDrive()); disk.remove(name); card.flexPut(flexDrive(), disk.d); cardChanged(); say(`${name} is off drive ${flexDrive()}.`); return; }
-  if (onDrive()) card.cpmRemove(drive(), name); else if (onUnit()) card.volRemove(drive(), name); else card.remove(name);
-  if (!onDrive() && !onUnit() && /\.z.$/i.test(name))                  // a story's other parts go with it
-    for (const letter of 'BCD') if (card.files().some(e => e.name === name + letter)) card.remove(name + letter);
+  if (onDrive()) card.cpmRemove(drive(), name); else if (onUnit()) card.volRemove(drive(), name); else card.remove(name, where());
+  if (where() === 'Z' && /\.z.$/i.test(name))                  // a story's other parts go with it
+    for (const letter of 'BCD') if (card.files('Z').some(e => e.name === name + letter)) card.remove(name + letter, 'Z');
   cardChanged(); say(`${name} is off ${onDrive() ? 'drive ' + letter() + ':.' + behindCpm() : onUnit() ? `unit ${where()}.` + behindPascal() : 'the card.'}`);
 };
 // Press it twice: claude.ai shows no pop-up questions, so the button asks by itself
@@ -1593,7 +1630,7 @@ function twice(button, ask, text) {             // true the second time
   return false;
 }
 $('cardfmt').onclick = () => {
-  const w = where(), what = w === 'ours' ? 'Every program, story and saved game of ours on the card, but for what came with it,' : w === 'all' ? 'Everything on the card' : onFlex() ? `Every file on FLEX's drive ${flexDrive()}` : onRk() ? `Everything that was written on ${rkName(w)}` : onUnit() ? `Every file on unit ${w}` : `Every file on drive ${letter()}:`;
+  const w = where(), what = onFolder() ? `Everything in folder ${w} but what came with it` : w === 'all' ? 'Everything on the card' : onFlex() ? `Every file on FLEX's drive ${flexDrive()}` : onRk() ? `Everything that was written on ${rkName(w)}` : onUnit() ? `Every file on unit ${w}` : `Every file on drive ${letter()}:`;
   if (onFlex()) {
     if (!twice($('cardfmt'), 'Erase it all?', `${what} will be lost.${w === 'f0' ? ' It will have FLEX and its commands again, as at the start.' : ''} Press the button again to do it.`)) return;
     ownDisk(flexDrive()); fresh(...PARTS[w]);
@@ -1601,7 +1638,7 @@ $('cardfmt').onclick = () => {
     cardChanged(); say(w === 'f0' ? "FLEX's drive 0 is as it was at the start: FLEX, and its commands." : w === 'f2' ? "FLEX's drive 2 is as it was at the start: the free programs." : `FLEX's drive ${flexDrive()} has an empty disk: ${card.flexDisk(flexDrive()).name}, 80 tracks of 72 sectors.`);
     return;
   }
-  const after = onRk() ? (rkMine[w] ? ' It will be as it is in your folder again.' : w === 'e0' ? ' It will be as it was at the start.' : ' It will be empty.') : w === '4' || w === '5' || w === '10' ? ' It will be as it was at the start.' : w === 'ours' ? '' : w === '0' || w === 'all' ? ' Drive A: will have CP/M and its programs again, as at the start.' : w === '3' ? ' It will have B8Script Lite and its programs again.' : '';
+  const after = onRk() ? (rkMine[w] ? ' It will be as it is in your folder again.' : w === 'e0' ? ' It will be as it was at the start.' : ' It will be empty.') : w === '4' || w === '5' || w === '10' ? ' It will be as it was at the start.' : onFolder() ? '' : w === 'd0' || w === 'all' ? ' Drive A: will have CP/M and its programs again, as at the start.' : /^d[1-3]$/.test(w) ? ' It will have what came on it again.' : '';
   if (!twice($('cardfmt'), 'Erase it all?', `${what} will be lost.${after} Press the button again to do it.`)) return;
   if (w === 'all') for (const d of [1, 2, 3]) ownDisk(d);
   if (onRk()) {                                 // (rkMine's sectors are in BUILT: fresh put them back)
@@ -1612,11 +1649,11 @@ $('cardfmt').onclick = () => {
   fresh(...PARTS[w]);
   if ((w === '11' || w === '12') && !card.volThere(+w)) card.volFormat(+w, 'DISK' + w);
   cardChanged();
-  say(w === 'ours' ? 'Our own part of the card is as it was at the start: the three Zorks, the games of CHIP-8, the tapes of the KIM-1, and BASIC and B8Script for the Apple 1.' : (w === 'all' ? 'The card is as it was at the start.'
+  say(onFolder() ? `Folder ${w} is as it was at the start: ${card.files(w).length} files.` : (w === 'all' ? 'The card is as it was at the start.'
     : onUnit() ? `Unit ${w} is ${w === '9' || w === '11' || w === '12' ? 'an empty volume' : 'as it was at the start'}: ${card.vol(+w).name}:.`
-    : w === '0' ? 'Drive A: is as it was at the start: CP/M, and its programs.' : w === '3' ? 'Drive D: is as it was at the start: B8Script Lite, and its programs.' : `Drive ${letter()}: is empty.`) + behind());
+    : w === 'd0' ? 'Drive A: is as it was at the start: CP/M, and its programs.' : /^d[1-3]$/.test(w) ? `Drive ${letter()}: is as it was at the start: ${card.cpmFiles(drive()).length} files.` : `Drive ${letter()}: is empty.`) + behind());
 };
-$('cardsave').onclick = () => {
+$('cardsave').onclick = async () => {
   if (onFlex()) {
     const disk = card.flexDisk(flexDrive());
     if (disk) give(`DRIVE${flexDrive()}.DSK`, disk.d); else say(`FLEX's drive ${flexDrive()} has no disk.`);
@@ -1627,11 +1664,16 @@ $('cardsave').onclick = () => {
     if (size) give(w[0] === 'e' ? `OS8-${w[1]}.RK05` : `DRIVE${w[1]}.RK`, card.image(first, count)); else say(rkName(w).replace('the', 'The') + ' has no disk.');
     return;
   }
-  if (size > 8 << 20 && !twice($('cardsave'), `Save ${kb(size)}?`, `That image is ${kb(size)}, nearly all of it zeros: CP/M's drives start 32 MB into the card, the p-System's units 64 MB, FLEX's 160 MB, the PDP-11's 224 MB, and the PDP-8's 240 MB. `
-    + 'Press the button again to save it all the same. Or pick a drive, a unit, or our own files, and save that part: it is small.')) return;
-  // (our own part: the whole directory at least, so that nothing an old card had there is left)
-  const image = card.image(first, count), whole = new Uint8Array(Math.max(image.length, w === 'ours' ? 16 * 512 : 0));
-  whole.set(image); give(w === 'ours' || w === 'all' ? 'CARD.IMG' : onUnit() ? `UNIT${w}.VOL` : `DRIVE-${letter()}.IMG`, whole);
+  if (w === 'all') {                            // 800 MB, nearly all zeros: it is packed as it is made, and no more of it than a megabyte is ever there
+    say('Packing the whole card. It takes some seconds…');
+    const pieces = card.pieces();
+    const stream = new ReadableStream({ pull(to) { const { value, done } = pieces.next(); if (done) to.close(); else to.enqueue(value); } }).pipeThrough(new CompressionStream('gzip'));
+    give('CARD.IMG.gz', new Uint8Array(await new Response(stream).arrayBuffer()));
+    return;
+  }
+  // (a folder: its whole directory at least, so that nothing an old card had there is left)
+  const image = card.image(first, count), whole = new Uint8Array(Math.max(image.length, onFolder() ? 16 * 512 : 0));
+  whole.set(image); give(onFolder() ? `FOLDER-${w}.IMG` : onUnit() ? `UNIT${w}.VOL` : `DRIVE-${letter()}.IMG`, whole);
 };
 $('cardopen').onclick = () => $('cardimg').click();
 $('cardimg').onchange = async e => {
@@ -1639,18 +1681,34 @@ $('cardimg').onchange = async e => {
   if (!f) return;
   if (onFlex()) { await flexImage(f, flexDrive()); return; }
   if (onRk()) { await rkImage(f, where()); return; }
-  const w = where(), [first, count] = PARTS[w], most = w === 'all' ? card.os8At(2) * 512 : count * 512;
-  if (f.size > most) {
-    say(`${f.name} is more than ${kb(most)}, which is all that ${w === 'all' ? 'a card' : w === 'ours' ? 'our own part of the card' : onUnit() ? 'a unit' : 'a drive'} holds here.`
-      + (w === 'ours' ? ' If it is a whole card, with CP/M\'s drives, pick "The whole card" first.' : ''));
+  const w = where(), [first, count] = PARTS[w], head = new Uint8Array(await f.slice(0, 6).arrayBuffer());
+  if (head[0] === 0xFD && head[1] === 0x37) { say(`${f.name} is packed by xz, which a browser cannot open. Pack it as .gz.`); return; }
+  // An image is read as it comes, a piece at a time, for that of a whole card is 800 MB. One that was packed by gzip is unpacked on the way
+  const packed = head[0] === 0x1F && head[1] === 0x8B, reader = (packed ? f.stream().pipeThrough(new DecompressionStream('gzip')) : f.stream()).getReader();
+  const got = new Card();
+  let n = 0, rest = new Uint8Array(0);
+  if (packed || f.size > 8 << 20) say(`Reading ${f.name}…`);
+  for (;;) {
+    const { value, done } = await reader.read();
+    const all = new Uint8Array(rest.length + (done ? rest.length % 512 && 512 - rest.length % 512 : value.length));
+    all.set(rest); if (!done) all.set(value, rest.length);
+    const whole = all.length >> 9;
+    got.more(all.subarray(0, whole * 512), n); n += whole; rest = all.slice(whole * 512);
+    if (done || n > ALL) break;
+  }
+  if (n > count) {
+    say(`${f.name} is more than ${kb(count * 512)}, which is all that ${w === 'all' ? 'the ROMs use of a card' : onFolder() ? 'a folder' : onUnit() ? 'a unit' : 'a drive'} holds here.`
+      + (onFolder() ? ' If it is a whole card, pick "The whole card" first.' : ''));
     return;
   }
-  card.open(new Uint8Array(await f.arrayBuffer()), first, count);
+  for (const s of [...card.sectors.keys()]) if (s >= first && s < first + count) card.sectors.delete(s);
+  for (const [s, d] of got.sectors) card.sectors.set(first + s, d);
+  card.power();
   cardChanged();
   say(onUnit() ? `${f.name} is unit ${w} now.` + (card.volThere(drive()) ? '' : ' It is no volume of the p-System.') + behindPascal()
     : onDrive() ? `${f.name} is drive ${letter()}: now.` + (card.cpmFormatted(drive()) ? '' : ' It has no directory that CP/M can read.') + behindCpm()
-    : card.ours() ? `${f.name} is ${w === 'all' ? 'the card' : 'our own part of the card'} now: ${card.files().length} files.`
-      : `${f.name} is ${w === 'all' ? 'the card' : 'our own part of the card'} now. It is not one of ours, and B8Script, BASIC and Lisp will not use it until it is formatted: the Format button, or FORMAT.BAS.`);
+    : card.ours(onFolder() ? w : 'B8S') ? `${f.name} is ${w === 'all' ? 'the card' : 'folder ' + w} now: ${card.files(onFolder() ? w : undefined).length} files.`
+      : `${f.name} is ${w === 'all' ? 'the card' : 'folder ' + w} now. It is not one of ours, and no language will use it until it is formatted: the Format button, or FORMAT.BAS.`);
 };
 
 // ---------------------------------------------------------------- the keyboard
@@ -1798,7 +1856,7 @@ function pads(keys) {
   if (keys === EDIT_PADS) {                     // the text editor needs the arrows there too, and Escape. Ctrl-C is no Stop in it: it copies
     const pair = (...two) => { const d = document.createElement('div'); d.className = 'pad'; d.style.gridTemplateColumns = 'auto auto'; d.append(...two); return d; };
     $('left').replaceChildren(pair(key('Menu', menu), key('⌫', [8], 1)), grid(keys[0]), pair(key('←', ascii('\x1b[D'), 1), key('→', ascii('\x1b[C'), 1)));
-    $('right').replaceChildren(pair(key('Esc', [27]), key('⏎', [13])), grid(keys[1]), pair(key('↑', ascii('\x1b[A'), 1), key('↓', ascii('\x1b[B'), 1)), openKeys());
+    $('right').replaceChildren(pair(key('Esc', [27]), key('⏎', [13])), grid(keys[1]), pair(key('↑', ascii('\x1b[A'), 1), key('↓', ascii('\x1b[B'), 1)), pair(openKeys(), key('⇥', [9])));
     return;
   }
   $('left').replaceChildren(key('Menu', menu), grid(keys[0]), key('⌫', [8], 1));

@@ -149,13 +149,13 @@ def setup():
         made.write(name.encode(), cardfile.as_text(open(os.path.join(places.programs('basic'), name), 'rb').read()))
     for name, data in test_files():
         made.drive('A').add(name, data)
-    open(os.path.join(B, 'card.img'), 'wb').write(made.image())
+    made.save(os.path.join(B, 'card.img'))
     return made
 
 
 def image(name, card):
     """Write a card for a test to start with."""
-    open(os.path.join(B, name), 'wb').write(card.image())
+    card.save(os.path.join(B, name))
     return name
 
 
@@ -178,7 +178,7 @@ def run(name, keys, card='card.img', rom=True, budget=30e9, hits=False, opts=Non
     if b'WRONG' in done.stderr or b'fault:' in done.stderr or not (opts or card2) and (done.returncode or b'card:' in done.stderr):     # (a card that comes or goes in the
                                                                 # middle of a byte may complain, as in tools/test_card.py)
         sys.exit(f'{name}: {done.stderr.decode()[-1500:]}\n{done.stdout.decode("latin1")[-600:]}')
-    return done.stdout.decode('latin1'), json.load(open(stats)), cardfile.Card(open(os.path.join(B, name + '.img'), 'rb').read())
+    return done.stdout.decode('latin1'), json.load(open(stats)), cardfile.Card.load(os.path.join(B, name + '.img'))
 
 
 def both(name, keys, **more):
@@ -228,6 +228,20 @@ def ccp():
     f = card.drive('A').files()
     assert len(f['MEM.BIN']) == 768 and 'HELLO.ASM' not in f and 'NEW.ASM' not in f and 'ONE.BIN' not in f
     say('ccp', f'DIR, TYPE, REN, ERA, SAVE and USER: {stats["instr"]:,} instructions, all as the reference has them')
+
+
+def path():
+    """A command that is not where you are is looked for in area 0: on drive A:, or on the drive that was named. It runs where you are."""
+    start = build_cpm.card(CLONE)
+    start.drive('C').add('DUMPC.COM', start.drive('A').files()['DUMP.COM'])
+    keys = (b'USER 3\rSAVE 1 HERE.BIN\rSTAT *.*\rDUMP HERE.BIN\r \rNOSUCH\rDIR\r'            # from area 3 of A:
+            b'B:\rSAVE 2 THERE.BIN\rSTAT *.*\rC:DUMPC THERE.BIN\r \rB:STAT\rDUMPC\rDIR\r'       # from area 3 of B:. STAT is not on B:, and DUMPC is not on A:
+            b'USER 0\rDIR\rSTAT\rA:\rDIR *.BIN\r')
+    out, stats, card = both('path', keys, card=image('path0.img', start), budget=8e9)
+    assert out.count('Bytes Remaining') == 2 and 'HERE.BIN' in out and 'THERE.BIN' in out, out
+    assert [line for line in out.replace('\r', '').split('\n') if line.endswith('?')] == ['NOSUCH?', 'B:STAT?', 'DUMPC?'], out
+    assert out.count('0000 ') == 2 and 'A: HERE     BIN' in out and 'B: THERE    BIN' in out and out.count('NO FILE') == 2, out
+    say('path', 'from area 3 of drives A: and B:, STAT and DUMP run off A:, area 0, and see the files that are where you are. C:NAME finds one in area 0 of C:. What is nowhere is said')
 
 
 def tests():
@@ -335,12 +349,11 @@ def pulled():
 
 def own():
     """B8Script's and BASIC's files are on the same card, and CP/M has left them alone."""
-    first = cardfile.CPM_FIRST * 512
-    before = cardfile.Card(open(os.path.join(B, 'card.img'), 'rb').read()[:first])
+    ours = lambda card: {n: s for n, s in card.sectors.items() if n >> 16 in cardfile.FOLDERS.values() and any(s)}
+    before = cardfile.Card.load(os.path.join(B, 'card.img'))
     out, stats, card = run('own', b'PIP B:=A:*.COM\rERA *.B8S\r')
-    after = cardfile.Card(card.image()[:first])
-    assert before.ours() and before.sectors == after.sectors and len(before.files()) == 6
-    say('own', f'the card has BASIC\'s {len(before.files())} files below sector 65,536, and they are as they were after CP/M copied and erased on A: and B:')
+    assert before.ours() and ours(before) == ours(card) and len(before.files()) == 6
+    say('own', f'the card has BASIC\'s {len(before.files())} files in our own folders, and they are as they were after CP/M copied and erased on A: and B:')
 
 
 # ---------------------------------------------------------------- what the study left
@@ -378,23 +391,25 @@ def stat():
             b'STAT HELLO.ASM $R/W\rERA HELLO.ASM\rDIR HELLO.ASM\rSTAT B:=R/O\rSAVE 1 B:X.BIN\r \rSAVE 1 B:X.BIN\rDIR B:\r')
     out, stats, card = both('stat', keys, budget=8e9)
     assert 'A: R/W, Space: ' in out and '65280: 128 Byte Record Capacity' in out and ' 8160: Kilobyte Drive  Capacity' in out, out
-    assert '  256: 32  Byte Directory Entries' in out and '  256: Sectors/ Track' in out and '    1: Reserved Tracks' in out, out
+    assert '  512: 32  Byte Directory Entries' in out and '  256: Sectors/ Track' in out and '    1: Reserved Tracks' in out, out
     assert 'Bdos Err On A: File R/O' in out and 'Bdos Err On B: R/O' in out and 'NO FILE' in out, out
     assert list(card.drive('B').files()) == ['X.BIN']
-    say('stat', 'STAT has the drive\'s numbers right: 8,160K, 256 entries, 256 records a track, one track kept back. Read-only works, for a file and for a drive')
+    say('stat', 'STAT has the drive\'s numbers right: 8,160K, 512 entries, 256 records a track, one track kept back. Read-only works, for a file and for a drive')
 
 
 def drives():
-    """Drives C: and D:."""
+    """Drives C: and D:, and the last ones: E:, L:, M: and P:, which are in other 65,536s of the card's sectors."""
     keys = (b'PIP C:=A:*.COM\rC:\rDIR\rSTAT\rA:PIP D:X.COM=C:PIP.COM[V]\rD:\rX A:Y.COM=D:X.COM\rERA C:ASM.COM\rDIR C:ASM.COM\r'
-            b'A:\rSTAT C:\rSTAT D:\r')
-    out, stats, card = both('drives', keys, budget=30e9)
-    a, c, d = (card.drive(x).files() for x in 'ACD')
+            b'A:\rSTAT C:\rSTAT D:\rPIP E:=STAT.COM\rPIP L:=E:STAT.COM\rPIP M:=L:STAT.COM\rPIP P:=M:STAT.COM\rP:\rSTAT P:\rDIR\rSAVE 3 L:Z.BIN\rQ:\r \r')
+    out, stats, card = both('drives', keys, budget=40e9)
+    a, c, d, e, l, m, p = (card.drive(x).files() for x in 'ACDELMP')
     was = START.drive('A').files()
     coms = {n: f for n, f in was.items() if n.endswith('.COM')}
     assert {**c, 'ASM.COM': was['ASM.COM']} == coms and 'ASM.COM' not in c, sorted(c)
     assert d == {'X.COM': was['PIP.COM']} and a['Y.COM'] == was['PIP.COM']
-    say('drives', f'C: and D:: {len(c) + 1} programs copied to C:, PIP run from D:, and a copy from D: back to A:. Every one is the same byte for byte')
+    assert e == m == p == {'STAT.COM': was['STAT.COM']} and set(l) == {'STAT.COM', 'Z.BIN'} and l['STAT.COM'] == was['STAT.COM'], (list(e), list(l), list(m), list(p))
+    assert out.count('Bdos Err On Q: Select') == 1 and 'P: STAT     COM' in out and not any(card.drive(x).files() for x in 'BFGHIJKNO'), out
+    say('drives', f'C: and D:: {len(c) + 1} programs copied to C:, PIP run from D:, and a copy from D: back to A:. Every one is the same byte for byte. And from A: to E:, L:, M: and P:, where it runs')
 
 
 def kinds():
@@ -421,36 +436,39 @@ def kinds():
 
 
 def fulldir():
-    """A directory with every one of its 256 entries taken."""
+    """A directory with every one of its 512 entries taken."""
     start = build_cpm.card(CLONE)
     b = start.drive('B')
-    for i in range(250):
-        b.add(f'F{i:03}.TXT', b'file %d\r\n' % i)
+    for i in range(506):
+        b.add(f'F{i:03}.TXT', b'file %d\r\n' % i if i < 400 else b'')          # (a file with nothing in it takes no block, and there are only 509)
     keys = b'B:\r' + b''.join(b'SAVE 1 N%d.BIN\r' % i for i in range(8)) + b'DIR N*.*\rTYPE F249.TXT\rERA F1??.TXT\rSAVE 1 N9.BIN\rA:STAT B:\r'
     out, stats, card = both('fulldir', keys, card=image('fulldir0.img', start), budget=20e9)
     files = card.drive('B').files()
-    assert out.count('NO SPACE') == 2 and 'file 249' in out and len(files) == 250 - 100 + 6 + 1, (out.count('NO SPACE'), len(files))
-    assert all(files[f'F{i:03}.TXT'].startswith(b'file %d\r\n' % i) for i in range(250) if not 100 <= i < 200)
-    assert card.drive('B').free()[1] == 256 - 157
-    say('fulldir', 'a directory of 256 entries: 250 files from the PC and 6 more from CP/M fill it, the next two get "NO SPACE", and erasing makes room')
+    assert out.count('NO SPACE') == 2 and 'file 249' in out and len(files) == 506 - 100 + 6 + 1, (out.count('NO SPACE'), len(files))
+    assert all(files[f'F{i:03}.TXT'].startswith(b'file %d\r\n' % i) for i in range(400) if not 100 <= i < 200)
+    assert card.drive('B').free()[1] == 512 - 413
+    say('fulldir', 'a directory of 512 entries: 506 files from the PC and 6 more from CP/M fill it, the next two get "NO SPACE", and erasing makes room')
 
 
 def fulldrive():
-    """A drive with no room left. A drive of 8 MB with 4K blocks runs out of directory as it runs out of room: an
-    entry names 32K. So one file takes all but one block and one entry."""
+    """A drive with no room left. One big file takes all but one block, and files with nothing in them
+    all but one of the directory's entries."""
     start = build_cpm.card(CLONE)
     d = start.drive('D')
-    filler = (bytes(range(251)) * 33300)[:4096 * 2037]         # 8,148K, in 255 entries
+    filler = (bytes(range(251)) * 33300)[:16384 * 508]          # 8,128K, in 64 entries
     d.write('FILL.BIN', filler)
+    empty = {f'E{i:03}': b'' for i in range(447)}
+    for name in empty:
+        d.write(name, b'')
     assert d.free() == (1, 1)
-    keys = (b'STAT D:\rPIP D:=A:DUMP.COM\rSTAT D:\rPIP D:=A:LOAD.COM\rERA D:DUMP.COM\rPIP D:=A:PIP.COM\rSTAT D:\rDIR D:\r'
-            b'ERA D:*.$$$\rPIP D:=A:XSUB.COM\rDIR D:\r')
+    keys = (b'STAT D:\rPIP D:=A:DUMP.COM\rSTAT D:\rPIP D:=A:LOAD.COM\rERA D:DUMP.COM\rPIP D:=A:XM.ASM\rSTAT D:\rDIR D:X*.*\r'
+            b'ERA D:*.$$$\rPIP D:=A:XSUB.COM\rDIR D:X*.*\r')
     out, stats, card = both('fulldrive', keys, card=image('fulldrive0.img', start), budget=40e9)
     files, was = card.drive('D').files(), START.drive('A').files()
-    assert 'Bytes Remaining On D: 4k' in out and 'Bytes Remaining On D: 0k' in out and 'NO DIRECTORY SPACE' in out and 'DISK WRITE ERROR' in out, out
-    assert files == {'FILL.BIN': filler, 'XSUB.COM': was['XSUB.COM']} and card.drive('D').free() == (0, 0)
+    assert 'Bytes Remaining On D: 16k' in out and 'Bytes Remaining On D: 0k' in out and 'NO DIRECTORY SPACE' in out and 'DISK WRITE ERROR' in out, out
+    assert files == {**empty, 'FILL.BIN': filler, 'XSUB.COM': was['XSUB.COM']} and card.drive('D').free() == (0, 0)
     say('fulldrive', 'a drive with one block and one directory entry left: a file of one block fits, the next gets "NO DIRECTORY SPACE", '
-        'one of two blocks "DISK WRITE ERROR" (PIP leaves its empty PIP.$$$ behind, as it always did), and the 8 MB that were there are untouched')
+        'one of two blocks "DISK WRITE ERROR" (PIP leaves its empty XM.$$$ behind, as it always did), and the 8 MB that were there are untouched')
 
 
 def swap():
@@ -677,7 +695,7 @@ if __name__ == '__main__':
         CLONE = args.pop(args.index('--clone') + 1)
         args.remove('--clone')
     todo = args or ['tinybas', 'tests', 'paste', 'b8s', 'fulldrive', 'games', 'asm', 'drives',      # (the longest first)
-                    'ccp', 'pip', 'power', 'reset', 'nocard', 'pulled', 'own', 'ed', 'ddt', 'submit', 'stat', 'kinds', 'fulldir', 'swap', 'lost', 'slow']
+                    'ccp', 'path', 'pip', 'power', 'reset', 'nocard', 'pulled', 'own', 'ed', 'ddt', 'submit', 'stat', 'kinds', 'fulldir', 'swap', 'lost', 'slow']
     START = setup()
     tables = dict(speed=speed_table, where=where, use=use, bytes=bytes_table)
     at_once(lambda name: globals()[name](), [name for name in todo if name not in tables])     # (no two use the same files)

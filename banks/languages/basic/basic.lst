@@ -336,7 +336,7 @@
                          ;  the other statements, LIST, errors, and the card. Every place that DISP jumps to must be in the
                          ;  lower 8K. At the end is what needs no places: power-on, the prompt, and characters in and out.
                          ; ============================================================
-0000  30 1E C1           RESET:  JMP START
+0000  30 1E C2           RESET:  JMP START
                          ; ============================================================
                          ;  Run a statement. C is its first byte.
                          ; ============================================================
@@ -3838,7 +3838,7 @@
 1A70  62 70 1A 76 23 37          CALL PSTR
 1A76  18 36                      LDA D2
 1A78  0B BB                      XOR #<M_OK
-1A7A  32 21 9C                   JZ  GETLN       ; (OK has its own line end, and nothing follows it)
+1A7A  32 21 9D                   JZ  GETLN       ; (OK has its own line end, and nothing follows it)
 1A7D  8C                         LDA TPH
 1A7E  0E 02                      SUB #>TBUF
 1A80  3A 90                      JZ  MO2
@@ -3885,64 +3885,49 @@
                          ; ============================================================
                          ; ---- KILL "NAME": the entry's first byte becomes 0, and the entry is free
 1AE0  (26 not used)              PLACE
-1AFA  62 64 1B 00 1E 6B  S_KILL: CALL NAMEIN
-1B00  33 1E 56                   JNZ E_FF
+1AFA  62 64 1B 00 1E 6C  S_KILL: CALL NAMEIN
+1B00  33 1E 57                   JNZ E_FF
 1B03  4F B8 08                   LML DOFF,#>SDBUF
 1B06  59 00                      STI #0
 1B08  08 07                      LDA #7
 1B0A  62 66 00 03 1D 75          CALL SDDIO,ENDST
 
-                         ; ---- FILES: the names of the .BAS files, five on a line
+                         ; ---- FILES: the names of the files in BASIC's folder, five on a line
 1B10  (11 not used)              PLACE
 1B1B                     S_FILES:
 1B1B  62 68 1B 21 1D C4          CALL SDMNT
-1B21                     FILES1:
-1B21  4F B8 08                   LML DOFF,#>SDBUF
-1B24  10                 FILES3D:    LDA M+                  ; (each LDA M+ takes the next letter)
-1B25  3A 68                      JZ  FILES3
-1B27  0B 2E                      XOR #'.'
-1B29  3B 24                      JNZ FILES3D
-1B2B                             THEN FILES3,#'B'
-1B2B  10                           + LDA M+
-1B2C  0B 42                        + XOR #'B'
-1B2E  3B 68                        + JNZ FILES3
-1B30                             THEN FILES3,#'A'
-1B30  10                           + LDA M+
-1B31  0B 41                        + XOR #'A'
-1B33  3B 68                        + JNZ FILES3
-1B35                             THEN FILES3,#'S'
-1B35  10                           + LDA M+
-1B36  0B 53                        + XOR #'S'
-1B38  3B 68                        + JNZ FILES3
-1B3A  18 B8                      LDA DOFF        ; its name is the text at the entry's start
-1B3C  9D                         STA XL
-1B3D  60 0E                      LDM XH
-1B3F  08                         STI #>SDBUF
-1B40  62 68 1B 46 14 8C  FILES2: CALL GETX
-1B46  3A 4E                      JZ  FILES25
-1B48  62 64 1B 40 23 0C          CALL EMIT,FILES2
-1B4E                     FILES25:
-1B4E  18 52                      LDA COL         ; was that the fifth of the line, which starts at column 64?
-1B50  0E 40                      SUB #64
-1B52  3D 62                      JNC FILES27
-1B54                     FILES26:
-1B54  62 64 1B 5A 23 0A          CALL EMIT/OUTSP ; no: spaces, until the column is a multiple of 16
-1B5A  18 52                      LDA COL
-1B5C  09 0F                      AND #15
-1B5E  3B 54                      JNZ FILES26
-1B60  38 68                      JMP FILES3
-1B62                     FILES27:
-1B62  62 68 1B 68 23 2D          CALL CRLF
-1B68  62 68 1B 6E 1D 88  FILES3: CALL SDNXT
-1B6E  3B 21                      JNZ FILES1
-1B70  18 52                      LDA COL         ; the last line is not full: end it
-1B72  32 00 03                   JZ  ENDST
-1B75  62 68 00 03 23 2D          CALL CRLF,ENDST
+1B21  4F B8 08           FILES1: LML DOFF,#>SDBUF
+1B24  10                         LDA M+
+1B25  3A 55                      JZ  FILES3      ; an entry that starts with a 0 is free
+1B27  18 B8                      LDA DOFF        ; its name is the text at the entry's start
+1B29  9D                         STA XL
+1B2A  60 0E                      LDM XH
+1B2C  08                         STI #>SDBUF
+1B2D  62 68 1B 33 14 8C  FILES2: CALL GETX
+1B33  3A 3B                      JZ  FILES25
+1B35  62 64 1B 2D 23 0C          CALL EMIT,FILES2
+1B3B                     FILES25:
+1B3B  18 52                      LDA COL         ; was that the fifth of the line, which starts at column 64?
+1B3D  0E 40                      SUB #64
+1B3F  3D 4F                      JNC FILES27
+1B41                     FILES26:
+1B41  62 64 1B 47 23 0A          CALL EMIT/OUTSP ; no: spaces, until the column is a multiple of 16
+1B47  18 52                      LDA COL
+1B49  09 0F                      AND #15
+1B4B  3B 41                      JNZ FILES26
+1B4D  38 55                      JMP FILES3
+1B4F                     FILES27:
+1B4F  62 68 1B 55 23 2D          CALL CRLF
+1B55  62 68 1B 5B 1D 88  FILES3: CALL SDNXT
+1B5B  3B 21                      JNZ FILES1
+1B5D  18 52                      LDA COL         ; the last line is not full: end it
+1B5F  32 00 03                   JZ  ENDST
+1B62  62 68 00 03 23 2D          CALL CRLF,ENDST
 
                          ; ---- LOAD "NAME": NEW, and then the keys come from the file until its 0 (GETSD)
-1B7B                             PLACE
-1B7B  62 64 1B 81 1E 6B  S_LOAD: CALL NAMEIN
-1B81  33 1E 56                   JNZ E_FF
+1B68  (19 not used)              PLACE
+1B7B  62 64 1B 81 1E 6C  S_LOAD: CALL NAMEIN
+1B81  33 1E 57                   JNZ E_FF
 1B84  18 B7                      LDA SLOT        ; a file's sector: the entry's number, and then which of its own
 1B86  5B A3                      STA C3
 1B88  60 A4                      LDM C4
@@ -3976,13 +3961,13 @@
 
                          ; ---- SAVE "NAME": to the file of that name, or to the first entry that is free
 1BBA  (1 not used)               PLACE
-1BBB  62 64 1B C1 1E 6B  S_SAVE: CALL NAMEIN
+1BBB  62 64 1B C1 1E 6C  S_SAVE: CALL NAMEIN
 1BC1  3A D5                      JZ  SAVE1
-1BC3  62 68 1B C9 1E 26          CALL SDMNT/SDDIR
+1BC3  62 68 1B C9 1E 27          CALL SDMNT/SDDIR
 1BC9  60 B4                      LDM SDNB
 1BCB  0D                         STI #13
 1BCC  62 70 1B D2 1D 9A          CALL SDFND
-1BD2  33 1E 5D                   JNZ E_DF
+1BD2  33 1E 5E                   JNZ E_DF
 1BD5  18 B7              SAVE1:  LDA SLOT
 1BD7  5B A3                      STA C3
 1BD9  60 A4                      LDM C4
@@ -4088,6 +4073,25 @@
                                  MACRO SDDPTR
                                  ENDM
                          ; ============================================================
+                         ;  The folders of the card, one for each kind of file. A folder has room for 255 files, and is laid out as docs/sd-card.md says.
+                         ;  Where it starts on the card is the high byte of the sector's number: sector f x 65,536. That byte goes in C2, and stays there.
+                         ;  tools/card.py and simulator/machine.js have the same list.
+                         ; ============================================================
+                         F_B8S   = $00           ; B8Script's programs. This one is at the start of the card
+                         F_BAS   = $10           ; both BASICs'
+                         F_LSP   = $11           ; Lisp's
+                         F_FTH   = $12           ; Forth's, and whatever files its programs make
+                         F_PL    = $13           ; Prolog's
+                         F_Z     = $14           ; Zork's stories and saved games
+                         F_CH8   = $15           ; CHIP-8's games
+                         F_PTP   = $16           ; the KIM-1's paper tapes
+                         F_A1    = $17           ; the Apple 1's
+                         F_TXT   = $18           ; everything else
+
+                                 MACRO SDFOLDER
+                                 STI #F_BAS
+                                 ENDM
+                         ; ============================================================
                          ;  Files on an SD card. Both ROMs take this file in: INCLUDE sd.asm.
                          ;  docs/sd-card.md has the wiring, the layout of a card, and a walk-through of what goes
                          ;  over the wires.
@@ -4112,6 +4116,8 @@
                          ;            SDSTEP        after either: what is left to do, if they did not move on
                          ;            SDPTR         aim both of those: used when a sector is to be read or written
                          ;            SDDPTR        aim both of those at SDBUF: used for a sector of the directory
+                         ;            SDFOLDER      C2 = this ROM's folder of the card, as folders.asm has them. MAR is at C2, so an STI
+                         ;                          does it. (B8Script's is 0, and C2 is that already: its macro is empty)
                          ;            (a ROM whose bytes always go by way of SDBUF aims them in SDPTR, and leaves
                          ;            SDDPTR empty. One that reads and writes anywhere does it the other way round.)
                          ;    labels  SDNC    no card: nothing answered
@@ -4210,7 +4216,7 @@
 1CDE  3B CE                      JNZ SDW1
 1CE0  63 6E              SDW2:   RET SDCMD
 
-                         ; ---- Read or write one sector. A = 0 to read and 7 to write. C3 and C4 are its number,
+                         ; ---- Read or write one sector of this ROM's folder. A = 0 to read and 7 to write. C3 and C4 are its number,
                          ;      and the bytes go where SDPTR aimed them.
 1CE2  5B B2              SDIO:   STA SDW
 1CE4                             SDPTR
@@ -4221,7 +4227,7 @@
 1CE9  0C 51                      ADD #$51        ; the command: 17 to read one sector, 24 to write one
 1CEB  62 6E 1C F1 1C A5          CALL SDCMD
 1CF1  0B FF                      XOR #$FF
-1CF3  33 1E 4F                   JNZ SDFAIL      ; its answer must be 0
+1CF3  33 1E 50                   JNZ SDFAIL      ; its answer must be 0
 1CF6  18 B2                      LDA SDW
 1CF8  32 1D 09                   JZ  SDIO1
 1CFB  62 6C 1D 01 1C 7B          CALL SDX/SDRCV  ; to write: a byte's gap, and then $FE says that the sector follows
@@ -4229,7 +4235,7 @@
 1D03  62 6C 1D 14 1C 7D          CALL SDX,SDIO2
 1D09  62 6E 1D 0F 1C C8  SDIO1:  CALL SDCMD/SDWAIT       ; to read: the card says $FE when it has found the sector
 1D0F  0B 01                      XOR #$01
-1D11  33 1E 4F                   JNZ SDFAIL
+1D11  33 1E 50                   JNZ SDFAIL
 1D14  61 B0              SDIO2:  LDM SDN         ; 514 bytes: the sector, and two of checksum. Nothing looks at the
 1D16  FE                         STI #$FE        ;   checksum, either way: it is stored after the sector, or the two
 1D17  FD                         STI #$FD        ;   bytes after the sector are sent for it
@@ -4269,11 +4275,11 @@
 1D52  62 6E 1D 58 1C C8          CALL SDCMD/SDWAIT       ; written: the card says whether it took the sector. Of its
 1D58  09 1F                      AND #$1F                ;   byte, 00101 is yes. (It comes here XOR $FF)
 1D5A  0B 1A                      XOR #$1A
-1D5C  33 1E 4F                   JNZ SDFAIL
+1D5C  33 1E 50                   JNZ SDFAIL
 1D5F  60 AF                      LDM SDIDLE              ; then it holds its line low until the sector is in its
 1D61  00                         STI #0                  ;   flash: wait for a byte that is not 0
 1D62  62 6E 1D 68 1C CB          CALL SDCMD/SDWAIT0
-1D68  32 1E 4F                   JZ  SDFAIL
+1D68  32 1E 50                   JZ  SDFAIL
 1D6B  62 6C 1D 71 1C 78  SDIO7:  CALL SDX/SDOFF
 1D71  63 6A                      RET SDIO
 
@@ -4324,7 +4330,7 @@
 1DC2  63 70              SDFND3: RET SDFND
 
                          ; ---- Start the card, and see that it is ours. Afterwards the first sector of the
-                         ;      directory is in SDBUF, and SLOT, DSEC and DOFF are at its first entry.
+                         ;      folder's directory is in SDBUF, and SLOT, DSEC and DOFF are at its first entry.
                          ;      CALL SDMNT/SDDIR goes back to that first entry, on a card that is started.
 1DC4  60 AB              SDMNT:  LDM SDSEL       ; the card is let go: the 40 bytes before the first command are
 1DC6  27                         STI #$27        ;   its 74 clocks and more, with our line high
@@ -4337,545 +4343,534 @@
 1DD1  08 40                      LDA #$40
 1DD3  62 6E 1D D9 1C A5          CALL SDCMD
 1DD9  0B FE                      XOR #$FE
-1DDB  33 1E 41                   JNZ SDNC        ; the answer must be 1, "idle". Nothing at all is no answer, and no card
+1DDB  33 1E 42                   JNZ SDNC        ; the answer must be 1, "idle". Nothing at all is no answer, and no card
 1DDE  61 A3                      LDM C3          ; 2. Command 8: "3.3 volts". A card of the first kind does not know
 1DE0  01                         STI #1          ;    it, and one that does sends four more bytes, which the next
 1DE1  00                         STI #0          ;    command's 40 fetch. Its checksum, $D5, is looked at too.
 1DE2  59 D5                      STI #$D5        ;    What the card made of it shows in step 4
 1DE4  08 48                      LDA #$48
 1DE6  62 6E 1D EC 1C A5          CALL SDCMD
-1DEC  60 A1                      LDM C1          ; 3. Command 55 and then 41, "start, and I can count in sectors",
+1DEC  61 A1                      LDM C1          ; 3. Command 55 and then 41, "start, and I can count in sectors",
 1DEE  40                         STI #$40        ;    again and again until the answer is 0: ready. A card may take
-1DEF  60 A3                      LDM C3          ;    a second: 255 tries are that long
-1DF1  00                         STI #0
+1DEF  00                         STI #0          ;    a second: 255 tries are that long
+1DF0  59 00                      STI #0
 1DF2  60 B0                      LDM SDN
 1DF4  00                         STI #0
 1DF5  20 B0              SDMNT1: INC SDN
-1DF7  32 1E 4F                   JZ  SDFAIL
+1DF7  32 1E 50                   JZ  SDFAIL
 1DFA  08 77                      LDA #$77
 1DFC  62 6E 1E 02 1C A5          CALL SDCMD
 1E02  08 69                      LDA #$69
 1E04  62 6E 1E 0A 1C A5          CALL SDCMD
-1E0A  3A 4F                      JZ  SDFAIL      ; (no answer at all: the card has gone)
+1E0A  3A 50                      JZ  SDFAIL      ; (no answer at all: the card has gone)
 1E0C  0B FF                      XOR #$FF
 1E0E  33 1D F5                   JNZ SDMNT1
-1E11  60 A1                      LDM C1          ; (no more arguments with a high byte)
+1E11  61 A1                      LDM C1          ; (the high byte of a sector's number is 0 on every card)
 1E13  00                         STI #0
-1E14  08 7A                      LDA #$7A        ; 4. Command 58: what kind of card? Bit 6 of the next byte says
-1E16  62 6E 1E 1C 1C A5          CALL SDCMD      ;    that it counts in sectors: SDHC or SDXC, 4 GB and up
-1E1C  62 6C 1E 22 1C 7B          CALL SDX/SDRCV
-1E22  09 40                      AND #$40
-1E24  3A 48                      JZ  SDOLD
-1E26  53 B7              SDDIR:  LDM SLOT        ; entry 1 is the first: entry 0 is where the mark is
-1E28  5D 01                      STI #1
-1E2A  10                         STI #16
-1E2B  00                         STI #0          ; (DSEC)
-1E2C  62 66 1E 32 1D 73          CALL SDDIO/SDDRD
-1E32  4D 00 08                   LML #0,#>SDBUF  ; Is it ours? The card's first two bytes say so, and which layout
+                                 SDFOLDER        ;    and the next one says which folder, from here on. (Command 58 looks at neither)
+1E14  10                           + STI #F_BAS
+1E15  08 7A                      LDA #$7A        ; 4. Command 58: what kind of card? Bit 6 of the next byte says
+1E17  62 6E 1E 1D 1C A5          CALL SDCMD      ;    that it counts in sectors: SDHC or SDXC, 4 GB and up
+1E1D  62 6C 1E 23 1C 7B          CALL SDX/SDRCV
+1E23  09 40                      AND #$40
+1E25  3A 49                      JZ  SDOLD
+1E27  53 B7              SDDIR:  LDM SLOT        ; entry 1 is the first: entry 0 is where the mark is
+1E29  5D 01                      STI #1
+1E2B  10                         STI #16
+1E2C  00                         STI #0          ; (DSEC)
+1E2D  62 66 1E 33 1D 73          CALL SDDIO/SDDRD
+1E33  4D 00 08                   LML #0,#>SDBUF  ; Is it ours? The folder's first two bytes say so, and which layout
                                                  ;   it has: "B" and "1"
-1E35  10                         LDA M+
-1E36  0B 42                      XOR #'B'
-1E38  3B 64                      JNZ SDNOT
-1E3A  10                         LDA M+
-1E3B  0B 31                      XOR #'1'
-1E3D  3B 64                      JNZ SDNOT
-1E3F  63 68                      RET SDMNT
-
-                         ; ============================================================
-                         ;  A list of the card's files, but only of one kind: B8Script lists what ends in .B8S, BASIC .BAS and Lisp .LSP. Five names
-                         ;  stand beside each other, 16 characters for each, so 110 fit on a screen. The file manager in ROM bank 24 lists them all.
-                         ; ============================================================
-                         ; ---- Look for the dot in the name of the directory's entry at DOFF. With no dot, go to \1. An entry that is free starts with a 0, and that
-                         ;      is what a name ends with: so it has no dot, and goes to \1 too
-                         ; ---- Is the next letter \2? If not, go to \1
-                                 MACRO THEN
-                                 LDA M+
-                                 XOR \2
-                                 JNZ \1
-                                 ENDM
+1E36  10                         LDA M+
+1E37  0B 42                      XOR #'B'
+1E39  3B 65                      JNZ SDNOT
+1E3B  10                         LDA M+
+1E3C  0B 31                      XOR #'1'
+1E3E  3B 65                      JNZ SDNOT
+1E40  63 68                      RET SDMNT
 
 
                          ; ---- what the card's routines find wrong
-1E41  61 C1              SDNC:   LDM E1          ; no card
-1E43  4E                         STI #'N'
-1E44  43                         STI #'C'
-1E45  30 1A 0A                   JMP ERROR
-1E48  61 C1              SDOLD:  LDM E1          ; an old card, which counts in bytes
-1E4A  4F                         STI #'O'
-1E4B  43                         STI #'C'
-1E4C  30 1A 0A                   JMP ERROR
-1E4F  61 C1              SDFAIL: LDM E1          ; the card answered wrongly, or stopped answering
-1E51  49                         STI #'I'
-1E52  4F                         STI #'O'
-1E53  30 1A 0A                   JMP ERROR
-1E56  61 C1              E_FF:   LDM E1          ; no such file
-1E58  46                         STI #'F'
+1E42  61 C1              SDNC:   LDM E1          ; no card
+1E44  4E                         STI #'N'
+1E45  43                         STI #'C'
+1E46  30 1A 0A                   JMP ERROR
+1E49  61 C1              SDOLD:  LDM E1          ; an old card, which counts in bytes
+1E4B  4F                         STI #'O'
+1E4C  43                         STI #'C'
+1E4D  30 1A 0A                   JMP ERROR
+1E50  61 C1              SDFAIL: LDM E1          ; the card answered wrongly, or stopped answering
+1E52  49                         STI #'I'
+1E53  4F                         STI #'O'
+1E54  30 1A 0A                   JMP ERROR
+1E57  61 C1              E_FF:   LDM E1          ; no such file
 1E59  46                         STI #'F'
-1E5A  30 1A 0A                   JMP ERROR
-1E5D  61 C1              E_DF:   LDM E1          ; the card's directory is full
-1E5F  44                         STI #'D'
-1E60  46                         STI #'F'
-1E61  30 1A 0A                   JMP ERROR
-1E64  61 C1              SDNOT:  LDM E1          ; the card is not ours: its first two bytes are not our mark. It is not
-1E66  55                         STI #'U'        ;   written to, and nothing here can format it: FORMAT.BAS does that
-1E67  43                         STI #'C'
-1E68  30 1A 0A                   JMP ERROR
+1E5A  46                         STI #'F'
+1E5B  30 1A 0A                   JMP ERROR
+1E5E  61 C1              E_DF:   LDM E1          ; the card's directory is full
+1E60  44                         STI #'D'
+1E61  46                         STI #'F'
+1E62  30 1A 0A                   JMP ERROR
+1E65  61 C1              SDNOT:  LDM E1          ; the card is not ours: its first two bytes are not our mark. It is not
+1E67  55                         STI #'U'        ;   written to, and nothing here can format it: FORMAT.BAS does that
+1E68  43                         STI #'C'
+1E69  30 1A 0A                   JMP ERROR
 
                          ; ---- The string that follows is a file's name. It is put in LBUF, from its second byte,
                          ;      with a 0 after it. One with no dot gets .BAS, and it is cut to 12 characters. Then
                          ;      the card is started and the file looked for: A = 0 if it is there
-1E6B  62 66 1E 71 01 76  NAMEIN: CALL EVAL
-1E71  18 19                      LDA VT
-1E73  32 19 F9                   JZ  E_TM
-1E76  D6                         LDM YL
-1E77  01                         STI #1
-1E78  60 16                      LDM YH
-1E7A  01                         STI #>LBUF
-1E7B  62 6A 1E 81 0F 7D          CALL APPSTR/APPT
-1E81  08 00                      LDA #0
-1E83  62 6A 1E 89 0F 6F          CALL PUTY/PUTY1
-1E89  4D 0D 01                   LML #13,#>LBUF
-1E8C  59 00                      STI #0
-1E8E  61 0D                      LDM XL
-1E90  01                         STI #1
-1E91  01                         STI #>LBUF
-1E92                     NAMEIN1:
-1E92  62 68 1E 98 14 8C          CALL GETX
-1E98  3A A0                      JZ  NAMEIN2
-1E9A  0B 2E                      XOR #'.'
-1E9C  3B 92                      JNZ NAMEIN1
-1E9E  38 B0                      JMP NAMEIN3
-1EA0                     NAMEIN2:
-1EA0  8D                         LDA XL          ; (X is one past the name's 0)
-1EA1  0E 01                      SUB #1
-1EA3  4C 01                      LML A,#>LBUF
-1EA5                             TEXT ".BAS\0"
-1EA5  5D 2E                        + STI #'.'
-1EA7  42                           + STI #'B'
-1EA8  41                           + STI #'A'
-1EA9  53                           + STI #'S'
-1EAA  00                           + STI #0
-1EAB  4D 0D 01                   LML #13,#>LBUF
-1EAE  59 00                      STI #0
-1EB0                     NAMEIN3:
-1EB0  62 68 1E B6 1D C4          CALL SDMNT
-1EB6  60 B4                      LDM SDNB
-1EB8  01                         STI #1
-1EB9  62 70 1E BF 1D 9A          CALL SDFND
-1EBF  63 64                      RET NAMEIN
+1E6C  62 66 1E 72 01 76  NAMEIN: CALL EVAL
+1E72  18 19                      LDA VT
+1E74  32 19 F9                   JZ  E_TM
+1E77  D6                         LDM YL
+1E78  01                         STI #1
+1E79  60 16                      LDM YH
+1E7B  01                         STI #>LBUF
+1E7C  62 6A 1E 82 0F 7D          CALL APPSTR/APPT
+1E82  08 00                      LDA #0
+1E84  62 6A 1E 8A 0F 6F          CALL PUTY/PUTY1
+1E8A  4D 0D 01                   LML #13,#>LBUF
+1E8D  59 00                      STI #0
+1E8F  61 0D                      LDM XL
+1E91  01                         STI #1
+1E92  01                         STI #>LBUF
+1E93                     NAMEIN1:
+1E93  62 68 1E 99 14 8C          CALL GETX
+1E99  3A A1                      JZ  NAMEIN2
+1E9B  0B 2E                      XOR #'.'
+1E9D  3B 93                      JNZ NAMEIN1
+1E9F  38 B1                      JMP NAMEIN3
+1EA1                     NAMEIN2:
+1EA1  8D                         LDA XL          ; (X is one past the name's 0)
+1EA2  0E 01                      SUB #1
+1EA4  4C 01                      LML A,#>LBUF
+1EA6                             TEXT ".BAS\0"
+1EA6  5D 2E                        + STI #'.'
+1EA8  42                           + STI #'B'
+1EA9  41                           + STI #'A'
+1EAA  53                           + STI #'S'
+1EAB  00                           + STI #0
+1EAC  4D 0D 01                   LML #13,#>LBUF
+1EAF  59 00                      STI #0
+1EB1                     NAMEIN3:
+1EB1  62 68 1E B7 1D C4          CALL SDMNT
+1EB7  60 B4                      LDM SDNB
+1EB9  01                         STI #1
+1EBA  62 70 1E C0 1D 9A          CALL SDFND
+1EC0  63 64                      RET NAMEIN
 
                          ; ============================================================
                          ;  Power on
                          ; ============================================================
-1EC1  08 83              START:  LDA #$83        ; UART: 115,200 baud, 8 bits, no parity. (Always store to the
-1EC3  5B FB                      STA LCR         ;   UART by naming its cell, never with STI or STA M+.)
-1EC5  5B FA                      STA FCR         ; $83 is right here too: FIFOs on, and flow control at 8 characters
-1EC7  08 04                      LDA #4          ; (7,372,800 Hz / 16 / 4 = 115,200)
-1EC9  5B F8                      STA RBR
-1ECB  08 00                      LDA #0
-1ECD  5B F9                      STA DLM
-1ECF  08 03                      LDA #$03        ; 8 bits, no parity, and the speed switch off
-1ED1  5B FB                      STA LCR
-1ED3  08 22                      LDA #$22        ; flow control on: the UART works RTS and minds CTS by itself. With 8
-1ED5  5B FC                      STA MCR         ;   characters waiting it tells the terminal to stop
+1EC2  08 83              START:  LDA #$83        ; UART: 115,200 baud, 8 bits, no parity. (Always store to the
+1EC4  5B FB                      STA LCR         ;   UART by naming its cell, never with STI or STA M+.)
+1EC6  5B FA                      STA FCR         ; $83 is right here too: FIFOs on, and flow control at 8 characters
+1EC8  08 04                      LDA #4          ; (7,372,800 Hz / 16 / 4 = 115,200)
+1ECA  5B F8                      STA RBR
+1ECC  08 00                      LDA #0
+1ECE  5B F9                      STA DLM
+1ED0  08 03                      LDA #$03        ; 8 bits, no parity, and the speed switch off
+1ED2  5B FB                      STA LCR
+1ED4  08 22                      LDA #$22        ; flow control on: the UART works RTS and minds CTS by itself. With 8
+1ED6  5B FC                      STA MCR         ;   characters waiting it tells the terminal to stop
 
                          ; ROM cannot be read as data, so the messages and the keywords are stored into RAM here.
-1ED7                             AT   MSG
-1ED7  4D BB FE                     + LML #<MSG,#>MSG
+1ED8                             AT   MSG
+1ED8  4D BB FE                     + LML #<MSG,#>MSG
                          M_OK    = HERE
-1EDA                             TEXT "OK"
-1EDA  5D 4F                        + STI #'O'
-1EDC  4B                           + STI #'K'
+1EDB                             TEXT "OK"
+1EDB  5D 4F                        + STI #'O'
+1EDD  4B                           + STI #'K'
                          M_CRLF  = HERE
-1EDD  0D                         STI  #13
-1EDE  0A                         STI  #10
-1EDF  00                         STI  #0
+1EDE  0D                         STI  #13
+1EDF  0A                         STI  #10
+1EE0  00                         STI  #0
                          M_ERR   = HERE          ; an error puts its two letters in place of XX
                          E1      = M_ERR+1-$FE00 ; (a cell is named by its low byte)
                                  TEXT "?XX ERROR"
-1EE0  5D 3F                        + STI #'?'
-1EE2  58                           + STI #'X'
+1EE1  5D 3F                        + STI #'?'
 1EE3  58                           + STI #'X'
-1EE4  20                           + STI #32
-1EE5  45                           + STI #'E'
-1EE6  52                           + STI #'R'
+1EE4  58                           + STI #'X'
+1EE5  20                           + STI #32
+1EE6  45                           + STI #'E'
 1EE7  52                           + STI #'R'
-1EE8  4F                           + STI #'O'
-1EE9  52                           + STI #'R'
-1EEA  00                         STI  #0
+1EE8  52                           + STI #'R'
+1EE9  4F                           + STI #'O'
+1EEA  52                           + STI #'R'
+1EEB  00                         STI  #0
                          M_IN    = HERE
                                  TEXT " IN "
-1EEB  5D 20                        + STI #32
-1EED  49                           + STI #'I'
-1EEE  4E                           + STI #'N'
-1EEF  20                           + STI #32
-1EF0  00                         STI  #0
+1EEC  5D 20                        + STI #32
+1EEE  49                           + STI #'I'
+1EEF  4E                           + STI #'N'
+1EF0  20                           + STI #32
+1EF1  00                         STI  #0
                          M_BREAK = HERE
                                  TEXT "BREAK"
-1EF1  5D 42                        + STI #'B'
-1EF3  52                           + STI #'R'
-1EF4  45                           + STI #'E'
-1EF5  41                           + STI #'A'
-1EF6  4B                           + STI #'K'
-1EF7  00                         STI  #0
+1EF2  5D 42                        + STI #'B'
+1EF4  52                           + STI #'R'
+1EF5  45                           + STI #'E'
+1EF6  41                           + STI #'A'
+1EF7  4B                           + STI #'K'
+1EF8  00                         STI  #0
                          M_BS    = HERE
-1EF8  5D 08                      STI  #8
-1EFA  20                         STI  #' '
-1EFB  08                         STI  #8
-1EFC  00                         STI  #0
+1EF9  5D 08                      STI  #8
+1EFB  20                         STI  #' '
+1EFC  08                         STI  #8
+1EFD  00                         STI  #0
                          M_Q     = HERE          ; "?? " and, from its second character, "? "
                                  TEXT "?? "
-1EFD  5D 3F                        + STI #'?'
-1EFF  3F                           + STI #'?'
-1F00  20                           + STI #32
-1F01  00                         STI  #0
+1EFE  5D 3F                        + STI #'?'
+1F00  3F                           + STI #'?'
+1F01  20                           + STI #32
+1F02  00                         STI  #0
                          M_REDO  = HERE
                                  TEXT "?REDO"
-1F02  5D 3F                        + STI #'?'
-1F04  52                           + STI #'R'
-1F05  45                           + STI #'E'
-1F06  44                           + STI #'D'
-1F07  4F                           + STI #'O'
-1F08  0D                         STI  #13
-1F09  0A                         STI  #10
-1F0A  00                         STI  #0
+1F03  5D 3F                        + STI #'?'
+1F05  52                           + STI #'R'
+1F06  45                           + STI #'E'
+1F07  44                           + STI #'D'
+1F08  4F                           + STI #'O'
+1F09  0D                         STI  #13
+1F0A  0A                         STI  #10
+1F0B  00                         STI  #0
                          M_CLS   = HERE          ; clear the screen, and the cursor to the top left
-1F0B  5D 1B                      STI  #27
+1F0C  5D 1B                      STI  #27
                                  TEXT "[2J"
-1F0D  5B                           + STI #'['
-1F0E  32                           + STI #'2'
-1F0F  4A                           + STI #'J'
+1F0E  5B                           + STI #'['
+1F0F  32                           + STI #'2'
+1F10  4A                           + STI #'J'
                          M_CSI   = HERE          ; (and "ESC [" by itself would end here, but LOCATE has its own)
-1F10  1B                         STI  #27
+1F11  1B                         STI  #27
                                  TEXT "[H"
-1F11  5B                           + STI #'['
-1F12  48                           + STI #'H'
-1F13  00                         STI  #0
+1F12  5B                           + STI #'['
+1F13  48                           + STI #'H'
+1F14  00                         STI  #0
                          M_ESC   = HERE
-1F14  5D 1B                      STI  #27
+1F15  5D 1B                      STI  #27
                                  TEXT "["
-1F16  5B                           + STI #'['
-1F17  00                         STI  #0
+1F17  5B                           + STI #'['
+1F18  00                         STI  #0
 
                          ; The keywords, in the order of their tokens. The statements come first, in the order of
                          ; the table STAB. Then the other words, then the ones LIST puts no spaces round.
                                  AT   KWTAB
-1F18  4D 00 07                     + LML #<KWTAB,#>KWTAB
-1F1B                             WORD "PRINT"
-1F1B  5D 50                        + STI #'P'
-1F1D  52                           + STI #'R'
-1F1E  49                           + STI #'I'
-1F1F  4E                           + STI #'N'
-1F20  D4                           + STI #212
+1F19  4D 00 07                     + LML #<KWTAB,#>KWTAB
+1F1C                             WORD "PRINT"
+1F1C  5D 50                        + STI #'P'
+1F1E  52                           + STI #'R'
+1F1F  49                           + STI #'I'
+1F20  4E                           + STI #'N'
+1F21  D4                           + STI #212
                                  WORD "LET"
-1F21  4C                           + STI #'L'
-1F22  45                           + STI #'E'
-1F23  D4                           + STI #212
+1F22  4C                           + STI #'L'
+1F23  45                           + STI #'E'
+1F24  D4                           + STI #212
                                  WORD "GOTO"      ; (GOTO and GOSUB stay together: see ON)
-1F24  47                           + STI #'G'
-1F25  4F                           + STI #'O'
-1F26  54                           + STI #'T'
-1F27  CF                           + STI #207
+1F25  47                           + STI #'G'
+1F26  4F                           + STI #'O'
+1F27  54                           + STI #'T'
+1F28  CF                           + STI #207
                                  WORD "GOSUB"
-1F28  47                           + STI #'G'
-1F29  4F                           + STI #'O'
-1F2A  53                           + STI #'S'
-1F2B  55                           + STI #'U'
-1F2C  C2                           + STI #194
+1F29  47                           + STI #'G'
+1F2A  4F                           + STI #'O'
+1F2B  53                           + STI #'S'
+1F2C  55                           + STI #'U'
+1F2D  C2                           + STI #194
                                  WORD "IF"
-1F2D  49                           + STI #'I'
-1F2E  C6                           + STI #198
+1F2E  49                           + STI #'I'
+1F2F  C6                           + STI #198
                                  WORD "INPUT"
-1F2F  49                           + STI #'I'
-1F30  4E                           + STI #'N'
-1F31  50                           + STI #'P'
-1F32  55                           + STI #'U'
-1F33  D4                           + STI #212
+1F30  49                           + STI #'I'
+1F31  4E                           + STI #'N'
+1F32  50                           + STI #'P'
+1F33  55                           + STI #'U'
+1F34  D4                           + STI #212
                                  WORD "END"
-1F34  45                           + STI #'E'
-1F35  4E                           + STI #'N'
-1F36  C4                           + STI #196
+1F35  45                           + STI #'E'
+1F36  4E                           + STI #'N'
+1F37  C4                           + STI #196
                                  WORD "REM"      ; (REM, DATA and ELSE stay together, in this order: the rest of the
-1F37  52                           + STI #'R'
-1F38  45                           + STI #'E'
-1F39  CD                           + STI #205
+1F38  52                           + STI #'R'
+1F39  45                           + STI #'E'
+1F3A  CD                           + STI #205
                                  WORD "DATA"     ;   line is plain text after the first two, and IF looks for all three)
-1F3A  44                           + STI #'D'
-1F3B  41                           + STI #'A'
-1F3C  54                           + STI #'T'
-1F3D  C1                           + STI #193
+1F3B  44                           + STI #'D'
+1F3C  41                           + STI #'A'
+1F3D  54                           + STI #'T'
+1F3E  C1                           + STI #193
                                  WORD "ELSE"
-1F3E  45                           + STI #'E'
-1F3F  4C                           + STI #'L'
-1F40  53                           + STI #'S'
-1F41  C5                           + STI #197
+1F3F  45                           + STI #'E'
+1F40  4C                           + STI #'L'
+1F41  53                           + STI #'S'
+1F42  C5                           + STI #197
                                  WORD "RUN"
-1F42  52                           + STI #'R'
-1F43  55                           + STI #'U'
-1F44  CE                           + STI #206
+1F43  52                           + STI #'R'
+1F44  55                           + STI #'U'
+1F45  CE                           + STI #206
                                  WORD "LIST"
-1F45  4C                           + STI #'L'
-1F46  49                           + STI #'I'
-1F47  53                           + STI #'S'
-1F48  D4                           + STI #212
+1F46  4C                           + STI #'L'
+1F47  49                           + STI #'I'
+1F48  53                           + STI #'S'
+1F49  D4                           + STI #212
                                  WORD "NEW"
-1F49  4E                           + STI #'N'
-1F4A  45                           + STI #'E'
-1F4B  D7                           + STI #215
+1F4A  4E                           + STI #'N'
+1F4B  45                           + STI #'E'
+1F4C  D7                           + STI #215
                                  WORD "CLEAR"
-1F4C  43                           + STI #'C'
-1F4D  4C                           + STI #'L'
-1F4E  45                           + STI #'E'
-1F4F  41                           + STI #'A'
-1F50  D2                           + STI #210
+1F4D  43                           + STI #'C'
+1F4E  4C                           + STI #'L'
+1F4F  45                           + STI #'E'
+1F50  41                           + STI #'A'
+1F51  D2                           + STI #210
                                  WORD "RETURN"
-1F51  52                           + STI #'R'
-1F52  45                           + STI #'E'
-1F53  54                           + STI #'T'
-1F54  55                           + STI #'U'
-1F55  52                           + STI #'R'
-1F56  CE                           + STI #206
+1F52  52                           + STI #'R'
+1F53  45                           + STI #'E'
+1F54  54                           + STI #'T'
+1F55  55                           + STI #'U'
+1F56  52                           + STI #'R'
+1F57  CE                           + STI #206
                                  WORD "FOR"
-1F57  46                           + STI #'F'
-1F58  4F                           + STI #'O'
-1F59  D2                           + STI #210
+1F58  46                           + STI #'F'
+1F59  4F                           + STI #'O'
+1F5A  D2                           + STI #210
                                  WORD "NEXT"
-1F5A  4E                           + STI #'N'
-1F5B  45                           + STI #'E'
-1F5C  58                           + STI #'X'
-1F5D  D4                           + STI #212
+1F5B  4E                           + STI #'N'
+1F5C  45                           + STI #'E'
+1F5D  58                           + STI #'X'
+1F5E  D4                           + STI #212
                                  WORD "DIM"
-1F5E  44                           + STI #'D'
-1F5F  49                           + STI #'I'
-1F60  CD                           + STI #205
+1F5F  44                           + STI #'D'
+1F60  49                           + STI #'I'
+1F61  CD                           + STI #205
                                  WORD "STOP"
-1F61  53                           + STI #'S'
-1F62  54                           + STI #'T'
-1F63  4F                           + STI #'O'
-1F64  D0                           + STI #208
+1F62  53                           + STI #'S'
+1F63  54                           + STI #'T'
+1F64  4F                           + STI #'O'
+1F65  D0                           + STI #208
                                  WORD "CONT"
-1F65  43                           + STI #'C'
-1F66  4F                           + STI #'O'
-1F67  4E                           + STI #'N'
-1F68  D4                           + STI #212
+1F66  43                           + STI #'C'
+1F67  4F                           + STI #'O'
+1F68  4E                           + STI #'N'
+1F69  D4                           + STI #212
                                  WORD "READ"
-1F69  52                           + STI #'R'
-1F6A  45                           + STI #'E'
-1F6B  41                           + STI #'A'
-1F6C  C4                           + STI #196
+1F6A  52                           + STI #'R'
+1F6B  45                           + STI #'E'
+1F6C  41                           + STI #'A'
+1F6D  C4                           + STI #196
                                  WORD "RESTORE"
-1F6D  52                           + STI #'R'
-1F6E  45                           + STI #'E'
-1F6F  53                           + STI #'S'
-1F70  54                           + STI #'T'
-1F71  4F                           + STI #'O'
-1F72  52                           + STI #'R'
-1F73  C5                           + STI #197
+1F6E  52                           + STI #'R'
+1F6F  45                           + STI #'E'
+1F70  53                           + STI #'S'
+1F71  54                           + STI #'T'
+1F72  4F                           + STI #'O'
+1F73  52                           + STI #'R'
+1F74  C5                           + STI #197
                                  WORD "ON"
-1F74  4F                           + STI #'O'
-1F75  CE                           + STI #206
+1F75  4F                           + STI #'O'
+1F76  CE                           + STI #206
                                  WORD "CLS"
-1F76  43                           + STI #'C'
-1F77  4C                           + STI #'L'
-1F78  D3                           + STI #211
+1F77  43                           + STI #'C'
+1F78  4C                           + STI #'L'
+1F79  D3                           + STI #211
                                  WORD "LOCATE"
-1F79  4C                           + STI #'L'
-1F7A  4F                           + STI #'O'
-1F7B  43                           + STI #'C'
-1F7C  41                           + STI #'A'
-1F7D  54                           + STI #'T'
-1F7E  C5                           + STI #197
+1F7A  4C                           + STI #'L'
+1F7B  4F                           + STI #'O'
+1F7C  43                           + STI #'C'
+1F7D  41                           + STI #'A'
+1F7E  54                           + STI #'T'
+1F7F  C5                           + STI #197
                                  WORD "POKE"
-1F7F  50                           + STI #'P'
-1F80  4F                           + STI #'O'
-1F81  4B                           + STI #'K'
-1F82  C5                           + STI #197
+1F80  50                           + STI #'P'
+1F81  4F                           + STI #'O'
+1F82  4B                           + STI #'K'
+1F83  C5                           + STI #197
                                  WORD "PAUSE"
-1F83  50                           + STI #'P'
-1F84  41                           + STI #'A'
-1F85  55                           + STI #'U'
-1F86  53                           + STI #'S'
-1F87  C5                           + STI #197
+1F84  50                           + STI #'P'
+1F85  41                           + STI #'A'
+1F86  55                           + STI #'U'
+1F87  53                           + STI #'S'
+1F88  C5                           + STI #197
                                  WORD "RANDOMIZE"
-1F88  52                           + STI #'R'
-1F89  41                           + STI #'A'
-1F8A  4E                           + STI #'N'
-1F8B  44                           + STI #'D'
-1F8C  4F                           + STI #'O'
-1F8D  4D                           + STI #'M'
-1F8E  49                           + STI #'I'
-1F8F  5A                           + STI #'Z'
-1F90  C5                           + STI #197
+1F89  52                           + STI #'R'
+1F8A  41                           + STI #'A'
+1F8B  4E                           + STI #'N'
+1F8C  44                           + STI #'D'
+1F8D  4F                           + STI #'O'
+1F8E  4D                           + STI #'M'
+1F8F  49                           + STI #'I'
+1F90  5A                           + STI #'Z'
+1F91  C5                           + STI #197
                                  WORD "LINE"     ; (LINE INPUT)
-1F91  4C                           + STI #'L'
-1F92  49                           + STI #'I'
-1F93  4E                           + STI #'N'
-1F94  C5                           + STI #197
+1F92  4C                           + STI #'L'
+1F93  49                           + STI #'I'
+1F94  4E                           + STI #'N'
+1F95  C5                           + STI #197
                                  WORD "TRON"
-1F95  54                           + STI #'T'
-1F96  52                           + STI #'R'
-1F97  4F                           + STI #'O'
-1F98  CE                           + STI #206
+1F96  54                           + STI #'T'
+1F97  52                           + STI #'R'
+1F98  4F                           + STI #'O'
+1F99  CE                           + STI #206
                                  WORD "TROFF"
-1F99  54                           + STI #'T'
-1F9A  52                           + STI #'R'
-1F9B  4F                           + STI #'O'
-1F9C  46                           + STI #'F'
-1F9D  C6                           + STI #198
+1F9A  54                           + STI #'T'
+1F9B  52                           + STI #'R'
+1F9C  4F                           + STI #'O'
+1F9D  46                           + STI #'F'
+1F9E  C6                           + STI #198
                                  WORD "SAVE"
-1F9E  53                           + STI #'S'
-1F9F  41                           + STI #'A'
-1FA0  56                           + STI #'V'
-1FA1  C5                           + STI #197
+1F9F  53                           + STI #'S'
+1FA0  41                           + STI #'A'
+1FA1  56                           + STI #'V'
+1FA2  C5                           + STI #197
                                  WORD "LOAD"
-1FA2  4C                           + STI #'L'
-1FA3  4F                           + STI #'O'
-1FA4  41                           + STI #'A'
-1FA5  C4                           + STI #196
+1FA3  4C                           + STI #'L'
+1FA4  4F                           + STI #'O'
+1FA5  41                           + STI #'A'
+1FA6  C4                           + STI #196
                                  WORD "FILES"
-1FA6  46                           + STI #'F'
-1FA7  49                           + STI #'I'
-1FA8  4C                           + STI #'L'
-1FA9  45                           + STI #'E'
-1FAA  D3                           + STI #211
+1FA7  46                           + STI #'F'
+1FA8  49                           + STI #'I'
+1FA9  4C                           + STI #'L'
+1FAA  45                           + STI #'E'
+1FAB  D3                           + STI #211
                                  WORD "KILL"
-1FAB  4B                           + STI #'K'
-1FAC  49                           + STI #'I'
-1FAD  4C                           + STI #'L'
-1FAE  CC                           + STI #204
+1FAC  4B                           + STI #'K'
+1FAD  49                           + STI #'I'
+1FAE  4C                           + STI #'L'
+1FAF  CC                           + STI #204
                          NSTMT   = 35            ; how many of them are statements
                                  WORD "THEN"
-1FAF  54                           + STI #'T'
-1FB0  48                           + STI #'H'
-1FB1  45                           + STI #'E'
-1FB2  CE                           + STI #206
+1FB0  54                           + STI #'T'
+1FB1  48                           + STI #'H'
+1FB2  45                           + STI #'E'
+1FB3  CE                           + STI #206
                                  WORD "TO"
-1FB3  54                           + STI #'T'
-1FB4  CF                           + STI #207
+1FB4  54                           + STI #'T'
+1FB5  CF                           + STI #207
                                  WORD "STEP"
-1FB5  53                           + STI #'S'
-1FB6  54                           + STI #'T'
-1FB7  45                           + STI #'E'
-1FB8  D0                           + STI #208
+1FB6  53                           + STI #'S'
+1FB7  54                           + STI #'T'
+1FB8  45                           + STI #'E'
+1FB9  D0                           + STI #208
                                  WORD "AND"      ; (these eight stay together, in this order: see OPTAB)
-1FB9  41                           + STI #'A'
-1FBA  4E                           + STI #'N'
-1FBB  C4                           + STI #196
+1FBA  41                           + STI #'A'
+1FBB  4E                           + STI #'N'
+1FBC  C4                           + STI #196
                                  WORD "OR"
-1FBC  4F                           + STI #'O'
-1FBD  D2                           + STI #210
+1FBD  4F                           + STI #'O'
+1FBE  D2                           + STI #210
                                  WORD "NOT"
-1FBE  4E                           + STI #'N'
-1FBF  4F                           + STI #'O'
-1FC0  D4                           + STI #212
+1FBF  4E                           + STI #'N'
+1FC0  4F                           + STI #'O'
+1FC1  D4                           + STI #212
                                  WORD "MOD"
-1FC1  4D                           + STI #'M'
-1FC2  4F                           + STI #'O'
-1FC3  C4                           + STI #196
+1FC2  4D                           + STI #'M'
+1FC3  4F                           + STI #'O'
+1FC4  C4                           + STI #196
                                  WORD "XOR"
-1FC4  58                           + STI #'X'
-1FC5  4F                           + STI #'O'
-1FC6  D2                           + STI #210
+1FC5  58                           + STI #'X'
+1FC6  4F                           + STI #'O'
+1FC7  D2                           + STI #210
                                  WORD "<=", LE   ; from here on LIST puts no spaces
-1FC7  3C                           + STI #'<'
-1FC8  BD                           + STI #189
+1FC8  3C                           + STI #'<'
+1FC9  BD                           + STI #189
                                  WORD ">=", GE
-1FC9  3E                           + STI #'>'
-1FCA  BD                           + STI #189
+1FCA  3E                           + STI #'>'
+1FCB  BD                           + STI #189
                                  WORD "<>", NE
-1FCB  3C                           + STI #'<'
-1FCC  BE                           + STI #190
+1FCC  3C                           + STI #'<'
+1FCD  BE                           + STI #190
                                  WORD "INKEY$"
-1FCD  49                           + STI #'I'
-1FCE  4E                           + STI #'N'
-1FCF  4B                           + STI #'K'
-1FD0  45                           + STI #'E'
-1FD1  59                           + STI #'Y'
-1FD2  A4                           + STI #164
+1FCE  49                           + STI #'I'
+1FCF  4E                           + STI #'N'
+1FD0  4B                           + STI #'K'
+1FD1  45                           + STI #'E'
+1FD2  59                           + STI #'Y'
+1FD3  A4                           + STI #164
                                  WORD "TAB("     ; (these two are only for PRINT)
-1FD3  54                           + STI #'T'
-1FD4  41                           + STI #'A'
-1FD5  42                           + STI #'B'
-1FD6  A8                           + STI #168
+1FD4  54                           + STI #'T'
+1FD5  41                           + STI #'A'
+1FD6  42                           + STI #'B'
+1FD7  A8                           + STI #168
                                  WORD "SPC("
-1FD7  53                           + STI #'S'
-1FD8  50                           + STI #'P'
-1FD9  43                           + STI #'C'
-1FDA  A8                           + STI #168
+1FD8  53                           + STI #'S'
+1FD9  50                           + STI #'P'
+1FDA  43                           + STI #'C'
+1FDB  A8                           + STI #168
                                  WORD "LEN"      ; and from here on they are functions, in the order of OPJN.
-1FDB  4C                           + STI #'L'
-1FDC  45                           + STI #'E'
-1FDD  CE                           + STI #206
+1FDC  4C                           + STI #'L'
+1FDD  45                           + STI #'E'
+1FDE  CE                           + STI #206
                                  WORD "ASC"      ; These three take a string,
-1FDE  41                           + STI #'A'
-1FDF  53                           + STI #'S'
-1FE0  C3                           + STI #195
+1FDF  41                           + STI #'A'
+1FE0  53                           + STI #'S'
+1FE1  C3                           + STI #195
                                  WORD "VAL"
-1FE1  56                           + STI #'V'
-1FE2  41                           + STI #'A'
-1FE3  CC                           + STI #204
+1FE2  56                           + STI #'V'
+1FE3  41                           + STI #'A'
+1FE4  CC                           + STI #204
                                  WORD "ABS"      ;   and the rest end with a number
-1FE4  41                           + STI #'A'
-1FE5  42                           + STI #'B'
-1FE6  D3                           + STI #211
+1FE5  41                           + STI #'A'
+1FE6  42                           + STI #'B'
+1FE7  D3                           + STI #211
                                  WORD "SGN"
-1FE7  53                           + STI #'S'
-1FE8  47                           + STI #'G'
-1FE9  CE                           + STI #206
+1FE8  53                           + STI #'S'
+1FE9  47                           + STI #'G'
+1FEA  CE                           + STI #206
                                  WORD "RND"
-1FEA  52                           + STI #'R'
-1FEB  4E                           + STI #'N'
-1FEC  C4                           + STI #196
+1FEB  52                           + STI #'R'
+1FEC  4E                           + STI #'N'
+1FED  C4                           + STI #196
                                  WORD "PEEK"
-1FED  50                           + STI #'P'
-1FEE  45                           + STI #'E'
+1FEE  50                           + STI #'P'
 1FEF  45                           + STI #'E'
-1FF0  CB                           + STI #203
+1FF0  45                           + STI #'E'
+1FF1  CB                           + STI #203
                                  WORD "FRE"
-1FF1  46                           + STI #'F'
-1FF2  52                           + STI #'R'
-1FF3  C5                           + STI #197
+1FF2  46                           + STI #'F'
+1FF3  52                           + STI #'R'
+1FF4  C5                           + STI #197
                                  WORD "SQR"
-1FF4  53                           + STI #'S'
-1FF5  51                           + STI #'Q'
-1FF6  D2                           + STI #210
+1FF5  53                           + STI #'S'
+1FF6  51                           + STI #'Q'
+1FF7  D2                           + STI #210
                                  WORD "CHR$"
-1FF7  43                           + STI #'C'
-1FF8  48                           + STI #'H'
-1FF9  52                           + STI #'R'
-1FFA  A4                           + STI #164
+1FF8  43                           + STI #'C'
+1FF9  48                           + STI #'H'
+1FFA  52                           + STI #'R'
+1FFB  A4                           + STI #164
                                  WORD "STR$"
-1FFB  53                           + STI #'S'
-1FFC  54                           + STI #'T'
-1FFD  52                           + STI #'R'
-1FFE  A4                           + STI #164
+1FFC  53                           + STI #'S'
+1FFD  54                           + STI #'T'
+1FFE  52                           + STI #'R'
+1FFF  A4                           + STI #164
                                  WORD "LEFT$"
-1FFF  4C                           + STI #'L'
-2000  45                           + STI #'E'
-2001  46                           + STI #'F'
-2002  54                           + STI #'T'
-2003  A4                           + STI #164
+2000  4C                           + STI #'L'
+2001  45                           + STI #'E'
+2002  46                           + STI #'F'
+2003  54                           + STI #'T'
+2004  A4                           + STI #164
                                  WORD "RIGHT$"
-2004  52                           + STI #'R'
-2005  49                           + STI #'I'
-2006  47                           + STI #'G'
-2007  48                           + STI #'H'
-2008  54                           + STI #'T'
-2009  A4                           + STI #164
+2005  52                           + STI #'R'
+2006  49                           + STI #'I'
+2007  47                           + STI #'G'
+2008  48                           + STI #'H'
+2009  54                           + STI #'T'
+200A  A4                           + STI #164
                                  WORD "MID$"
-200A  4D                           + STI #'M'
-200B  49                           + STI #'I'
-200C  44                           + STI #'D'
-200D  A4                           + STI #164
+200B  4D                           + STI #'M'
+200C  49                           + STI #'I'
+200D  44                           + STI #'D'
+200E  A4                           + STI #164
                                  WORD "STRING$"
-200E  53                           + STI #'S'
-200F  54                           + STI #'T'
-2010  52                           + STI #'R'
-2011  49                           + STI #'I'
-2012  4E                           + STI #'N'
-2013  47                           + STI #'G'
-2014  A4                           + STI #164
-2015  00                         STI  #0
+200F  53                           + STI #'S'
+2010  54                           + STI #'T'
+2011  52                           + STI #'R'
+2012  49                           + STI #'I'
+2013  4E                           + STI #'N'
+2014  47                           + STI #'G'
+2015  A4                           + STI #164
+2016  00                         STI  #0
 
                          ; ---- the tables ----
                          ; OPTAB tells three things about the character or token that comes after a value.
@@ -4884,278 +4879,278 @@
                          ;     second character have. A $ is 1 and an open bracket is 2.
                          ;   Where no name has just been, those are below the code of everything that waits, as END is, and so
                          ;     they end the expression just as END does.
-2016  4D 00 55                   LML #0,#>OPTAB
-2019  08 00                      LDA #0          ; (256 times)
-201B  59 81              RS1:    STI #END
-201D  0E 01                      SUB #1
-201F  3B 1B                      JNZ RS1
-2021  59 99              RS2:    STI #@E_SN      ; the four other tables follow OPTAB. OPND and STAB: a syntax error, but
-2023  59 99                      STI #@E_SN      ;   for what is stored next
-2025  0E 01                      SUB #1
-2027  3B 21                      JNZ RS2
-2029  59 F9              RS3:    STI #@E_TM      ; OPJN and OPJS: the wrong kind of value, but for what is stored after that
-202B  59 F9                      STI #@E_TM
-202D  0E 01                      SUB #1
-202F  3B 29                      JNZ RS3
-2031  4D 24 55                   LML #'$',#>OPTAB
-2034  59 01                      STI #1
-2036  49 28                      LML #'('
-2038  59 02                      STI #2
-203A  59 80                      STI #CLOSE
-203C  59 EC                      STI #MULI       ; *
-203E  59 D1                      STI #ADDI       ; +
-2040  59 82                      STI #COMMA
-2042  59 D2                      STI #ADDI+1     ; -
-2044  59 81                      STI #END
-2046  59 ED                      STI #MULI+1     ; /
-2048  49 30                      LML #'0'
-204A  08 0C                      LDA #VARPG+1    ; 0 to 9
-204C  58                 RS4:    STA M+
-204D  0C 01                      ADD #1
-204F  0B 16                      XOR #VARPG+11
-2051  3A 57                      JZ  RS5
-2053  0B 16                      XOR #VARPG+11
-2055  38 4C                      JMP RS4
-2057  49 3C              RS5:    LML #'<'
-2059  59 BF                      STI #RELI+1     ; <
-205B  59 C0                      STI #RELI+2     ; =
-205D  59 C2                      STI #RELI+4     ; >
-205F  49 41                      LML #'A'
-2061  08 16                      LDA #VARPG+11   ; A to Z
-2063  58                 RS6:    STA M+
-2064  0C 01                      ADD #1
-2066  0B 30                      XOR #VARPG+37
-2068  3A 6E                      JZ  RS7
-206A  0B 30                      XOR #VARPG+37
-206C  38 63                      JMP RS6
-206E  49 A6              RS7:    LML #T_AND      ; (these eight tokens follow one another)
-2070  59 B1                      STI #ANDI
-2072  59 A4                      STI #ORI
-2074  59 81                      STI #END        ; (NOT)
-2076  59 DF                      STI #MODI
-2078  59 97                      STI #XORI
-207A  59 C1                      STI #RELI+3     ; <=
-207C  59 C4                      STI #RELI+6     ; >=
-207E  59 C3                      STI #RELI+5     ; <>
+2017  4D 00 55                   LML #0,#>OPTAB
+201A  08 00                      LDA #0          ; (256 times)
+201C  59 81              RS1:    STI #END
+201E  0E 01                      SUB #1
+2020  3B 1C                      JNZ RS1
+2022  59 99              RS2:    STI #@E_SN      ; the four other tables follow OPTAB. OPND and STAB: a syntax error, but
+2024  59 99                      STI #@E_SN      ;   for what is stored next
+2026  0E 01                      SUB #1
+2028  3B 22                      JNZ RS2
+202A  59 F9              RS3:    STI #@E_TM      ; OPJN and OPJS: the wrong kind of value, but for what is stored after that
+202C  59 F9                      STI #@E_TM
+202E  0E 01                      SUB #1
+2030  3B 2A                      JNZ RS3
+2032  4D 24 55                   LML #'$',#>OPTAB
+2035  59 01                      STI #1
+2037  49 28                      LML #'('
+2039  59 02                      STI #2
+203B  59 80                      STI #CLOSE
+203D  59 EC                      STI #MULI       ; *
+203F  59 D1                      STI #ADDI       ; +
+2041  59 82                      STI #COMMA
+2043  59 D2                      STI #ADDI+1     ; -
+2045  59 81                      STI #END
+2047  59 ED                      STI #MULI+1     ; /
+2049  49 30                      LML #'0'
+204B  08 0C                      LDA #VARPG+1    ; 0 to 9
+204D  58                 RS4:    STA M+
+204E  0C 01                      ADD #1
+2050  0B 16                      XOR #VARPG+11
+2052  3A 58                      JZ  RS5
+2054  0B 16                      XOR #VARPG+11
+2056  38 4D                      JMP RS4
+2058  49 3C              RS5:    LML #'<'
+205A  59 BF                      STI #RELI+1     ; <
+205C  59 C0                      STI #RELI+2     ; =
+205E  59 C2                      STI #RELI+4     ; >
+2060  49 41                      LML #'A'
+2062  08 16                      LDA #VARPG+11   ; A to Z
+2064  58                 RS6:    STA M+
+2065  0C 01                      ADD #1
+2067  0B 30                      XOR #VARPG+37
+2069  3A 6F                      JZ  RS7
+206B  0B 30                      XOR #VARPG+37
+206D  38 64                      JMP RS6
+206F  49 A6              RS7:    LML #T_AND      ; (these eight tokens follow one another)
+2071  59 B1                      STI #ANDI
+2073  59 A4                      STI #ORI
+2075  59 81                      STI #END        ; (NOT)
+2077  59 DF                      STI #MODI
+2079  59 97                      STI #XORI
+207B  59 C1                      STI #RELI+3     ; <=
+207D  59 C4                      STI #RELI+6     ; >=
+207F  59 C3                      STI #RELI+5     ; <>
 
-2080  4D 01 56                   LML #NUMTOK,#>OPND
-2083  59 81                      STI #@EV_NUM
-2085  49 22                      LML #'"'
-2087  59 62                      STI #@EV_STR
-2089  49 28                      LML #'('
-208B  59 E2                      STI #@EV_PAR
-208D  49 2D                      LML #'-'
-208F  59 03                      STI #@EV_NEG
-2091  49 41                      LML #'A'
-2093  08 1A                      LDA #26
-2095  59 C1              RS8:    STI #@EV_VAR
-2097  0E 01                      SUB #1
-2099  3B 95                      JNZ RS8
-209B  49 A8                      LML #T_NOT
-209D  59 23                      STI #@EV_NOT
-209F  49 AE                      LML #T_INKEY
-20A1  59 82                      STI #@EV_INKEY
-20A3  49 B1                      LML #T_LEN
-20A5  08 0F                      LDA #15
-20A7  59 C2              RS9:    STI #@EV_FN
-20A9  0E 01                      SUB #1
-20AB  3B A7                      JNZ RS9
+2081  4D 01 56                   LML #NUMTOK,#>OPND
+2084  59 81                      STI #@EV_NUM
+2086  49 22                      LML #'"'
+2088  59 62                      STI #@EV_STR
+208A  49 28                      LML #'('
+208C  59 E2                      STI #@EV_PAR
+208E  49 2D                      LML #'-'
+2090  59 03                      STI #@EV_NEG
+2092  49 41                      LML #'A'
+2094  08 1A                      LDA #26
+2096  59 C1              RS8:    STI #@EV_VAR
+2098  0E 01                      SUB #1
+209A  3B 96                      JNZ RS8
+209C  49 A8                      LML #T_NOT
+209E  59 23                      STI #@EV_NOT
+20A0  49 AE                      LML #T_INKEY
+20A2  59 82                      STI #@EV_INKEY
+20A4  49 B1                      LML #T_LEN
+20A6  08 0F                      LDA #15
+20A8  59 C2              RS9:    STI #@EV_FN
+20AA  0E 01                      SUB #1
+20AC  3B A8                      JNZ RS9
 
-20AD  4D 80 57                   LML #T_PRINT,#>STAB
-20B0  59 B3                      STI #@S_PRINT
-20B2  59 A0                      STI #@S_LET
-20B4  59 68                      STI #@S_GOTO
-20B6  59 C9                      STI #@S_GOSUB
-20B8  59 E8                      STI #@S_IF
-20BA  59 D4                      STI #@S_INPUT
-20BC  59 5A                      STI #@READY     ; END
-20BE  59 41                      STI #@S_REM
-20C0  59 41                      STI #@S_REM     ; DATA
-20C2  59 41                      STI #@S_REM     ; ELSE, met at the end of what THEN ran: the rest is skipped
-20C4  59 A9                      STI #@S_RUN
-20C6  59 18                      STI #@S_LIST
-20C8  59 89                      STI #@S_NEW
-20CA  59 EC                      STI #@S_CLEAR
-20CC  59 2A                      STI #@S_RETURN
-20CE  59 6A                      STI #@S_FOR
-20D0  59 6B                      STI #@S_NEXT
-20D2  59 0F                      STI #@S_DIM
-20D4  59 3A                      STI #@S_STOP
-20D6  59 69                      STI #@S_CONT
-20D8  59 D5                      STI #@S_READ
-20DA  59 56                      STI #@S_RESTORE
-20DC  59 76                      STI #@S_ON
-20DE  59 D6                      STI #@S_CLS
-20E0  59 F6                      STI #@S_LOCATE
-20E2  59 37                      STI #@S_POKE
-20E4  59 77                      STI #@S_PAUSE
-20E6  59 B7                      STI #@S_RANDOM
-20E8  59 B4                      STI #@S_LINE
-20EA  59 BA                      STI #@S_TRON
-20EC  59 DA                      STI #@S_TROFF
-20EE  59 BB                      STI #@S_SAVE
-20F0  59 7B                      STI #@S_LOAD
-20F2  59 1B                      STI #@S_FILES
-20F4  59 FA                      STI #@S_KILL
+20AE  4D 80 57                   LML #T_PRINT,#>STAB
+20B1  59 B3                      STI #@S_PRINT
+20B3  59 A0                      STI #@S_LET
+20B5  59 68                      STI #@S_GOTO
+20B7  59 C9                      STI #@S_GOSUB
+20B9  59 E8                      STI #@S_IF
+20BB  59 D4                      STI #@S_INPUT
+20BD  59 5A                      STI #@READY     ; END
+20BF  59 41                      STI #@S_REM
+20C1  59 41                      STI #@S_REM     ; DATA
+20C3  59 41                      STI #@S_REM     ; ELSE, met at the end of what THEN ran: the rest is skipped
+20C5  59 A9                      STI #@S_RUN
+20C7  59 18                      STI #@S_LIST
+20C9  59 89                      STI #@S_NEW
+20CB  59 EC                      STI #@S_CLEAR
+20CD  59 2A                      STI #@S_RETURN
+20CF  59 6A                      STI #@S_FOR
+20D1  59 6B                      STI #@S_NEXT
+20D3  59 0F                      STI #@S_DIM
+20D5  59 3A                      STI #@S_STOP
+20D7  59 69                      STI #@S_CONT
+20D9  59 D5                      STI #@S_READ
+20DB  59 56                      STI #@S_RESTORE
+20DD  59 76                      STI #@S_ON
+20DF  59 D6                      STI #@S_CLS
+20E1  59 F6                      STI #@S_LOCATE
+20E3  59 37                      STI #@S_POKE
+20E5  59 77                      STI #@S_PAUSE
+20E7  59 B7                      STI #@S_RANDOM
+20E9  59 B4                      STI #@S_LINE
+20EB  59 BA                      STI #@S_TRON
+20ED  59 DA                      STI #@S_TROFF
+20EF  59 BB                      STI #@S_SAVE
+20F1  59 7B                      STI #@S_LOAD
+20F3  59 1B                      STI #@S_FILES
+20F5  59 FA                      STI #@S_KILL
 
                          ; OPJN: T is a number
-20F6  4D 83 58                   LML #PAR,#>OPJN
-20F9  59 83                      STI #@EV_CLOSE
-20FB  59 93                      STI #@O_ARR
-20FD  59 70                      STI #@FN_TM     ; LEN, ASC and VAL want a string
-20FF  59 70                      STI #@FN_TM
-2101  59 70                      STI #@FN_TM
-2103  59 71                      STI #@F_ABS
-2105  59 91                      STI #@F_SGN
-2107  59 F1                      STI #@F_RND
-2109  59 D0                      STI #@F_PEEK
-210B  59 51                      STI #@F_FRE
-210D  59 B1                      STI #@F_SQR
-210F  59 32                      STI #@F_CHR
-2111  59 72                      STI #@F_STR
-2113  59 50                      STI #@FN_SN     ; LEFT$, RIGHT$, MID$ and STRING$ want a comma: then O_COMMA does them
-2115  59 50                      STI #@FN_SN
-2117  59 50                      STI #@FN_SN
-2119  59 50                      STI #@FN_SN
-211B  59 EF                      STI #@O_COMMA   ; (CN)
-211D  59 EF                      STI #@O_COMMA   ; (CS)
-211F  59 43                      STI #@EV_END    ; (BOT)
-2121  49 9D                      LML #XORI+NL
-2123  59 C6                      STI #@O_XOR
-2125  49 AA                      LML #ORI+NL
-2127  59 A6                      STI #@O_OR
-2129  49 B7                      LML #ANDI+NL
-212B  59 86                      STI #@O_AND
-212D  49 BE                      LML #NOTW
-212F  59 E6                      STI #@O_NOT
-2131  49 C5                      LML #RELI+NL+1
-2133  59 C5                      STI #@O_LT
-2135  59 46                      STI #@O_EQ
-2137  59 06                      STI #@O_LE
-2139  59 26                      STI #@O_GT
-213B  59 66                      STI #@O_NE
-213D  59 E5                      STI #@O_GE
-213F  49 D7                      LML #ADDI+NL
-2141  59 24                      STI #@O_ADD
-2143  59 44                      STI #@O_SUB
-2145  49 E5                      LML #MODI+NL
-2147  59 05                      STI #@O_DIV     ; (/ and MOD)
-2149  49 F2                      LML #MULI+NL
-214B  59 84                      STI #@O_MUL
-214D  59 05                      STI #@O_DIV
-214F  49 FA                      LML #NEGF
-2151  59 07                      STI #@O_NEG
+20F7  4D 83 58                   LML #PAR,#>OPJN
+20FA  59 83                      STI #@EV_CLOSE
+20FC  59 93                      STI #@O_ARR
+20FE  59 70                      STI #@FN_TM     ; LEN, ASC and VAL want a string
+2100  59 70                      STI #@FN_TM
+2102  59 70                      STI #@FN_TM
+2104  59 71                      STI #@F_ABS
+2106  59 91                      STI #@F_SGN
+2108  59 F1                      STI #@F_RND
+210A  59 D0                      STI #@F_PEEK
+210C  59 51                      STI #@F_FRE
+210E  59 B1                      STI #@F_SQR
+2110  59 32                      STI #@F_CHR
+2112  59 72                      STI #@F_STR
+2114  59 50                      STI #@FN_SN     ; LEFT$, RIGHT$, MID$ and STRING$ want a comma: then O_COMMA does them
+2116  59 50                      STI #@FN_SN
+2118  59 50                      STI #@FN_SN
+211A  59 50                      STI #@FN_SN
+211C  59 EF                      STI #@O_COMMA   ; (CN)
+211E  59 EF                      STI #@O_COMMA   ; (CS)
+2120  59 43                      STI #@EV_END    ; (BOT)
+2122  49 9D                      LML #XORI+NL
+2124  59 C6                      STI #@O_XOR
+2126  49 AA                      LML #ORI+NL
+2128  59 A6                      STI #@O_OR
+212A  49 B7                      LML #ANDI+NL
+212C  59 86                      STI #@O_AND
+212E  49 BE                      LML #NOTW
+2130  59 E6                      STI #@O_NOT
+2132  49 C5                      LML #RELI+NL+1
+2134  59 C5                      STI #@O_LT
+2136  59 46                      STI #@O_EQ
+2138  59 06                      STI #@O_LE
+213A  59 26                      STI #@O_GT
+213C  59 66                      STI #@O_NE
+213E  59 E5                      STI #@O_GE
+2140  49 D7                      LML #ADDI+NL
+2142  59 24                      STI #@O_ADD
+2144  59 44                      STI #@O_SUB
+2146  49 E5                      LML #MODI+NL
+2148  59 05                      STI #@O_DIV     ; (/ and MOD)
+214A  49 F2                      LML #MULI+NL
+214C  59 84                      STI #@O_MUL
+214E  59 05                      STI #@O_DIV
+2150  49 FA                      LML #NEGF
+2152  59 07                      STI #@O_NEG
 
                          ; OPJS: T is a string
-2153  4D 83 59                   LML #PAR,#>OPJS
-2156  59 A3                      STI #@EVS_CLOS
-2158  59 90                      STI #@FS_TM     ; (an array's number)
-215A  59 B0                      STI #@FS_LEN
-215C  59 F0                      STI #@FS_ASC
-215E  59 11                      STI #@FS_VAL
-2160  08 0C                      LDA #12         ; the other functions want a number
-2162  59 90              RS10:   STI #@FS_TM
-2164  0E 01                      SUB #1
-2166  3B 62                      JNZ RS10
-2168  59 CF                      STI #@OS_COMMA
-216A  59 CF                      STI #@OS_COMMA
-216C  59 63                      STI #@EVS_END
-216E  49 CB                      LML #RELI+STR+1
-2170  08 06                      LDA #6
-2172  59 08              RS11:   STI #@OS_REL
-2174  0E 01                      SUB #1
-2176  3B 72                      JNZ RS11
-2178  49 DD                      LML #ADDI+STR
-217A  59 A7                      STI #@OS_ADD
+2154  4D 83 59                   LML #PAR,#>OPJS
+2157  59 A3                      STI #@EVS_CLOS
+2159  59 90                      STI #@FS_TM     ; (an array's number)
+215B  59 B0                      STI #@FS_LEN
+215D  59 F0                      STI #@FS_ASC
+215F  59 11                      STI #@FS_VAL
+2161  08 0C                      LDA #12         ; the other functions want a number
+2163  59 90              RS10:   STI #@FS_TM
+2165  0E 01                      SUB #1
+2167  3B 63                      JNZ RS10
+2169  59 CF                      STI #@OS_COMMA
+216B  59 CF                      STI #@OS_COMMA
+216D  59 63                      STI #@EVS_END
+216F  49 CB                      LML #RELI+STR+1
+2171  08 06                      LDA #6
+2173  59 08              RS11:   STI #@OS_REL
+2175  0E 01                      SUB #1
+2177  3B 73                      JNZ RS11
+2179  49 DD                      LML #ADDI+STR
+217B  59 A7                      STI #@OS_ADD
 
-217C  61 50                      LDM KHEAD       ; no keys yet (two cells), the cursor at the left edge, RND's number
-217E  00                         STI #0          ;   is 1 (two cells), and the first CLEAR does clear: six cells
-217F  00                         STI #0          ;   that are next to each other
-2180  59 00                      STI #0
-2182  5D 01                      STI #1
-2184  00                         STI #0
-2185  5D 01                      STI #1
-2187  00                         STI #0          ; (and TROFF: a seventh)
-2188  61 A7                      LDM BPH         ; no file is being loaded, and none saved
-218A  00                         STI #0
+217D  61 50                      LDM KHEAD       ; no keys yet (two cells), the cursor at the left edge, RND's number
+217F  00                         STI #0          ;   is 1 (two cells), and the first CLEAR does clear: six cells
+2180  00                         STI #0          ;   that are next to each other
+2181  59 00                      STI #0
+2183  5D 01                      STI #1
+2185  00                         STI #0
+2186  5D 01                      STI #1
+2188  00                         STI #0          ; (and TROFF: a seventh)
+2189  61 A7                      LDM BPH         ; no file is being loaded, and none saved
 218B  00                         STI #0
-218C  4D 80 0C                   LML #$80,#>FVL  ; the bottom of the GOSUB and FOR stack: neither of the two
-218F  59 FF                      STI #$FF
-2191  4D 80 0B                   LML #$80,#>FMK
-2194  59 B9                      STI #@E_NF      ; (and no FOR for a NEXT)
-2196  60 08                      LDM SP          ; the stack of an expression is empty: whoever puts something on it takes it
-2198  00                         STI #0          ;   off again, but for an error, and after that it is emptied again
-2199  30 09 89                   JMP S_NEW
+218C  00                         STI #0
+218D  4D 80 0C                   LML #$80,#>FVL  ; the bottom of the GOSUB and FOR stack: neither of the two
+2190  59 FF                      STI #$FF
+2192  4D 80 0B                   LML #$80,#>FMK
+2195  59 B9                      STI #@E_NF      ; (and no FOR for a NEXT)
+2197  60 08                      LDM SP          ; the stack of an expression is empty: whoever puts something on it takes it
+2199  00                         STI #0          ;   off again, but for an error, and after that it is emptied again
+219A  30 09 89                   JMP S_NEW
 
                          ; ============================================================
                          ;  The prompt. (READY, which prints OK and comes here, is with the other messages.)
                          ; ============================================================
-219C  62 66 21 A2 23 E5  GETLN:  CALL RDLINE
-21A2  3B 9C                      JNZ GETLN       ; Ctrl-C: the line is dropped
+219D  62 66 21 A3 23 E5  GETLN:  CALL RDLINE
+21A3  3B 9D                      JNZ GETLN       ; Ctrl-C: the line is dropped
 
                          ; ============================================================
                          ;  Crunch: LBUF, as typed, to TBUF. (This is not a routine: it is only wanted here.)
                          ; ============================================================
-21A4  61 1A                      LDM SI
-21A6  00                         STI #0
-21A7  03                         STI #3          ; (DI: the text starts after the length and the number)
-21A8  60 2F                      LDM LNF
-21AA  00                         STI #0
-21AB  60 4D                      LDM NM
-21AD  00                         STI #0
-21AE  62 6C 21 B4 24 BE          CALL SKIPSP     ; spaces in front
-21B4  0E 10                      SUB #16         ; ('0' is 16 after the space)
-21B6  0E 0A                      SUB #10
-21B8  3D CF                      JNC CR_MAIN
-21BA  62 6C 21 C0 24 81          CALL GETNUM     ; a digit comes first: this is a line of the program
-21C0  60 2F                      LDM LNF
-21C2  01                         STI #1
-21C3  82                         LDA WL          ; its number goes in front, and stays in T for STORE to find
-21C4  90                         STA TL          ;   the line by
-21C5  4D 01 02                   LML #1,#>TBUF
-21C8  58                         STA M+
-21C9  83                         LDA WH
-21CA  91                         STA TH
-21CB  4D 02 02                   LML #2,#>TBUF
-21CE  58                         STA M+
-21CF                     CR_MAIN:
-21CF  4F 1A 01                   LML SI,#>LBUF
-21D2  10                         LDA M+
-21D3  32 22 CE                   JZ  CR_END
-21D6  5B 1C                      STA CH
-21D8  0E 20                      SUB #' '
-21DA  32 22 71                   JZ  CR_SKIP     ; a space is dropped
-21DD  0E 02                      SUB #2
-21DF  32 22 98                   JZ  CR_STR      ; "
-21E2  0E 0E                      SUB #14
-21E4  0E 0A                      SUB #10
-21E6  34 22 76                   JC  CR_NUM      ; a digit
-21E9  18 1C                      LDA CH
-21EB  0E 3F                      SUB #'?'
-21ED  3B F5                      JNZ CR_KW
-21EF  60 1C                      LDM CH          ; ? is PRINT
-21F1  80                         STI #T_PRINT
-21F2  30 22 55                   JMP CR_PUT
+21A5  61 1A                      LDM SI
+21A7  00                         STI #0
+21A8  03                         STI #3          ; (DI: the text starts after the length and the number)
+21A9  60 2F                      LDM LNF
+21AB  00                         STI #0
+21AC  60 4D                      LDM NM
+21AE  00                         STI #0
+21AF  62 6C 21 B5 24 BE          CALL SKIPSP     ; spaces in front
+21B5  0E 10                      SUB #16         ; ('0' is 16 after the space)
+21B7  0E 0A                      SUB #10
+21B9  3D D0                      JNC CR_MAIN
+21BB  62 6C 21 C1 24 81          CALL GETNUM     ; a digit comes first: this is a line of the program
+21C1  60 2F                      LDM LNF
+21C3  01                         STI #1
+21C4  82                         LDA WL          ; its number goes in front, and stays in T for STORE to find
+21C5  90                         STA TL          ;   the line by
+21C6  4D 01 02                   LML #1,#>TBUF
+21C9  58                         STA M+
+21CA  83                         LDA WH
+21CB  91                         STA TH
+21CC  4D 02 02                   LML #2,#>TBUF
+21CF  58                         STA M+
+21D0                     CR_MAIN:
+21D0  4F 1A 01                   LML SI,#>LBUF
+21D3  10                         LDA M+
+21D4  32 22 CE                   JZ  CR_END
+21D7  5B 1C                      STA CH
+21D9  0E 20                      SUB #' '
+21DB  32 22 71                   JZ  CR_SKIP     ; a space is dropped
+21DE  0E 02                      SUB #2
+21E0  32 22 98                   JZ  CR_STR      ; "
+21E3  0E 0E                      SUB #14
+21E5  0E 0A                      SUB #10
+21E7  34 22 76                   JC  CR_NUM      ; a digit
+21EA  18 1C                      LDA CH
+21EC  0E 3F                      SUB #'?'
+21EE  3B F6                      JNZ CR_KW
+21F0  60 1C                      LDM CH          ; ? is PRINT
+21F2  80                         STI #T_PRINT
+21F3  30 22 55                   JMP CR_PUT
                          ; ---- is a keyword here? Try each in turn. KPL walks the table, which is one page, and N walks LBUF ----
-21F5  60 2B              CR_KW:  LDM KPL
-21F7  00                         STI #0
-21F8  60 2D                      LDM K           ; K = the word's token
-21FA  80                         STI #$80
-21FB  18 1A              CR_K1:  LDA SI
-21FD  5B 11                      STA N
-21FF  4F 2B 07           CR_K2:  LML KPL,#>KWTAB
-2202  10                         LDA M+
-2203  3A 55                      JZ  CR_PUT      ; the table is over: no keyword. CH goes in as it is
-2205  97                         STA D
-2206  20 2B                      INC KPL
-2208  4F 11 01                   LML N,#>LBUF
-220B  10                         LDA M+
-220C  E7                         XOR D           ; the same, but for the top bit that marks a word's last character?
-220D  04                         ADD A
-220E  3B 18                      JNZ CR_K3
-2210  20 11                      INC N
-2212  87                         LDA D
-2213  37 21 FF                   JNN CR_K2       ; more of this word to come
+21F6  60 2B              CR_KW:  LDM KPL
+21F8  00                         STI #0
+21F9  60 2D                      LDM K           ; K = the word's token
+21FB  80                         STI #$80
+21FC  18 1A              CR_K1:  LDA SI
+21FE  5B 11                      STA N
+2200  4F 2B 07           CR_K2:  LML KPL,#>KWTAB
+2203  10                         LDA M+
+2204  3A 55                      JZ  CR_PUT      ; the table is over: no keyword. CH goes in as it is
+2206  97                         STA D
+2207  20 2B                      INC KPL
+2209  4F 11 01                   LML N,#>LBUF
+220C  10                         LDA M+
+220D  E7                         XOR D           ; the same, but for the top bit that marks a word's last character?
+220E  04                         ADD A
+220F  3B 18                      JNZ CR_K3
+2211  20 11                      INC N
+2213  87                         LDA D
+2214  3F 00                      JNN CR_K2       ; more of this word to come
 2216  38 2A                      JMP CR_K5
 2218  87                 CR_K3:  LDA D           ; no: on to the word's end,
 2219  3E 25                      JN  CR_K4
@@ -5166,7 +5161,7 @@
 2222  87                         LDA D
 2223  3F 1B                      JNN CR_K35
 2225  20 2D              CR_K4:  INC K           ;   and to the next word
-2227  30 21 FB                   JMP CR_K1
+2227  30 21 FC                   JMP CR_K1
 222A  18 11              CR_K5:  LDA N           ; every character matched: the token goes in
 222C  5B 1A                      STA SI
 222E  18 2D                      LDA K
@@ -5174,7 +5169,7 @@
 2236  18 2D                      LDA K
 2238  0E 87                      SUB #T_REM      ; (REM, or DATA, whose token is the next)
 223A  0E 02                      SUB #2
-223C  35 21 CF                   JNC CR_MAIN
+223C  35 21 D0                   JNC CR_MAIN
 223F  62 6C 22 45 24 BE          CALL SKIPSP     ; after REM the rest goes in as it is, less the spaces in front
 2245                     CR_RAW1:
 2245  4F 1A 01                   LML SI,#>LBUF
@@ -5197,7 +5192,7 @@
 226B  62 64 22 71 24 CC          CALL PUT
 2271                     CR_SKIP:
 2271  20 1A                      INC SI
-2273  30 21 CF                   JMP CR_MAIN
+2273  30 21 D0                   JMP CR_MAIN
 2276  18 1B              CR_NUM: LDA DI          ; a digit straight after a name's first letter is the name's second
 2278  1B 4D                      XOR NM          ;   character, as in A1: it goes in as it is
 227A  3A 69                      JZ  CR_P1
@@ -5207,7 +5202,7 @@
 228A  82                         LDA WL
 228B  62 64 22 91 24 CC          CALL PUT
 2291  83                         LDA WH
-2292  62 64 21 CF 24 CC          CALL PUT,CR_MAIN
+2292  62 64 21 D0 24 CC          CALL PUT,CR_MAIN
 2298  08 22              CR_STR: LDA #'"'        ; a string goes in as a quote, its length, and its characters
 229A  62 64 22 A0 24 CC          CALL PUT
 22A0  18 1B                      LDA DI
@@ -5228,7 +5223,7 @@
 22C5  0E 01                      SUB #1
 22C7  4F 36 02                   LML D2,#>TBUF
 22CA  58                         STA M+
-22CB  30 21 CF                   JMP CR_MAIN
+22CB  30 21 D0                   JMP CR_MAIN
 22CE  08 00              CR_END: LDA #0          ; the 0 that ends a line,
 22D0  62 64 22 D6 24 CC          CALL PUT
 22D6  18 1B                      LDA DI          ; which makes the length,
@@ -5244,7 +5239,7 @@
 22E6  33 24 E1                   JNZ STORE       ; it has a number: it is a line of the program
 22E9  4D 03 02                   LML #3,#>TBUF
 22EC  10                         LDA M+
-22ED  32 21 9C                   JZ  GETLN       ; nothing was typed
+22ED  32 21 9D                   JZ  GETLN       ; nothing was typed
 22F0  60 08                      LDM SP          ; run it where it is. (An error may have left something on the stack
 22F2  00                         STI #0          ;   of an expression.)
 22F3  18 3E                      LDA CNTH        ; A GOSUB or FOR left open by an earlier typed line would come
@@ -5613,5 +5608,5 @@
 2566  18 16                      LDA YH
 2568  0F 00                      SBB #0
 256A  5B 20                      STA EOPH
-256C  30 21 9C                   JMP GETLN
+256C  30 21 9D                   JMP GETLN
 

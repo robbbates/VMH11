@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The lists of files: each language shows its own kind only, beside each other, and the file manager shows all.
+"""The lists of files: each language shows its own folder, and the file manager any of them.
 
     python3 tools/test_lists.py
 
@@ -36,7 +36,7 @@ def image():
     for i, name in enumerate(NAMES):
         c.write(name.encode(), b'10 REM\r\n' * (i % 300))
     c.delete(GONE.encode())
-    return c.image()
+    return c
 
 
 def look(what, shown, names, wide=80, across=5):
@@ -51,50 +51,51 @@ def look(what, shown, names, wide=80, across=5):
     return len(problems)
 
 
-def kind(*ends):
-    return [n for n in NAMES if n != GONE and n.endswith(ends)]
+def kind(folder):
+    return [n for n in NAMES if n != GONE and cardfile.folder_of(n) == folder]
 
 
 def main():
     bad, made = 0, image()
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, 'card.img')
-        open(path, 'wb').write(made)
+        made.save(path)
         out = test_card.Run('b8script', b'\x04', made).out.decode()
-        bad += look('B8Script', out.replace('>', '').split('\r\n'), kind('.B8S'))
+        bad += look('B8Script', out.replace('>', '').split('\r\n'), kind('B8S'))
         for rom in ('basic', 'fbasic'):
             out = test_card.Run(rom, b'FILES\r', made).out.decode()
-            bad += look(rom, out[out.index('FILES') + 5:out.rindex('OK')].split('\r\n'), kind('.BAS'))
+            bad += look(rom, out[out.index('FILES') + 5:out.rindex('OK')].split('\r\n'), kind('BAS'))
         out = harness_lisp.run(b'(files)\r', card=path).decode('latin-1')
-        bad += look('Lisp', out[out.index('(files)') + 7:out.rindex('nil')].split('\r\n'), kind('.LSP'))
+        bad += look('Lisp', out[out.index('(files)') + 7:out.rindex('nil')].split('\r\n'), kind('LSP'))
         out = harness_prolog.run(b'files.\r', card=path).decode('latin-1')
-        bad += look('Prolog', out[out.rindex('files.') + 6:out.rindex('true')].replace('\r', '').split('\n'), kind('.PL'), across=4)
+        bad += look('Prolog', out[out.rindex('files.') + 6:out.rindex('true')].replace('\r', '').split('\n'), kind('PL'), across=4)
         out = harness_forth.run(b'DIR\r', card=path).decode('latin-1').replace('\r', '')
         lines = out[out.rindex('DIR') + 3:out.rindex(' ok')].split('\n')
         cells = [line[i:i + 25].split() for line in lines for i in range(0, len(line), 25) if line[i:i + 25].strip()]
-        ours = [n for n in NAMES if '.' not in n or n.split('.')[1][0] in 'F4']
+        ours = kind('FTH')
         bad += cells != [[n, str(8 * (NAMES.index(n) % 300))] for n in ours]
         print(f'{"Forth":14}{len(ours):4} names with their lengths: ' + ('good' if cells == [[n, str(8 * (NAMES.index(n) % 300))] for n in ours] else f'WRONG: {cells[:6]}'))
         m = test_files.Machine(raw=made)
-        everything = [n for n in NAMES if n != GONE]
-        for asked, names in (('l', everything), ('l b8s', kind('.B8S')), ('l .txt', ['LONG.TXT']), ('l nil', [])):
-            m.type(asked)
+        for folder in cardfile.FOLDERS:
+            names = [n for n in NAMES if n != GONE and cardfile.folder_of(n) == folder]
+            assert m.ask('f ' + folder) == '' and m.here.decode() == folder
+            m.type('l')
             text, pauses = m.until(b'\n'), 0
             while True:
                 more = b''
-                while not (more.endswith(b'-- more, or Esc --') or more.endswith(b'\r\n> ')):
+                while not more.endswith((b'-- more, or Esc --', b'> ')):
                     more += os.read(m.p.stdout.fileno(), 65536)
                 text += more
                 if more.endswith(b'> '):
                     break
                 pauses += 1
                 m.p.stdin.write(b' ')
-            text = text.decode().split('\n', 1)[1].replace('-- more, or Esc --', '').replace('\r                  \r', '')[:-4]
+            text = text.decode().split('\n', 1)[1].replace('-- more, or Esc --', '').replace('\r                  \r', '').rpartition('\r\n')[0]
             lines = [line for line in text.split('\r\n') if line.strip()]
             cells = [line[i:i + 26].split() for line in lines for i in range(0, len(line), 26) if line[i:i + 26].strip()]
             want = [[n, str(8 * (NAMES.index(n) % 300))] for n in names]
             good = cells == want and all(len(line) < 80 for line in lines) and pauses == len(lines) // 22
-            print(f'{"Files, " + asked:14}{len(names):4} names with their lengths, {pauses} pauses: ' + ('good' if good else f'WRONG: {cells[:5]} {len(cells)}'))
+            print(f'{"Files, " + folder:14}{len(names):4} names with their lengths, {pauses} pauses: ' + ('good' if good else f'WRONG: {cells[:5]} {len(cells)}'))
             bad += not good
         m.p.stdin.close()
         m.p.wait()

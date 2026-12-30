@@ -10,7 +10,7 @@ Everything that a VMH11 needs, and where it is. **It is not finished yet:** nobo
 | **The board,** and its Gerbers | [`kicad/`](../kicad/README.md) | **No.** The parts are placed, and nothing is routed. The Gerbers come here when a board has worked |
 | **The logic chips' files** | [`gal/`](../gal): eight `.jed` files, and the equations beside them | Yes. Tested from the fuses, in software |
 | **The ROM** | [`flash.bin`](../banks/shared/flash.bin), 512K: every language, computer and game | Yes. Tested in software |
-| **The SD card** | [Below](#the-sd-card) | Yes, but no real card was tried |
+| **The SD card** | [Below](#the-sd-card) | Yes, but no real card was tried. 4 GB or more |
 | **What is not here** | [Software that you have to fetch](extras.md) | |
 
 **If you want to be sure, wait for the board that works.** If you like to be early: the breadboard or your own board from the schematic can be done now. How it went is worth an issue on GitHub.
@@ -65,8 +65,8 @@ Or use PLCC sockets on little adapter boards. There are 100 wires to make, and s
 **The quick way** is an image out of the simulator, with everything on it:
 
 1. Open the simulator. Under the screen, at the SD card, pick **the whole card** in the list.
-2. Press **Save the image**, twice, for it is 242 MB, nearly all of it zeros.
-3. Write it to a card with Raspberry Pi Imager ("use custom"), balenaEtcher or Win32 Disk Imager. **It writes over all that is on the card. Be sure that you picked the right one.** Windows then finds nothing that it knows on the card and offers to format it: say no.
+2. Press **Save the image**. It comes as `CARD.IMG.gz`: 800 MB, nearly all of it zeros, packed.
+3. Write it to a card, just as it is, with Raspberry Pi Imager ("use custom") or balenaEtcher. **It writes over all that is on the card. Be sure that you picked the right one.** Windows then finds nothing that it knows on the card and offers to format it: say no.
 
 Or make one with [`tools/card.py`](sd-card.md#getting-files-to-and-from-a-pc) and put on it what you like.
 

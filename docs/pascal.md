@@ -169,7 +169,7 @@ python3 tools/card.py new CARD.IMG 9: WORK                     an empty volume o
 python3 tools/card.py add CARD.IMG 9: banks/languages/pascal/programs/LIFE.TEXT
 ```
 
-The last line works for any text from a PC (`.PAS`, `.TXT` or `.TEXT`). The volumes start 64 MB into the card, past our own files and CP/M's drives, and touch neither:
+The last line works for any text from a PC (`.PAS`, `.TXT` or `.TEXT`). The volumes start 64 MB into the card, away from our own files and CP/M's drives, and touch neither:
 [`sd-card.md`](sd-card.md#the-p-systems-volumes) has the map, and the commands that take files off again. The image is a little over 96 MB, nearly all of it zeros.
 
 Five programs are in [`banks/languages/pascal/programs/`](../banks/languages/pascal/programs): `QUEENS`, `LIFE`, `WORDS` (which words are in a text, and how often: records, pointers and a file), and two that measure, `SIEVE` and `BENCH`.

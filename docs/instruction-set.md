@@ -185,7 +185,7 @@ The listing of such a source is in the order of the source, not of the ROM. Each
 the address it was put at, the jumps that were put in are shown with a `+`, and after the
 last line that stands in a place comes the number of that place's bytes that are not used.
 [`cpm.md`](cpm.md#how-the-rom-is-laid-out) has what that looks like, and the numbers: 7 cuts,
-and 11,478 bytes free.
+and 11,457 bytes free.
 
 ## Calls
 

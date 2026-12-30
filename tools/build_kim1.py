@@ -191,7 +191,7 @@ def main(args):
         open(os.path.join(FILES, '09BASIC.PTP'), 'wb').write(ptp(mem))
         print(f'BASIC: $2000 to ${max(mem):04X}, {len(mem) - 3:,} bytes')
     elif args[:1] == ['card'] and len(args) == 2:
-        open(args[1], 'wb').write(new_card().image())
+        new_card().save(args[1])
         print(f'{args[1]}: {", ".join(files())}')
     else:
         raise SystemExit(__doc__)

@@ -8,6 +8,7 @@
 ;             SDS, SDB, SDSEL, SDP, SDIDLE, SDTO, SDTO2, SDTS, SDN, SDT, SDW, CNTH, CNTL (these two in this order),
 ;             C0 to C5 (one after the other)
 ;     SDPRE   C0 less 40, as a byte
+;     SDFOLDER  a macro: C2 = this ROM's folder of the card. MAR is at C2, so an STI does it
 ;     names   RBR, LSR, MCR and MSR: the UART
 ; ============================================================
 
@@ -282,7 +283,9 @@ SDST2:  INC SDN
         JZ  SDFAIL
         XOR #$FF
         JNZ SDST2
-        STC C1,#0
+        LDM C1                  ; (a sector's number starts with a 0 on every card,
+        STI #0
+        SDFOLDER                ;   and then comes the folder)
         LDA #$7A                ; command 58: does it count in sectors? One that counts in bytes is too old
         CALL SDCMD
         CALL SDX/SDRCV

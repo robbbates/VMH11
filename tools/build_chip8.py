@@ -59,6 +59,6 @@ def check(archive):
 
 
 if __name__ == '__main__':
-    if sys.argv[1:2] == ['card'] and len(sys.argv) == 3: open(sys.argv[2], 'wb').write(new_card().image())
+    if sys.argv[1:2] == ['card'] and len(sys.argv) == 3: new_card().save(sys.argv[2])
     elif sys.argv[1:2] == ['check'] and len(sys.argv) == 3: check(sys.argv[2])
     else: raise SystemExit(__doc__)

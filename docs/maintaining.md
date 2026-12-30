@@ -32,7 +32,7 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 
 ## Prolog
 
-- **7 bytes are free, and the size of the ROM is a matter of luck:** it depends on the order in which the assembler lays the pieces, by up to 100 bytes. `--tries 4` in `build_roms.sh` lays them four times and takes the smallest. If it says "cannot jump to ... at $40xx", it is too big. `--size 32768` tells by how much.
+- **13 bytes are free, and the size of the ROM is a matter of luck:** it depends on the order in which the assembler lays the pieces, by up to 100 bytes. `--dice 3` in `build_roms.sh` is the order that fits now. After a change, `--tries 8` lays them eight times, takes the smallest and says which dice that were. If it says "cannot jump to ... at $40xx", it is too big. `--size 32768` tells by how much.
 - **Most of what is packed costs less than it looks.** A letter of the library is 0.37 bytes, a byte of the core 0.8, a byte of machine code 1. So a new predicate goes into `LIBRARY.PL`.
 - **In `LIBRARY.PL`, call only names that a program will not define,** or the ones with a `$`. A program may have its own `write`: the dialogue uses `$p`.
 - **A cut in every loop of the library,** or a first argument that tells the clauses apart. What is left open keeps memory.

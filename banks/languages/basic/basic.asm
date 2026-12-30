@@ -3397,14 +3397,13 @@ S_KILL: CALL NAMEIN
         LDA #7
         CALL SDDIO,ENDST
 
-; ---- FILES: the names of the .BAS files, five on a line
+; ---- FILES: the names of the files in BASIC's folder, five on a line
         PLACE
 S_FILES:
         CALL SDMNT
-FILES1: DOT FILES3
-        THEN FILES3,#'B'
-        THEN FILES3,#'A'
-        THEN FILES3,#'S'
+FILES1: LML DOFF,#>SDBUF
+        LDA M+
+        JZ  FILES3      ; an entry that starts with a 0 is free
         LDA DOFF        ; its name is the text at the entry's start
         STA XL
         LDM XH
@@ -3578,8 +3577,11 @@ SAVE2:  CALL GETX
         ENDM
         MACRO SDDPTR
         ENDM
+        INCLUDE ../../shared/folders.asm
+        MACRO SDFOLDER
+        STI #F_BAS
+        ENDM
         INCLUDE ../../shared/sd.asm
-        INCLUDE ../../shared/files.asm
 
 ; ---- what the card's routines find wrong
 SDNC:   LDM E1          ; no card

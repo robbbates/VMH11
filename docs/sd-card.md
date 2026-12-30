@@ -3,10 +3,10 @@
 [B8Script](https://github.com/robbbates/B8Script), BASIC and Lisp can keep programs on an SD card. The card is on J3, the UART's spare pins. Nothing
 on the board changes: no GAL, no wire and no chip. It is still 11 chips.
 
-The same card holds CP/M's four drives, 32 MB into it: [`cpm.md`](cpm.md#the-drives) has
+The same card holds CP/M's sixteen drives, 256 MB into it: [`cpm.md`](cpm.md#the-drives) has
 those, and ROM bank 8's own way with the card. ROM bank 9, [the Z80](z80.md), has the same routines and the same drives.
 From 64 MB on the card holds [the UCSD p-System's six volumes](#the-p-systems-volumes), for ROM bank 3. Zork's ROM, in bank 16, keeps its stories
-and its saved games among our own files: [`zork.md`](zork.md#putting-a-story-on-a-card). CHIP-8's games are [`.CH8` files, with a list](chip8.md#a-game-of-your-own). The KIM-1's are [paper tapes with a number](kim1.md#the-card-is-the-tape). The Apple 1 in ROM bank 11 has [its own files](apple1.md#the-card) there,
+and its saved games in a folder of its own: [`zork.md`](zork.md#putting-a-story-on-a-card). CHIP-8's games are [`.CH8` files, with a list](chip8.md#a-game-of-your-own). The KIM-1's are [paper tapes with a number](kim1.md#the-card-is-the-tape). The Apple 1 in ROM bank 11 has [its own files](apple1.md#the-card) there,
 and ROM bank 24 is [a file manager](files.md) that takes files from a PC over the serial line. This page is
 the languages' files, the wiring, and what goes over the wires, which is the same for every
 ROM that uses the card.
@@ -17,7 +17,7 @@ and [what to check first on the bench](#untested-and-what-to-check-first-on-the-
 
 ## The commands
 
-There is no operating system. Each language has its own commands, and they share the
+There is no operating system. Each language has its own commands and [its own folder](#the-folders), and all share the
 [layout of the card](#how-files-lie-on-the-card), so one card works in all of them. These are B8Script's and BASIC's.
 Lisp's are `(save "NAME")`, `(load "NAME")`, `(files)` and `(delete "NAME")`: [`lisp.md`](lisp.md#the-card).
 Prolog's are `[name].`, `save(name).` and `files.`: [`prolog.md`](prolog.md#files-and-programs).
@@ -27,18 +27,17 @@ Forth's are `SAVE NAME`, `RESTORE NAME`, `INCLUDE NAME.FTH` and `DIR`: [`forth.m
 |---|---|---|
 | Save the program | Type a name, then Ctrl-S | `SAVE "NAME"` |
 | Load a program | Type a name, then Ctrl-O | `LOAD "NAME"` |
-| List its own files: `.B8S`, or `.BAS` | Ctrl-D | `FILES` |
+| List its folder | Ctrl-D | `FILES` |
 | Delete a file | Type a name, then Ctrl-K | `KILL "NAME"` |
 | Format a card | Neither ROM can. It is done once, from a PC or by `FORMAT.BAS`: see [below](#getting-files-to-and-from-a-pc) | The same |
 
-- **Each language lists only its own kind,** five names on a line, so that 110 fit on a screen. To see all that is on the card, use [the file manager](files.md) in ROM bank 24, or [the text editor](editor.md). A file with another ending can still be loaded, by its whole name.
+- **Each language sees only its own folder,** and lists it five names on a line, so that 110 fit on a screen. [The file manager](files.md) in ROM bank 24 and [the text editor](editor.md) go into every folder.
 - **A name** is 1 to 12 characters. More are cut off. Capitals and small letters are
   different letters. In B8Script the name is typed on the editor's line as a line of
   program is, and the key comes in place of Enter, the way `12` Ctrl-L lists from line 12.
   So a name can't start with a digit there.
 - **A name with no dot gets `.B8S` or `.BAS`.** `GAME` is `GAME.B8S` in B8Script and
-  `GAME.BAS` in BASIC, so the two languages do not write over each other's files. Type the
-  dot to name any file: BASIC's `LOAD "GAME.B8S"` is allowed, and does nothing useful.
+  `GAME.BAS` in BASIC. A name with another ending is kept as it is, and stays in the language's own folder.
 - **Saving under a name that is there replaces that file.** Nothing asks.
 - **Loading replaces the program,** and the variables and words go with it.
 - **A card that is not ours is never written to.** If a card's first two bytes are not our
@@ -63,7 +62,7 @@ What each says when something is wrong:
 | A card that counts in bytes: 2 GB or less | `Old card` | `?OC ERROR` |
 | The card answered wrongly, or stopped answering | `Card failed` | `?IO ERROR` |
 | No file of that name | `No file` | `?FF ERROR` |
-| All 255 entries are taken | `Card full` | `?DF ERROR` |
+| The folder is full: 255 files | `Card full` | `?DF ERROR` |
 | The card is not ours: it has not been formatted | `Not formatted` | `?UC ERROR` |
 | The program is too big to save or load | `Too big` | `?OM ERROR` on loading |
 
@@ -133,27 +132,70 @@ the wrong way around would destroy it.
 - It should say 5 V. A bare breakout for 3.3 V boards will not do.
 - The module's MISO comes out at 3.3 V. That is enough for the UART, which takes 2.0 V as high.
 - The card: **SDHC or SDXC, 4 GB or more.** Older cards, of 2 GB and less, count in bytes and
-  are turned away. Any size above works: our own files use the first 32 MB, CP/M the next 32, [the p-System](#the-p-systems-volumes) up to 96 MB after that, and [FLEX](6809.md) up to 64 MB more.
+  are turned away. Any size above works: all that the ROMs use together is the first 800 MB.
 
 ## How files lie on the card
 
 A sector is 512 bytes. The card is not FAT, and a PC will not see files on it. That is
 accepted: [the tools](#getting-files-to-and-from-a-pc) carry files across.
 
+A sector's number has three bytes that count (the fourth, the highest, is always 0). **The highest of the three says whose part of the card it is,** 32 MB for each:
+
+| | From | Whose |
+|---|---|---|
+| `$00` | 0 | [B8Script's folder](#the-folders) |
+| `$01` | 32 MB | Not used |
+| `$02` to `$04` | 64 MB | The p-System's six volumes of up to 16 MB: [below](#the-p-systems-volumes) |
+| `$05` `$06` | 160 MB | FLEX's four drives, with room for 16 MB each: [`6809.md`](6809.md) |
+| `$07` | 224 MB | The PDP-11's four drives, 2.4 MB each, and the PDP-8's two, 3.2 MB each: [`unix.md`](unix.md), [`pdp8.md`](pdp8.md) |
+| `$08` to `$0B` | 256 MB | CP/M's sixteen drives of 8 MB: [`cpm.md`](cpm.md#the-drives) |
+| `$0C` to `$0F` | 384 MB | Not used |
+| `$10` to `$18` | 512 MB | [The other nine folders](#the-folders) |
+
+### The folders
+
+Each kind of file has a folder of its own, with room for 255:
+
+| | Folder | What goes in | Who uses it |
+|---|---|---|---|
+| `$00` | `B8S` | `.B8S` | B8Script, and the Apple 1's `C100R` |
+| `$10` | `BAS` | `.BAS` | Both BASICs |
+| `$11` | `LSP` | `.LSP` | Lisp |
+| `$12` | `FTH` | `.FTH` `.FS` `.FB` `.4TH` | Forth, with all the files that its programs make |
+| `$13` | `PL` | `.PL` | Prolog |
+| `$14` | `Z` | `.Z3` `.Z5` `.Z8` and so on, `.SAV` | Zork's ROM |
+| `$15` | `CH8` | `.CH8`, and the list, `CHIP8.TXT` | CHIP-8 |
+| `$16` | `PTP` | `.PTP` | The KIM-1 |
+| `$17` | `A1` | `.A1` | The Apple 1 |
+| `$18` | `TXT` | Everything else | The editor and the file manager start here |
+
+- **A ROM that has one folder knows nothing of the others.** It says once, when it starts the card, which byte every sector's number begins with: two bytes of code in [`sd.asm`](../banks/shared/sd.asm). So a folder costs nothing to read, and a list shows no other language's files.
+- **The file manager, the editor and the PC's tools go by the ending.** `GAME.BAS` goes to `BAS`, wherever you are. A name whose ending is not in this table stays in the folder that you are in. The table for all of them is [`folders.asm`](../banks/shared/folders.asm).
+- **Why not one long list?** Finding a name means reading the directory, 16 files to a sector. With 255 files that is half a second. One list for everything would be ten times as long, and every language would show all of it.
+
+### Inside a folder
+
+These numbers are counted from the folder's first sector:
+
 | Sectors | |
 |---|---|
 | 0 to 15 | The directory |
 | 16 to 255 | Not used |
 | 256 n to 256 n + 255, for n = 1 to 255 | File n: 128K of room for each, whatever its size |
-| 65,536 to 131,071 | CP/M's four drives of 8 MB, which are the card's second 32 MB: [`cpm.md`](cpm.md#the-drives). Neither language reads or writes there, and CP/M does not come below |
+
+And the places of the emulated machines' disks, as whole numbers:
+
+| Sectors | |
+|---|---|
 | 131,072 to 327,679 | The p-System's six volumes of up to 16 MB: [below](#the-p-systems-volumes) |
 | 327,680 to 458,751 | FLEX's four drives, with room for 16 MB each: [`6809.md`](6809.md) |
 | 458,752 + 8,192 d, and 4,872 on | The PDP-11's drive d, 0 to 3, 2.4 MB each: [`unix.md`](unix.md). The last of them ends at 238 MB |
 | 491,520 + 8,192 d, and 6,496 on | The PDP-8's drive d, 0 and 1, 3.2 MB each: [`pdp8.md`](pdp8.md). For `tools/card.py` they are `OS8-0:` and `OS8-1:`. The last of them ends at 247 MB |
+| 524,288 + 16,384 d, and 16,384 on | CP/M's drive d, 0 to 15 |
 
-**The directory** is 256 entries of 16 bytes. Only the first half of a sector holds
+**A folder's directory** is 256 entries of 16 bytes. Only the first half of a sector holds
 entries, 16 of them, and the second half is not used. Entry n is in sector n / 16, at byte
-16 x (n mod 16). **Entry 0 is not a file: it is the mark.** The card's first two bytes are
+16 x (n mod 16). **Entry 0 is not a file: it is the mark.** The folder's first two bytes are
 `B` and `1`: ours, and layout 1. The rest of entry 0 is 0.
 
 An entry:
@@ -172,7 +214,7 @@ no room for that 0, and has none. Neither language can load such a file anyway.)
 - To delete is to put 0 in the entry's first byte.
 - To save under a name that is there is to write the file again, in the same place.
 - To save under a new name is to take the first free entry, counting from 1.
-- To format is to write 16 sectors of 0, and the mark last. `FORMAT.BAS` and the tools do
+- To format is to write 16 sectors of 0, and the mark last, in each of the ten folders. `FORMAT.BAS` and the tools do
   that. The ROMs never do.
 
 Text has CR LF at the end of each line.
@@ -194,7 +236,7 @@ from sector 131,072 on, 32,768 sectors (16 MB) apart. A block of the p-System's,
 **So a card has to hold 327,680 sectors, 160 MB, for all six.** With only units 4, 5 and 9 it is 112 MB. Every card that these ROMs
 take is bigger than 2 GB, so any of them has room.
 
-The other ROMs never come here, and the p-System never goes below sector 131,072: our own files and CP/M's drives stay as they are.
+The other ROMs never come here, and the p-System never goes anywhere else.
 What a volume looks like inside is at the head of [`tools/psystem.py`](../tools/psystem.py). `tools/card.py` knows them by their numbers:
 
 ```
@@ -222,17 +264,12 @@ was always 0, is the length's third byte. A file under 64K is stored exactly as 
   in an entry that was a story's. (For a day they left the byte as it was, and a file saved where
   a story had been looked 65,536 bytes too long to the tools. One like that is put right by
   saving it again.)
-- **What they make of a story:** each names it in its list of files, like any other. Loading
-  it loads nothing: a load ends at the first byte that is 0, and a story's second byte is 0.
-  B8Script takes in the one character before it, and BASIC and Lisp nothing. Saving another file
-  does not touch it. `tools/test_zork.py others` plays that through, and the story is the same
-  afterwards, byte for byte.
-- **What they can do to one is what they can do to any file:** `KILL` it, or save over it by
-  its own name.
+- **They never see a story,** for it is in Zork's folder. If a file that long gets into their own, under a wrong name,
+  they list it like any other, and load what is before its first byte 0. `tools/test_zork.py others` plays that through.
 
 Why so much room, and so little packed:
 
-- **A sector's number is the file and then the sector in it,** one byte each, so nothing is
+- **A sector's number is the folder, the file, and then the sector in it,** one byte each, so nothing is
   multiplied or shifted to find a sector.
 - **Entries only in a sector's first half** means one byte says where an entry is.
 - **The mark is in the directory's own entry,** entry 0, which could never be a file: file 0
@@ -243,45 +280,45 @@ Why so much room, and so little packed:
 ## Getting files to and from a PC
 
 Two tools know the layout, and a card's **image**: the card's sectors from the first one on,
-up to the last that holds something. File n starts 128K x n into it, so an image with ten
-files is 1.3 MB.
+up to the last that holds something. The last folder begins 768 MB into it, so it is some 800 MB long, and nearly all
+of that is zeros. Packed, as `CARD.IMG.gz`, it is as big as what is in it, and a megabyte more.
 
 - **[The simulator page](../simulator/index.html)** has a card in its machine, under the
   screen: in or out, a list of its files, add a file from the computer or phone, save one
   to it, delete, format, and the card saved or opened as an image. The list beside the
-  switch says which part of the card all that is for: our own files, one of CP/M's drives,
+  switch says which part of the card all that is for: a folder, one of CP/M's drives,
   one of the p-System's units, or the whole card. The card is kept in the browser between visits where the browser allows.
 - **`tools/card.py`** makes an image from a folder, takes one apart, lists it, or puts files
   on a card that is there and takes them off:
 
 ```
-python3 tools/card.py make CARD.IMG FOLDER
-python3 tools/card.py make CARD.IMG
-python3 tools/card.py take CARD.IMG FOLDER
-python3 tools/card.py list CARD.IMG
-python3 tools/card.py add CARD.IMG FILE ...
-python3 tools/card.py del CARD.IMG NAME ...
+python3 tools/card.py make CARD.IMG.gz FOLDER         a new card with every file of that folder on the PC
+python3 tools/card.py make CARD.IMG.gz                a new card with nothing on it
+python3 tools/card.py take CARD.IMG.gz FOLDER         every file off it: FOLDER/BAS/GAME.BAS and so on
+python3 tools/card.py list CARD.IMG.gz
+python3 tools/card.py add CARD.IMG.gz FILE ...        each into the folder that its ending says
+python3 tools/card.py add CARD.IMG.gz CH8/ FILE ...   or into this one
+python3 tools/card.py del CARD.IMG.gz NAME ...
 ```
 
-With a drive's letter, `A:` to `D:`, `add`, `take` and `del` work on one of CP/M's drives,
+With a drive's letter, `A:` to `P:`, `add`, `take` and `del` work on one of CP/M's drives,
 and `cpm` puts CP/M itself on a card: [`cpm.md`](cpm.md#getting-a-program-on-to-a-drive-and-off-it).
 `make` and "Format" leave CP/M's part of a card as it is.
 
 **Formatting a card.** The ROMs can't, so it is done here, once for each card.
-Without a folder, `make` gives a card with nothing on it: 8,192 bytes, the mark and then zeros.
-**Written to a card, that formats it.** `tools/EMPTY.IMG` is one ready made. Afterwards a PC
+Without a folder, `make` gives a card with nothing on it: the mark in each of the ten folders, and zeros.
+**Written to a card, that formats it.** `tools/EMPTY.IMG.xz` is one ready made, 117K long. Afterwards a PC
 finds nothing it knows on the card and offers to format it: say no.
 
 **With no PC that can write a card,** `FORMAT.BAS` does the same from the machine
-itself, by `POKE` to the UART's pins, in ten seconds. It is also the card's rules in a form that is
+itself, by `POKE` to the UART's pins, in under two minutes. It is also the card's rules in a form that is
 easy to read. On a new card it can't be loaded from the card, so paste it in.
 
-To put an image on a real card, use any program that writes an image to a card: Raspberry
-Pi Imager's "use custom", balenaEtcher, Win32 Disk Imager, or on Linux
-`dd if=CARD.IMG of=/dev/sdX`. **Be sure of the device: this writes over whatever is there.**
-To take the files off a real card, read its first 32 MB to a file
-(`dd if=/dev/sdX of=CARD.IMG bs=1M count=32`) and open that. With CP/M's drives it is the
-first 64 MB (`count=64`), with the p-System's volumes the first 160, and with FLEX's drives the first 224.
+To put an image on a real card, use a program that writes an image to a card: Raspberry
+Pi Imager's "use custom" and balenaEtcher take a `.gz` or `.xz` as it is. On Linux:
+`xz -dc CARD.IMG.xz | dd of=/dev/sdX bs=4M`, or `gzip -dc` for a `.gz`. **Be sure of the device: this writes over whatever is there.**
+To take the files off a real card, read its first 800 MB to a file
+(`dd if=/dev/sdX bs=1M count=800 | gzip > CARD.IMG.gz`) and open that.
 
 Both tools store a file whose name ends in `.B8S`, `.BAS` or `.TXT` as text: CR LF at the
 end of every line, the last one too. Any other file goes on as it is, and so do Zork's
@@ -382,7 +419,7 @@ command's wait runs out: `No card`.
 | Command 55, "the next one is of the other set" | `77 40 00 00 00 D5` | `01` |
 | Command 41, "start, and I can count in sectors" | `69 40 00 00 00 D5` | `01`: not yet. `00`: ready |
 | | 55 and 41 again, until `00`: up to 255 times, which is a second | |
-| Command 58, "what are you?" | `7A 00 00 00 00 D5` | `00`, and then four bytes. Bit 6 of the first is 1 for a card that counts in sectors |
+| Command 58, "what are you?" | `7A 00 dd 00 00 D5`. `dd` is the ROM's folder: it is set by now, and the card does not look at it | `00`, and then four bytes. Bit 6 of the first is 1 for a card that counts in sectors |
 
 - **The two checksums that are looked at** are command 0's `95` and command 8's `D5`.
   The card stops looking after that, so `C5` is left as it is. Its last bit has to be 1.
@@ -400,7 +437,7 @@ Then sector 0 is read, and its first two bytes must be `B` and `1`.
 | | Sent | The card |
 |---|---|---|
 | | 40 bytes of `$FF`, with select high | |
-| Command 17, "read one sector" | `51 00 00 ff ss D5`: `ff` is the file and `ss` the sector in it | `00` |
+| Command 17, "read one sector" | `51 00 dd ff ss D5`: `dd` is the folder, `ff` the file and `ss` the sector in it | `00` |
 | | `$FF`, again and again | `$FF` until it has found the sector, then `FE` |
 | | 512 times `$FF` | The sector |
 | | Twice `$FF` | Two bytes of checksum, which are stored after the sector and not looked at |
@@ -411,7 +448,7 @@ Then sector 0 is read, and its first two bytes must be `B` and `1`.
 | | Sent | The card |
 |---|---|---|
 | | 40 bytes of `$FF`, with select high | |
-| Command 24, "write one sector" | `58 00 00 ff ss D5` | `00` |
+| Command 24, "write one sector" | `58 00 dd ff ss D5` | `00` |
 | | `$FF`: a gap of a byte | |
 | | `FE`: "the sector follows" | |
 | | The sector's 512 bytes | |
@@ -467,7 +504,7 @@ python3 tools/test_zork.py              # Zork's stories and saved games on the 
   will not write.
 - **A slow card:** every gap before an answer that a card may take, 0 to 8 bytes; 2,000
   bytes before a sector; 5,000 bytes of busy; 200 tries to start.
-- **A card pulled out at 192 moments** of a session that saves, loads and lists, in each
+- **A card pulled out at some 40 moments** of a session that saves and loads, in each
   ROM, on a card that is not ours and on one that is. Every time the machine is back at its
   prompt within 8 seconds. And with the card in again, the next command works.
 - **Save and load:** B8Script with an empty program, one line, 511, 512 and 513 bytes, the
@@ -475,18 +512,20 @@ python3 tools/test_zork.py              # Zork's stories and saved games on the 
   empty program, one line, the biggest that fits, and its five programs. What comes back is
   the same byte for byte, and `tools/card.py` reads the same from the card.
 - **One card** written by one ROM and read by the other, by `tools/card.py` and by the page.
-  A full directory of 255 files. A name that is there, saved longer and then shorter.
+  A full folder of 255 files, and beside it another that is as empty as it was. A name that is there, saved longer and then shorter.
 - **A card that is not ours** is the same to the last byte after every command in both
   ROMs, and after anything typed next, `Y` too: a camera's card, an empty card, and four
   cards whose first two bytes are nearly our mark. Each command says `Not formatted` or
   `?UC ERROR`, and the model's card counts no write at all.
 - **What does format:** a camera's card that `FORMAT.BAS` has formatted, and one with
-  `tools/EMPTY.IMG` written over its start, are then saved to and listed by both ROMs.
+  `tools/EMPTY.IMG.xz` written to it, are then saved to and listed by both ROMs.
 - **Keys typed while a program is saved,** at the full speed of the line: none is lost.
 
 Those tests found two faults that are mended. A card pulled out while it was starting kept
 the machine waiting for six minutes. And a module whose data line reads low with no card in
 it was taken for an old card.
+
+**A card pulled out in the middle of a list** is not looked after: what is printed then is junk, and RESET ends it.
 
 ## Untested, and what to check first on the bench
 
