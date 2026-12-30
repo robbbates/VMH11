@@ -42,12 +42,12 @@ What a person sees:
 
 | | After |
 |---|---|
-| `CP/M 2.2 on VMH11`, and `A>` | 0.71 s. More than half of it is the card: it is started, and 12 sectors of CP/M are read |
-| `DIR` shows the 43 files | 0.5 s |
-| `STAT` says `A: R/W, Space: 7908k` | 2.5 s. It reads all of the directory and adds up |
+| `CP/M 2.2 on VMH11`, and `A>` | 0.9 s. Two thirds of it is the card: it is started, and 44 sectors are read, CP/M and the directory of A: |
+| `DIR` shows the 16 files | 0.3 s |
+| `STAT` says `A: R/W, Space: 7856k` | 1.6 s. It reads all of the directory and adds up |
 | `ASM HELLO`, `LOAD HELLO`, `HELLO` prints `Hello from VMH11` | 3.0 s, 0.8 s, and 0.1 s |
-| `B8S SUPERTRK.B8S` asks for a key to start | 0.5 s |
-| A program ends with a warm start, or Ctrl-C at the prompt: `A>` again | 0.71 s, every time. CP/M is read from the card again. (A small program that only returns, as `HELLO` does, is back at once) |
+| `D:`, and then `B8S SUPERTRK.B8S`, asks for a key to start | 0.5 s |
+| A program ends with a warm start, or Ctrl-C at the prompt: `A>` again | 0.9 s, every time. CP/M is read from the card again. (A small program that only returns, as `HELLO` does, is back at once) |
 
 What it says when something is wrong:
 
@@ -68,13 +68,13 @@ What it says when something is wrong:
 | The CCP's commands | `DIR`, `TYPE`, `REN`, `ERA`, `SAVE`, `USER`, a drive's letter: each prints what a reference CP/M prints, to the character |
 | Digital Research's programs | `PIP`, `STAT`, `ED`, `ASM`, `LOAD`, `DDT` with its trace, `DUMP`, `SUBMIT` and `XSUB` |
 | Sixteen drives, A: to P:, of 8 MB | User numbers 0 to 15, read-only files and drives, a full directory, a full drive |
-| [B8Script](https://github.com/robbbates/B8Script) for CP/M | `B8S NAME.B8S`. Tiny BASIC runs in it, and `TREK.BAS` in that |
+| [B8Script](https://github.com/robbbates/B8Script) for CP/M | It is on drive D: with its programs: `D:`, and then `B8S NAME.B8S`. Tiny BASIC runs in it, and `TREK.BAS` in that |
 | Ctrl-S, Ctrl-C, Ctrl-P and the editing keys | They are CP/M's own. Ctrl-P's printer is not there |
 | Text pasted at 115,200 baud | With flow control on in the terminal: 630 characters a second get through, and none is lost |
 
 | Does not | |
 |---|---|
-| Programs for a Z80 | It is an 8080. Turbo Pascal, and much from after 1982, will not run, and `B8SZ`, `B8SE`, `BBCBASIC`, `TURBOSET` and drive D:'s `LITE` will go wrong: they are for [ROM bank 9, which is a Z80](z80.md). CP/M's own programs, Microsoft's BASIC and everything in B8Script's repository are 8080 code |
+| Programs for a Z80 | It is an 8080. Turbo Pascal, and much from after 1982, will not run, and `B8SZ`, `B8SE`, `BBCBASIC`, `TURBOSET` and `LITE` will go wrong: they are for [ROM bank 9, which is a Z80](z80.md). CP/M's own programs, Microsoft's BASIC and everything in B8Script's repository are 8080 code |
 | `IN` and `OUT` | There are no ports. `IN` reads `$FF` and `OUT` does nothing |
 | Interrupts | There are none. `EI` and `DI` do nothing, and `HLT` waits for the reset button |
 | A printer, a reader, a punch | `LST:` and `PUN:` take what they are given and drop it. `RDR:` is at its end. The I/O byte is kept and not looked at |
@@ -255,7 +255,7 @@ card that `tools/build_cpm.py` makes.
 
 - **The list of programs is CP/M's while CP/M runs.** Picking one types its command, as you
   would, a key at a time when the machine asks for one. If CP/M is not at its prompt it is
-  started again first. "TREK" types `B8S TINYBAS.B8S`, then the whole of `TREK.BAS` for Tiny
+  started again first. "TREK" types `D:` and `B8S TINYBAS.B8S`, then the whole of `TREK.BAS` for Tiny
   BASIC to take in, which takes four minutes, and then `RUN`.
 - **A file from the PC or the phone goes on to drive A:** with "Open a file", or by dropping
   it on the screen. A `.COM` file dropped while another language runs goes to CP/M.
@@ -263,6 +263,9 @@ card that `tools/build_cpm.py` makes.
   a folder, one of CP/M's drives, or the whole card. "Add a file" puts one there, "Save
   the file" brings the picked one back as a file, and "Delete it" takes it off. A text goes on
   and comes off as `tools/card.py` has it, and anything else as whole records.
+- **Your own files can be on a drive from the start:** a folder `cpm\E` in `VMH11-files` is drive E:, and `cpm\E3` its area 3.
+  [How](../simulator/README.md#folders-that-are-cpms-drives).
+- **The list shows every user area.** A file of another area than 0 has its number in front: `3:NOTE.TXT`.
 - **When a drive is changed that way while CP/M runs,** the page presses Ctrl-C for you if
   CP/M is at its prompt, since CP/M would otherwise find its directory changed. If a
   program is running it says so, and you press it.
@@ -271,9 +274,8 @@ card that `tools/build_cpm.py` makes.
 - **"Save the image" and "Open an image" are for that part too.** A drive's image is the drive
   alone, from its first sector to the last one used: a few hundred K, and other CP/M tools read
   it with no offset. The whole card would be 800 MB, nearly all zeros, so it comes packed, as `CARD.IMG.gz`.
-- **The card holds only the sectors that are used.** The drives are 256 MB into it, and the
-  page keeps 868 sectors of them. Between visits the browser keeps the sectors that are
-  not as the page came, where it lets a page keep anything.
+- **What is kept between visits:** the browser keeps the files on a drive that are not as the page came, where it lets a page keep
+  anything. So a newer page, with other files of its own, has yours too. Of the rest of the card it keeps the sectors that differ.
 - **Where a page may save only some kinds of file** (on claude.ai, for one), `PIP.COM` comes out as
   `PIP.COM.txt`. The page takes it back under either name.
 - **One card for all the ROMs.** What BASIC saved is still there after a visit to CP/M, and the
@@ -285,12 +287,12 @@ From the model. The card's own time, which a real card adds, is not in these.
 
 | | |
 |---|---|
-| Power-on to `A>` | 0.71 s |
-| A program ends with a warm start, or Ctrl-C, to `A>` | 0.71 s: 12 sectors of CP/M, and then CP/M reads the directory of A: |
-| `DIR`, 43 files | 0.5 s |
+| Power-on to `A>` | 0.9 s |
+| A program ends with a warm start, or Ctrl-C, to `A>` | 0.9 s: 12 sectors of CP/M, and then CP/M reads the directory of A: |
+| `DIR`, 21 files | 0.3 s |
 | Load a program of 16K | 0.9 s, with the return to `A>` |
 | `TYPE` | 1,500 characters a second: a full screen in a second and a quarter |
-| `STAT` | 2.5 s |
+| `STAT` | 1.6 s |
 | `ASM HELLO`, 16 lines | 3.0 s |
 | `LOAD HELLO` | 0.8 s |
 | `ASM BIG`, 21,072 bytes of source, with its listing | 40 s: 35 of them are the 8080, and 5 the card and the screen |

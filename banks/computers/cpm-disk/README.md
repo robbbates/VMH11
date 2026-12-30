@@ -81,24 +81,30 @@ for your own copy, and git leaves that folder alone.
 | `XSUB.COM` | 768 | `3e82c9f31bfa64c0b1fd53d3bb2ba820` |
 | `bbcbasic/BBCBASIC.COM` | 18,944 | `6a8f68e035db67bde104b33c6bf9982e` |
 
-## The ready drive A:
+## The ready drives A: and D:
 
-`tools/build_cpm.py` makes a card that is one of ours, empty, with CP/M and these on drive A::
+`tools/build_cpm.py` makes a card that is one of ours, empty, with CP/M and these on it. **Drive A:** has what is CP/M's:
 
 | | |
 |---|---|
 | CP/M's own | The nine programs above, `HELLO.ASM`, `XM.COM` and `XM.ASM` |
+| For a Z80 only | `BBCBASIC.COM` and its licence. `TURBOSET.COM` and `TURBOSET.ASM` |
+
+If `banks/computers/cpm-disk/ext/turbo/` has `TURBO.COM`, `TURBO.MSG` and `TURBO.OVR`, those three go on too, set up already.
+
+**Drive D: is B8Script's.** Go there with `D:`, and run a program with `B8S NAME.B8S`:
+
+| | |
+|---|---|
 | B8Script for CP/M | `B8S.COM`, the checked interpreter for the 8080, and `B8SF.COM`, the same built for speed |
 | Its programs | `TINYBAS`, `PI`, `SIEVE`, `MANDEL`, `MON`, `B8SCALC`, and the two that read and write CP/M's files: `HEXDUMP` and `LEDIT` |
 | Its games | `SUPERTRK`, `WUMPUS`, `HANGMAN`, `MASTER`, `G2048`, `MINES`, `ROBOTS`, `CONNECT4`, `FIFTEEN`, `LIGHTS`, `MERCHANT`, `DUNGEON`, `KLONDIKE`, `GREED`: the ones where you take turns. Those that run against a clock are slow three languages deep |
 | From here | [`TREK.BAS`](programs/TREK.BAS), a small Star Trek for `TINYBAS.B8S` |
-| For a Z80 only | `B8SZ.COM`, the base checked B8Script for the Z80. `B8SE.COM`, the same with its line editor. `BBCBASIC.COM` and its licence. `TURBOSET.COM` and `TURBOSET.ASM` |
+| For a Z80 only | `B8SZ.COM`, the base checked B8Script for the Z80. `B8SE.COM`, the same with its line editor |
+| **In user area 1,** for a Z80 only | `LITE.COM`, which is B8Script Lite, and 33 programs and games written for it, from `lite/` in B8Script's repository. `USER 1` goes there |
 
-43 files, 139K, which take 720K of the drive's 8,144K, for [a file grows by 16K](../../../docs/cpm.md#why-the-blocks-are-so-big). If `banks/computers/cpm-disk/ext/turbo/` has `TURBO.COM`, `TURBO.MSG` and `TURBO.OVR`, those three go on too, set up already.
+Lite's programs have the names of the full ones and are not the same, so they have a user area to themselves. The tiny games are left out, and `HEXLOAD`, which loads hex from a PC.
 
 **Drives B: and C: have programs by other people:** games, a language model, a C compiler, Forth, ALGOL, an editor, and a radio amateur's sums. [Whose they are, and what allows them](others/README.md).
-
-Drive D: is for a Z80 as well: `LITE.COM`, which is B8Script Lite, and 33 programs and games written for it, from `lite/` in B8Script's repository.
-Their names are the same as those of the full programs, so they have a drive to themselves. The tiny games are left out, and `HEXLOAD`, which loads hex from a PC.
 
 The lists are at the top of `tools/build_cpm.py`.

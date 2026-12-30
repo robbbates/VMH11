@@ -281,12 +281,12 @@ PI = '3.14159265358979323846264338327'
 
 def b8s():
     """Robb's own CP/M program, B8Script, runs two of its programs from files."""
-    out, stats, _ = both('pi', b'B8S PI.B8S\r\xfc30\r\xfc', budget=4e9)
+    out, stats, _ = both('pi', b'D:\rB8S PI.B8S\r\xfc30\r\xfc', budget=4e9)
     digits = ''.join(c for c in out.split('30\r')[-1] if c.isdigit())
     assert digits.startswith(PI.replace('.', '')[:30]), out
     say('b8s pi', f'30 digits of pi, right: {stats["where"]["program"][0]:,} instructions, {seconds(stats, -3):.1f} s, '
         f'{speed(stats, "program"):.2f} of an 8080 at 2 MHz')
-    out, stats, _ = both('sieve', b'B8S SIEVE.B8S\r\xfc1\r\xfc', budget=20e9)
+    out, stats, _ = both('sieve', b'D:\rB8S SIEVE.B8S\r\xfc1\r\xfc', budget=20e9)
     assert '1899 primes' in out, out
     say('b8s sieve', f'1 pass, 1899 primes: {stats["where"]["program"][0]:,} instructions, {seconds(stats, -3):.1f} s, '
         f'{speed(stats, "program"):.2f} of an 8080 at 2 MHz')
@@ -351,9 +351,9 @@ def own():
     """B8Script's and BASIC's files are on the same card, and CP/M has left them alone."""
     ours = lambda card: {n: s for n, s in card.sectors.items() if n >> 16 in cardfile.FOLDERS.values() and any(s)}
     before = cardfile.Card.load(os.path.join(B, 'card.img'))
-    out, stats, card = run('own', b'PIP B:=A:*.COM\rERA *.B8S\r')
+    out, stats, card = run('own', b'PIP B:=A:*.COM\rERA D:*.B8S\r')
     assert before.ours() and ours(before) == ours(card) and len(before.files()) == 6
-    say('own', f'the card has BASIC\'s {len(before.files())} files in our own folders, and they are as they were after CP/M copied and erased on A: and B:')
+    say('own', f'the card has BASIC\'s {len(before.files())} files in our own folders, and they are as they were after CP/M copied to B: and erased on D:')
 
 
 # ---------------------------------------------------------------- what the study left
@@ -406,7 +406,7 @@ def drives():
     was = START.drive('A').files()
     coms = {n: f for n, f in was.items() if n.endswith('.COM')}
     assert {**c, 'ASM.COM': was['ASM.COM']} == coms and 'ASM.COM' not in c, sorted(c)
-    assert d == {'X.COM': was['PIP.COM']} and a['Y.COM'] == was['PIP.COM']
+    assert d == {**START.drive('D').files(), 'X.COM': was['PIP.COM']} and a['Y.COM'] == was['PIP.COM']
     assert e == m == p == {'STAT.COM': was['STAT.COM']} and set(l) == {'STAT.COM', 'Z.BIN'} and l['STAT.COM'] == was['STAT.COM'], (list(e), list(l), list(m), list(p))
     assert out.count('Bdos Err On Q: Select') == 1 and 'P: STAT     COM' in out and not any(card.drive(x).files() for x in 'BFGHIJKNO'), out
     say('drives', f'C: and D:: {len(c) + 1} programs copied to C:, PIP run from D:, and a copy from D: back to A:. Every one is the same byte for byte. And from A: to E:, L:, M: and P:, where it runs')
@@ -454,19 +454,19 @@ def fulldrive():
     """A drive with no room left. One big file takes all but one block, and files with nothing in them
     all but one of the directory's entries."""
     start = build_cpm.card(CLONE)
-    d = start.drive('D')
+    d = start.drive('E')
     filler = (bytes(range(251)) * 33300)[:16384 * 508]          # 8,128K, in 64 entries
     d.write('FILL.BIN', filler)
     empty = {f'E{i:03}': b'' for i in range(447)}
     for name in empty:
         d.write(name, b'')
     assert d.free() == (1, 1)
-    keys = (b'STAT D:\rPIP D:=A:DUMP.COM\rSTAT D:\rPIP D:=A:LOAD.COM\rERA D:DUMP.COM\rPIP D:=A:XM.ASM\rSTAT D:\rDIR D:X*.*\r'
-            b'ERA D:*.$$$\rPIP D:=A:XSUB.COM\rDIR D:X*.*\r')
+    keys = (b'STAT E:\rPIP E:=A:DUMP.COM\rSTAT E:\rPIP E:=A:LOAD.COM\rERA E:DUMP.COM\rPIP E:=A:XM.ASM\rSTAT E:\rDIR E:X*.*\r'
+            b'ERA E:*.$$$\rPIP E:=A:XSUB.COM\rDIR E:X*.*\r')
     out, stats, card = both('fulldrive', keys, card=image('fulldrive0.img', start), budget=40e9)
-    files, was = card.drive('D').files(), START.drive('A').files()
-    assert 'Bytes Remaining On D: 16k' in out and 'Bytes Remaining On D: 0k' in out and 'NO DIRECTORY SPACE' in out and 'DISK WRITE ERROR' in out, out
-    assert files == {**empty, 'FILL.BIN': filler, 'XSUB.COM': was['XSUB.COM']} and card.drive('D').free() == (0, 0)
+    files, was = card.drive('E').files(), START.drive('A').files()
+    assert 'Bytes Remaining On E: 16k' in out and 'Bytes Remaining On E: 0k' in out and 'NO DIRECTORY SPACE' in out and 'DISK WRITE ERROR' in out, out
+    assert files == {**empty, 'FILL.BIN': filler, 'XSUB.COM': was['XSUB.COM']} and card.drive('E').free() == (0, 0)
     say('fulldrive', 'a drive with one block and one directory entry left: a file of one block fits, the next gets "NO DIRECTORY SPACE", '
         'one of two blocks "DISK WRITE ERROR" (PIP leaves its empty XM.$$$ behind, as it always did), and the 8 MB that were there are untouched')
 
@@ -476,7 +476,7 @@ def swap():
     other = build_cpm.card(CLONE)
     a = other.drive('A')
     for name in list(a.files()):
-        if name.endswith('.B8S'):
+        if name.endswith('.ASM'):
             a.delete(name)
     a.add('OTHER.TXT', b'the other card\r\n')
     was = other.drive('A').files()
@@ -539,24 +539,24 @@ def slow():
 def tinybas():
     """B8Script runs Tiny BASIC, and TREK.BAS is typed into that and played."""
     trek = open(os.path.join(places.CPM, 'programs', 'TREK.BAS'), 'rb').read().replace(b'\r\n', b'\r')
-    keys = b'B8S TINYBAS.B8S\r\xfc' + b'PRINT 6*7\r' + trek + b'LIST 100\rRUN\r3\r1\r2\r3\r2\r50\r1\r4\r4\r3\r\x03\x03\xfc'
+    keys = b'D:\rB8S TINYBAS.B8S\r\xfc' + b'PRINT 6*7\r' + trek + b'LIST 100\rRUN\r3\r1\r2\r3\r2\r50\r1\r4\r4\r3\r\x03\x03\xfc'
     out, stats, _ = both('tinybas', keys, budget=120e9)
     assert '42' in out and 'MAKING A GALAXY' in out and out.count('QUADRANT') >= 3 and '1 WARP  2 PHASERS  3 MAP' in out, out[-3000:]
-    assert out.rstrip().endswith('A>'), out[-300:]
+    assert out.rstrip().endswith('D>'), out[-300:]
     say('tinybas', f'B8S TINYBAS.B8S, TREK.BAS typed in, {len(trek):,} characters, listed, run and played: '
         f'{stats["instr"]:,} instructions, {stats["steps"] * STEP / 60:.1f} minutes of the machine\'s time')
 
 
 def games():
     """Super Star Trek, in B8Script: a few commands."""
-    out, stats, _ = both('supertrk', b'B8S SUPERTRK.B8S\r\xfc hlg qn\xfc', budget=120e9)
-    assert out.rstrip().endswith('A>'), out[-600:]
+    out, stats, _ = both('supertrk', b'D:\rB8S SUPERTRK.B8S\r\xfc hlg qn\xfc', budget=120e9)
+    assert out.rstrip().endswith('D>'), out[-600:]
     say('supertrk', f'B8S SUPERTRK.B8S: help, a long-range scan, the map and quit, {stats["steps"] * STEP:.0f} s of the machine\'s time')
 
 
 # ---------------------------------------------------------------- the numbers in docs/cpm.md
-WORK = [('pi', 'B8Script, `PI`, 30 digits', b'B8S PI.B8S\r\xfc30\r\xfc', 4e9),
-        ('sieve', 'B8Script, `SIEVE`, 1 pass', b'B8S SIEVE.B8S\r\xfc1\r\xfc', 20e9),
+WORK = [('pi', 'B8Script, `PI`, 30 digits', b'D:\rB8S PI.B8S\r\xfc30\r\xfc', 4e9),
+        ('sieve', 'B8Script, `SIEVE`, 1 pass', b'D:\rB8S SIEVE.B8S\r\xfc1\r\xfc', 20e9),
         ('cputest', '`CPUTEST`', b'CPUTEST\r', 4e9),
         ('asm', f'`ASM BIG`, {len(big_source()):,} bytes of source', b'ASM BIG\r', 40e9),
         ('pip', '`PIP`, a copy of 7,424 bytes', b'PIP COPY.COM=PIP.COM\r', 4e9),
@@ -637,7 +637,7 @@ def where():
 
 def use():
     """Everyday things, timed from the key to the next prompt."""
-    sessions = [('b8s', b'B8S MANDEL.B8S\r'), ('asm', b'ASM BIG\r'), ('type', b'TYPE BIG.ASM\r'), ('stat', b'STAT\r'), ('asm2', b'ASM HELLO\r'),
+    sessions = [('b8s', b'D:\rB8S MANDEL.B8S\r'), ('asm', b'ASM BIG\r'), ('type', b'TYPE BIG.ASM\r'), ('stat', b'STAT\r'), ('asm2', b'ASM HELLO\r'),
                 ('load2', b'ASM HELLO\rLOAD HELLO\r'), ('pip', b'PIP COPY.COM=PIP.COM\r'), ('boot', b''), ('warm', b'\x03'), ('dir', b'DIR\r'), ('load', b'T16K\r')]
     ran = dict(zip([name for name, _ in sessions], at_once(lambda s: run('u_' + s[0], s[1], budget=200e9)[1], sessions)))
 

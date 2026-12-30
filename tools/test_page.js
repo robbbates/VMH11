@@ -372,7 +372,19 @@ const wrong = what => { throw new Error(what); };
     if (!(await said()).startsWith('Not in your folder any more: TWO.DSK')) wrong('a disk is gone, and the page says ' + await said());
     await page.selectOption('#cardwhere', 'f2');
     if (!(await listed())[0].startsWith('FREE')) wrong("drive 2 is not the page's again: " + await listed());
-    console.log("a person's own files: each ROM lists its own, a BASIC program runs, two disks go on FLEX's drives, and what is written on them is kept");
+    // folders for CP/M's drives: what is in them is on the drive, in that area, and what CP/M writes there stays, whatever the folder gets
+    const onE = more => fs.writeFileSync(path.join(folder, 'files.js'), 'window.MY_FILES = ' + JSON.stringify(Object.entries({ 'cpm/E/PACK/HI.SUB': 'DIR\n', 'cpm/E/TWO.TXT': 'two\n', 'cpm/E3/THREE.TXT': 'three\n', 'cpm/LOOSE.COM': 'x', ...more }).map(([path, text]) => ({ path, data: Buffer.from(text).toString('base64') }))));
+    const drive = async want => { await page.selectOption('#cardwhere', 'd4'); const got = (await listed()).slice(1).map(f => f.split(' ')[0]).join(); if (got !== want) wrong(`drive E: has ${got}, not ${want}`); };
+    onE({}); await open(); await drive('HI.SUB,TWO.TXT,3:THREE.TXT');
+    await toggles(8, 'CP/M on an 8080'); await same('LOOSE.COM'); await shows('A>');
+    const prompt = letter => until(letter + '>', s => s.endsWith(letter + '>'));
+    await type('PIP E:MADE.TXT=E:TWO.TXT'); await shows('MADE.TXT=E:TWO.TXT'); await prompt('A'); await type('ERA E:HI.SUB'); await shows('ERA E:HI.SUB'); await prompt('A');
+    await type('E:'); await prompt('E'); await type('USER 3'); await shows('USER 3'); await prompt('E'); await type('TYPE THREE.TXT'); await shows('\nthree'); await prompt('E');
+    await type('SAVE 1 X.BIN'); await shows('SAVE 1 X.BIN'); await prompt('E'); await page.waitForTimeout(1200);
+    await open(); await drive('MADE.TXT,TWO.TXT,3:THREE.TXT,3:X.BIN');
+    onE({ 'cpm/E/A.TXT': 'new\n' }); await open(); await drive('A.TXT,MADE.TXT,TWO.TXT,3:THREE.TXT,3:X.BIN');
+    await page.click('#cardfmt'); await page.click('#cardfmt'); await page.waitForTimeout(700); await drive('A.TXT,HI.SUB,TWO.TXT,3:THREE.TXT');
+    console.log("a person's own files: each ROM lists its own, a BASIC program runs, two disks go on FLEX's drives, and what is written on them is kept. Folders E and E3 in cpm are drive E: and its area 3, and there too");
   };
   // 23. The PDP-8, with the page's OS/8 and with a disk of a person's own
   const os8 = async () => {
@@ -889,13 +901,13 @@ const wrong = what => { throw new Error(what); };
     if (!(await said()).startsWith('CP/M 2.2 again, on a Z80')) wrong('the line under the screen is ' + await said());
     await pick('BBC BASIC'); await shows('(C) Copyright R.T.Russell');
     await type('PRINT SQR(2)'); await shows('1.41421356'); await type('*BYE'); await prompt();
-    if (!(await pick('SIEVE')).includes('(B8SZ SIEVE.B8S)')) wrong('the menu does not run B8Script programs with B8SZ');
+    if (!(await pick('SIEVE')).includes('(D:B8SZ SIEVE.B8S)')) wrong('the menu does not run B8Script programs with B8SZ');
     await until('the question', s => s.endsWith('Iterations?')); await page.waitForTimeout(300); await type('1'); await shows('1 iterations');
     await page.click('#reset'); await until('A>', s => s.endsWith('A>'));
-    const lite = (await options()).findIndex(t => t.startsWith('WUMPUS') && t.includes('D:LITE'));
+    const lite = (await options()).findIndex(t => t.startsWith('WUMPUS') && t.includes('D1:LITE'));
     await page.selectOption('#prog', { index: lite }); await shows('HUNT THE WUMPUS\n\nInstructions?');
     await page.click('#reset'); await until('A>', s => s.endsWith('A>'));
-    await type('D:'); await until('D>', s => s.endsWith('D>'));
+    await type('D:'); await until('D>', s => s.endsWith('D>')); await type('USER 1'); await page.waitForTimeout(600);      // (and from another user area)
     await pick('STAT'); await until('STAT on drive A:', s => /Bytes Remaining On A: .*\n\nA>$/.test(s));
     const own = path.resolve(__dirname, '..', 'banks', 'computers', 'cpm-disk', 'ext', 'turbo');
     if (fs.existsSync(path.join(own, 'TURBO.COM'))) {
@@ -910,7 +922,7 @@ const wrong = what => { throw new Error(what); };
     } else console.log('(no Turbo Pascal in banks/computers/cpm-disk/ext/turbo/: left out)');
     await cpm();
     const there = await options();
-    if (there.some(t => /B8SZ|LITE|BBC/.test(t)) || !there.some(t => t.includes('(B8S SIEVE.B8S)'))) wrong('ROM bank 8 has the Z80\'s menu: ' + there);
+    if (there.some(t => /B8SZ|LITE|BBC/.test(t)) || !there.some(t => t.includes('(D:B8S SIEVE.B8S)'))) wrong('ROM bank 8 has the Z80\'s menu: ' + there);
     await type('TYPE BBCBASIC.TXT'); await until('the same card', s => s.includes('warranty') || s.includes('WARRANTY'));
     console.log('the Z80: BBC BASIC, B8SZ and Lite from the menu, and ROM bank 8 has the same card and its own menu');
   };
@@ -923,7 +935,7 @@ const wrong = what => { throw new Error(what); };
   await page.reload();
   await page.waitForTimeout(1200);
   const start = await cpm();
-  await type('DIR'); await shows('TREK     BAS');
+  await type('DIR'); await shows('XSUB     COM');
   await page.selectOption('#prog', { label: 'ASM, LOAD and run HELLO' });
   const hello = await shows('Hello from VMH11', 120000);
   console.log(`CP/M starts ${(start / 1000).toFixed(1)} s after the toggle, and "ASM, LOAD and run HELLO" from the menu takes ${(hello / 1000).toFixed(1)} s`);

@@ -670,8 +670,9 @@ class Card {
   }
 
   // ---- CP/M's sixteen drives, as docs/cpm.md lays them out. tools/card.py does the same, and
-  //      tools/test_simulator.py holds the two together. A drive is d, 0 to 15. Only user 0's
-  //      files are looked at. A file is whole records of 128 bytes
+  //      tools/test_simulator.py holds the two together. A drive is d, 0 to 15. A file of
+  //      another user area than 0 has its number in front of its name, 3:WS.COM, and nothing else is
+  //      said about areas. A file is whole records of 128 bytes
   hasCpm() { const s = this.sectors.get(CPM_FIRST); return !!s && s[0] === 0xC3; }     // CP/M starts with a jump
   dirAt(d) { return CPM_FIRST + d * DRIVE_SECTORS + 64; }       // a drive's directory, after the track that is kept back
   bytes(n, count) {                     // so many sectors from n on
@@ -697,28 +698,33 @@ class Card {
     if (more !== undefined || !stem || stem.length > 8 || kind.length > 3 || /[^\x21-\x7e]|[<>.,;:=?*[\]]/.test(stem + kind)) return null;
     return stem.padEnd(8) + kind.padEnd(3);
   }
-  cpmEntries(d) {                       // [{at, name, extent, records, blocks}] for user 0, and the directory itself
+  static cpmArea(name) {                // [its user area, the name without it]
+    const with_ = /^(\d+):(.*)$/.exec(name);
+    return with_ ? [+with_[1], with_[2]] : [0, name];
+  }
+  cpmEntries(d, user = 0) {             // [{at, user, name, extent, records, blocks, marks}] for that user area, or for all if it is null, and the directory itself
     const dir = this.bytes(this.dirAt(d), 32), out = [];
     for (let at = 0; at < CPM_BLOCK; at += 32) {
-      if (dir[at] !== 0) continue;
-      let name = '';
-      for (let i = 1; i < 12; i++) name += String.fromCharCode(dir[at + i] & 127);
+      if (user === null ? dir[at] > 15 : dir[at] !== user) continue;
+      let name = '', marks = 0;         // marks: the top bits of the name's letters. STAT's $R/O and $SYS are two of them
+      for (let i = 1; i < 12; i++) { name += String.fromCharCode(dir[at + i] & 127); marks |= dir[at + i] >> 7 << i; }
       const extent = (dir[at + 14] & 63) * 32 + (dir[at + 12] & 31), blocks = [];      // an entry holds eight extents of 16K
       for (let i = 16; i < 32; i += 2) if (dir[at + i] | dir[at + i + 1]) blocks.push(dir[at + i] | dir[at + i + 1] << 8);
-      out.push({ at, name, extent, records: (extent & 7) * 128 + dir[at + 15], blocks });
+      out.push({ at, user: dir[at], marks, name, extent, records: (extent & 7) * 128 + dir[at + 15], blocks });
     }
     return { dir, entries: out };
   }
-  cpmFiles(d) {                         // [{name, length}], by name
-    const files = new Map();
-    for (const e of this.cpmEntries(d).entries) {
-      const name = e.name.slice(0, 8).trimEnd() + (e.name.slice(8).trimEnd() ? '.' + e.name.slice(8).trimEnd() : '');
-      files.set(name, Math.max(files.get(name) || 0, (e.extent >> 3) * 131072 + e.records * 128));
+  cpmFiles(d) {                         // [{name, length, marks}], area by area and by name
+    const files = new Map(), marks = {};
+    for (const e of this.cpmEntries(d, null).entries) {
+      const name = (e.user ? e.user + ':' : '') + e.name.slice(0, 8).trimEnd() + (e.name.slice(8).trimEnd() ? '.' + e.name.slice(8).trimEnd() : '');
+      files.set(name, Math.max(files.get(name) || 0, (e.extent >> 3) * 131072 + e.records * 128)); marks[name] = e.marks;
     }
-    return [...files].map(([name, length]) => ({ name, length })).sort((a, b) => a.name < b.name ? -1 : 1);
+    const area = f => Card.cpmArea(f.name)[0];
+    return [...files].map(([name, length]) => ({ name, length, marks: marks[name] })).sort((a, b) => area(a) - area(b) || (a.name < b.name ? -1 : 1));
   }
   cpmFree(d) {                          // {blocks, entries} that are free
-    const { dir, entries } = this.cpmEntries(d), used = new Set();
+    const { dir } = this.cpmEntries(d), used = new Set();
     let free = 0;
     for (let at = 0; at < CPM_BLOCK; at += 32) {
       if (dir[at] === 0xE5) { free++; continue; }
@@ -728,7 +734,7 @@ class Card {
     return { blocks: CPM_BLOCKS - 1 - used.size, entries: free, used };
   }
   cpmRead(d, name) {                    // the file's records, or null
-    const want = Card.cpmName(name), parts = this.cpmEntries(d).entries.filter(e => e.name === want).sort((a, b) => a.extent - b.extent);
+    const [user, plain] = Card.cpmArea(name), want = Card.cpmName(plain), parts = this.cpmEntries(d, user).entries.filter(e => e.name === want).sort((a, b) => a.extent - b.extent);
     if (!want || !parts.length) return null;
     const out = [];
     for (const e of parts) {
@@ -741,13 +747,13 @@ class Card {
     return all;
   }
   cpmRemove(d, name) {
-    const want = Card.cpmName(name), { dir, entries } = this.cpmEntries(d);
+    const [user, plain] = Card.cpmArea(name), want = Card.cpmName(plain), { dir, entries } = this.cpmEntries(d, user);
     for (const e of entries) if (e.name === want) dir[e.at] = 0xE5;
     this.store(this.dirAt(d), dir);
   }
-  cpmWrite(d, name, data) {             // whole records, in place of a file of that name. Returns what is wrong, or ''
-    const want = Card.cpmName(name), letter = LETTERS[d];
-    if (!want) return `${name} is not a name for CP/M: 8 characters, a dot, and 3.`;
+  cpmWrite(d, name, data, marks = 0) {  // whole records, in place of a file of that name. Returns what is wrong, or ''
+    const [user, plain] = Card.cpmArea(name), want = Card.cpmName(plain), letter = LETTERS[d];
+    if (!want || user > 15) return `${name} is not a name for CP/M: 8 characters, a dot, and 3.`;
     this.cpmRemove(d, name);
     const { dir } = this.cpmEntries(d), { used } = this.cpmFree(d), slots = [], free = [];
     for (let at = 0; at < CPM_BLOCK; at += 32) if (dir[at] === 0xE5) slots.push(at);
@@ -757,8 +763,8 @@ class Card {
     if (Math.ceil(data.length / CPM_BLOCK) > free.length) return `Drive ${letter}: is full.`;
     for (let i = 0; i < need; i++) {
       const n = Math.min(1024, records - 1024 * i), extent = 8 * i + (Math.max(0, n - 1) >> 7), at = slots[i];
-      dir.fill(0, at, at + 32);
-      for (let k = 0; k < 11; k++) dir[at + 1 + k] = want.charCodeAt(k);
+      dir.fill(0, at, at + 32); dir[at] = user;
+      for (let k = 0; k < 11; k++) dir[at + 1 + k] = want.charCodeAt(k) | (marks >> k + 1 & 1) << 7;
       dir[at + 12] = extent & 31; dir[at + 14] = extent >> 5; dir[at + 15] = n - 128 * (Math.max(0, n - 1) >> 7);
       for (let j = 0; j * 128 < n; j++) {
         const b = free.shift(), part = new Uint8Array(CPM_BLOCK), from = 1024 * i * 128 + j * CPM_BLOCK;

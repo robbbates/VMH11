@@ -29,7 +29,7 @@ A file that is in none of those folders goes by its ending: `.B8S`, `.BAS`, `.LS
 | FLEX | Puts a `.DSK` on drive 1, or on the drive that is picked by the card. Any other file goes on to that disk |
 | PDP-11 | **The disks go on drives 0 to 3 by themselves,** in the order of their names, so `tape1` is the one that it starts from. Picking one puts it on drive 0, or on the drive that is picked by the card. Unpacked or as `.gz` |
 | PDP-8 | The same with its drives 0 and 1. A disk of yours is on drive 0 in place of the page's OS/8. Name the folder: a `.RK05` that is in none is taken for the PDP-11's |
-| CP/M | Puts it on drive A:, or on the drive that is picked by the card |
+| CP/M | Puts it on drive A:, or on the drive that is picked by the card. [A folder can be a drive](#folders-that-are-cpms-drives), and then its files are there from the start |
 | Pascal | Puts it on unit 9. A `.VOL` becomes unit 11 |
 | Zork's ROM | Puts the story on the card, and starts it |
 | Apple 1 | Puts it on the card |
@@ -37,6 +37,36 @@ A file that is in none of those folders goes by its ending: `.B8S`, `.BAS`, `.LS
 | CHIP-8 | Puts the game, `.CH8`, on the card, and starts it |
 
 **Your files are never changed.** What the machine writes on a disk is kept in the browser, for the next time. If you change the `.DSK` itself, or take it out of the folder, what the machine had written on it is gone. Format puts the page's own disk back, or for the PDP-11 yours as it is in the folder: **Unix is not in the page.** [`docs/unix.md`](../docs/unix.md) says where to get it.
+
+## Folders that are CP/M's drives
+
+**A folder in `cpm` that is called as a drive is, `A` to `P`, is on that drive from the start.** With a number after it, 0 to 15, it is that user area of the drive.
+
+```
+VMH11-files\
+    cpm\
+        E\  WS33.ZIP      WordStar is on E:
+        F\                SuperCalc's files, unpacked or not
+        E3\               area 3 of E:  (E: and USER 3)
+```
+
+- **Zips are unpacked,** and folders inside don't matter. A long name is cut to 8 letters and 3.
+- **What a program changes on the drive stays:** set WordStar up with its `WINSTALL` once. New files stay too, and one that you erased stays away.
+- **Your folder is only read.** The changes are in the browser, with the rest of the card.
+- **A file that you change in the folder** goes on the drive again, in place of what is there. One that you add is added. If you take the folder away, its files go, and what you made on the drive stays.
+- **To start afresh:** pick the drive by the card, and press Format. It has your folder's files again, and none of the changes.
+
+## Where the card is
+
+**There is no file.** The card as it comes is in `index.html`, and your browser keeps what was changed on it: some 5 million characters at the most. `start.cmd` only writes `files.js`, out of your folder. So:
+
+| To | |
+|---|---|
+| Start one drive or folder afresh | Pick it by the card, and press Format |
+| Start the whole card afresh | Pick "The whole card", and press Format |
+| Keep a copy | "Save the image" |
+
+Clearing the browser's data takes the changes away, and another browser has a card of its own.
 
 ## How it is made
 

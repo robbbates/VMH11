@@ -727,12 +727,13 @@ const isRk = name => /^tape\d|\.(bin|rk|rk05|dsk|img)(\.gz)?$/i.test(name);     
 const ofRk = f => f.kind === 'unix' || f.kind === 'os8';
 const MINE = (window.MY_FILES || []).map(({ path, data }) => {
   const name = path.split('/').pop(), folder = path.split('/').slice(0, -1).map(part => FOLDERS[part.toLowerCase()]).find(kind => kind);
-  return { path, name, data, kind: folder || (ENDINGS.find(([ending]) => ending.test(name)) || [])[1] };
-}).filter(f => f.kind && !/^read.?me/i.test(f.name) && !(ofRk(f) && !isRk(f.name)) && !(f.kind === 'zork' && byFile[f.name.toUpperCase()] && byFile[f.name.toUpperCase()].data === f.data)
+  const on = /^(?:cpm|z80)\/([a-p])(\d|1[0-5])?\/./i.exec(path);        // a folder in cpm that is called as a drive is, E, or as a drive and a user area, E3: see DRIVE_FILES
+  return { path, name, data, kind: folder || (ENDINGS.find(([ending]) => ending.test(name)) || [])[1], on: on && [LETTERS.indexOf(on[1].toUpperCase()), +(on[2] || 0)] };
+}).filter(f => f.on || f.kind && !/^read.?me/i.test(f.name) && !(ofRk(f) && !isRk(f.name)) && !(f.kind === 'zork' && byFile[f.name.toUpperCase()] && byFile[f.name.toUpperCase()].data === f.data)
   && !GROUPS.some(g => g.items.some(it => it.src && !it.apple && it.file === f.name && it.src.replace(/\r/g, '') === atob(f.data).replace(/\r/g, ''))));
 const isDisk = f => f.kind === 'flex' && /\.dsk$/i.test(f.name);
 function myFiles() {                            // a part of the menu's list, or nothing
-  const found = MINE.map((f, i) => [f, i]).filter(([f]) => f.kind === kinds[m.bank] || (f.kind === 'basic' && isBasic()));     // both BASICs take .BAS
+  const found = MINE.map((f, i) => [f, i]).filter(([f]) => !f.on).filter(([f]) => f.kind === kinds[m.bank] || (f.kind === 'basic' && isBasic()));     // both BASICs take .BAS
   if (!found.length) return [];
   const og = document.createElement('optgroup'); og.label = 'My files';
   og.append(...found.sort(([a], [b]) => a.path < b.path ? -1 : 1).map(([f, i]) => new Option(isDisk(f) || ofRk(f) ? `${f.name}, a disk` : f.name, 'mine:' + i)));
@@ -788,6 +789,7 @@ function fillMenu() {
 // not at its prompt, it is started again first. The keys are typed as the machine asks for them:
 // a command may be several lines, and TREK.BAS is a whole listing for Tiny BASIC to take in.
 // On the Z80 a B8Script program is run by the build for a Z80, B8SZ.
+const USRCODE = /*USRCODE*/;                    // where CP/M keeps the user area that one is in
 const forZ80 = text => isZ80() ? text.replace(/\bB8S (?=\w+\.B8S)/, 'B8SZ ') : text;
 const atPrompt = () => m.waits() && /^[A-P]>$/.test(String.fromCharCode(...term.rows[term.r].slice(0, term.c).map(cell => cell[0])));
 // The p-System's prompt is the screen's first line, and one key is a command
@@ -849,7 +851,8 @@ function command(it) {
   }
   if (!(it.pascal ? atCommand() : atPrompt())) { restart(false); term.reset(); } else m.stopSending();
   const elsewhere = atPrompt() && term.rows[term.r][0][0] !== 65;       // at another drive's prompt: the commands are for A>
-  running = ''; m.type(ascii((elsewhere ? 'A:\r' : '') + forZ80(it.cmd))); say(it.info);
+  const area = atPrompt() && m.ram[USRCODE];     // and for user area 0. A command that wants another drive or area goes there itself
+  running = ''; m.type(ascii((area ? 'USER 0\r' : '') + (elsewhere ? 'A:\r' : '') + forZ80(it.cmd))); say(it.info);
   focusKeys();
 }
 // The Apple 1 is started again, and what a person would type at its monitor is typed for it
@@ -1191,9 +1194,9 @@ addEventListener('drop', e => { e.preventDefault(); document.body.classList.remo
 
 const HELLO = '<b><a href="https://github.com/robbbates/B8Script" target="_blank" rel="noopener">B8Script</a> is ready.</b> Type <code>12 text</code> to put in line 12, <code>12</code> to delete it, and anything else to run it at once. Put a space first if that starts with a digit. A name and then Ctrl-S saves the program on the card, Ctrl-O loads it, and Ctrl-D lists the card. '
   + '<span class="mouse">Your browser keeps Ctrl-W and Ctrl-N for itself: Alt with a letter is Ctrl here too. You can also paste text, or drop a file on the screen.</span>';
-const HELLO_CPM = '<b>CP/M 2.2 is ready.</b> Try <code>DIR</code>, <code>STAT</code>, or <code>B8S SUPERTRK.B8S</code>. The list above has what is on drive A:, and picking one types its command. '
+const HELLO_CPM = '<b>CP/M 2.2 is ready.</b> Try <code>DIR</code> or <code>STAT</code>, or <code>D:</code> and then <code>B8S SUPERTRK.B8S</code>. The list above has the programs, and picking one types its command. '
   + 'Open a file, or drop one on the screen, and it goes on to drive A:. The buttons by the card take files off again. Ctrl-C at the prompt starts CP/M afresh.';
-const HELLO_Z80 = '<b>CP/M 2.2 again, on a Z80,</b> with the same card as ROM bank 8. Try <code>BBCBASIC</code>, or <code>B8SZ SUPERTRK.B8S</code>. Games by other people are on drive B:, a C compiler and more on C:, and B8Script Lite with its games on D:. The list above types the commands for you. '
+const HELLO_Z80 = '<b>CP/M 2.2 again, on a Z80,</b> with the same card as ROM bank 8. Try <code>BBCBASIC</code>, or <code>D:</code> and then <code>B8SZ SUPERTRK.B8S</code>. Games by other people are on drive B:, a C compiler and more on C:, and B8Script on D:, with B8Script Lite in its <code>USER 1</code>. The list above types the commands for you. '
   + 'A file that you open or drop on the screen goes on to drive A:, so your own Z80 programs run here.';
 const HELLO_BASIC = '<b>BASIC is ready.</b> A line with a number is stored, and one without is run at once: try <code>PRINT 2+2</code>. <code>SAVE "NAME"</code>, <code>LOAD "NAME"</code> and <code>FILES</code> use the card. '
   + 'Power, reset and the toggles all clear its program. <span class="mouse">You can also paste a listing, or drop a .BAS file on the screen.</span>';
@@ -1243,6 +1246,7 @@ const HELLO_TEST = '<b>The test ROM,</b> for a new board: <code>docs/power-up.md
 const HELLO_FREE = '<b>The free runs,</b> for the first five chips of a new board. ROM banks 31, 30 and 29 have no use for RAM or the UART, so PC goes round for ever and '
   + 'nothing is sent: <b>it is right that nothing new comes on the screen.</b> On the board, a scope on <code>PC0</code> shows 1.8432 MHz in ROM bank 31, and each line after it half of the one before, down to 225 Hz on <code>PC13</code>. In ROM bank 30 it is all twice as fast, and the data lines move too. ROM bank 29 is for when <code>MARL</code> and <code>MARH</code> are in as well: it jumps to and fro, and moves every line of the seven chips.';
 const INFO = new Set([...Object.values(byId).map(it => it.info), ...STORIES.map(st => st.info)]);
+const helloMine = () => MINE_ON.size ? ' <b>From your own folder:</b> ' + [...MINE_ON].sort((a, b) => a[0] - b[0]).map(([d, n]) => `${n} file${n === 1 ? '' : 's'} on <code>${LETTERS[d]}:</code>`).join(', ') + '.' : '';
 function helloTest() {
   const i = FAULTS.findIndex(f => f.id === fault);
   return i < 0 ? HELLO_TEST : `<b>Fault ${i + 1}: something on this board is broken.</b> What does it say, and what would you look at? If it says nothing: a probe on <code>PC8</code> to <code>PC13</code> reads <code id="probe"></code>. `
@@ -1250,7 +1254,7 @@ function helloTest() {
 }
 function say(text) {                            // only this page's own texts hold markup. File names do not
   const el = $('say');
-  if (!text || INFO.has(text)) el.innerHTML = text || (isBasic() ? HELLO_BASIC : isZ80() ? HELLO_Z80 : isCpm() ? HELLO_CPM : isLisp() ? HELLO_LISP : isProlog() ? HELLO_PROLOG : isForth() ? HELLO_FORTH : isZork() ? HELLO_ZORK : isTest() ? helloTest() : isApple() ? HELLO_APPLE : isKim() ? (plugged ? HELLO_KIM : HELLO_KIM_T) : isChip() ? HELLO_CHIP : isReversi() ? HELLO_REVERSI : isChess() ? HELLO_CHESS : isFiles() ? HELLO_FILES : isEdit() ? HELLO_EDIT : isBench() ? HELLO_BENCH : isPascal() ? HELLO_PASCAL : isFlex() ? HELLO_FLEX : isUnix() ? (rkThere('r0') ? HELLO_UNIX : HELLO_UNIX_NOT) : isOs8() ? (rkThere('e0') ? HELLO_OS8 : HELLO_OS8_NOT) : kinds[m.bank] === 'free' ? HELLO_FREE : HELLO); else el.textContent = text;
+  if (!text || INFO.has(text)) el.innerHTML = text || (isBasic() ? HELLO_BASIC : isZ80() ? HELLO_Z80 + helloMine() : isCpm() ? HELLO_CPM + helloMine() : isLisp() ? HELLO_LISP : isProlog() ? HELLO_PROLOG : isForth() ? HELLO_FORTH : isZork() ? HELLO_ZORK : isTest() ? helloTest() : isApple() ? HELLO_APPLE : isKim() ? (plugged ? HELLO_KIM : HELLO_KIM_T) : isChip() ? HELLO_CHIP : isReversi() ? HELLO_REVERSI : isChess() ? HELLO_CHESS : isFiles() ? HELLO_FILES : isEdit() ? HELLO_EDIT : isBench() ? HELLO_BENCH : isPascal() ? HELLO_PASCAL : isFlex() ? HELLO_FLEX : isUnix() ? (rkThere('r0') ? HELLO_UNIX : HELLO_UNIX_NOT) : isOs8() ? (rkThere('e0') ? HELLO_OS8 : HELLO_OS8_NOT) : kinds[m.bank] === 'free' ? HELLO_FREE : HELLO); else el.textContent = text;
 }
 
 // ---------------------------------------------------------------- the SD card
@@ -1282,6 +1286,25 @@ const BUILT = new Map();
     if (wrong) throw new Error(`${st.file}: ${wrong}`);         // (tools/test_page.js would see that)
   }
   for (const [n, s] of made.sectors) BUILT.set(n, s);
+}
+// The folders E, E3 and so on in VMH11-files/cpm: what is in them is on that drive, in that user area, from the start. The person's own files are only
+// read. What a program changes on the drive is kept for the next time, as a whole file: see keepDrives
+const PAGE_FILES = new Card();                  // CP/M's drives as the page itself has them
+PAGE_FILES.sectors = new Map(BUILT);
+const MINE_ON = new Map();                      // drive -> how many files of the person's are on it
+let notOn = '';                                 // what did not go on, and why
+{
+  const made = new Card(), put = {};
+  made.sectors = BUILT;
+  for (const f of MINE.filter(it => it.on).sort((a, b) => a.path < b.path ? -1 : 1)) {
+    const [d, user] = f.on, area = user ? user + ':' : '', clean = part => part.toUpperCase().replace(/[^\x21-\x7e]|[<>.,;:=?*[\]]/g, '');
+    const dot = f.name.lastIndexOf('.'), stem = clean(dot > 0 ? f.name.slice(0, dot) : f.name) || 'FILE', end = dot > 0 ? clean(f.name.slice(dot + 1)).slice(0, 3) : '';
+    let name = area + stem.slice(0, 8) + (end && '.' + end);
+    for (let i = 1; put[d + name]; i++) name = area + stem.slice(0, 8 - String(i).length) + i + (end && '.' + end);     // (two long names that were cut to the same one)
+    const wrong = made.cpmAdd(d, name, unpack(f.data));
+    if (wrong) { notOn = notOn || `${f.path} did not go on: ${wrong}`; continue; }
+    put[d + name] = true; MINE_ON.set(d, (MINE_ON.get(d) || 0) + 1);
+  }
 }
 // FLEX's drives 1, 2 and 3 can have a disk of the person's own. Then that is what the drive is made of, in place of the page's: so
 // only the sectors that change have to be kept between visits. Which disk it is, is kept by its name
@@ -1341,9 +1364,9 @@ async function rkImage(f, p) {                  // a disk that is opened from th
   card.open(bytes, ...PARTS[p]); $('cardwhere').value = p; cardChanged();
   say(`${f.name} is the disk on ${rkName(p)}.` + rkAgain(p));
 }
-function markOf(part) {                         // a number for what that part of the card is made of
+function markOf(part, from = BUILT) {                         // a number for what that part of the card is made of
   const [first, count] = PARTS[part]; let mark = 0;
-  for (const [n, bytes] of BUILT) if (n >= first && n < first + count) for (const b of bytes) mark = Math.imul(mark, 31) + b + n | 0;
+  for (const [n, bytes] of from) if (n >= first && n < first + count) for (const b of bytes) mark = Math.imul(mark, 31) + b + n | 0;
   return mark;
 }
 const remember = (key, value) => { try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch (e) {} };
@@ -1363,21 +1386,64 @@ function fresh(first, count) {                  // that part of the card as the 
   for (const [n, d] of BUILT) if (n >= first && n < first + count) card.sectors.set(n, d.slice());
   card.power();
 }
+const chars = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); return s; };
 const same = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
 let full = false;                               // the browser would not keep the card, and the person has been told
+// CP/M's drives are not kept by their sectors. A file more in the person's folder, or in the page, would move all the others, and what was kept
+// would no longer fit. So they are kept by their files: those that are not as they came, {drive: {name: [the mark of what it came as, its marks,
+// its bytes]}}, with null for the bytes of one that was erased, and with 0 for a drive that has no directory. A drive's track 0, where CP/M is, has no files, and stays with the sectors
+const inDrives = n => n >= CPM_FIRST && n < CPM_FIRST + 16 * DRIVE_SECTORS && (n - CPM_FIRST) % DRIVE_SECTORS >= 64;
+const driveFiles = (c, d) => new Map(!c.cpmFormatted(d) ? [] : c.cpmFiles(d).map(f => [f.name, { marks: f.marks, data: c.cpmRead(d, f.name) }]));
+const markFile = f => f ? f.data.reduce((mark, b) => Math.imul(mark, 31) + b | 0, f.data.length + f.marks) : 0;         // 0: there was no such file
+const cameAs = {};                              // drive -> its files as they came, and their marks
+function came(d) {
+  if (!cameAs[d]) { const c = new Card(); c.sectors = BUILT; cameAs[d] = driveFiles(c, d); for (const f of cameAs[d].values()) f.mark = markFile(f); }
+  return cameAs[d];
+}
+function changedFiles(c, d, from) {             // what is not on drive d of the card c as it is in from
+  const out = {}, now = driveFiles(c, d);
+  for (const [name, f] of now) {
+    const was = from.get(name);
+    if (!was || was.marks !== f.marks || was.data.length !== f.data.length || !same(was.data, f.data)) out[name] = [was ? was.mark : 0, f.marks, btoa(chars(f.data))];
+  }
+  for (const [name, was] of from) if (!now.has(name)) out[name] = [was.mark, 0, null];
+  return out;
+}
+function keepDrives() {
+  const kept = {};
+  for (let d = 0; d < 16; d++) {
+    if (!card.cpmFormatted(d)) { kept[d] = 0; continue; }
+    const files = changedFiles(card, d, came(d));
+    if (Object.keys(files).length) kept[d] = files;
+  }
+  localStorage.setItem('drives', JSON.stringify(kept));
+}
+// Put on drive d what was kept of it. A file that is another one in the folder now is the folder's again; one that the folder has no more
+// is there only if it was changed here
+function putBack(d, kept) {
+  const from = came(d);
+  if (!kept) { for (const n of [...card.sectors.keys()]) if (inDrives(n) && Math.floor((n - CPM_FIRST) / DRIVE_SECTORS) === d) card.sectors.delete(n); return; }
+  for (const [name, [mark, marks, data]] of Object.entries(kept)) {
+    const was = from.get(name);
+    if (was && was.mark !== mark) continue;
+    if (data === null) card.cpmRemove(d, name); else card.cpmWrite(d, name, unpack(data), marks);
+  }
+}
 function keepCard() {                           // between visits, where the browser lets it: the sectors that are not as the page has them
   try {
+    keepDrives();
     const kept = {};
     for (const [n, d] of card.sectors) {
+      if (inDrives(n)) continue;
       const b = BUILT.get(n);
       if (b ? !same(d, b) : d.some(x => x)) kept[n] = btoa(String.fromCharCode.apply(null, d));
     }
-    for (const n of BUILT.keys()) if (!card.sectors.has(n)) kept[n] = '';
+    for (const n of BUILT.keys()) if (!card.sectors.has(n) && !inDrives(n)) kept[n] = '';
     localStorage.setItem('card3', JSON.stringify(kept)); full = false;
   } catch (e) {                                 // it keeps about 5 million characters for a page, and that is 7,500 sectors
     if (e.name !== 'QuotaExceededError' || full) return;
     full = true; say('The card now holds more than this browser keeps for a page. All goes on working, but what is written from now on is gone when the page is closed: save the image of the drive that matters. '
-      + "(A disk in your own folder counts only for what was changed on it.)");
+      + "(A disk in your own folder, or a drive's folder there, counts only for what was changed on it.)");
   }
 }
 const PARTS = { all: [0, ALL] };
@@ -1447,7 +1513,7 @@ function behindPascal() {
 }
 const behind = () => behindCpm() + behindPascal();
 function cardSoon() { card.changed = false; clearTimeout(later); later = setTimeout(cardChanged, 500); }     // the machine writes many sectors in a row
-let newDrive = '', newUnit = '', newFlex = false, newDisk = '', moved = false;     // the drives, the p-System's units, FLEX's drive 0 and its others, that are the page's again. And: what is kept is no longer right
+let newUnit = '', newFlex = false, newDisk = '', moved = false;     // the p-System's units, FLEX's drive 0 and its others, that are the page's again. And: what is kept is no longer right
 let goneDisk = '';                              // a disk of the person's own that was on a drive and is not in the folder any more
 for (const d of [1, 2, 3]) {
   let path = null; try { path = localStorage.getItem('mine' + d); } catch (e) {}
@@ -1508,11 +1574,34 @@ try {
     for (const n in old) if (+n >= 131072 && +n < CPM_FIRST) kept[n] = old[n];
     back.push(...theirsOf(old, 0), ...theirsOnOld(old)); moved = true;
   }
-  // What is kept is only the sectors that differ from the page's own. If the page has come with another drive A: or D: since, those would
-  // no longer fit round the new files: a directory of the old drive with the blocks of the new one. So then that drive is the page's.
-  // And so are the p-System's units 4, 5 and 10. What somebody files is on unit 9, and that comes empty. But the workfile is on unit 4:
+  // CP/M's drives, by their files. The page kept them by their sectors before 30 December 2026: what was on them is made files of now
+  const drives = JSON.parse(localStorage.getItem('drives') || 'null') || {};
+  for (let d = 0; d < 16; d++) {
+    const theirs = Object.keys(kept).filter(n => inDrives(+n) && Math.floor((n - CPM_FIRST) / DRIVE_SECTORS) === d);
+    if (theirs.length && drives[d] === undefined) {
+      const mark = localStorage.getItem('drive' + LETTERS[d]), was = new Card();
+      if (d > 3 || mark === String(markOf('d' + d, PAGE_FILES.sectors))) {      // the page's own files are what they were then
+        was.sectors = new Map(PAGE_FILES.sectors);
+        for (const n of theirs) if (kept[n]) was.sectors.set(+n, unpack(kept[n])); else was.sectors.delete(+n);
+        const page = driveFiles(PAGE_FILES, d); for (const f of page.values()) f.mark = markFile(f);
+        drives[d] = changedFiles(was, d, page);
+      } else {                                  // they are not: so only the files that are all the person's own, and those are whole in what was kept
+        const pages = new Set([0, 1, 2, 3].flatMap(on => PAGE_FILES.cpmFiles(on).map(f => Card.cpmArea(f.name)[1])));
+        for (const n of theirs) if (kept[n]) was.sectors.set(+n, unpack(kept[n]));
+        drives[d] = {};
+        for (const e of was.cpmEntries(d, null).entries) {
+          const plain = e.name.slice(0, 8).trimEnd() + (e.name.slice(8).trimEnd() && '.' + e.name.slice(8).trimEnd()), name = (e.user ? e.user + ':' : '') + plain;
+          if (Card.cpmName(plain) && !pages.has(plain) && (!e.blocks.length || was.sectors.has(was.dirAt(d) + e.blocks[0] * 32))) drives[d][name] = [0, e.marks, btoa(chars(was.cpmRead(d, name)))];
+        }
+      }
+      moved = true;
+    }
+    for (const n of theirs) delete kept[n];
+  }
+  // What is kept is only the sectors that differ from the page's own. If the page has come with other files since, those would
+  // no longer fit round the new ones. So then the p-System's units 4, 5 and 10 are the page's. What somebody files is on unit 9, and that comes empty. But the workfile is on unit 4:
   // files there with a name that the page's volume has not got are put on the new one. The same is done with what somebody has in our own folders
-  for (const [d, key] of [...Object.keys(Card.FOLDERS).map(f => [f, 'folder' + f]), ['d0', 'driveA'], ['d1', 'driveB'], ['d2', 'driveC'], ['d3', 'driveD'], [4, 'unit4'], [5, 'unit5'], [10, 'unit10'], ['f0', 'flex0'], ['f1', 'flex1'], ['f2', 'flex2'], ['f3', 'flex3'], ['r0', 'rk0'], ['r1', 'rk1'], ['r2', 'rk2'], ['r3', 'rk3'], ['e0', 'os80'], ['e1', 'os81']]) {
+  for (const [d, key] of [...Object.keys(Card.FOLDERS).map(f => [f, 'folder' + f]), [4, 'unit4'], [5, 'unit5'], [10, 'unit10'], ['f0', 'flex0'], ['f1', 'flex1'], ['f2', 'flex2'], ['f3', 'flex3'], ['r0', 'rk0'], ['r1', 'rk1'], ['r2', 'rk2'], ['r3', 'rk3'], ['e0', 'os80'], ['e1', 'os81']]) {
     const [first, count] = PARTS[d], on = n => +n >= first && +n < first + count;
     const mark = markOf(d);
     const before = localStorage.getItem(key), theirs = Object.keys(kept).filter(on);
@@ -1530,7 +1619,6 @@ try {
       if (d === 'f0') newFlex = true;
       else if (d[0] in RKKINDS) newRk += (newRk && ' and ') + rkName(d);
       else if (d[0] === 'f') { if (!goneDisk) newDisk += (newDisk && ' and ') + d[1]; }
-      else if (d[0] === 'd') newDrive += (newDrive && ' and ') + LETTERS[d[1]] + ':';
       else {
         newUnit += (newUnit && ' and ') + d;
         const has = card.vol(d).files.map(f => f.name);
@@ -1542,6 +1630,8 @@ try {
   for (const n in kept) {
     if (kept[n]) card.sectors.set(+n, Uint8Array.from(atob(kept[n]), ch => ch.charCodeAt(0))); else card.sectors.delete(+n);
   }
+  for (const d in drives) putBack(+d, drives[d]);
+  for (const letter of 'ABCD') localStorage.removeItem('drive' + letter);
   for (const [name, bytes, to] of back) if (typeof to === 'number') card.cpmWrite(to, name, bytes); else card.write(name, bytes, to || Card.folderOf(name));
   if (moved) keepCard();
   if (old && localStorage.getItem('card3')) localStorage.removeItem('card2');
@@ -1603,14 +1693,13 @@ $('cardfile').onchange = async e => {
   if (!wrong) $('cardwhere').value = folder;
   cardChanged(); say(wrong ? `${f.name} did not go on the card. ${wrong}` : `${f.name} is on the card, in folder ${folder}.`);
 };
-const chars = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); return s; };
 $('cardget').onclick = () => {
   const name = picked(); if (!name) return;
   if (onUnit()) { const data = card.volTake(drive(), name); give(name.replace(/\.TEXT$/, '.PAS'), /\.TEXT$/.test(name) ? chars(data) : data); return; }
   if (onFlex()) { const data = card.flexDisk(flexDrive()).takeOff(name); give(name, FlexDisk.text(name) ? chars(data) : data); return; }
   if (!onDrive()) { const data = card.read(name, where()); give(name, isText(name) ? chars(data) : data); return; }
   const data = card.cpmTake(drive(), name);
-  give(name, Card.cpmText(name, data) ? chars(data) : data);
+  give(Card.cpmArea(name)[1], Card.cpmText(name, data) ? chars(data) : data);
 };
 $('carddel').onclick = () => {
   const name = picked(); if (!name) return;
@@ -1638,7 +1727,8 @@ $('cardfmt').onclick = () => {
     cardChanged(); say(w === 'f0' ? "FLEX's drive 0 is as it was at the start: FLEX, and its commands." : w === 'f2' ? "FLEX's drive 2 is as it was at the start: the free programs." : `FLEX's drive ${flexDrive()} has an empty disk: ${card.flexDisk(flexDrive()).name}, 80 tracks of 72 sectors.`);
     return;
   }
-  const after = onRk() ? (rkMine[w] ? ' It will be as it is in your folder again.' : w === 'e0' ? ' It will be as it was at the start.' : ' It will be empty.') : w === '4' || w === '5' || w === '10' ? ' It will be as it was at the start.' : onFolder() ? '' : w === 'd0' || w === 'all' ? ' Drive A: will have CP/M and its programs again, as at the start.' : /^d[1-3]$/.test(w) ? ' It will have what came on it again.' : '';
+  const after = (onRk() ? (rkMine[w] ? ' It will be as it is in your folder again.' : w === 'e0' ? ' It will be as it was at the start.' : ' It will be empty.') : w === '4' || w === '5' || w === '10' ? ' It will be as it was at the start.' : onFolder() ? '' : w === 'd0' || w === 'all' ? ' Drive A: will have CP/M and its programs again, as at the start.' : /^d[1-3]$/.test(w) ? ' It will have what came on it again.' : '')
+    + (onDrive() && MINE_ON.has(drive()) ? ' The files in your own folder for it go on again.' : '');
   if (!twice($('cardfmt'), 'Erase it all?', `${what} will be lost.${after} Press the button again to do it.`)) return;
   if (w === 'all') for (const d of [1, 2, 3]) ownDisk(d);
   if (onRk()) {                                 // (rkMine's sectors are in BUILT: fresh put them back)
@@ -1651,7 +1741,7 @@ $('cardfmt').onclick = () => {
   cardChanged();
   say(onFolder() ? `Folder ${w} is as it was at the start: ${card.files(w).length} files.` : (w === 'all' ? 'The card is as it was at the start.'
     : onUnit() ? `Unit ${w} is ${w === '9' || w === '11' || w === '12' ? 'an empty volume' : 'as it was at the start'}: ${card.vol(+w).name}:.`
-    : w === 'd0' ? 'Drive A: is as it was at the start: CP/M, and its programs.' : /^d[1-3]$/.test(w) ? `Drive ${letter()}: is as it was at the start: ${card.cpmFiles(drive()).length} files.` : `Drive ${letter()}: is empty.`) + behind());
+    : w === 'd0' ? 'Drive A: is as it was at the start: CP/M, and its programs.' : card.cpmFiles(drive()).length ? `Drive ${letter()}: is as it was at the start: ${card.cpmFiles(drive()).length} files.` : `Drive ${letter()}: is empty.`) + behind());
 };
 $('cardsave').onclick = async () => {
   if (onFlex()) {
@@ -1864,8 +1954,7 @@ function pads(keys) {
 }
 
 pads([[], []]);
-showBank(); showCard(); restart(true); if (newDrive || newUnit || newFlex || newDisk || goneDisk || newRk) say((newDrive && `This page has new programs on CP/M's drive ${newDrive}, so that is as the page brings it, and files that you had put there are gone. `)
-  + (newFlex ? "This page has a new FLEX on FLEX's drive 0, so that is as the page brings it, and files that you had put there are gone. " : '')
+showBank(); showCard(); restart(true); if (newUnit || newFlex || newDisk || goneDisk || newRk || notOn) say((notOn && notOn + ' ') + (newFlex ? "This page has a new FLEX on FLEX's drive 0, so that is as the page brings it, and files that you had put there are gone. " : '')
   + (newRk && `There is another disk for ${newRk} now, or none, so what the machine had written on the old one is gone. `)
   + (newDisk && `The disk on FLEX's drive ${newDisk} is another one now, so what the machine had written on it is gone. `)
   + (goneDisk && `Not in your folder any more: ${goneDisk}. So the FLEX drive that had it is as the page brings it. `)

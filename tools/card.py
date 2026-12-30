@@ -19,6 +19,7 @@ UCSD p-System's volumes.
     python3 tools/card.py take CARD.IMG A: FOLDER   every file of a drive goes in the folder
     python3 tools/card.py take CARD.IMG A:PIP.COM FOLDER    or only that one
     python3 tools/card.py del CARD.IMG A:NAME ...   files off a drive
+                                                    D1: in place of D: is its user area 1, for all three
 
     python3 tools/card.py add CARD.IMG 4: SYSTEM.VOL    a volume of the p-System on to a card, as unit 4. The
                                                     same verbs with 4:, 5:, 9: to 12: do the rest:
@@ -367,7 +368,7 @@ class Card:
 
 
 class Drive:
-    """One of CP/M's drives on a card: an ordinary CP/M 2.2 disk. Only user 0's files are looked at."""
+    """One of CP/M's drives on a card: an ordinary CP/M 2.2 disk. A file of another user area than 0 has its number in front of its name: 1:LITE.COM"""
     PER_ENTRY = 8                       # blocks that one directory entry names: 16 bytes, two for each
     DIR_SECTORS = DIR_ENTRIES * 32 // SECTOR
     DIR_BLOCKS = DIR_ENTRIES * 32 // BLOCK
@@ -400,22 +401,30 @@ class Drive:
     @staticmethod
     def parts(name):
         """A name as CP/M keeps it: 8 characters and 3, in capitals."""
-        stem, _, kind = name.upper().partition('.')
+        stem, _, kind = name.upper().rpartition(':')[2].partition('.')
         if not 0 < len(stem) <= 8 or len(kind) > 3 or any(c in ' <>.,;:=?*[]' or not 32 < ord(c) < 127 for c in stem + kind):
             raise ValueError(f'{name} is not a name for CP/M: 8 characters, a dot, and 3')
         return stem.ljust(8).encode() + kind.ljust(3).encode()
+
+    @staticmethod
+    def area(name):
+        """The user area that a name says, 1 for 1:LITE.COM."""
+        number = name.rpartition(':')[0] or '0'
+        if not number.isdigit() or int(number) > 15:
+            raise ValueError(f'{name}: the user areas are 0 to 15')
+        return int(number)
 
     def files(self):
         """{name: its bytes, in whole records}"""
         found = {}
         for e in self.entries():
-            if e[0] != 0:
+            if e[0] > 15:
                 continue
             extent = (e[14] & 63) * 32 + (e[12] & 31)   # an entry holds eight extents of 16K
             records = (extent & 7) * 128 + e[15]
             blocks = [e[16 + 2 * i] | e[17 + 2 * i] << 8 for i in range(self.PER_ENTRY)]
             data = b''.join(self.card.get(self.block(b), BLOCK // SECTOR) for b in blocks if b)
-            found.setdefault(self.name_of(e), []).append((extent, data[:records * 128]))
+            found.setdefault((f'{e[0]}:' if e[0] else '') + self.name_of(e), []).append((extent, data[:records * 128]))
         return {name: b''.join(data for _, data in sorted(parts)) for name, parts in found.items()}
 
     def free(self):
@@ -425,10 +434,10 @@ class Drive:
         return BLOCKS - self.DIR_BLOCKS - len(used - set(range(self.DIR_BLOCKS))), sum(e[0] == 0xE5 for e in entries)
 
     def delete(self, name):
-        want, entries = self.parts(name), self.entries()
-        if not any(e[0] == 0 and bytes(b & 127 for b in e[1:12]) == want for e in entries):
+        want, area, entries = self.parts(name), self.area(name), self.entries()
+        if not any(e[0] == area and bytes(b & 127 for b in e[1:12]) == want for e in entries):
             raise KeyError(name)
-        entries = [b'\xE5' + e[1:] if e[0] == 0 and bytes(b & 127 for b in e[1:12]) == want else e for e in entries]
+        entries = [b'\xE5' + e[1:] if e[0] == area and bytes(b & 127 for b in e[1:12]) == want else e for e in entries]
         self.card.put(self.first, b''.join(entries))
 
     def write(self, name, data, far=False):
@@ -459,7 +468,7 @@ class Drive:
             blocks = [free.pop(0) for _ in range(-(-n // (BLOCK // 128)))]
             for j, b in enumerate(blocks):
                 self.card.put(self.block(b), data[1024 * i * 128 + j * BLOCK:][:BLOCK].ljust(BLOCK, b'\0'))
-            entries[slots[i]] = (b'\0' + want + bytes([extent & 31, 0, extent >> 5, n - 128 * (max(0, n - 1) // 128)])
+            entries[slots[i]] = (bytes([self.area(name)]) + want + bytes([extent & 31, 0, extent >> 5, n - 128 * (max(0, n - 1) // 128)])
                                  + b''.join(bytes([b & 255, b >> 8]) for b in blocks).ljust(16, b'\0'))
         self.card.put(self.first, b''.join(entries))
 
@@ -541,7 +550,10 @@ def main(args):
     raw = '--raw' in args
     args = [a for a in args if a != '--raw']
     verb, path, rest = (args + ['', ''])[0], (args + ['', ''])[1], args[2:]
-    drive = rest[0] if rest and len(rest[0]) >= 2 and rest[0][1] == ':' else None       # A: or A:NAME
+    drive, area, one = None, '', ''                       # A: or A:NAME, or with a user area, D1: or D1:NAME
+    if rest and re.match(r'[A-Za-z]\d*:', rest[0]):
+        drive, area, one = re.match(r'([A-Za-z])(\d*):(.*)', rest[0]).groups()
+        area = f'{int(area)}:' if int(area or 0) else ''
     if verb == 'make' and path and len(rest) < 2:
         card = Card()
         card.format()
@@ -606,11 +618,11 @@ def main(args):
         if verb == 'list' and not rest:
             print('\n'.join(listing(card)))
         elif verb == 'take' and drive and len(rest) == 2:
-            d, one = card.drive(drive[0]), drive[2:].upper()
+            d, one = card.drive(drive), one.upper()
             os.makedirs(rest[1], exist_ok=True)
-            for name in sorted(d.files()) if not one else [one]:
+            for name in sorted(n for n in d.files() if d.area(n) == int(area[:-1] or 0)) if not one else [area + one]:
                 data = d.take(name, raw)
-                open(os.path.join(rest[1], name), 'wb').write(data)
+                open(os.path.join(rest[1], name.rpartition(':')[2]), 'wb').write(data)
                 print(f'{d.letter}:{name:12} {len(data):8}')
         elif verb == 'take' and len(rest) == (2 if folder else 1):
             for f in [folder] if folder else FOLDERS:           # each of the card's folders becomes one on the PC, and `make` takes them back
@@ -618,9 +630,9 @@ def main(args):
                     os.makedirs(os.path.join(rest[-1], f), exist_ok=True)
                     print(f'{f + "/" + name.decode("latin-1"):18} {length:8}')
                     open(os.path.join(rest[-1], f, os.path.basename(name.decode('latin-1'))), 'wb').write(card.read(name, f))
-        elif verb == 'add' and drive and len(drive) == 2 and len(rest) > 1:
+        elif verb == 'add' and drive and not one and len(rest) > 1:
             for file in rest[1:]:
-                card.drive(drive[0]).add(os.path.basename(file), open(file, 'rb').read(), raw)
+                card.drive(drive).add(area + os.path.basename(file), open(file, 'rb').read(), raw)
             save(path, card)
         elif verb == 'add' and rest and not drive:
             for file in rest[1:] if folder else rest:
@@ -631,7 +643,8 @@ def main(args):
         elif verb == 'del' and rest:
             for name in rest:
                 if drive:
-                    card.drive(name[0]).delete(name[2:])
+                    letter, number, one = re.fullmatch(r'([A-Za-z])(\d*):(.*)', name).groups()
+                    card.drive(letter).delete((f'{int(number)}:' if int(number or 0) else '') + one.upper())
                 else:
                     f, _, one = name.rpartition('/')
                     card.delete(one.encode('latin-1'), f.upper() if f.upper() in FOLDERS else None)

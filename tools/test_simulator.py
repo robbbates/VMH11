@@ -148,10 +148,10 @@ const said = [c.hasCpm(), c.cpmFormatted(0), c.cpmFiles(0).length, c.cpmFree(0).
 const pip = c.cpmTake(0, 'PIP.COM'), hello = c.cpmTake(0, 'HELLO.ASM');
 const no = [c.cpmAdd(1, 'TOOLONGNAME.TXT', pip), c.cpmAdd(1, 'A.B.C', pip), c.cpmAdd(1, 'A?.TXT', pip)].filter(x => x).length;
 c.cpmAdd(1, 'pip2.com', pip); c.cpmAdd(1, 'Hello.asm', hello); c.cpmAdd(2, 'NOTES.TXT', Buffer.from('a line\\nanother\\r\\nno end'));
-c.cpmAdd(3, 'BIG.BIN', Buffer.alloc(100001, 7)); c.cpmAdd(3, 'EMPTY.TXT', Buffer.alloc(0)); c.cpmAdd(3, 'EXACT.BIN', Buffer.alloc(32768, 9));
-c.cpmAdd(0, 'B8S.COM', pip); c.cpmRemove(0, 'DDT.COM'); c.cpmRemove(3, 'NOSUCH.TXT');
+c.cpmAdd(4, 'BIG.BIN', Buffer.alloc(100001, 7)); c.cpmAdd(4, 'EMPTY.TXT', Buffer.alloc(0)); c.cpmAdd(4, 'EXACT.BIN', Buffer.alloc(32768, 9)); c.cpmAdd(4, '12:EXACT.BIN', Buffer.alloc(300, 8)); c.cpmAdd(4, '3:GONE.BIN', pip); c.cpmRemove(4, '3:GONE.BIN');
+c.cpmAdd(0, 'B8S.COM', pip); c.cpmRemove(0, 'DDT.COM'); c.cpmRemove(4, 'NOSUCH.TXT');
 store(c, process.argv[6]);
-fs.writeSync(2, `${m.lost}|${m.card.wrong.join(';')}|${said}|${no}|${Buffer.from(hello).toString('latin1').length}|${c.cpmFiles(3).map(f => f.name + ' ' + f.length)}`);
+fs.writeSync(2, `${m.lost}|${m.card.wrong.join(';')}|${said}|${no}|${Buffer.from(hello).toString('latin1').length}|${c.cpmFiles(4).map(f => f.name + ' ' + f.length)}`);
 fs.writeFileSync(1, Buffer.from(m.out));
 '''
 ZORK = '''
@@ -256,16 +256,19 @@ def cpm(path, machine, clone):
     ready.drive('B').add('pip2.com', pip)
     ready.drive('B').add('Hello.asm', hello_text)
     ready.drive('C').add('NOTES.TXT', b'a line\nanother\r\nno end')
-    ready.drive('D').add('BIG.BIN', bytes([7]) * 100001)
-    ready.drive('D').add('EMPTY.TXT', b'')
-    ready.drive('D').add('EXACT.BIN', bytes([9]) * 32768)
+    ready.drive('E').add('BIG.BIN', bytes([7]) * 100001)
+    ready.drive('E').add('EMPTY.TXT', b'')
+    ready.drive('E').add('EXACT.BIN', bytes([9]) * 32768)
+    ready.drive('E').add('12:EXACT.BIN', bytes([8]) * 300)
+    ready.drive('E').add('3:GONE.BIN', pip)
+    ready.drive('E').delete('3:GONE.BIN')
     ready.drive('A').add('B8S.COM', pip)
     ready.drive('A').delete('DDT.COM')
     made = cardfile.Card.load(path('cpm-made.img'))
-    free = ready.drive('A').free()[0] - 1                       # (before B8S.COM grew by a block, and DDT.COM's two went)
+    free = ready.drive('A').free()[0]                           # (B8S.COM took a block since then, and DDT.COM left one)
     differ = sorted(n for n in set(made.sectors) | set(ready.sectors) if bytes(made.sectors.get(n, bytes(512))) != bytes(ready.sectors.get(n, bytes(512))))
     if (differ or said != f'true,true,{len(build_cpm.files(clone))},{free},512' or no != '3' or hello != str(len(hello_text))
-            or big != 'BIG.BIN 100096,EMPTY.TXT 0,EXACT.BIN 32768' or made.drive('C').take('NOTES.TXT') != b'a line\r\nanother\r\nno end'):
+            or big != 'BIG.BIN 100096,EMPTY.TXT 0,EXACT.BIN 32768,12:EXACT.BIN 384' or made.drive('C').take('NOTES.TXT') != b'a line\r\nanother\r\nno end'):
         sys.exit(f"CP/M's drives: the page and tools/card.py do not make the same card: {said} {no} {hello} {big}, and sectors {differ[:8]} differ")
     print(f'CP/M: it starts, lists a drive and copies a file the same on the page as in the model: {len(js.stdout):,} characters, and the same card. '
           f'And the page puts files on CP/M\'s drives and takes them off as tools/card.py does')
@@ -276,14 +279,14 @@ def z80(path, machine, clone):
     rom = places.rom('z80.bin')
     ready = build_cpm.card(clone, z80=True)
     ready.save(path('z80.img'))
-    keys = b''.join(len(k).to_bytes(2, 'big') + k for k in (b'DIR D:\r', b'BBCBASIC\r', b'PRINT SIN(1)\r', b'*BYE\r', b'PIP B:=A:B8SZ.COM[V]\r'))
+    keys = b''.join(len(k).to_bytes(2, 'big') + k for k in (b'DIR D:\r', b'BBCBASIC\r', b'PRINT SIN(1)\r', b'*BYE\r', b'PIP B:=D:B8SZ.COM[V]\r'))
     env = dict(os.environ, MODEL_CARD=path('z80.img'), MODEL_CARD_OUT=path('z80-c.img'), MODEL_QUIET='60000000')
     c = subprocess.run([path('model'), 'bursts', rom, '640', '0'], check=True, capture_output=True, env=env, input=keys)
     js = subprocess.run(['node', path('cpm.js'), machine, rom, path('z80.img'), path('z80-js.img'), path('cpm-made.img')], check=True, capture_output=True, input=keys)
     lost, wrong = js.stderr.decode().split('|')[:2]
     c_card, js_card = (cardfile.Card.load(path(n)) for n in ('z80-c.img', 'z80-js.img'))
     if (js.stdout != c.stdout or lost != '0' or wrong or b'card:' in c.stderr or c_card.sectors != js_card.sectors
-            or js_card.drive('B').files() != {**ready.drive('B').files(), 'B8SZ.COM': ready.drive('A').files()['B8SZ.COM']} or b'0.841470985' not in js.stdout):
+            or js_card.drive('B').files() != {**ready.drive('B').files(), 'B8SZ.COM': ready.drive('D').files()['B8SZ.COM']} or b'0.841470985' not in js.stdout):
         sys.exit(f'the Z80: the page and the model do not do the same\n{wrong}\n{c.stderr[:200]!r}\n{js.stdout[-300:]!r}\n{c.stdout[-300:]!r}')
     print(f'the Z80: BBC BASIC and a copy are the same on the page as in the model: {len(js.stdout):,} characters, and the same card')
 

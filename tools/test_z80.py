@@ -182,37 +182,37 @@ def bbc():
 def b8sz():
     """B8Script for the Z80, plain and with its editor."""
     card = T.image('b8sz0.img', own_card())
-    out, stats, _ = typed('b8sz', b'B8SZ PI.B8S\r\xfc30\r\xfc', card, ['3.1415926535 8979323846'])
+    out, stats, _ = typed('b8sz', b'D:\rB8SZ PI.B8S\r\xfc30\r\xfc', card, ['3.1415926535 8979323846'])
     first = T.seconds(stats, -3)
     # the editor: two lines, run, written to a file and listed. Then a mistake, which the checked build finds, and ^X leaves
-    keys = b'B8SE\r\xfc1 1 2+#\r2 "/;hello/;"$\r\x07MINE.B8S\x17\x0c ++\r\x18\xfcB8SZ MINE.B8S\r'
+    keys = b'D:\rB8SE\r\xfc1 1 2+#\r2 "/;hello/;"$\r\x07MINE.B8S\x17\x0c ++\r\x18\xfcB8SZ MINE.B8S\r'
     out, stats, after = typed('b8se', keys, card, ['3\r\nhello', 'Err s @'])
-    assert out.count('3\r\nhello') == 2 and after.drive('A').files()['MINE.B8S'].startswith(b'1 2+#\r\n"/;hello/;"$\r\n\x1a'), out
-    say('b8sz', f'B8Script for the Z80: 30 digits of pi in {first:.1f} s. With its editor: two lines put in, run, written to a file and run from A>')
+    assert out.count('3\r\nhello') == 2 and after.drive('D').files()['MINE.B8S'].startswith(b'1 2+#\r\n"/;hello/;"$\r\n\x1a'), out
+    say('b8sz', f'B8Script for the Z80: 30 digits of pi in {first:.1f} s. With its editor: two lines put in, run, written to a file and run from D>')
 
 
 def lite():
-    """B8Script Lite, on drive D:, with its editor: a program made and saved, and one of drive D:'s."""
+    """B8Script Lite, in user area 1 of drive D:, with its editor: a program made and saved, and one that is there."""
     card = T.image('lite0.img', own_card())
-    keys = b'D:\rLITE MINE.B8S\r\xfcI\r1 2+#"/M/J"$\r\rL1\rG\rW\r\x03\xfcDIR MINE.*\rLITE PI.B8S\r\xfcG\r30\r\x03\xfc'
+    keys = b'D:\rUSER 1\rLITE MINE.B8S\r\xfcI\r1 2+#"/M/J"$\r\rL1\rG\rW\r\x03\xfcDIR MINE.*\rLITE PI.B8S\r\xfcG\r30\r\x03\xfc'
     out, stats, after = typed('lite', keys, card, ['D: MINE     B8S', '3.1415926535 8979323846'])
-    assert after.drive('D').files()['MINE.B8S'].startswith(b'1 2+#"/M/J"$\r\n\x1a')
+    assert after.drive('D').files()['1:MINE.B8S'].startswith(b'1 2+#"/M/J"$\r\n\x1a')
     say('lite', 'B8Script Lite: a line put in with its editor, listed, run and written to the card, and then 30 digits of pi')
 
 
 def litegames():
-    """Every program on drive D: starts, and prints something of its own."""
+    """Every program in user area 1 of drive D: starts, and prints something of its own."""
     card = T.image('games0.img', own_card())
     names = [os.path.basename(where) for where in T.build_cpm.LITE]
 
     def one(name):
-        keys = b'D:\rLITE %s.B8S\r\xfcG\r' % name.encode() + {'HEXDUMP': b'PI.B8S\r', 'LEDIT': b'X.TXT\r', 'PI': b'9\r', 'SIEVE': b'1\r'}.get(name, b' \r1\r')
+        keys = b'D:\rUSER 1\rLITE %s.B8S\r\xfcG\r' % name.encode() + {'HEXDUMP': b'PI.B8S\r', 'LEDIT': b'X.TXT\r', 'PI': b'9\r', 'SIEVE': b'1\r'}.get(name, b' \r1\r')
         out, stats, _ = T.run('g_' + name, keys, card=card, budget=6e7, gap=1500)
         said = out.split('.B8S\r', 1)[1].split('G\r', 1)[1].strip()
         assert len(said) > 10, out
         return len(said)
     sizes = at_once(one, names)
-    say('litegames', f'the {len(names)} programs for Lite on drive D: all start')
+    say('litegames', f'the {len(names)} programs for Lite, in user area 1 of drive D:, all start')
 
 
 def others():
@@ -339,9 +339,9 @@ def work_card():
 
 WORK = [('turbo', f'Turbo Pascal compiles `LONG.PAS`, {len(long_pas().splitlines())} lines', b'TURBO\r\xfcYWLONG\rC\xfc', 3),
         ('work', '`WORK.COM`, that Turbo Pascal made', b'WORK\r', 1),
-        ('b8sz', '`B8SZ PI`, 30 digits', b'B8SZ PI.B8S\r\xfc30\r\xfc', 3),
-        ('sievez', '`B8SZ SIEVE`, 1 pass', b'B8SZ SIEVE.B8S\r\xfc1\r\xfc', 2),
-        ('litepi', '`LITE PI`, 30 digits', b'D:\rLITE PI.B8S\r\xfcG\r30\r\xfc', 3),
+        ('b8sz', '`B8SZ PI`, 30 digits', b'D:\rB8SZ PI.B8S\r\xfc30\r\xfc', 3),
+        ('sievez', '`B8SZ SIEVE`, 1 pass', b'D:\rB8SZ SIEVE.B8S\r\xfc1\r\xfc', 2),
+        ('litepi', '`LITE PI`, 30 digits', b'D:\rUSER 1\rLITE PI.B8S\r\xfcG\r30\r\xfc', 3),
         ('bbcs', 'BBC BASIC, a loop of sines', b'BBCBASIC\r\xfcFOR I%=1 TO 200:A=A+SIN(I%):NEXT:PRINT A\r\xfc', 1),
         ('asm', '`ASM BIG`, for an 8080', b'ASM BIG\r', 1)]
 

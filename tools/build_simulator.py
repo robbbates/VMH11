@@ -21,6 +21,7 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_cpm                                        # noqa: E402
+from asm80 import assemble                              # noqa: E402
 import card as cardfile                                 # noqa: E402
 import build_flex                                       # noqa: E402
 import build_chip8                                      # noqa: E402
@@ -142,7 +143,7 @@ LISP = {
               '(chase)', [['w', 'a s d', 'q'], []]),
 }
 # CP/M's menu: what is typed, a word for the list, and what the line under the screen says. Then
-# come the B8Script programs that tools/build_cpm.py put on drive A:, each run with B8S
+# come the B8Script programs that tools/build_cpm.py put on drive D:, each run with B8S. Lite's are in user area 1 there
 CPM = [('DIR\r', 'DIR — the files on the drive', 'Every file on the drive. <code>DIR B:</code> shows another drive, and <code>DIR *.COM</code> only the programs.'),
        ('STAT *.*\r', 'STAT — how big each file is', '<code>STAT</code> alone says how much room the drive has left, and <code>STAT DSK:</code> how the drive is laid out.'),
        ('TYPE HELLO.ASM\r', 'TYPE HELLO.ASM — shows a text', 'Ctrl-S stops the text where it is, and any key lets it go on.'),
@@ -153,7 +154,7 @@ CPM = [('DIR\r', 'DIR — the files on the drive', 'Every file on the drive. <co
        ('PIP B:=A:*.COM[V]\rDIR B:\r', 'PIP — copy every program to drive B:', '<b>PIP</b> copies files: here every .COM file to drive B:, reading each back to check it.')]
 # What only the Z80 has, in ROM bank 9's menu
 Z80 = [('BBCBASIC\r', 'BBC BASIC', '<b>BBC BASIC</b> for the Z80, by R. T. Russell. Lines go in with numbers: <code>10 PRINT SIN(1)</code>, then <code>RUN</code>, <code>LIST</code>, <code>SAVE "NAME"</code>. <code>*BYE</code> leaves.'),
-       ('B8SE\r', 'B8SE — B8Script with its line editor', '<b>B8Script</b> as it is in ROM bank 0: <code>12 text</code> puts in line 12, and Ctrl-G runs it all. Ctrl-Z, or Ctrl-C twice, leaves.'),
+       ('D:\rB8SE\r', 'B8SE — B8Script with its line editor', '<b>B8Script</b> as it is in ROM bank 0: <code>12 text</code> puts in line 12, and Ctrl-G runs it all. Ctrl-Z, or Ctrl-C twice, leaves.'),
        ('TURBOSET\r', 'TURBOSET — sets up your own Turbo Pascal 3', '<b>Turbo Pascal 3</b> is Borland\'s, and not on this page. If you have it, open or drop <code>TURBO.COM</code>, <code>TURBO.MSG</code> and <code>TURBO.OVR</code> one at a time. '
         'Then <code>TURBOSET</code> sets it up for this screen, once, and <code>TURBO</code> starts it.')]
 # By other people, on drives B: and C:. tools/build_cpm.py has the list, and banks/computers/cpm-disk/others/README.md whose they are
@@ -230,7 +231,7 @@ def read(*path):
 
 
 def under_cpm(b8s, name, clone):
-    """The word for the list and the line of how to use it, for a B8Script program on CP/M's drive A:."""
+    """The word for the list and the line of how to use it, for a B8Script program on CP/M's drive D:."""
     item = b8s.get(name + '.B8S')
     if item:
         return item['name'].replace(' — ', ' — ', 1), item['info']
@@ -327,6 +328,12 @@ def built_card(clone):
     return {'fill': fill, 'packed': [[n, packed(bytes(data))] for n, data in runs] + volumes(clone)}
 
 
+def user_at():
+    """Where CP/M keeps the user area that one is in: a cell of the BDOS."""
+    source = open(os.path.join(places.CPM, 'bdos.asm'), encoding='latin-1').read()
+    return assemble(f'origin\tequ\t{cardfile.BDOS}\n' + source, {'origin': 1})[2]['usrcode']
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--clone', required=True)
@@ -355,14 +362,14 @@ def main():
     prolog = [{'id': f'prolog/{name}.PL', 'name': f'{name} — {tag}', 'file': f'{name}.PL', 'prolog': True,
                'info': f'<b>{name}</b>, in Prolog: {tag}. {how}', 'src': read(places.programs('prolog'), name + '.PL'), 'keys': [['( )', '[ ]', '; ,'], ['. Ret']]}
               for name, (tag, how) in PROLOG.items()]
-    ours = [{'id': f'cpm/{n}', 'name': f'{word} (B8S {os.path.basename(n)}.B8S)', 'keys': b8s[os.path.basename(n) + '.B8S']['keys'] if os.path.basename(n) + '.B8S' in b8s else [[], []],
-             'cmd': f'B8S {os.path.basename(n)}.B8S\r', 'info': info}
+    ours = [{'id': f'cpm/{n}', 'name': f'{word} (D:B8S {os.path.basename(n)}.B8S)', 'keys': b8s[os.path.basename(n) + '.B8S']['keys'] if os.path.basename(n) + '.B8S' in b8s else [[], []],
+             'cmd': f'D:\rB8S {os.path.basename(n)}.B8S\r', 'info': info}
             for n in build_cpm.PROGRAMS for word, info in [under_cpm(b8s, os.path.basename(n), args.clone)]]
     trek = read(places.CPM, 'programs', 'TREK.BAS').replace('\r\n', '\r').replace('\n', '\r')
-    ours.append({'id': 'cpm/TREK', 'name': 'TREK — a small Star Trek, in Tiny BASIC (TREK.BAS)', 'keys': [[], NUMBERS], 'cmd': 'B8S TINYBAS.B8S\r' + trek + 'RUN\r', 'info': TREK})
+    ours.append({'id': 'cpm/TREK', 'name': 'TREK — a small Star Trek, in Tiny BASIC (TREK.BAS)', 'keys': [[], NUMBERS], 'cmd': 'D:\rB8S TINYBAS.B8S\r' + trek + 'RUN\r', 'info': TREK})
     groups.append({'group': "CP/M's own programs", 'items': [{'id': f'cpm/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []]}
                                                             for i, (cmd, name, info) in enumerate(CPM)]})
-    groups.append({'group': 'B8Script programs and games, under CP/M', 'items': ours})
+    groups.append({'group': 'B8Script programs and games, on drive D:', 'items': ours})
     z80 = [{'id': f'z80/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []], 'z80': True} for i, (cmd, name, info) in enumerate(Z80)]
     groups.append({'group': 'For the Z80 only', 'items': z80})
     groups.append({'group': 'By other people, on drives B: and C:', 'items': [{'id': f'others/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []], 'z80': True}
@@ -371,9 +378,9 @@ def main():
     for where in build_cpm.LITE:
         name = os.path.basename(where)
         word, info = under_cpm(b8s, name, args.clone)
-        lite.append({'id': f'lite/{name}', 'name': f'{word} (D:LITE {name}.B8S)', 'cmd': f'D:\rLITE {name}.B8S\rG\r', 'info': info.replace(' Needs a checked build.', ''),
+        lite.append({'id': f'lite/{name}', 'name': f'{word} (D1:LITE {name}.B8S)', 'cmd': f'D:\rUSER 1\rLITE {name}.B8S\rG\r', 'info': info.replace(' Needs a checked build.', ''),
                      'keys': b8s[name + '.B8S']['keys'] if name + '.B8S' in b8s else [[], []], 'z80': True})
-    groups.append({'group': 'B8Script Lite programs and games, on drive D:', 'items': lite})
+    groups.append({'group': 'B8Script Lite programs and games, on drive D:, user area 1', 'items': lite})
     groups.append({'group': 'Lisp programs', 'items': lisp})
     groups.append({'group': 'Prolog programs', 'items': prolog})
     forth = [{'id': f'forth/{name}', 'name': f'{name} — {tag}', 'file': f'{name}.FTH', 'forth': True, 'cmd': start, 'keys': keys, 'info': f'<b>{name}</b>, in Forth: {tag}. {how}'}
@@ -415,7 +422,7 @@ def main():
     for mark, text in (('PROGRAMS', json.dumps(groups, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')),
                        ('ROMS', json.dumps(roms)), ('CARD', json.dumps(card, separators=(',', ':'))),
                        ('STORIES', json.dumps(stories, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')),
-                       ('FILES', json.dumps(files)), ('MACHINE', read('simulator', 'machine.js'))):
+                       ('FILES', json.dumps(files)), ('USRCODE', str(user_at())), ('MACHINE', read('simulator', 'machine.js'))):
         assert page.count(f'/*{mark}*/') == 1, mark
         page = page.replace(f'/*{mark}*/', text)
     # the MIT licence wants its text to go along with every copy, and the page holds copies
