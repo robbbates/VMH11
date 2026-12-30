@@ -19,7 +19,7 @@
         round 2: some 6,500 games with round 1's numbers, 2,500 positions a move:     425,000 more. With both together: 1 of 100 more, too little to tell
         PULL=30 build/chess_train fit OUT 8 mob,free,ourking,theirking,shelter,bare,open,half,bishops ALL THE FILES
    PULL holds the numbers back to the guess: without it, a square where a king hardly ever stands gets a number out of three games.
-   WITHOUT names what was tried and thrown out: it brought less in matches than it costs the ROM to count. See notes/handoff-chess.md.
+   WITHOUT names what was tried and thrown out: it brought less in matches than it costs the ROM to count.
 
    THE IDEA. A position is worth the sum of some numbers: one for each piece on its square, one for each doubled pawn, and so on. From the sum
    comes how likely it is that White wins: s(sum) = 1 / (1 + 10^(-sum / 400)), the curve that chess players' ratings use too. Take a position whose

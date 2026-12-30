@@ -1,6 +1,6 @@
 # Software for CP/M: what there is, and what its owners say
 
-30 December 2026. The first collection of [Robb's plan](roadmap.md#later-software-for-everything). **What he picked is on drives B: and C: of the ready card now:** [the list, with what allows each](../banks/computers/cpm-disk/others/README.md).
+As of 30 December 2026. **The best of it is on the ready card:** [the list, with what allows each](../banks/computers/cpm-disk/others/README.md).
 
 "Runs" means that it was started on ROM bank 9 in the model, each instruction held against the reference, and did what the line says. No more than that was tried. Everything else was only read.
 
@@ -41,7 +41,7 @@ What people gave each other from 1977 on. Tony Nicholson read his boxes of 8-inc
 | CPMUG 23 | STOIC, a relative of Forth | |
 | CPMUG 34 | SAM76, a language that works on text | Does not run: it jumps into the BIOS of one machine |
 | CPMUG 15 | Othello, in FORTRAN | Runs |
-| CPMUG 21, 22, 26, 27, 54 | Games in BASIC: some for [our BASICs](../docs/fbasic.md) | |
+| CPMUG 21, 22, 26, 27, 54 | Games in BASIC: some for [our BASICs](fbasic.md) | |
 | CPMUG 39 | Music in three voices. It wiggled a pin of the 8080 that we do not have | |
 | SIG/M 21 to 28 | Pascal/Z programs: a calculator, an adventure, contests | `CALC` runs |
 | SIG/M 118 | XLISP's source | |

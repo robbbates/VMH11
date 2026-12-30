@@ -129,7 +129,7 @@ advent.z6                              6      10  011123   117,904   19,520  Not
 
 **What fits is most of them.** Of the stories in the archive's `games/zcode` folder, counted once for each issue,
 416 of the 420 of version 5 fit, and 217 of the 248 of version 8: 95% of the two together. A version 8 story is
-usually a big one, and the 31 that don't fit are big ones too. [`notes/adventures-count.md`](../notes/adventures-count.md)
+usually a big one, and the 31 that don't fit are big ones too. [`docs/adventures-count.md`](adventures-count.md)
 has a wider count, by how much dynamic memory each has.
 
 **Fitting is not the same as being quick.** The more dynamic memory a story has, the fewer slots are left for the rest

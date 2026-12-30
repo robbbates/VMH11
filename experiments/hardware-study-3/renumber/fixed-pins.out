@@ -1,8 +1,0 @@
-seed 23, 1500000 tries:
-  WR = S0 S2 S4 + S1 S2 S3 S4 + S1 S2 S4 S5 + S0 S1 S4 S5
-  CTL: ROM_OE 8 RD 6 A_OE 5 A_LD 4 PC_LD 3 MARL_LD 7 MARH_LD 4 MAR_CNT 5 WR 4  = 46
-  SEQ: S0 12 S1 17 S2 14 S3 14 S4 13 S5 12 F0 4 F1 4 F2 5 P5 1  = 96
-  products past a pin's room: 3.  /RD could flicker in 0 changes.  bits with a second job wrong: 0
-  at a reset: /WR comes on from 0 steps that do not write; goes off and on again from 0 that do
-  cost 262
-  numbers: FETCH=28 RESET=0 WAKE=1 op_a=40 op_rom=8 op_ram+=10 op_ram=18 cell_op=3 cell_dec=35 cell_dec_pop=11 a_ram+=62 a_ram=21 a_ram_ptr=54 a_ram_ptr_pop=59 rom_ram+=55 rom_ram+2=61 block=30 a_marl=52 rom_marl=48 ram_marl=50 a_marl_p=44 rom_marl_p=45 ram_marl_p=34 a_marh=9 rom_marh=5 ram_marh=41 ram_marh_lmp=33 inm=42 ram_marl_sta=2 c_op=26 c_ops=38 c_dec=47 c_pop=39 c_sta=46 c_sta_i=58 c_lml=57 c_lml_p=56 c_ldm=37 c_stc=15 c_stc2=14 c_call=7 c_ret=6 jump_page=12 jump_low=20 jump_short=22 disp_page=32 disp_low=49 call_page=31 call_low=29 call_to_page=4 call_to_low=16 ret_page=27 ret_low=17

@@ -96,7 +96,7 @@ These were looked at, and nothing was found by which their authors let them be p
 |---|---|---|---|
 | `vibe`, a block editor like `vi`, by Samuel A. Falvo II | `vibe-2.1ans.fs` | **Yes:** `1 vibe`. `i` to type, Esc, `Q` to end. Then `FLUSH` | "All Rights Reserved" |
 | Pentomino solver, by Bruce Hoyt | `pentomino.fs` | **Yes,** after `INCLUDE GFORTH.FTH`. It starts by itself, and Ctrl-C stops it | Not said |
-| Counting primes, by Albert van der Horst | `programs/yapcp.fs` | **Yes,** after `INCLUDE GFORTH.FTH`: `10000 PI .` says 1229 | Yes, under the GPL. It is a benchmark and hard to read, so it was left out. It can come in if Robb wants it, with the licence's text |
+| Counting primes, by Albert van der Horst | `programs/yapcp.fs` | **Yes,** after `INCLUDE GFORTH.FTH`: `10000 PI .` says 1229 | Yes, under the GPL. It is a benchmark and hard to read, so it was left out. |
 | Three Sudoku solvers, by Robert Spykerman and Jorge Acereda | `programs/sodoku.fs`, `sodoku2.fs`, `sudoku4.fs` | They load, and then the return stack is full. The third needs 32 bits too: it keeps two bits for each of nine digits in a number | Not said |
 | A fourth, by Anton Ertl | `programs/sudoku3.fs` | No: it wants gforth's `struct` | Not said |
 | Text editors MF and LF, by Leo Wong, and BMW, made from MF by Bruce McFarling | `mf-1.0a.fs`, `lf-0.0.12f.fs`, `programs/bmw008.zip` | MF and LF not: they want `ALLOCATE` and `FREE`. BMW was not tried | "All rights reserved" for Leo Wong's part, which is most of it |

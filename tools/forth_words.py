@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""How many steps does a word of the Forth take?      python3 experiments/forth/words.py ['DUP DROP' ...]
+"""How many steps does a word of the Forth take?      python3 tools/forth_words.py ['DUP DROP' ...]
 
 It stands in a loop 4 times and 8 times, and the loop goes round 1000 times and 3000 times: so typing, compiling and the loop itself
 all fall out. A word that leaves something behind has a DROP after it, and the number is for both."""
@@ -7,8 +7,7 @@ import concurrent.futures
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools'))
-import harness_forth                                                    # noqa: E402
+import harness_forth                                                  
 
 WORDS = ['DUP DROP', 'OVER DROP', 'SWAP', '1 DROP', '5 DROP', '500 DROP', '500 +', '5 +', '1+', 'DUP +', '2DUP 2DROP', 'ROT ROT ROT', '>R R>', 'R@ DROP', 'I DROP', 'V @ DROP', 'DUP V !',
          'V 2@ 2DROP', 'DUP C@ DROP', 'N', 'M', 'DUP 0= DROP', '2DUP < DROP', '2DUP = DROP', '2DUP AND DROP', 'DUP IF THEN', 'DUP 77 * DROP', 'DUP 7 / DROP', '2DUP 7 */ DROP']

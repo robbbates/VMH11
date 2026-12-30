@@ -22,7 +22,6 @@ The tools are plain Python 3, with nothing to install. Run them from the reposit
 | `python3 tools/build_stepper.py` | `stepper/index.html`. Build the ROMs first |
 | `python3 tools/cheat_sheet.py --pdf` | `docs/cheat-sheet`, as `.md`, `.html` and `.pdf` |
 | `python3 tools/block_diagram.py` | `docs/block-diagram.svg` |
-| `python3 tools/box_outline.py` | `kicad/serpac-17s.kicad_pcb`: the outlines of the two boards for a Serpac 17S box |
 | `python3 tools/build_kicad.py` | The schematic. **With `--board` it places every part anew, and what has been routed is lost** |
 
 ## Is the hardware right?
@@ -51,7 +50,7 @@ Nearly every ROM is held against a second version of the same thing, written apa
 | BASIC with decimals | `python3 tools/test_fbmath.py`, then `python3 tools/test_fbasic.py` (C, 15 minutes). `--random 60`, `--programs`. `tools/paste_basic.py --rom fbasic`, `tools/test_card.py --basic fbasic` | `BASIC_ROM=fbasic tools/bench_basic.py` |
 | Lisp | `python3 tools/test_lisp.py` (C). `--stress` collects before every new cell. `--long` | `tools/bench_lisp.py`. `tools/lisp_trace.py '(+ 1 2)'` shows it at work |
 | Prolog | `python3 tools/test_prolog.py`, against GNU Prolog (`apt-get install gprolog`). `--random 150` makes up more. `python3 tools/test_prolog_dialogue.py`: programs, files, trace, memory running full, and the manual's dialogues | `tools/prolog_trace.py 'X = f(1).'` shows it at work |
-| Forth | `python3 tools/test_forth.py` (C, 1 minute). `suite`, `ours`, `leaks`, `programs`, `paste` or `times` for a part. After a change in `kernel.fs`: `python3 tools/forth_rows.py` first | `experiments/forth/words.py 'DUP DROP'`, and `INCLUDE SIEVE.FTH` |
+| Forth | `python3 tools/test_forth.py` (C, 1 minute). `suite`, `ours`, `leaks`, `programs`, `paste` or `times` for a part. After a change in `kernel.fs`: `python3 tools/forth_rows.py` first | `tools/forth_words.py 'DUP DROP'`, and `INCLUDE SIEVE.FTH` |
 | UCSD Pascal | `python3 tools/test_pascal.py` (C) | `tools/test_pascal.py speed` |
 | CP/M, 8080 | `python3 tools/test_cpm.py` (C, B, F). `exm` is all of 8080EXM, half an hour | `tools/test_cpm.py speed` |
 | CP/M, Z80 | `python3 tools/test_z80.py` (C, B, F). `zexdoc` is ten minutes on four processors | `tools/test_z80.py speed` |

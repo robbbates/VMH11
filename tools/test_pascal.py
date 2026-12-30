@@ -11,7 +11,7 @@ Nearly every run of the ROM is held against a second p-machine, tools/pmachine.c
 the program counter, the stack, the frames, what was stored, all of RAM, what was printed, and at the end the card. That one was
 written from the p-System's manual and its sources, and not from the ROM. But one person wrote both, and can have read a thing wrongly
 twice. So what the eleven programs in banks/languages/pascal/psystem/test/ print is kept too, in banks/languages/pascal/psystem/test/results/. Peter Miller's ucsd-psystem-vm, a
-third machine, printed the same; notes/maintaining.md lists where it did not, and why.
+third machine, printed the same; docs/maintaining.md lists where it did not, and why.
 
 Where a card is pulled out or refuses a sector the second machine can't follow. Those runs are judged by what is on the
 screen and on the card afterwards.

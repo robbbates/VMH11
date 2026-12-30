@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How many cells of Forth's data stack should be in registers: none, one or two?
 
-    python3 experiments/forth/top.py
+    python3 tools/forth_top.py
 
 Each basic word is written here in the best way found for each of the three, and tools/asm.py says how many steps it takes, with
 the way to the next word. A cell in registers saves a fetch where a word uses it, and costs a move where it only pushes it down.
@@ -10,8 +10,7 @@ One wins, so that is what banks/languages/forth/forth.asm has. docs/forth.md has
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools'))
-import asm                                              # noqa: E402
+import asm                                            
 
 CELLS = 'TL=$00;TH=$01;SL=$02;SH=$03;WL=$04;WH=$05;DSP=$08;IPL=$0A;IPH=$0B'     # T is the top cell, S the one below it
 NEXT = 'INC IPL;LMP;DISP JNZ'

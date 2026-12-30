@@ -677,7 +677,7 @@ BYTE printed what readers sent in, and says that it did not check it.
 
 ### What a word takes
 
-In steps, the way to the next word included. 7.4 of them are a microsecond. `python3 experiments/forth/words.py 'DUP DROP'` measures any others.
+In steps, the way to the next word included. 7.4 of them are a microsecond. `python3 tools/forth_words.py 'DUP DROP'` measures any others.
 
 | | | | |
 |---|---|---|---|
@@ -693,7 +693,7 @@ In steps, the way to the next word included. 7.4 of them are a microsecond. `pyt
 
 ### How many cells of the stack in registers
 
-Each was written out in the best way found, for none, one and two, and the assembler counted: `python3 experiments/forth/top.py`. The look at the stack is left out here: it is the same 7 steps for each.
+Each was written out in the best way found, for none, one and two, and the assembler counted: `python3 tools/forth_top.py`. The look at the stack is left out here: it is the same 7 steps for each.
 
 | | None | **One** | Two |
 |---|---|---|---|

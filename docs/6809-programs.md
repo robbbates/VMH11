@@ -1,4 +1,4 @@
-# Programs from the FLEX archive, for Robb to pick from
+# Programs from the FLEX archive that are worth having
 
 The archive's 1,378 disks were read by `tools/flexcat.py`: **4,881 programs** once each, however many disks hold
 them, **1,734 of them for the 6809** and 1,439 BASIC files. The catalogue is a table, one program to a line: its
@@ -8,7 +8,7 @@ document beside it, and the disks that hold it.
     python3 tools/flexcat.py FOLDER-OF-DSKS catalogue.tsv
 
 From it, the programs below were tried on the 6809 bench, from drive 1 beside FLEX's system disk, with keys typed:
-moves played, a sheet saved, programs compiled and run. Robb took all of them; [Where they are](#where-they-are)
+moves played, a sheet saved, programs compiled and run. [Where they are](#where-they-are)
 says which disk each is on.
 
 **How well it runs:** *plays* or *works* means it was used for real; *in part* says what stopped; *starts* means
@@ -113,7 +113,7 @@ it, `/Q` quits.
 
 ## Where they are
 
-Robb took every program above (2026-12-29). `tools/flexpicks.py` makes their disks from a folder of the archive's
+`tools/flexpicks.py` makes disks of every program above from a folder of the archive's
 `.DSK`s and a clone of [B8Script](https://github.com/robbbates/B8Script):
 
     python3 tools/flexpicks.py ARCHIVE-FOLDER OUT-FOLDER
@@ -128,7 +128,7 @@ Robb took every program above (2026-12-29). `tools/flexpicks.py` makes their dis
 | `FREE` | Small C, SWEEP and Rowland's Kermit, from [`banks/computers/flex/software/free/`](../banks/computers/flex/software/free/README.md) |
 
 Only `FREE`'s three programs may be passed on. They are in the repository, in `banks/computers/flex/software/free/`, and the simulator page
-has their disk on FLEX's drive 2. Every other disk is for Robb's own card. On the page they come out of his folder
+has their disk on FLEX's drive 2. Every other disk is for a card of your own. On the page they come out of the folder
 `VMH11-files\flex`: [`simulator/README.md`](../simulator/README.md).
 
 flexemu's disk tool (`dsktool -c`, built from flexemu's source) finds every one of these disks sound, and the files

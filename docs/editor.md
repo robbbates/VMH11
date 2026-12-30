@@ -59,7 +59,7 @@ If a row that belongs here stands one row further down already, the terminal is 
 
 ### It only says what both terminals know
 
-Robb's terminal is Picoterm. Its source was read for this ([RC2014Z80/picoterm](https://github.com/RC2014Z80/picoterm), the commit `affa16a` of 20 January 2024), and the page's is in this repository. They differ, and the editor stays with what they share:
+A terminal board that many use is Picoterm. Its source was read for this ([RC2014Z80/picoterm](https://github.com/RC2014Z80/picoterm), the commit `affa16a` of 20 January 2024), and the page's is in this repository. They differ, and the editor stays with what they share:
 
 | | Picoterm, 80 columns | The page |
 |---|---|---|

@@ -321,7 +321,7 @@ There are 53 steps, and each has a number. Those are two different jobs.
 | `c_ldm` | `101101` |
 | **One condition covers all eight** | **`10x1xx`** |
 
-There are some 10 to the 81st ways to hand out the numbers, about as many as there are atoms in the universe, so nobody tries them all. The search starts with a random one, swaps two numbers, and counts. Better is kept. Worse is sometimes kept too, less and less often, so that it does not get stuck on the first small hill. It takes a minute or two for some hundred thousand swaps. The numbers in the machine came out of such a search. [The program is here.](../experiments/sequencer/README.md)
+There are some 10 to the 81st ways to hand out the numbers, about as many as there are atoms in the universe, so nobody tries them all. The search starts with a random one, swaps two numbers, and counts. Better is kept. Worse is sometimes kept too, less and less often, so that it does not get stuck on the first small hill. It takes a minute or two for some hundred thousand swaps. The numbers in the machine came out of such a search. [The program is here.](../tools/step-search/README.md)
 
 **Does only one bit change from step to step, as in a Gray code?** No. Usually two or three do. It could not be otherwise: FETCH goes on to 37 different steps, and a number of six bits has only six neighbours. For some nanoseconds CTL sees a mixture of the old number and the new one, and for nearly every wire that does no harm, since nobody looks until the tick. The one exception is the order to read, because of the UART (stop 5). So the search also had to find numbers in which no mixture gives that order by mistake.
 

@@ -8,7 +8,7 @@ A second board, for whoever wants it. It gives VMH11 a hex keypad and eight digi
 
 ![The panel: digits, lights and toggles on the left, 24 keys and a round reset button on the right](panel.svg)
 
-A sketch, to scale but for the details. The panel is drawn as 163.2 x 114.9 mm, which is what fits under the lid of [Robb's box](../kicad/README.md#robbs-own-box-a-serpac-17s), and the keys are 19.05 mm apart. The 60 mm of digits (0.36 inch ones) just fit beside them.
+A sketch, to scale but for the details. The panel is drawn as 163.2 x 114.9 mm, and the keys are 19.05 mm apart. The 60 mm of digits (0.36 inch ones) just fit beside them.
 
 ## The keys
 
@@ -51,7 +51,7 @@ A reset leaves all three high, which is idle. The other bits of a read are nobod
 - **Write it with `STA $F0` only,** as with the UART. The GAL takes the byte just as `/WR` goes high, and that instruction is the one after which the address stands still.
 - **Three resistors of 2.2k to +5V,** on data, clock and select. The data wire needs one, because both sides only ever pull it low. The other two need theirs because the TM1638 wants 3.5 V for a 1, and a 22V10 promises only 2.4.
 - **The digits are common cathode.**
-- **`$FEF1` to `$FEF7` stay free,** and so does `/IRQ`. A second UART wants all eight addresses, the panel's too. There is [an idea for that](../notes/cards.md): this GAL could choose between the panel and three cards.
+- **`$FEF1` to `$FEF7` stay free,** and so does `/IRQ`. A second UART wants all eight addresses, the panel's too. This GAL could choose between the panel and a few small cards: an idea, and no more yet.
 
 ### Which key goes where
 

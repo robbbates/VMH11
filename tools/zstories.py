@@ -5,7 +5,7 @@
                                                     of it is dynamic memory, and whether Zork's ROM can play it
     python3 tools/zstories.py take FILE.zblorb OUT  the story out of a Blorb file, as OUT
     python3 tools/zstories.py count FOLDER          every story in the folder and the folders in it, counted by its
-                                                    dynamic memory and its length: the table in notes/adventures-count.md
+                                                    dynamic memory and its length: the table in docs/adventures-count.md
     python3 tools/zstories.py stack FOLDER [N]      the same stories, each played by Frotz for the opening and some
                                                     forty ordinary commands, to see how deep its stack goes. N at a time
 

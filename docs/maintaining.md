@@ -1,6 +1,6 @@
 # Before you change a ROM
 
-What the sessions that wrote the ROMs learned the hard way. The manuals in `docs/` say how each ROM works. This says what will bite you. How to test each is in [`docs/building.md`](../docs/building.md).
+What was learned the hard way while the ROMs were written. The manuals in `docs/` say how each ROM works. This says what will bite you. How to test each is in [`docs/building.md`](building.md).
 
 ## All of them
 
@@ -60,7 +60,7 @@ What the sessions that wrote the ROMs learned the hard way. The manuals in `docs
 
 - `BNE` and the other seven go astray if they jump to their own second byte, whose value would be `$FF`. To put it right would cost every branch backwards 2 steps.
 - BASIC keeps one key while a program runs, and does not refuse a `MEMORY SIZE?` above 40448.
-- `--set OWNPAGE` builds a ROM that keeps page `$D1` for itself: 0.5% to 2% faster. Robb chose not to.
+- `--set OWNPAGE` builds a ROM that keeps page `$D1` for itself: 0.5% to 2% faster. It is not the usual build.
 - WozMon and Integer BASIC are not here, for no written licence was found. From a card of your own, `WOZMON.A1` takes over from the ROM's monitor.
 
 ## The KIM-1
@@ -105,7 +105,7 @@ What the sessions that wrote the ROMs learned the hard way. The manuals in `docs
 
 ## FLEX and the 6809
 
-It has a page of its own, for work on it is going on: [`handoff-6809.md`](handoff-6809.md).
+How it works is in [`6809.md`](6809.md). When bytes are added, the assembler may cut a busy piece into two holes with a `JMP` between, and programs get slower with no change of their own. So `python3 tools/test_6809.py speed` after a change; `LOOSE WHOLE` keeps a piece in one.
 
 ## The test ROM
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The programs picked from the FLEX archive, on disks of their own: notes/6809-picks.md has the list.
+"""The programs picked from the FLEX archive, on disks of their own: docs/6809-programs.md has the list.
 
     python3 tools/flexpicks.py ARCHIVE OUT
 
@@ -29,7 +29,7 @@ sys.path.insert(0, HERE)
 import build_flex                                       # noqa: E402
 import flexdisk                                         # noqa: E402
 
-# ---- the BASIC games that ran, and the archive disk each came from (notes/6809-picks.md, Fun, row 5). DIET, POET,
+# ---- the BASIC games that ran, and the archive disk each came from (docs/6809-programs.md, Fun, row 5). DIET, POET,
 #      BIORYTM, SNOOPY, ADVENTUR, BINGO and MONSTER stop with another BASIC's errors, so they are not here
 BASIC_GAMES = {
     'BASIC_1': 'LIFETIME CIVILWAR HEXPAWN SPACEWAR SWARINST FOOTBALL FROGRACE HANGMATH BLUFF BUCCE CHASE EASTER HATE '
@@ -109,7 +109,7 @@ DISKS = {
 # ---- archive disks put in OUT as they are (a short track 0 made as long as the others)
 WHOLE = {'MCCOSHC': 'SJT022', 'INTROLC': 'BB174', 'JMCC': 'C001', 'KERMITC': 'BB178', 'PIESRC': 'PIE_SJT033'}
 
-# ---- DynaCalc's INSTALL, as notes/6809-picks.md has it: no S-BUG; input by a routine of our own, FLEX's INCHNE at
+# ---- DynaCalc's INSTALL, as docs/6809-programs.md has it: no S-BUG; input by a routine of our own, FLEX's INCHNE at
 #      $D370; proceed; the key 1 as a test; an ANSI terminal named VMH11 ANSI; the arrow keys and bell as given;
 #      no setup or reset strings; inverse video for HILITE (ESC [7m, and ESC [0m); the backspaces and the printer
 #      as given; keep the helps; change nothing

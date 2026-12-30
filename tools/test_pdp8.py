@@ -11,7 +11,7 @@
 
 It needs a C compiler. tools/pdp8_bench.c runs the ROM, and tools/pdp8_ref.h is the second PDP-8.
 
-THE STUDY'S SESSION (experiments/pdp8/session.txt) wants a disk with Adventure, chess, FOCAL and a C compiler, which are not DEC's, and are
+THE STUDY'S SESSION (banks/computers/pdp8/test-session.txt) wants a disk with Adventure, chess, FOCAL and a C compiler, which are not DEC's, and are
 not in this repository. It is the PiDP-8/I project's ock.rk05: banks/computers/pdp8/software/README.md says how to build it. The tests look for it in
 banks/computers/pdp8/ext/, which git does not see, or in the folder $OS8. Without it they are left out, and the last line says which.
 """
@@ -36,7 +36,7 @@ B = os.path.join(HOME, 'build')
 EXT = os.environ.get('OS8', os.path.join(HOME, 'ext'))
 ROM = places.rom('pdp8.bin')
 CFG = os.path.join(B, 'rom.cfg')
-SESSION = os.path.join(ROOT, 'experiments', 'pdp8', 'session.txt')
+SESSION = os.path.join(ROOT, 'banks', 'computers', 'pdp8', 'test-session.txt')
 HERTZ = 7372800
 PASSED, LEFT_OUT = [], []
 FUZZ = 1000                     # thousand programs on each seed

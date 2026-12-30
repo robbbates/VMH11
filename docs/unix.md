@@ -108,7 +108,7 @@ An empty drive can be made a Unix disk too: `/etc/mkfs /dev/rk1 4872`. Then `mou
 
 ## Another system: RT-11
 
-**DEC's own RT-11, version 4, starts in this ROM as it is.** Robb tried it on the simulator page on 29 December 2026: its prompt came, and `DIR` listed 106 files. Nothing was made for it: the ROM plays the machine, and does not know which system is on the disk.
+**DEC's own RT-11, version 4, starts in this ROM as it is.** It was tried on the simulator page: its prompt came, and `DIR` listed 106 files. Nothing was made for it: the ROM plays the machine, and does not know which system is on the disk.
 
 `SHOW CONFIGURATION` is RT-11's own opinion of the machine, which it finds out by trying: "PDP 11/35,40 Processor", "Extended Instruction Set (EIS)", "60 Cycle System Clock". All three are what this ROM means to be. The monitor starts at 150076, so it leaves a program 52K of the 56K. `TYPE` of a long file and TECO's way in and out worked too. The assembler, the linker and the big editors are on the disk, and have not been tried. FORTRAN and BASIC are not on it: DEC sold them apart.
 
@@ -138,8 +138,7 @@ instructions for decimals. Each one traps, and a library that the program brings
 | `ls -l /bin` | 28 |
 | `cc hello.c` | 31 |
 
-An instruction takes 68 of the machine's steps on the average, or 9 microseconds, with a loop that is done in one go counted as the instructions that it stands for. One by one they take 83. A real PDP-11/40 took some 2. The handoff has
-[what each change to the ROM brought](../notes/handoff-pdp11.md#step-3-what-each-change-brought).
+An instruction takes 68 of the machine's steps on the average, or 9 microseconds, with a loop that is done in one go counted as the instructions that it stands for. One by one they take 83. A real PDP-11/40 took some 2.
 
 ## How it works inside
 

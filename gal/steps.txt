@@ -16,7 +16,7 @@
 ; for one step. PC_LD takes the byte of its own step as the low half, and the one before it as the page. P0-P4 are in PC's chips
 ; and P5 is in SEQ, which keeps it at 0 for DISP.
 ;
-; The numbers were found by a search, experiments/sequencer/search2.c: they make the equations short, and they keep
+; The numbers were found by a search, tools/step-search/search2.c: they make the equations short, and they keep
 ; /RD quiet. The bits of a number do not all change at the same moment. So between two steps CTL sees a
 ; mixture of both numbers for some nanoseconds, and no mixture may turn /RD on: the UART would take that
 ; for a read, and lose a character. Two of the bits have a second job in other chips:

@@ -454,6 +454,6 @@ Asked of the same run, where 393 million instructions took 2.65 steps each:
 and the card at the end. It covers eleven programs that go through the language, the five in `banks/languages/pascal/programs`, programs with reals, with several files, with both and with neither, each through `R`, `X` and a power-off, sessions in the editor and the filer, keys typed ahead, a paste at full speed, slow cards, no card, a card that refuses, one that is pulled out at 40 moments, and a full volume. And the compiler compiles itself, through 9.7 million p-codes, and the
 result is the same to the byte.
 
-What the programs print was also compared with Peter Miller's own p-machine for today's computers, a third one. Where the two differ, and which is right, is in [`notes/maintaining.md`](../notes/maintaining.md#the-p-machine).
+What the programs print was also compared with Peter Miller's own p-machine for today's computers, a third one. Where the two differ, and which is right, is in [`docs/maintaining.md`](maintaining.md#the-p-machine).
 
 **What was not tested:** a real card, a real terminal, the real machine. Of the volume `UTILITY:`, its programs were not gone through. `A(ssem` and `D(ebug` have nothing here to run. A volume of the full 16 MB was made but not filled.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The two board outlines for a Serpac 17S box: the computer's, and a panel board under the sloped lid.
 
-    python3 tools/box_outline.py                        kicad/serpac-17s.kicad_pcb: the two outlines, and nothing else
+    python3 tools/box_outline.py OUTLINES.kicad_pcb     makes that file: the two outlines, and nothing else
     python3 tools/box_outline.py kicad/vmh11.kicad_pcb  the same two in place of that board's outline. No part moves
                                                         but H1 to H4, which go to four of the box's own bosses.
                                                         tools/build_board.py does this for every new board
@@ -36,7 +36,7 @@ LEAN = THICK / 2 * math.tan(TILT)
 
 COMPUTER = dict(
     name='COMPUTER', centre=(76.5, 57.5),
-    half=168.4 / 2,                             # mm. Robb measured 6.65 x 4.65 as the most that goes in. This is
+    half=168.4 / 2,                             # mm. 6.65 x 4.65, measured, is the most that goes in. This is
     back=117.6 / 2, front=117.6 / 2,            # 6.63 x 4.63, which is also what the drawing gives at the bosses' height
     line=APART * INCH, lean=0,
     post=0.32 / 2 * INCH, cut=0.32 / 2 * INCH + SPARE, hole='MountingHole_3.2mm_M3')
@@ -132,13 +132,12 @@ def new_hole(board, name, ref):
     return f
 
 
-def main(path=None):
-    if path:
+def main(path):
+    if os.path.exists(path):
         board = pcbnew.LoadBoard(path)
         for s in [s for s in board.GetDrawings() if s.GetLayer() == pcbnew.Edge_Cuts]:
             board.Delete(s)
     else:
-        path = os.path.join(ROOT, 'kicad', 'serpac-17s.kicad_pcb')
         board = pcbnew.CreateEmptyBoard()
     known = {f.GetReference(): f for f in board.GetFootprints()}
     first = [known.get(f'H{n}') or new_hole(board, COMPUTER['hole'], f'H{n}') for n in range(1, 9)]

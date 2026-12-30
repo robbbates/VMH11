@@ -1,6 +1,6 @@
 # Drives B: and C: programs for CP/M by other people
 
-Robb picked them on 30 December 2026, out of [what there is](../../../../notes/cpm-picks.md). `tools/build_cpm.py` puts every file of these folders on the ready card, but for the licences and the sources. All were run on ROM bank 9 in the model, each instruction held against a second Z80.
+Picked out of [what there is](../../../../docs/cpm-programs.md). `tools/build_cpm.py` puts every file of these folders on the ready card, but for the licences and the sources. All were run on ROM bank 9 in the model, each instruction held against a second Z80.
 
 | Folder | Drive | What | Whose, and what allows it | From, and what was changed |
 |---|---|---|---|---|

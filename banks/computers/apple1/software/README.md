@@ -34,6 +34,6 @@ No byte and no line came from any other version. `mist64/msbasic`, the well-know
 
 ## What is not here
 
-- **WozMon.** Its author, Steve Wozniak, is reported to have said that anybody may copy it, and he has written that he passed the Apple 1's schematics out freely: <https://woz.org/important-product-start-industry-given-away/>. No written word of his about the monitor itself was found from here. Whether it goes in is Robb's to say. Until then, whoever has it can put it on a card: `WOZMON.A1` takes the place of our monitor at every reset.
+- **WozMon.** Its author, Steve Wozniak, is reported to have said that anybody may copy it, and he has written that he passed the Apple 1's schematics out freely: <https://woz.org/important-product-start-industry-given-away/>. No written word of his about the monitor itself was found from here. So it is not here. Whoever has it can put it on a card: `WOZMON.A1` takes the place of our monitor at every reset.
 - **Apple's Integer BASIC.** No licence for it was found. From a card it loads at `$E000`. `tools/test_apple1.py` runs with these two if they are in `banks/computers/apple1/software/ext/`, which Git does not keep, as `WOZMON.A1` and `INTBASIC.A1`.
 - **Klaus Dormann's tests** are GPL. `tools/test_apple1.py` fetches them into `banks/computers/apple1/software/ext/` when it needs them.

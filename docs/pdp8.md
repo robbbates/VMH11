@@ -161,7 +161,6 @@ About 190,000 instructions a second, **half of a real PDP-8/I** of 1968. The dis
 | Adventure, the first time: it builds its files | 562, some 9 minutes |
 | Adventure, every other time, and six commands | 28 |
 
-[The handoff](../notes/handoff-pdp8.md) has the whole table, and what each step brought.
 
 ## DEC's words
 
@@ -220,7 +219,7 @@ behind it stands a made-up instruction that brings PC on. So the same code does 
 cell. If interrupts are on, the ROM puts the number of another page into that cell, where every byte sends `DISP` to the careful way. So **a jump finds out for nothing that there is something to look at.** With interrupts on, one jump in 32 then asks the keyboard, the printer and the disk.
 
 **6. One loop is done in one go.** `ISZ X`, `JMP .-1` counts to 4,096 and does nothing else: a way to let time pass. That was three quarters of the instructions of `HELP`. When `ISZ` runs over in its low byte, once in 128 counts, the ROM looks whether the next instruction is the jump back, and if so, X is 0 at once.
-The program sees the same registers and memory. **But a program that measures time by such a loop finds that none has passed.** [The handoff](../notes/handoff-pdp8.md#the-loop-that-only-waits) says how to take it out.
+The program sees the same registers and memory. **But a program that measures time by such a loop finds that none has passed.** To take it out, put `ISZR` in place of `ISZL` in `pdp8.asm`, twice.
 
 **7. The disk** is an RK8E, DEC's controller for the PDP-8. A sector of a drive is a sector of the card, 256 words. The whole transfer is done within the instruction that starts it. If the card was pulled out, the ROM starts it again and tries again.
 

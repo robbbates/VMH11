@@ -26,7 +26,7 @@ On the simulator page it goes in as it is, `.gz` too: "Open a file", or the fold
 Toomey: "Novell owns the copyright on these versions of UNIX (as well as others): 1st, 2nd, 3rd, 4th, 5th, 6th & 7th Editions, PWB/UNIX,
 Mini UNIX, and 32V. In 2002, Caldera provided a BSD-style source license for these systems." But Caldera's own letter names the
 editions 1 to 7 and 32V, and not MINI-UNIX, and the system itself says "RESTRICTED RIGHTS" when it starts. So what is certain is that the archive
-offers it, and this repository only says where. [The study](../../../notes/unix-study.md#1-may-it-be-passed-on) has all of it.
+offers it, and this repository only says where.
 
 ## What is here
 

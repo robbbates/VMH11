@@ -10,7 +10,7 @@ In each step one block talks on the bus and another listens. That is the move in
 - **There is no instruction register.** SEQ holds the number of the step, and goes from step to step by a table, [`gal/steps.txt`](../gal/steps.txt). 53 steps make 224 codes.
 - **16 registers,** which are the first cells of page `$FE`. Stacks live in RAM.
 - **One clock** of 7.3728 MHz, for the machine and the UART. The blocks get it as `CLKD`.
-- `INTR` and `/IRQ` reach SEQ, and nothing in it looks at them yet: [`notes/interrupts.md`](../notes/interrupts.md).
+- `INTR` and `/IRQ` reach SEQ, and nothing in it looks at them yet. They are there for a timer or a card of your own.
 
 ## An instruction is a row of steps
 

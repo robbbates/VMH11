@@ -4,7 +4,7 @@ ROM bank 17 makes VMH11 a CHIP-8: a processor of 1977 that was never made of any
 
 Set the toggles for ROM bank 17 (+16 and +1 on) and press reset. The games are on the SD card; five are in the ROM too, so it plays without one.
 
-**None of this has been near the board, a panel, a real card or a real Picoterm.** It runs in `tools/model.c`, and Robb played it in the simulator on 30 December 2026: it plays well, and the terminal keeps up.
+**None of this has been near the board, a panel, a real card or a real Picoterm.** It runs in `tools/model.c` and in the simulator, where it plays well, and the terminal keeps up.
 
 - [How to play](#how-to-play): the keys, the dots, the list, a game of your own
 - [The games](#the-games)

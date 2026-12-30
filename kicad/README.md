@@ -4,7 +4,7 @@ Open `vmh11.kicad_pro` in KiCad 7 or later.
 
 - **Schematic:** one A2 sheet, finished: [as a PDF](vmh11-schematic.pdf). Its GAL pins come straight from `gal/*.pld`. **The netlist:** [to read](../docs/netlist.md), and [`vmh11.net`](vmh11.net).
 - **Board:** two layers. **Not finished:** the parts are placed and nothing is routed. There are no ground zones yet: those are left for the routing. The Gerbers come here when a board has been built and works.
-- **Its outline is not final either.** The one in the file is for a box that Robb has lying around ([below](#robbs-own-box-a-serpac-17s)). The board for everybody else gets a plain rectangle around the same parts and tracks.
+- **Its outline** will be a plain rectangle. Put it in any box that you like.
 - **The data bus has `D7` at the top in every GAL that reads it,** and the DIPs all have their notch at the top.
 - **The flash and the UART are in PLCC sockets,** with through-hole pins. The flash has its pin 1 at the top. **The UART is
   turned, with its pin 1 to the right:** of the four ways, that one has the fewest connections that cross.
@@ -60,23 +60,6 @@ let go. They stand in the order of a binary number, and the ROM bank is the sum 
 lever pointing **away** from pin 1. Check yours with a meter: if it works the wrong way round,
 turn the switch round, since pin 3 is not connected. With none fitted, RN2 chooses ROM
 bank 0. The holes are 2.54 mm apart, so wires to toggles on a panel fit too.
-
-## Robb's own box: a Serpac 17S
-
-**You don't need this box, and VMH11 is not made for it.** It is what Robb had. What follows is for his, or for you if you have the same one.
-
-`serpac-17s.kicad_pcb` has the outlines of two boards for it, side by side: the computer's, for the bottom, and a panel board that hangs under the sloped lid. `tools/box_outline.py` draws them, and each number in it is from Serpac's drawing.
-
-| | Computer | Panel |
-|---|---|---|
-| Size | 168.4 x 117.6 mm (6.63 x 4.63 in) | 163.2 x 114.9 mm (6.43 x 4.52 in) |
-| Holes | 8 of 3.2 mm, for #4 screws into the posts on the floor | 8 of 3.7 mm: the lid's posts are upright and the board leans 12 degrees, so the screws go through it at an angle |
-| Cut out | 6 places for the long posts that hold the box together, 0.5 mm wider all round | The same 6 |
-| Room | 7.9 mm under it | 9.7 mm between it and the lid |
-
-- **Between the two boards** there are 13.5 mm at the front and 35 mm at the back, less the solder joints under the panel board. So tall parts go to the back.
-- **The panel is shorter** because the ends of the lid lean in. At its back edge the holes are only 2.9 mm from the edge: the lid's back wall is right behind those posts.
-- **Try it in paper first.** `serpac-17s-paper.pdf` has both at full size. Print it at 100%, check its ruler, cut it out and put it in the box. The outlines come from the drawing, and no board has been in a box yet.
 
 ## Power
 
