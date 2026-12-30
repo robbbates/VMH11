@@ -1,0 +1,391 @@
+.DHO
+%
+
+Small-C Tracer                                               Version 1.0
+
+
+.DHE
+%
+
+Small-C Tracer                                               Version 1.0
+
+
+.DFO
+%
+
+                               Page %%%%
+
+
+.DFE
+%
+
+                               Page %%%%
+
+
+
+                       Trace/Debugger for Small-C
+                       ==========================
+
+
+INTRODUCTION
+============
+
+The Small-C Tracer allows you to single-step your Small-C  programs,  to
+examine  variables  and to run up to a particular point in your program.
+Small-C is not a pure code compiler; instead it generates  "intermediate
+code"   which   is  then  interpreted  by  the  run-time  package.  This
+intermediate code is in fact the assembly  language  of  a  hypothetical
+machine,   better  suited  to  running  C  programs  than  an  eight-bit
+microprocessor such as the 6801. A full description of  the  instruction
+set used by Small-C is given later.
+
+The  tracer  operates  at  the  intermediate code level, not at C source
+level. To be able to trace a program you must have an  assembly  listing
+of the area of your program that you are interested in, so that you will
+be able to find out where you are at any time.
+
+
+
+RUNNING THE TRACER
+==================
+
+The program to be traced must have already been compiled and  assembled.
+Let us suppose that it is called "PROG.CMD" on the working drive. To run
+it normally, all you type is  "1.PROG"  (assuming  drive  1  to  be  the
+working drive). To run the program under the tracer, type
+
++++TRACE PROG
+
+The  tracer  will  load  (from the system drive) and will itself load in
+your program. Instead of the program running, however, the  tracer  will
+display  the  first  instruction,  give you a prompt and wait for you to
+give it an instruction. For example:
+
+PC=822A SP=BFFF TOS=CE04 REG=9000 1C CALL  8285
+Trace:
+
+The first line displays the state of the intermediate-code  machine,  as
+follows:
+
+PC (Program Counter) is the address of the i-code instruction  about  to
+    be executed. This address can be found on the assembly listing.
+
+SP  (Stack  Pointer) is the address of the last item on the stack of the
+    i-code machine (i.e. the Top of Stack).
+
+TOS (Top Of Stack) is the value pointed to by the Stack Pointer.  It  is
+    either  a subroutine return address, a local variable or a parameter
+    that has been pushed onto the stack prior to calling a subroutine.
+
+REG (REGister) is the 16-bit working register of the i-code machine.
+
+The rest of the status line gives the hex value of the opcode  about  to
+be executed (as a guide to finding your way around the assembly listing)
+and the mnemoonic corresponding to that opcode. If the mnemonic requires
+an operand this is displayed. Mnemonic descriptions are given later.
+
+The prompt "Trace:" signals the tracer's readiness to accept one of  the
+following commands. All entries may be in upper or lower case.
+
+
+
+R AAAA [N]
+Run the program up to address  AAAA.  The  optional  parameter  N  is  a
+(decimal)  number  of  times  that  the program should pass address AAAA
+before stopping. The spaces between the parameters are  put  in  by  the
+tracer; you must type a carriage return at the end of the line.
+
+
+
+G
+Run the program without stopping, as if the tracer had not been used  at
+all.
+
+
+
+S
+Single-step the program. Before each  intermediate-code  instruction  is
+executed, the status line will be displayed and the tracer will wait for
+you to type a space before continuing to the next  instruction.  If  you
+type anything else the tracer will return to command level.
+
+
+
+M (or K) AAAA
+Memory examine and change. The tracer will display the data  at  address
+AAAA  and  wait  for  you to respond. If you hit the space bar, the next
+higher address will be displayed, a - takes you  to  the  next  previous
+address  and a / re-displays the same address (sometimes useful when I/O
+devices are involved). Typing I takes you into  the  Integer  mode  (see
+next  paragraph).  To change the data, just type the two hex digits. Any
+other response causes a return to command level.
+
+
+
+I AAAA
+Memory examine and change, 16 bits at a time. This works in the same way
+as the above, but two bytes (an "int" in C) are displayed at a time. The
+same commands operate except that four hex digits must be typed to enter
+new data while K takes you back to byte mode.
+
+
+
+<RETURN>
+Display the status line.
+
+
+T
+Restart (i.e. go to the Top of) the program.
+
+
+
+X
+Exit to FLEX.
+
+
+
+MNEMONICS and OPCODES
+=====================
+
+The following is a description of each of the opcodes that together form
+the instruction set  of  the  hypothetical  machine  for  which  Small-C
+generates code. In each case the opcode is given first  in  decimal,  as
+generated  by  the Small-C compiler, then in hexadecimal as given by the
+assembler on the assembly listing. Note that the opcodes  are  all  even
+numbers;  this  is  because of the way in which the run-time interpreter
+works.
+
+
+
+Code 0  00   LDIM    Load Immediate
+The 16-bit word following the opcode (known henceforth as  the  operand)
+is loaded into the working register.
+
+
+Code 2  02   LDSF    Load Stack Address + Offset
+The operand is added to the current Stack Pointer Address and the result
+is loaded into the working register.
+
+
+Code 4  04   LDI     Load Integer
+The word at the address given by the operand is loaded into the  working
+register.
+
+
+Code 6  06   LDC     Load Character
+The byte at the address given by the operand is sign extended to 16 bits
+and loaded into the working register.
+
+
+Code 8  08   LDII    Load Integer Indirect
+The word at the address contained in the working register is loaded into
+the working register.
+
+
+Code 10 0A   LDCI    Load Character Indirect
+The  byte  at  the  address  contained  in  the working register is sign
+extended and loaded into the working register.
+
+
+
+
+
+Code 12 0C   STI     Store Integer
+The contents of the working register are stored at the address given  by
+the  operand,  most  significant  byte  at  the  operand  address, least
+significant byte at the operand address +1.
+
+
+Code 14 0E   STC     Store Character
+The least significant byte of the working  register  is  stored  at  the
+address given by the operand.
+
+
+Code 16 10   STIS    Store Integer via Stack
+The  contents  of  the working register are stored at the address on the
+stack.
+
+
+Code 18 12   STCS    Store Character via Stack
+The least significant byte of the working  register  is  stored  at  the
+address on the stack.
+
+
+Code 20 14   PUSH    Push Data
+The contents of the working register are pushed onto the stack.
+
+
+Code 22 16   SWAP    Swap Register with Top of Stack
+The contents of the working register are exchanged with the value on the
+top of the stack.
+
+
+Code 24 18   JUMP    Jump to Address
+Jump to the address given by the operand.
+
+
+Code 26 1A   JZ      Jump if Zero
+Jump to the address given by the operand only if  the  contents  of  the
+working register are zero.
+
+
+Code 28 1C   CALL    Call a Subroutine
+Jump  to  the subroutine at the address given by the operand. The return
+address (i.e. the address of the  instruction  following  the  CALL)  is
+pushed onto the stack.
+
+
+Code 30 1E   CALLS   Call a Subroutine via Stack
+Jump to the subroutine at the address given by the address on the stack.
+
+
+Code 32 20   RTC     Return to Caller
+Return  from  subroutine  by  loading  the address on the stack into the
+program counter.
+
+
+
+
+Code 34 22   MODS     Modify Stack
+Add the value given by the operand to the Stack Pointer.
+
+
+Code 36 24   DBL      Double Register
+Double (i.e. shift left and zero fill) the working register.
+
+
+Code 38 26   ADD      Add Top of Stack to Register
+Add the value on the top of the stack to the working  register  and  pop
+the stack.
+
+
+Code 40 28   SUB      Subtract Register from Top of Stack
+Subtract the working register from the value on the top of the stack and
+pop the stack.
+
+
+Code 42 2A   MUL      Multiply Top of Stack by Register
+Multiply the working register by the value  on  the  top  of  the  stack
+and pop the stack.
+
+
+Code 44 2C   DIV      Divide Top of Stack by Register
+Divide the value on the top of the stack by the working register and pop
+the stack.
+
+
+Code 46 2E   MOD      Modulo Divide Top of Stack by Register
+Divide the value on the top of the stack by the  working  register.  Put
+the remainder into the working register and pop the stack.
+
+
+Code 48 30   OR       Inclusive OR
+Inclusive OR the working register with the value on the top of the stack
+and pop the stack.
+
+
+Code 50 32   EOR      Exclusive OR
+Exclusive OR the working register with the value on the top of the stack
+and pop the stack.
+
+
+Code 52 34   AND      Logical AND
+AND  the working register with the value on the top of the stack and pop
+the stack.
+
+
+Code 54 36   ASRS     Arithmetic Shift Right Top of Stack
+Shift the value on the stack right a number of times determined  by  the
+contents of the working register, sign-extending from the left. This  is
+equivalent to division by two.
+
+
+
+
+Code 56 38   ASLS     Arithmetic Shift Left Top of Stack
+Shift the value on the stack left a number of times  determined  by  the
+contents of the working register, zero-filling from the right.  This  is
+equivalent to multiplication by two.
+
+
+Code 58 3A   NEG      Negate Register
+Negate (two's complement) the working register.
+
+
+Code 60 3C   COM      Complement Register
+One's complement the working register.
+
+
+Code 62 3E   INC      Increment Register
+Add one to the working register.
+
+
+Code 64 40   DEC      Decrement Register
+Subtract one from the working register.
+
+
+The  next ten instructions all perform comparison operations between the
+value on the top of the stack and the working register, by  testing  the
+result of subtracting the latter from the former. If the test is true, a
+value of one is loaded into the  working  register,  otherwise  zero  is
+loaded.
+
+
+Code 66 42   QEQ      Test if Equal
+Return True (1) if the top of stack is equal to the working register.
+
+
+Code 68 44   QNE      Test if Not Equal
+Return True if the top of stack is not equal to the working register.
+
+
+Code 70 46   QLT      Test if Less Than
+Return True if top of stack is less than the working register. This is a
+signed comparison.
+
+
+Code 72 48   QLE      Test if Less or Equal
+Return True if top of stack  is  less  than  or  equal  to  the  working
+register. This is a signed comparison.
+
+
+Code 74 4A   QGT      Test if Greater Than
+Return  True  if top of stack is greater than the working register. This
+is a signed comparion.
+
+
+Code 76 4C   QGE      Test if Greater or Equal
+Return True if top of stack is greater than  or  equal  to  the  working
+register. This is a signed comparison.
+
+Code 78 4E   QLO      Test if Lower
+Return  True if top of stack is lower than the working register. This is
+an unsigned comparison.
+
+
+Code 80 50   QLS      Test if Lower or Same
+Return True if top of stack is  lower  than  or  equal  to  the  working
+register. This is an unsigned comparison.
+
+
+Code 82 52   QHI      Test if Higher
+Return True if top of stack is higher than the working register. This is
+an unsigned comparison.
+
+
+Code 84 54   QHS      Test if Higher or Same
+Return True if top of stack is higher  than  or  equal  to  the  working
+register. This is an unsigned comparison.
+
+
+Code 86 56   ASMC     Switch to Assembly Language
+This  is a special instruction telling the interpreter that what follows
+is pure assembly language that should not be interpreted (or traced).
+
+
+
+
+
+
+
+

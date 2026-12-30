@@ -1,0 +1,18 @@
+#9:PACK
+ 12 29 79
+-24612
+ 12  1 79
+21
+1001001001001001101001001001001001001001
+ 15 14 13 12 11 10  9  8  7  6  5  4
+ 15 14 13 12 11  0  9  8  7  6  5  4
+ 0 1 2 3 4 5 6 7 0 1 2 3 4 5 6
+  1 -1 1 101 A  2 -2 0 102 B  3 -3 1 103 C
+266618
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0] 
+
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]

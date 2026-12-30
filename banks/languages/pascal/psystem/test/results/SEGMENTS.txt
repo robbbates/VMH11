@@ -1,0 +1,12 @@
+#9:SEGMENTS
+74
+1034
+FOUR
+7
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0] 
+
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]

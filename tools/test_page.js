@@ -1,0 +1,1117 @@
+#!/usr/bin/env node
+/* The simulator page itself, in a browser: CP/M, the card's buttons, visits to BASIC and Lisp, and Zork.
+
+       node tools/test_page.js             (needs node, and Playwright with its Chromium)
+       node tools/test_page.js --test      only the test ROM, number 9 below
+       node tools/test_page.js --pascal    only the p-System, number 13
+       node tools/test_page.js --flex      only FLEX, number 15
+       node tools/test_page.js --prolog    only Prolog, number 22
+       node tools/test_page.js --mine      only a person's own files, number 16
+       node tools/test_page.js --unix      only the PDP-11, number 20
+       node tools/test_page.js --os8       only the PDP-8, number 23
+       node tools/test_page.js --kim1      only the KIM-1, number 19
+       node tools/test_page.js --chip8     only CHIP-8, number 21
+       node tools/test_page.js --games     only Reversi and chess, number 25
+       node tools/test_page.js --fbasic    only Decimal BASIC, number 17
+       node tools/test_page.js --forth     only Forth, number 24
+       node tools/test_page.js --edit      only the text editor, number 18
+       node tools/test_page.js --trek      and TREK.BAS typed into Tiny BASIC from the menu: 4 minutes more
+
+   tools/test_simulator.py holds the page's machine against the model. This is the rest of the
+   page: its buttons, its lists and its files, as a person would use them.
+
+   1. CP/M starts when the +8 toggle is set, and DIR lists drive A:.
+   2. The menu's "ASM, LOAD and run HELLO" types three commands, and the program runs.
+   3. A file from the PC goes on to drive A:, and CP/M types it and copies it.
+   4. The copy, and PIP.COM, come off the drive as files, byte for byte. The drive comes off as
+      an image, and the whole card says how big it would be before it makes one.
+   5. BASIC saves a program, CP/M is visited, and BASIC loads the program again.
+   6. Lisp: the +4 toggle chooses it, a program from the menu is typed in and runs, Save brings back
+      what is defined by way of the card, and a .LSP file that is opened chooses Lisp and runs.
+   7. The page is opened again: the card is as it was left.
+   8. Zork: the +16 toggle chooses it, and its list is the three stories on the card. Zork I
+      is picked and played for ten moves, and saved. The page is opened again, the game is
+      restored and carried on. The saved game comes off the card as a file. A story file from
+      the PC is put on the card and started, and two files that are no stories are told so.
+   9. The test ROM: it passes on the good board, each of its faults shows what it should, and the
+      board is whole again in another ROM bank. The three free runs send nothing.
+   10. A phone, upright and sideways: the screen is under the title bar and does not move when the
+      box that brings the keyboard up takes the focus, with Zork running too.
+   11. The Apple 1 from its menu: the monitor, BASIC, a B8Script program. The file manager lists the card, and the
+      +16 toggle reaches the upper half of the flash.
+   12. The Z80 in ROM bank 9, alone with --z80: BBC BASIC, B8SZ and Lite from its menu, and drive A: again after Lite's drive D:.
+      The card is the one that ROM bank 8 has. With your own Turbo Pascal in banks/computers/cpm-disk/ext/turbo/: its files are opened one by one, set up and started.
+   13. The p-System: the +2 and +1 toggles choose it. A program is typed in the editor, run and filed, and is there after
+      the page is opened again. A program from the menu is compiled and run. A .PAS file from the PC goes on to unit 9 and
+      runs, and comes off again. Unit 9's image comes off and goes back on.
+   14. Nothing in the page moves: in every ROM bank each part has the same place and size, in three windows. And the table of ROM banks:
+      a click chooses one, on a phone too.
+   15. FLEX on the 6809: the +8 and +2 toggles choose it, and it asks for the date. CAT and BUILD from the menu; the file
+      BUILD made comes off drive 1, and a file from the PC goes on and is listed. Drive 1's image comes off, the drive is
+      formatted, and the image, opened as a .DSK, is drive 1 again. The card is as it was when the page is opened again.
+      And on a phone: the screen and the menu fit.
+   16. A person's own files: the page beside a folder VMH11-files, with a files.js as simulator/start.ps1 writes it. Each ROM
+      lists its own, and not what the page has. A BASIC program runs, and two disks go on FLEX's drives 1 and 2. What FLEX writes
+      on one is there when the page is opened again, and the drive is the page's again when the disk is gone from the folder.
+   17. Decimal BASIC in ROM bank 2: the +2 toggle chooses it and it says so. TEMPS from its menu runs, PRINT 10/4 shows 2.5,
+      and BASIC's own programs are in its menu too. (16 also finds a person's .BAS in its list.)
+   18. The text editor in ROM bank 26: the toggles choose it and it lists the card. A program is typed with the keys that a
+      browser has, saved, and loaded and run by B8Script. RESET with a text that is not saved brings it back. A file from the PC
+      goes on the card and opens. And on a phone, upright and sideways: all of the screen is seen, and its buttons write, save and undo.
+   A ROM that is in no ROM bank is left out.
+   19. The KIM-1: a click on the panel's keys, and the same keys typed here. The list presses a first program in, and it is stopped and
+      stepped. Hex is pasted. Lunar Lander and BASIC come off the card, a program is saved there, and a tape from the PC goes on and is
+      loaded. The panel is unplugged, and the terminal does its work. And on a phone the keys are big enough.
+   20. The PDP-11: with no disk the page says what is missing, and where to get it, and so does the ROM. The page beside a folder
+      VMH11-files with a small disk of ours in unix: it is on drive 0 by itself, and runs. It is packed as a .gz, and the page unpacks it. The
+      drive's image comes off the same, is opened again on drive 1, and is there when the page is opened again. A file that is no disk is
+      told so. If you have fetched MINI-UNIX for tools/test_pdp11.py, it is started from the menu, and it writes a file, which is there when the page
+      is opened again; and Format gives back the disk of the folder.
+   21. CHIP-8: the +16 and +1 toggles choose it, and it lists the card's 50 games. One is picked from the menu and plays. The page draws the dots
+      that the machine has in its memory, and no gap shows between two that are lit. Keys are held here and are down there, two at once too. The
+      other characters, the list again, a file from the PC that starts and one that is too long. And on a phone, upright and sideways: the dots
+      are big enough, the 16 keys can be touched, and all of it fits.
+   22. Prolog: the +4 and +2 toggles choose it. A program from the menu goes on the card and is read, and answers. ; gives the next answer. Save
+      brings back what it knows, and a .PL file that is opened chooses Prolog and is read. Ctrl-C stops a question that would never end. And on a phone.
+   23. The PDP-8: OS/8 comes to its dot by itself. The list runs a program in FORTRAN and one in BASIC. A key is taken back with Backspace. A
+      file is copied, and is there when the page is opened again. The drive's image comes off, and goes on drive 1. A disk of a person's own in
+      VMH11-files/os8 is on drive 0 in place of the page's, and when it is gone, or after Format, the page's is back. And a phone.
+   24. Forth: the +4 and +1 toggles choose it. A word is made at its prompt, and is there after Reset. Tetris comes from the menu and is played,
+      with bricks that go to the left; Life is stopped by a key; the block editor writes a block that LOAD runs, and it is there when the page is
+      opened again. A .FS file from the PC goes on the card and runs. An arrow key moves in the editor. And on a phone Tetris fits, and its
+      buttons are there.
+   25. Reversi and chess: each thinks on your time, and a whole game is played, a move of the dots each time. On a phone, upright and sideways, four
+      moves with the keys beside the screen.
+*/
+const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
+const { execFileSync } = require('child_process');
+const { chromium, devices } = require('playwright');
+
+const PAGE = 'file://' + path.resolve(__dirname, '..', 'simulator', 'index.html');
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'vmh11-'));
+const wrong = what => { throw new Error(what); };
+
+(async () => {
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});   // (CHROMIUM: a Chromium of your own)
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const screen = () => page.evaluate(() => [...document.querySelectorAll('#screen div')].map(d => d.textContent.trimEnd()).join('\n').trimEnd());
+  const until = async (what, test, ms = 60000) => {       // returns how long it took
+    const from = Date.now();
+    while (Date.now() - from < ms) { if (test(await screen())) return Date.now() - from; await page.waitForTimeout(100); }
+    wrong(`the screen never showed ${what}:\n${await screen()}`);
+  };
+  const shows = (text, ms = process.argv.includes('--chip8') ? 15000 : undefined) => until(JSON.stringify(text), s => s.includes(text), ms);
+  const prompt = (ms) => until('the prompt', s => /[A-D]>$/.test(s), ms);
+  const type = async text => { await page.keyboard.type(text); await page.keyboard.press('Enter'); };
+  const said = () => page.textContent('#say');
+  const saidSoon = async test => {                    // (the page reads a file in its own time)
+    for (let i = 0; i < 50 && !test(await said()); i++) await page.waitForTimeout(100);
+    return test(await said());
+  };
+  const listed = () => page.evaluate(() => [...document.querySelectorAll('#cardfiles option')].map(o => o.textContent));
+  const saved = async click => {
+    const [d] = await Promise.all([page.waitForEvent('download'), click()]);
+    const to = path.join(TMP, d.suggestedFilename());
+    await d.saveAs(to);
+    return [d.suggestedFilename(), fs.readFileSync(to)];
+  };
+  // Set the toggles for ROM bank n, as a hand would: only those that have to change. Then the page has to say what is in it
+  const toggles = async (n, name, p = page) => {
+    const now = Number((await p.textContent('#bank')).match(/^ROM bank (\d+): /)[1]);
+    for (let i = 0; i < 5; i++) if ((now ^ n) >> i & 1) await p[p === page ? 'click' : 'tap'](`#sw${i + 2}`);
+    if (await p.textContent('#bank') !== `ROM bank ${n}: ${name}`) wrong(`the toggles were set for ROM bank ${n}, ${name}, and the page says ${await p.textContent('#bank')}`);
+  };
+  const cpm = async () => { await toggles(8, 'CP/M on an 8080'); return until('A>', s => s.endsWith('A>')); };
+
+  // 22. Prolog
+  const untilIn = until;
+  const prolog = async () => {
+    const until = (what, test) => untilIn(what, test, 40000), shows = text => until(JSON.stringify(text), s => s.includes(text));      // (nothing here takes longer than 10 s, if the PC does nothing else)
+    await toggles(6, 'Prolog');
+    const starts = await until("Prolog's prompt", s => /\?-$/.test(s));
+    if ((await page.evaluate(() => [...document.querySelectorAll('#prog optgroup')].map(g => g.label))).join() !== 'Prolog programs') wrong("the menu is not Prolog's");
+    await page.selectOption('#prog', 'prolog/FAMILY.PL');
+    await until('FAMILY read', s => /\[family\]\.\n+true\.\n+\?-$/.test(s));
+    await type('grandparent(anna, Who).'); await shows('Who = greta');
+    await page.keyboard.press(';'); await shows('Who = eva');
+    await page.keyboard.press('Enter'); await until('the prompt after two answers', s => /Who = eva\.\n+\?-$/.test(s));
+    await type('repeat, fail.'); await page.waitForTimeout(500); await page.keyboard.press('Control+c');
+    await until('the prompt after Ctrl-C', s => /\?-$/.test(s.split('repeat, fail.')[1] || ''));
+    await page.selectOption('#prog', 'prolog/TONGUE.PL');
+    await until('TONGUE read', s => /\[tongue\]\.\n+true\.\n+\?-$/.test(s));
+    await type('translate([duri, kesa, miron], E).'); await shows('E = ['); await page.keyboard.press('Enter');
+    await page.selectOption('#prog', 'prolog/FAMILY.PL'); await until('FAMILY again', s => /\[family\]\.\n+true\.\n+\?-$/.test(s));
+    const [name, data] = await saved(() => page.click('#save'));
+    if (name !== 'FAMILY.PL' || !/parent\(anna, ?bert\)\./.test(data.toString())) wrong(`Save in Prolog gave ${name}: ${data.toString().slice(0, 200)}`);
+    // every program of the menu is read. Somewhere on the way memory is full: then it starts afresh by itself, and reads that one again
+    const all = await page.evaluate(() => [...document.querySelectorAll('#prog option')].map(o => o.value).filter(v => /^prolog/.test(v)));
+    if (all.length < 21) wrong(`the menu has only ${all.length} Prolog programs`);
+    for (const v of all) {
+      const n = v.slice(7, -3).toLowerCase();
+      await page.selectOption('#prog', v);
+      await untilIn(`${n} read`, s => new RegExp(`\\[${n}\\]\\.\\n+true\\.\\n+\\?-$`).test(s), 40000);
+    }
+    await type('solve(mortal(X)).'); await shows('X = '); await until('the prompt after it', s => /\?-$/.test(s) || /socrates$/.test(s));
+    await page.keyboard.press('Enter');
+    await toggles(0, 'B8Script'); await page.waitForTimeout(500);
+    fs.writeFileSync(path.join(TMP, 'pets.pl'), '% two pets\r\npet(rex).\r\npet(tom).\r\n');
+    await page.setInputFiles('#file', path.join(TMP, 'pets.pl'));
+    await until('PETS read', s => /\[pets\]\.\n+true\.\n+\?-$/.test(s));
+    await type('findall(P, pet(P), L).'); await shows('L = [rex,tom]');
+    const p = await (await browser.newContext(devices['iPhone 13'])).newPage();
+    await p.goto(PAGE); await p.waitForTimeout(500);
+    await p.evaluate(() => document.body.classList.add('menu')); await toggles(6, 'Prolog', p); await p.evaluate(() => document.body.classList.remove('menu'));
+    await p.selectOption('#prog', 'prolog/MAP.PL');
+    await p.waitForFunction(() => /\[map\]\.\s*true\./.test(document.querySelector('#screen').textContent), null, { timeout: 60000 });
+    if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) wrong('on a phone, Prolog makes the page wider than the screen');
+    if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+    await p.context().close();
+    console.log(`Prolog starts ${(starts / 1000).toFixed(1)} s after the toggles, all ${all.length} programs and a .PL file are read and answer, Ctrl-C stops it, Save brings back what it knows, and it runs on a phone`);
+  };
+
+  // 14. This one first, for it is quick, and finds what a new ROM, a new button or a longer name has pushed about
+  const still = async () => {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 1100, height: 760 }, { width: 800, height: 900 }]) {
+      const p = await (await browser.newContext({ viewport })).newPage();
+      await p.goto(PAGE); await p.waitForTimeout(700);
+      const places = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('header, header [id], #glass, #screen, #banks, #panel, #panel [id], #panel [data-ctl]')].filter(e => e.type !== 'file' && e.id !== 'probe').map(e => {
+        const r = e.getBoundingClientRect(); return [e.id || e.dataset.ctl || e.tagName, [r.left, r.top, r.width, r.height].map(Math.round).join()]; })));
+      const first = await places();
+      for (let b = 1; b < 32; b++) {
+        await p.evaluate(b => { for (let i = 0; i < 5; i++) { const t = document.getElementById('sw' + (i + 2)); if ((t.getAttribute('aria-checked') === 'true') !== !!(b >> i & 1)) t.click(); } }, b);
+        await p.waitForTimeout(60);
+        const now = await places(), moved = Object.keys(first).filter(k => first[k] !== now[k]);
+        if (moved.length) wrong(`in a window ${viewport.width} wide, ROM bank ${b} moves ${moved.map(k => `${k} from ${first[k]} to ${now[k]}`).join('; ')}`);
+      }
+      await p.context().close();
+    }
+    for (const o of [{ viewport: { width: 1280, height: 900 } }, devices['iPhone 13'], devices['iPhone 13 landscape']]) {
+      const p = await (await browser.newContext({ ...o })).newPage();
+      await p.goto(PAGE); await p.waitForTimeout(700);
+      await p.evaluate(() => document.body.classList.add('menu'));
+      if (!await p.isVisible('#banks')) await p.click('#list');
+      await p.click('#banklist button:text-is("BASIC")');
+      if (await p.textContent('#bank') !== 'ROM bank 1: BASIC' || await p.getAttribute('#sw2', 'aria-checked') !== 'true') wrong('the table of ROM banks did not choose BASIC: ' + await p.textContent('#bank'));
+      await p.context().close();
+    }
+    console.log('nothing moves from one ROM bank to another, and the table chooses one, on a phone too');
+  };
+  if (!['--kim1', '--unix', '--chip8', '--prolog', '--games'].some(part => process.argv.includes(part))) await still();       // (a minute, and --still does it alone)
+  if (process.argv.includes('--still')) { await browser.close(); return; }
+
+  await page.goto(PAGE);
+  const there = await page.evaluate(() => JSON.parse(document.getElementById('roms').textContent).map(r => r.kind));   // which ROMs the flash has: one that is not there is not tested
+  const has = kind => there.includes(kind) || void console.log(`(no ROM bank has ${kind} yet: left out)`);
+
+  // 9
+  const testRom = async () => {
+    await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1200);
+    await toggles(28, 'Test ROM');
+    const good = 'All good\n\nr RAM  m machine';
+    await shows(good);
+    if (!(await said()).startsWith('The test ROM,')) wrong('the line under the screen is ' + await said());
+    const says = ['A9 stuck. U10 pin 26, U8 pin 17', 'A13 stuck. U10 pin 28', 'A6 stuck. U10 pin 6', 'D3 bad. U10 pin 17', '3 No RAM.', '$5A3C holds', 'RRRRRR', 'the FIFOs. U11', null];
+    for (const [i, text] of says.entries()) {
+      await page.selectOption('#prog', { label: `Fault ${i + 1}` });
+      if (text) await shows(text); else { await page.waitForTimeout(5000); if ((await screen()).trim()) wrong('fault 9 shows something: ' + await screen()); }
+      if (!(await said()).startsWith(`Fault ${i + 1}: something on this board is broken.`)) wrong('the line under the screen is ' + await said());
+    }
+    if (await page.textContent('#probe') !== '$07') wrong('with fault 9 a probe reads ' + await page.textContent('#probe'));
+    await page.selectOption('#prog', { label: 'Mend it' }); await shows(good);
+    await page.selectOption('#prog', { label: 'Fault 9' });
+    await toggles(1, 'BASIC'); await shows('OK');                   // (it would show nothing on a board that was still broken)
+    await toggles(28, 'Test ROM'); await shows(good);
+    await page.waitForTimeout(1500);
+    const had = await screen();
+    for (const [bank, name] of [[31, 'Free run'], [30, 'Free run, 2'], [29, 'Free run, 3']]) {
+      await toggles(bank, name);
+      await page.waitForTimeout(1000);
+      if (await screen() !== had) wrong('the free run sent something: ' + await screen());
+    }
+    console.log('the test ROM passes on the good board, its nine faults show what they should, and the free runs send nothing');
+  };
+  // 12
+  const pascal = async () => {
+    await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1200);
+    const command = ms => until('the command line', s => s.startsWith('Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, '), ms);
+    const key = async (k, text) => { await page.keyboard.press(k); await shows(text); await page.waitForTimeout(150); };
+    await toggles(3, 'UCSD Pascal');
+    const start = await command();
+    if (!(await said()).includes('for education, research and non-profit use only')) wrong('the terms are not under the screen: ' + await said());
+    await key('e', 'No workfile is present'); await page.keyboard.press('Enter'); await shows('>Edit:'); await page.waitForTimeout(150);
+    await key('i', '>Insert:'); await page.keyboard.type('PROGRAM MINE;\nBEGIN\nWRITELN(\'SEVEN\', 6 * 9)\nEND.', { delay: 15 });
+    await page.keyboard.press('Control+c'); await shows('>Edit:'); await page.waitForTimeout(150);
+    for (const k of ['ArrowUp', 'ArrowUp', 'ArrowUp']) { await page.keyboard.press(k); await page.waitForTimeout(150); }
+    await key('q', '>Quit:'); await page.keyboard.press('u'); await command();
+    await page.keyboard.press('r'); await shows('SEVEN54'); await command();
+    await key('f', 'Filer:'); await key('s', 'Save as'); await type('#9:MINE'); await shows('WORK:MINE.CODE'); await page.waitForTimeout(300);
+    await page.keyboard.press('q'); await command(); await page.waitForTimeout(1000);
+    if (!(await listed()).some(f => f.startsWith('MINE.TEXT'))) wrong('the list by the card has no MINE.TEXT: ' + await listed());
+    await page.selectOption('#cardfiles', 'MINE.TEXT');
+    let [name, data] = await saved(() => page.click('#cardget'));
+    if (name !== 'MINE.PAS' || data.toString() !== "PROGRAM MINE;\nBEGIN\nWRITELN('SEVEN', 6 * 9)\nEND.\n") wrong(`MINE.TEXT came off as ${name}: ${JSON.stringify(data.toString())}`);
+    await page.reload(); await page.waitForTimeout(1200);
+    await toggles(3, 'UCSD Pascal'); await command();
+    await key('x', 'Execute'); await type('#9:MINE'); await shows('SEVEN54'); await command();
+    await page.selectOption('#prog', 'pascal/WORDS'); const words = await shows('Words of what text?'); await type('#10:WORDS.TEXT'); await shows('90 different'); await command();
+    fs.writeFileSync(path.join(TMP, 'SQUARE.PAS'), 'PROGRAM SQUARE;\r\nVAR I: INTEGER;\r\nBEGIN\r\n  FOR I := 1 TO 9 DO WRITE(I * I, \' \');\r\n  WRITELN\r\nEND.\r\n');
+    await page.selectOption('#cardwhere', '9');
+    await page.setInputFiles('#cardfile', path.join(TMP, 'SQUARE.PAS'));
+    if (!await saidSoon(t => t.startsWith('SQUARE.TEXT is on unit 9. F, G and #9:SQUARE make it your workfile'))) wrong('the .PAS file did not go on: ' + await said());
+    await page.waitForTimeout(500); await command();
+    await key('f', 'Filer:'); await key('g', 'Throw away current workfile'); await key('y', 'Get'); await type('#9:SQUARE'); await shows('loaded'); await page.waitForTimeout(300); await page.keyboard.press('q'); await command();
+    await page.keyboard.press('r'); await shows('1 4 9 16 25 36 49 64 81'); await command(); await page.waitForTimeout(1000);
+    [name, data] = await saved(() => page.click('#cardsave'));
+    if (name !== 'UNIT9.VOL' || data.length > 40 * 512) wrong(`the image of unit 9 is ${name}, ${data.length} bytes`);
+    // a program with reals is linked by itself. Then the page comes with another unit 4: the workfile is still there, and unit 9 as it was
+    fs.writeFileSync(path.join(TMP, 'REAL.PAS'), 'PROGRAM REAL1;\nBEGIN\n  WRITELN(SQRT(2):8:4)\nEND.\n');
+    await page.setInputFiles('#cardfile', path.join(TMP, 'REAL.PAS')); await saidSoon(t => t.startsWith('REAL.TEXT is on unit 9')); await page.waitForTimeout(500); await command();
+    await key('f', 'Filer:'); await key('g', 'Throw away current workfile'); await key('y', 'Get'); await type('#9:REAL'); await shows('loaded'); await page.waitForTimeout(300); await page.keyboard.press('q'); await command();
+    await page.keyboard.press('r'); await shows('1.4142'); await command();
+    await key('e', '>Edit:'); await page.waitForTimeout(300); await key('q', '>Quit:'); await page.keyboard.press('u'); await command(); await page.waitForTimeout(1000);
+    await page.evaluate(() => localStorage.setItem('unit4', '1')); await page.reload(); await page.waitForTimeout(1200);
+    if (!(await said()).startsWith("This page has new files on Pascal's unit 4")) wrong('a new unit 4 was not told of: ' + await said());
+    await page.selectOption('#cardwhere', '4');
+    if (!(await listed()).some(f => f.startsWith('SYSTEM.WRK.TEXT')) || (await listed()).length !== 10) wrong('the workfile did not come over to the new unit 4: ' + await listed());
+    await toggles(3, 'UCSD Pascal'); await command(); await page.keyboard.press('r'); await shows('1.4142'); await command();
+    await page.selectOption('#cardwhere', '9');
+    if (!(await listed()).some(f => f.startsWith('SQUARE.TEXT'))) wrong('unit 9 is not as it was: ' + await listed());
+    await page.click('#cardfmt'); await page.click('#cardfmt'); await page.waitForTimeout(300);
+    if ((await listed()).length !== 1 || !(await listed())[0].startsWith('WORK: 0 files')) wrong('unit 9 is not empty after Format: ' + await listed());
+    await page.setInputFiles('#cardimg', path.join(TMP, 'UNIT9.VOL'));
+    if (!await saidSoon(t => t.startsWith('UNIT9.VOL is unit 9 now'))) wrong('the image did not go back: ' + await said());
+    if ((await listed()).length !== 4) wrong('unit 9 has not its three files again: ' + await listed());
+    await page.selectOption('#cardwhere', '12'); await page.click('#cardfmt'); await page.click('#cardfmt'); await page.waitForTimeout(300);
+    if (!(await listed())[0].startsWith('DISK12: 0 files, 2,045K')) wrong('Format made no volume on unit 12: ' + await listed());
+    console.log(`the p-System starts ${(start / 1000).toFixed(1)} s after the toggles; a program is written, run, filed, and there again when the page is opened again. WORDS from the menu runs after ${(words / 1000).toFixed(1)} s, `
+      + `and a .PAS file goes on, runs, and comes off with unit 9's image`);
+  };
+  // 15
+  const flex = async () => {
+    await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1200);
+    const plus = ms => until('+++', s => s.endsWith('+++'), ms);
+    const options = () => page.evaluate(() => [...document.querySelectorAll('#prog option')].map(o => o.textContent));
+    const pick = async start => page.selectOption('#prog', { label: (await options()).find(t => t.startsWith(start)) || wrong(`the menu has no ${start}: ${await options()}`) });
+    await toggles(10, 'FLEX on a 6809');
+    const start = await shows('DATE');
+    if (!(await said()).startsWith('FLEX 9.1, on a 6809.')) wrong('the line under the screen is ' + await said());
+    await type('12,29,26'); await plus();
+    await pick('CAT');
+    for (let i = 0; i < 8 && !/SECTORS LEFT/.test(await screen()); i++) {   // FLEX waits after each 22 lines, and Esc goes on
+      let was; do { was = await screen(); await page.waitForTimeout(700); } while (was !== await screen());
+      if (!/SECTORS LEFT/.test(was)) await page.keyboard.press('Escape');
+    }
+    await until('the whole list', s => /SECTORS LEFT/.test(s) && s.endsWith('+++'));
+    await pick('BUILD'); await shows('HELLO FROM FLEX\nON THE VMH11'); await plus(); await page.waitForTimeout(500);
+    if (await page.inputValue('#cardwhere') !== 'f1') wrong('the card\'s list is not for drive 1: ' + await page.inputValue('#cardwhere'));
+    if (!(await listed()).some(f => f.startsWith('HELLO.TXT'))) wrong('the list by the card has no HELLO.TXT: ' + await listed());
+    await page.selectOption('#cardfiles', 'HELLO.TXT');
+    let [name, data] = await saved(() => page.click('#cardget'));
+    if (name !== 'HELLO.TXT' || data.toString() !== 'HELLO FROM FLEX\nON THE VMH11\n') wrong(`HELLO.TXT came off as ${name}: ${JSON.stringify(data.toString())}`);
+    fs.writeFileSync(path.join(TMP, 'NOTE.TXT'), 'A NOTE FROM THE PC\r\n    WITH FOUR SPACES\r\n');
+    await page.setInputFiles('#file', path.join(TMP, 'NOTE.TXT'));
+    if (!await saidSoon(t => t.startsWith('NOTE.TXT is on drive 1'))) wrong('the .TXT file did not go on: ' + await said());
+    await type('LIST 1.NOTE.TXT'); await shows('A NOTE FROM THE PC\n    WITH FOUR SPACES'); await plus();
+    [name, data] = await saved(() => page.click('#cardsave'));
+    if (name !== 'DRIVE1.DSK' || data.length !== 80 * 72 * 256) wrong(`the image of drive 1 is ${name}, ${data.length} bytes`);
+    await page.click('#cardfmt'); await page.click('#cardfmt'); await page.waitForTimeout(300);
+    if ((await listed()).length !== 1 || !/: 0 files/.test((await listed())[0])) wrong('drive 1 is not empty after Format: ' + await listed());
+    await type('CAT 1'); await plus();
+    if (/NOTE +\.TXT/.test((await screen()).split('CAT 1').pop())) wrong('FLEX still lists NOTE.TXT on the new disk:\n' + await screen());
+    await page.setInputFiles('#file', path.join(TMP, 'DRIVE1.DSK'));
+    if (!await saidSoon(t => t.startsWith("DRIVE1.DSK is the disk on FLEX's drive 1"))) wrong('the .DSK did not go on: ' + await said());
+    await type('CAT 1'); await until('the two files again', s => /HELLO +\.TXT/.test(s.split('CAT 1').pop()) && /NOTE +\.TXT/.test(s.split('CAT 1').pop()) && s.endsWith('+++'));
+    await page.reload(); await page.waitForTimeout(1200);
+    await page.selectOption('#cardwhere', 'f1');
+    if (!(await listed()).some(f => f.startsWith('NOTE.TXT'))) wrong('drive 1 is not as it was after the page was opened again: ' + await listed());
+    // on a phone
+    const phone = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
+    phone.on('pageerror', e => errors.push(e.message));
+    await phone.goto(PAGE); await phone.waitForTimeout(1000);
+    await phone.evaluate(() => document.body.classList.add('menu'));
+    await toggles(10, 'FLEX on a 6809', phone); await phone.waitForTimeout(3000);
+    const r = await phone.evaluate(() => { const b = document.querySelector('#screen').getBoundingClientRect(); return [b.left, b.right, innerWidth, document.documentElement.scrollWidth]; });
+    if (r[0] < 0 || r[1] > r[2] || r[3] > r[2]) wrong(`a phone with FLEX: the screen is at ${r[0]} to ${r[1]}, the page ${r[3]} wide, the phone ${r[2]}`);
+    await phone.context().close();
+    console.log(`FLEX asks for the date ${(start / 1000).toFixed(1)} s after the toggles. CAT and BUILD from the menu, a file off drive 1 and one on, `
+      + 'and drive 1\'s image off, formatted, and opened again as a .DSK; and it fits a phone');
+  };
+  // 16
+  const mine = async () => {
+    const top = path.join(TMP, 'mine'), at = path.join(top, 'VMH11', 'simulator'), folder = path.join(top, 'VMH11-files');
+    fs.mkdirSync(at, { recursive: true }); fs.mkdirSync(folder);
+    fs.copyFileSync(path.resolve(__dirname, '..', 'simulator', 'index.html'), path.join(at, 'index.html'));
+    const { FlexDisk } = require('../simulator/machine.js');
+    const disk = name => { const d = FlexDisk.fresh(80, 72, name); d.add('NOTE.TXT', Uint8Array.from(Buffer.from(`THIS IS ${name}\n`))); return Buffer.from(d.d); };
+    const ours = fs.readFileSync(path.resolve(__dirname, '..', 'banks', 'languages', 'basic', 'programs', 'GUESS.BAS'));
+    const files = { 'basic/HELLO.BAS': Buffer.from('10 PRINT "HI ";6*7\n'), 'basic/GUESS.BAS': ours, 'ONE.DSK': disk('ONE'), 'flex/TWO.DSK': disk('TWO'), 'flex/README.TXT': Buffer.from('x'), 'chip8/DOT.CH8': Buffer.from('A206D0181204FFFFFFFFFFFFFFFF', 'hex') };
+    const write = names => fs.writeFileSync(path.join(folder, 'files.js'), 'window.MY_FILES = ' + JSON.stringify(names.map(n => ({ path: n, data: files[n].toString('base64') }))));
+    const open = async () => { await page.goto('file://' + path.join(at, 'index.html')); await page.waitForTimeout(1200); };
+    const list = () => page.evaluate(() => [...document.querySelectorAll('#prog optgroup[label="My files"] option')].map(o => o.textContent).join());
+    const same = async want => { if (await list() !== want) wrong(`"My files" has ${await list()}, not ${want}`); };
+    write(Object.keys(files)); await open(); await page.evaluate(() => localStorage.clear()); await open();
+    await same('');
+    await toggles(1, 'BASIC'); await same('HELLO.BAS');
+    await page.selectOption('#prog', { label: 'HELLO.BAS' }); await shows('HI  42');
+    await toggles(2, 'Decimal BASIC'); await same('HELLO.BAS');
+    if (there.includes('chip8')) { await toggles(17, 'CHIP-8'); await same('DOT.CH8'); await page.selectOption('#prog', { label: 'DOT.CH8' }); await shows('DOT.CH8 by'); }
+    await toggles(10, 'FLEX on a 6809'); await same('ONE.DSK, a disk,TWO.DSK, a disk'); await shows('DATE');
+    await page.selectOption('#prog', { label: 'ONE.DSK, a disk' }); if (!await saidSoon(t => t.startsWith("ONE.DSK is the disk on FLEX's drive 1"))) wrong('the disk did not go on: ' + await said());
+    await page.selectOption('#cardwhere', 'f2'); await page.selectOption('#prog', { label: 'TWO.DSK, a disk' });
+    if (!await saidSoon(t => t.startsWith("TWO.DSK is the disk on FLEX's drive 2"))) wrong('the second disk did not go on: ' + await said());
+    const plus = () => until('+++', s => s.endsWith('+++'));
+    await type('12,29,26'); await plus(); await type('LIST 1.NOTE'); await shows('THIS IS ONE'); await plus(); await type('LIST 2.NOTE'); await shows('THIS IS TWO'); await plus();
+    await type('COPY 1.NOTE.TXT 1.AGAIN.TXT'); await shows('COPY 1.NOTE.TXT 1.AGAIN.TXT');      // (seen first: else the +++ may be the one that it was typed at)
+    await plus(); await page.waitForTimeout(1000);
+    await open(); await page.selectOption('#cardwhere', 'f1');
+    if (!(await listed()).some(f => f.startsWith('AGAIN.TXT'))) wrong('what FLEX wrote on ONE.DSK is not there when the page is opened again: ' + await listed());
+    write(['ONE.DSK']); await open();
+    if (!(await said()).startsWith('Not in your folder any more: TWO.DSK')) wrong('a disk is gone, and the page says ' + await said());
+    await page.selectOption('#cardwhere', 'f2');
+    if (!(await listed())[0].startsWith('FREE')) wrong("drive 2 is not the page's again: " + await listed());
+    console.log("a person's own files: each ROM lists its own, a BASIC program runs, two disks go on FLEX's drives, and what is written on them is kept");
+  };
+  // 23. The PDP-8, with the page's OS/8 and with a disk of a person's own
+  const os8 = async () => {
+    const top = path.join(TMP, 'os8'), at = path.join(top, 'VMH11', 'simulator'), folder = path.join(top, 'VMH11-files'), P = p => p.selectOption('#cardwhere', 'e0');
+    fs.mkdirSync(at, { recursive: true }); fs.mkdirSync(folder);
+    fs.copyFileSync(path.resolve(__dirname, '..', 'simulator', 'index.html'), path.join(at, 'index.html'));
+    const write = files => fs.writeFileSync(path.join(folder, 'files.js'), 'window.MY_FILES = ' + JSON.stringify(Object.entries(files).map(([path, data]) => ({ path, data: data.toString('base64') }))));
+    const open = async () => { await page.goto('file://' + path.join(at, 'index.html')); await page.waitForTimeout(1200); await toggles(13, 'OS/8 on a PDP-8'); };
+    const dot = ms => until("OS/8's dot", s => /(^|\n)\.$/.test(s), ms), kept = () => page.waitForTimeout(1500);      // (the card is kept a second after the last write)
+    write({}); await open(); await page.evaluate(() => localStorage.clear()); await open();
+    const start = await dot();
+    if (!/A PDP-8 with 32K words.*non-commercial/s.test(await said())) wrong('the page says ' + await said());
+    await page.selectOption('#prog', { label: 'EXE HELLO.FT — FORTRAN IV: compile it, link it, run it' });
+    await shows('HELLO FROM FORTRAN'); await shows('5   2.23607'); await dot();
+    await page.selectOption('#prog', { label: 'R BASIC — a program with square roots' }); await shows('HELLO FROM BASIC'); await shows('2.23607 \n'.trimEnd());
+    await until('READY', s => s.endsWith('READY') || /READY\n*$/.test(s)); await type('BYE'); await dot();
+    await page.keyboard.type('copy mine.bx'); await page.keyboard.press('Backspace'); await type('a<hello.ba'); await dot();
+    await type('type mine.ba'); await shows('TYPE MINE.BA'); await shows('10 REM'); await dot();
+    // picked while BASIC runs: OS/8 is started again
+    await type('r basic'); await shows('NEW OR OLD'); await page.selectOption('#prog', { label: 'DIR — the files on DSK:' }); await shows('MINE  .BA'); await dot();
+    await kept(); await open(); await dot(); await type('dir mine.*'); await shows('MINE  .BA   1'); await dot();
+    await P(page); const [name, image] = await saved(() => page.click('#cardsave'));
+    if (name !== 'OS8-0.RK05' || image.length > 6496 * 512) wrong(`the image of drive 0 is ${name}, ${image.length} bytes`);
+    const mine = path.join(TMP, 'OWN.RK05'), bad = path.join(TMP, 'BAD.RK05'); fs.writeFileSync(mine, image); fs.writeFileSync(bad, Buffer.alloc(6496 * 512 + 1));
+    await page.selectOption('#cardwhere', 'e1');
+    await page.setInputFiles('#file', bad); if (!await saidSoon(t => t.startsWith('BAD.RK05 is no disk for a PDP-8: it has 3,325,953 bytes'))) wrong('a disk that is too big: ' + await said());
+    await page.setInputFiles('#file', mine); if (!await saidSoon(t => t.startsWith("OWN.RK05 is the disk on the PDP-8's drive 1"))) wrong('an image is opened: ' + await said());
+    await type('dir rkb1:mine.*'); await shows('DIR RKB1:MINE.*'); await until('MINE.BA on drive 1', s => /RKB1:MINE\.\*[^]*MINE  \.BA   1/.test(s)); await dot();
+    await P(page); await page.click('#cardfmt'); await page.click('#cardfmt');
+    if (!await saidSoon(t => t.startsWith("The PDP-8's drive 0 is as it was at the start: OS/8."))) wrong('Format says ' + await said());
+    await dot(); await type('dir'); await shows('FREE BLOCKS'); if (/MINE/.test(await screen())) wrong('Format left MINE.BA');
+    // a disk in the folder, packed
+    await page.selectOption('#cardwhere', 'ours'); if (!(await listed()).some(f => f.startsWith('ZORK1'))) wrong('the list of our own files is ' + await listed());
+    await page.evaluate(() => localStorage.clear()); write({ 'os8/own.rk05.gz': zlib.gzipSync(image) }); await open(); await dot(); await type('dir mine.*'); await shows('MINE  .BA   1');
+    await P(page); if (!/own\.rk05\.gz/.test((await listed())[0])) wrong('drive 0 has ' + await listed());
+    write({}); await open(); await dot(); await type('dir mine.*'); await shows('FREE BLOCKS'); if (/MINE  \.BA/.test(await screen())) wrong("the folder's disk is gone, and is still on drive 0");
+    await page.evaluate(() => localStorage.clear());
+    const phone = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
+    phone.on('pageerror', e => errors.push(e.message));
+    await phone.goto(PAGE); await phone.waitForTimeout(1000); await phone.evaluate(() => document.body.classList.add('menu'));
+    await toggles(13, 'OS/8 on a PDP-8', phone); await phone.waitForTimeout(500);
+    const r = await phone.evaluate(() => { const b = document.querySelector('#screen').getBoundingClientRect(); return [b.left, b.right, innerWidth, document.documentElement.scrollWidth]; });
+    if (r[0] < 0 || r[1] > r[2] || r[3] > r[2]) wrong(`a phone with the PDP-8: the screen is at ${r[0]} to ${r[1]}, the page ${r[3]} wide, the phone ${r[2]}`);
+    await phone.context().close();
+    console.log(`the PDP-8: OS/8's dot ${(start / 1000).toFixed(1)} s after the page is there; FORTRAN and BASIC from the list; what is written is kept; images and a disk of one's own go on and off`);
+  };
+  // 20. The PDP-11, with no disk, with a small one of our own, and with MINI-UNIX if it is there
+  const unix = async () => {
+    const top = path.join(TMP, 'unix'), at = path.join(top, 'VMH11', 'simulator'), folder = path.join(top, 'VMH11-files'), home = path.resolve(__dirname, '..', 'banks', 'computers', 'pdp11');
+    fs.mkdirSync(at, { recursive: true }); fs.mkdirSync(folder);
+    fs.copyFileSync(path.resolve(__dirname, '..', 'simulator', 'index.html'), path.join(at, 'index.html'));
+    const hello = execFileSync('python3', ['-c', 'import sys, asm11; sys.stdout.buffer.write(asm11.assemble(open(sys.argv[1]).read()))', path.join(home, 'programs', 'hello.s')], { cwd: __dirname });
+    const write = files => fs.writeFileSync(path.join(folder, 'files.js'), 'window.MY_FILES = ' + JSON.stringify(Object.entries(files).map(([path, data]) => ({ path, data: data.toString('base64') }))));
+    const open = async () => { await page.goto('file://' + path.join(at, 'index.html')); await page.waitForTimeout(1200); await toggles(14, 'PDP-11/40'); };
+    const kept = () => page.evaluate(() => new Promise(r => setTimeout(() => r(Object.keys(JSON.parse(localStorage.getItem('card2') || '[]')).length), 1500)));    // (a second after the last write)
+    write({}); await open(); await page.evaluate(() => localStorage.clear()); await open();
+    await shows('No disk on drive 0');
+    if (!/no disk to start from.*tape1\.bin\.gz.*VMH11-files.unix/s.test(await said())) wrong('without a disk the page says ' + await said());
+    await page.selectOption('#prog', { label: 'Start Unix, and log in' });
+    if (!/no disk to start from/.test(await said())) wrong('Unix is picked and there is no disk, and the page says ' + await said());
+
+    // our own small disk, packed. It goes to drive 0 by itself, and so does the next one to drive 1. A note there is no disk
+    write({ 'unix/b.bin': hello, 'unix/a.bin.gz': zlib.gzipSync(hello), 'unix/README.TXT': Buffer.from('x'), 'unix/NOTES.TXT': Buffer.from('x') }); await open();
+    const mineHas = await page.evaluate(() => [...document.querySelectorAll('#prog optgroup[label="My files"] option')].map(o => o.textContent).join());
+    if (mineHas !== 'a.bin.gz, a disk,b.bin, a disk') wrong('"My files" has ' + mineHas);
+    await shows('A PDP-11 on eleven chips\n\nHALT 000032', 8000);
+    for (const d of [0, 1]) {
+      await page.selectOption('#cardwhere', 'r' + d);
+      const [name, data] = await saved(() => page.click('#cardsave'));
+      if (name !== `DRIVE${d}.RK` || !data.subarray(0, hello.length).equals(hello) || data.subarray(hello.length).some(x => x)) wrong(`the image of drive ${d} is not the disk: ${name}, ${data.length} bytes`);
+    }
+    const put = path.join(TMP, 'MINE.RK'), bad = path.join(TMP, 'BAD.RK');
+    fs.writeFileSync(put, Buffer.concat([hello, Buffer.alloc(4872 * 512 - hello.length, 5)])); fs.writeFileSync(bad, Buffer.alloc(4872 * 512 + 1));
+    await page.selectOption('#cardwhere', 'r3');
+    await page.setInputFiles('#file', bad); if (!await saidSoon(t => t.startsWith('BAD.RK is no disk for a PDP-11: it has 2,494,465 bytes'))) wrong('a disk that is too big: ' + await said());
+    await page.setInputFiles('#file', put); if (!await saidSoon(t => t.startsWith("MINE.RK is the disk on the PDP-11's drive 3"))) wrong('an image is opened: ' + await said());
+    await kept(); await open(); await page.selectOption('#cardwhere', 'r3');
+    const [, again] = await saved(() => page.click('#cardsave'));
+    if (!again.equals(fs.readFileSync(put))) wrong('the image that was opened is not on drive 3 when the page is opened again');
+    // a disk goes from the folder, and another is on drive 0 now
+    write({ 'unix/b.bin': Buffer.concat([hello, Buffer.from('more')]) }); await open();
+    if (!(await listed())[0] || !/b\.bin/.test(await (await page.selectOption('#cardwhere', 'r0'), page.textContent('#cardfiles')))) wrong('b.bin is not on drive 0');
+    await page.evaluate(() => localStorage.clear());
+
+    const tape = path.join(process.env.MINIUNIX || path.join(home, 'ext'), 'tape1.bin');
+    let how = 'MINI-UNIX is not there, and was left out';
+    if (fs.existsSync(tape)) {
+      write({ 'unix/tape1.bin': fs.readFileSync(tape) }); await open();
+      const ready = ms => until("Unix's prompt", s => /(^|\n)#$/.test(s), ms);
+      const pick = async (label, mark, ms) => { await page.selectOption('#prog', { label }); await shows(mark, ms); await ready(ms); };
+      await page.waitForTimeout(500); await page.selectOption('#prog', { label: 'Start Unix, and log in' });
+      const start = await ready(60000);
+      await pick('A program in C: hello, world', '# a.out\nhello, world', 150000);
+      await type('who >we; sync'); await page.waitForTimeout(500); await ready(); const sectors = await kept();
+      if (!sectors) wrong('what Unix wrote is not kept');
+      await type('cat'); await page.waitForTimeout(3000);              // a program that waits for its input: the page must not type into it. (Sooner, Unix ignores Delete)
+      await page.selectOption('#prog', { label: 'dc — 2 to the 200th' }); if (!(await said()).startsWith('Unix is not at its prompt')) wrong('cat runs, and the page says ' + await said());
+      await page.click('[data-ctl="3"]'); await ready();               // Stop is Delete here
+      await open(); await page.selectOption('#prog', { label: 'Start Unix, and log in' }); await ready(60000);
+      await type('cat we hello.c'); await shows('main()'); await shows('root    tty8');
+      await page.selectOption('#cardwhere', 'r0'); await page.click('#cardfmt'); await page.click('#cardfmt');
+      if (!await saidSoon(t => t.startsWith("The PDP-11's drive 0 is as it is in your folder: tape1.bin"))) wrong('Format says ' + await said());
+      const [, whole] = await saved(() => page.click('#cardsave'));
+      const own = fs.readFileSync(tape); if (!whole.subarray(0, own.length).equals(own)) wrong('Format did not give the disk back as it is in the folder');
+      how = `MINI-UNIX logs in from the menu ${(start / 1000).toFixed(0)} s after it is picked, compiles hello.c, and the ${sectors} sectors that it wrote are there when the page is opened again`;
+    }
+    // on a phone
+    const phone = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
+    phone.on('pageerror', e => errors.push(e.message));
+    await phone.goto(PAGE); await phone.waitForTimeout(1000); await phone.evaluate(() => document.body.classList.add('menu'));
+    await toggles(14, 'PDP-11/40', phone); await phone.waitForTimeout(500);
+    const r = await phone.evaluate(() => { const b = document.querySelector('#screen').getBoundingClientRect(); return [b.left, b.right, innerWidth, document.documentElement.scrollWidth]; });
+    if (r[0] < 0 || r[1] > r[2] || r[3] > r[2]) wrong(`a phone with the PDP-11: the screen is at ${r[0]} to ${r[1]}, the page ${r[3]} wide, the phone ${r[2]}`);
+    await phone.context().close();
+    console.log('the PDP-11: without a disk it says what is missing; disks from the folder go on its drives, an image off and on again. ' + how);
+  };
+  // 17. Decimal BASIC: the +2 toggle chooses it, and it says so. A program from its menu runs, a decimal is typed, and the BASIC
+  //     programs of ROM bank 1 and a person's own .BAS are in its list too
+  const fbasic = async () => {
+    await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1200);
+    await toggles(2, 'Decimal BASIC'); await shows('DECIMAL BASIC');
+    const options = () => page.evaluate(() => [...document.querySelectorAll('#prog option')].map(o => o.textContent));
+    if (!(await options()).some(t => t.startsWith('GUESS'))) wrong("Decimal BASIC's menu has not BASIC's programs: " + await options());
+    await page.selectOption('#prog', { label: (await options()).find(t => t.startsWith('TEMPS')) }); await shows('-17.7778'); await shows('WHICH IS 212 F.');
+    await type('PRINT 10/4'); await shows('2.5');
+    console.log('Decimal BASIC: its toggles, its own programs and BASIC\'s in the menu, and 10/4 is 2.5');
+  };
+  // 22
+  const forth = async () => {
+    const options = (p = page) => p.evaluate(() => [...document.querySelectorAll('#prog option')].map(o => o.textContent));
+    const pick = async (name, p = page) => p.selectOption('#prog', { label: (await options(p)).find(t => t.startsWith(name + ' ')) });
+    const prompt = () => until('Forth to say ok', s => s.endsWith(' ok'));
+    await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1200);
+    await toggles(5, 'Forth'); await shows('VMH11 Forth');
+    if ((await options()).length !== 13) wrong('the menu has not the twelve programs: ' + await options());
+    if ((await listed()).filter(f => /\.FTH/.test(f)).length !== 18) wrong('the card has not the 18 files: ' + await listed());
+    await type(': SQUARED DUP * ;'); await prompt(); await type('12 squared .'); await shows('144  ok');
+    await page.click('#reset'); await page.waitForTimeout(500); await type('9 SQUARED .'); await shows('81  ok');
+    await pick('TT'); await shows('Press any key'); await page.keyboard.press('x'); await page.waitForTimeout(400);
+    // the first brick, sent to the wall on the left and dropped: the lowest line of the pit begins with it
+    for (let i = 0; i < 5; i++) await page.keyboard.press('j');
+    await page.keyboard.press(' ');
+    await until('a brick at the left wall', s => { const low = s.split('\n').slice(18, 20); return low.some(line => /^\|\|\s{0,2}[^ |]/.test(line)); }, 10000);
+    await page.keyboard.press('q'); await shows('Again?'); await page.keyboard.press('n'); await prompt();
+    await pick('LIFE'); await shows('3 generations'); await page.keyboard.press('x'); await prompt();
+    await pick('EDIT'); await shows('Block 1'); await page.keyboard.press('Enter'); await page.keyboard.type(': HI ." from a block" ; HI'); await shows('from a block');
+    await page.keyboard.press('ArrowUp'); await page.waitForTimeout(100); await page.keyboard.press('Enter'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(100);
+    await page.keyboard.press('Escape'); await prompt(); await type('1 LOAD'); await shows('1 LOAD from a block');
+    if (!(await listed()).some(f => f.startsWith('BLOCKS.FB'))) wrong('the card has no BLOCKS.FB: ' + await listed());
+    await page.waitForTimeout(1000); await page.reload(); await page.waitForTimeout(1200);
+    if (await page.textContent('#bank') !== 'ROM bank 5: Forth') await toggles(5, 'Forth');
+    await shows('VMH11 Forth'); await type('1 LOAD'); await shows('1 LOAD from a block');
+    fs.writeFileSync(path.join(TMP, 'from-a-pc.fs'), ': CUBE DUP DUP * * ;\n7 CUBE .\n');
+    await page.setInputFiles('#file', path.join(TMP, 'from-a-pc.fs')); await shows('INCLUDE FROM-A-P.FS 343');
+    await type('3 CUBE NIX'); await shows('NIX');
+    if (process.env.SHOTS) { await pick('TT'); await shows('Press any key'); await page.keyboard.press('x'); await page.waitForTimeout(3000); await page.screenshot({ path: path.join(process.env.SHOTS, 'forth.png') }); }
+    const phone = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
+    phone.on('pageerror', e => errors.push(e.message));
+    await phone.goto(PAGE); await phone.waitForTimeout(800); await phone.evaluate(() => document.body.classList.add('menu')); await toggles(5, 'Forth', phone); await phone.waitForTimeout(700);
+    await pick('TT', phone); await phone.evaluate(() => document.body.classList.remove('menu')); await phone.waitForTimeout(8000);
+    const fits = await phone.evaluate(() => { const b = document.querySelector('#screen').getBoundingClientRect(); return b.left >= -1 && b.right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1; });
+    if (!fits) wrong('Forth on a phone: the screen is wider than the phone');
+    const buttons = await phone.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetWidth && /^(j|k|l|Space)$/i.test(b.textContent)).map(b => b.textContent).join());
+    if (!/j/i.test(buttons) || !/Space/.test(buttons)) wrong('Tetris on a phone has no buttons to play with: ' + buttons);
+    if (process.env.SHOTS) await phone.screenshot({ path: path.join(process.env.SHOTS, 'forth-phone.png') });
+    await phone.context().close();              // (or it goes on running, and what comes next has half the PC)
+    console.log('Forth: the menu and the card\'s files, a word kept through Reset, Tetris, Life and the block editor, a block kept with the page, a file from the PC, and a phone');
+  };
+  // 19. The KIM-1, with the panel and without: keys clicked and typed, the list, BASIC, a tape of one's own, and a phone
+  const kim1 = async () => {
+    const LOOK = { 63: '0', 6: '1', 91: '2', 79: '3', 102: '4', 109: '5', 125: '6', 7: '7', 127: '8', 111: '9', 119: 'A', 124: 'b', 57: 'C', 94: 'd', 121: 'E', 113: 'F', 0: ' ' };
+    const digits = async (p = page) => (await p.evaluate(() => { const s = [...document.querySelectorAll('#digits .seg')]; return Array.from({ length: 8 }, (_, d) => s.slice(8 * d, 8 * d + 8).reduce((n, e, i) => n | e.classList.contains('on') << i, 0)); }))
+      .map(b => LOOK[b] || '?').join('');
+    const show = async (what, test, ms = 15000, p = page) => { for (const end = Date.now() + ms; Date.now() < end; await p.waitForTimeout(50)) if (test(await digits(p))) return digits(p); wrong(`the digits never showed ${what}: ${await digits(p)}`); };
+    const click = async (...keys) => { for (const n of keys) await page.click(`#caps [data-key="${n}"]`, { delay: 60 }); await page.waitForTimeout(200 * keys.length); };
+    const pick = label => page.selectOption('#prog', { label });
+    const over = () => page.evaluate(() => document.body.classList.contains('front'));
+    const AD = 16, DA = 17, PLUS = 18, GO = 19, ST = 21, SST = 22;
+    await toggles(12, 'KIM-1'); await page.waitForTimeout(600);
+    if (!await over()) wrong('there is no panel');
+    await click(AD, 0, 3, 0, 0, DA, 14, 6, PLUS, 15, 9, AD, 0, 3, 0, 0); await show('what was clicked in', d => d === '0300E6  ');
+    await page.keyboard.type('+'); await show('the next byte', d => d === '0301F9  ');
+    await pick('A first program: it counts');
+    await show('its last byte', d => d === '020702  '); await show('the count', d => /^0200/.test(d) && d !== '0200E6  ');
+    await page.waitForTimeout(500); const one = await digits(); await page.waitForTimeout(80); if (one === await digits()) wrong('it does not count: ' + one);
+    await click(ST); let at = await show('where it stopped', d => /^020[0-7]/.test(d));
+    await click(SST); await show('that SST is on', d => d.slice(6) === '55');
+    await click(GO); await show('one step on', d => /^020[025]/.test(d) && d.slice(0, 4) !== at.slice(0, 4));
+    await click(SST); await show('that SST is off', d => d.slice(6) === '  ');
+    // paste a program as hex: DEC INH for INC
+    await page.keyboard.type('n0200v'); await page.waitForTimeout(1000);
+    await page.evaluate(() => { const t = new DataTransfer(); t.setData('text', 'C6 F9 20\n'); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: t, bubbles: true })); });
+    await show('what was pasted', d => d === '020220  '); await page.keyboard.type('-'); await show('the address before', d => d === '0201F9  ');
+
+    await pick('Lunar Lander'); await show('the height', d => /^4[3-5]\d\d\d\d  $/.test(d), 20000);
+    await page.keyboard.down('9'); await page.waitForTimeout(150); await page.keyboard.up('9');
+    await click(15); await show('the fuel', d => /^F?\d+/.test(d) && !/^4[3-5]/.test(d));
+    await page.click('#caps [aria-label^="Reset"]'); await page.waitForTimeout(500);
+
+    await pick('Microsoft BASIC, on the terminal'); await until('the first question', s => s.endsWith('MEMORY SIZE?'), 25000);
+    await page.waitForTimeout(500); if (await over()) wrong('BASIC talks to the terminal, and the page still shows the panel');
+    await type(''); await shows('TERMINAL WIDTH?'); await type(''); await shows('ATN?'); await type('Y'); await shows('48832 BYTES FREE');
+    await type('10 PRINT 6*7'); await type('SAVE 20'); await until('the monitor, after SAVE', s => /\n0000 4C$/.test(s)); await page.keyboard.type('G'); await page.waitForTimeout(300); await type('NEW');
+    await page.waitForTimeout(300);          // (any key stops this BASIC, NEW too)
+    await type('LOAD 20'); await until('the monitor, after LOAD', s => /\n0000 4C$/.test(s) && s.includes('LOAD 20')); await page.keyboard.type('G'); await shows('LOADED'); await type('RUN'); await until('42', s => /\n 42\n/.test(s));
+    await page.selectOption('#cardwhere', 'ours'); if (!(await listed()).some(f => f.startsWith('20.PTP'))) wrong('the card has no 20.PTP: ' + await listed());
+
+    const tape = path.join(TMP, 'mine.ptp'); fs.writeFileSync(tape, ';030400A977110138\r\n;0000010001\r\n');   // three bytes at 0400
+    await page.setInputFiles('#file', tape); if (!await saidSoon(t => t.startsWith('10MINE.PTP is on the card, as number 10.'))) wrong('the tape: ' + await said());
+    await page.click('#view'); await page.click('#reset'); await page.waitForTimeout(600);
+    await page.keyboard.type('n17F9v10n1873g', { delay: 30 }); await show('that it was loaded', d => d.startsWith('0000'));
+    await page.keyboard.type('n0400'); await show('its first byte', d => d === '0400A9  ');
+
+    await page.click('#plug'); await shows('Tab  teletype'); if (await over()) wrong('the panel is unplugged, and still there');
+    await pick('Bandit');
+    await until('25 dollars on the terminal', s => { const l = s.split('\n'); return l[1].trimEnd().endsWith('_') && l[2].trimEnd().endsWith('_| |_') && l[3].trimEnd().endsWith('|_   _|'); }, 25000);
+    await page.click('#plug'); await page.waitForTimeout(600); if (!await over()) wrong('the panel is plugged in, and not there');
+
+    const phone = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
+    phone.on('pageerror', e => errors.push(e.message));
+    await phone.goto(PAGE); await phone.waitForTimeout(500); await toggles(12, 'KIM-1', phone).catch(async () => { await phone.evaluate(() => document.body.classList.add('menu')); await toggles(12, 'KIM-1', phone); await phone.evaluate(() => document.body.classList.remove('menu')); });
+    await phone.waitForTimeout(600);
+    for (const n of [AD, 1, 12, 0, 0]) await phone.tap(`#caps [data-key="${n}"]`);
+    await show('1C00 on a phone', d => d.startsWith('1C00'), 5000, phone);
+    const small = await phone.evaluate(() => Math.min(...[...document.querySelectorAll('.cap rect')].map(r => r.getBoundingClientRect().width)));
+    if (small < 44) wrong(`a key is ${small} wide on a phone`);
+    await phone.context().close();
+    console.log('the KIM-1: its panel clicked, typed on and pasted to; a program that counts, stopped and stepped; Lunar Lander; BASIC, with SAVE and LOAD; a tape of one\'s own; without the panel; and on a phone');
+  };
+  // 21. What the machine has in its memory, and what is drawn, dot by dot
+  const chip8 = async () => {
+    const names = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'banks', 'games', 'chip8', 'chip8.json'))).symbols;
+    const cell = (p, name) => p.evaluate(at => vmh11.ram[at], 0xFE00 + names[name]);
+    // Each dot's middle and its four edges have to be of the right colour: so nothing shows between two that are lit
+    const dots = p => p.evaluate(({ SCR, ROW0, COL0 }) => {
+      const c = document.getElementById('blocks'), g = c.getContext('2d'), all = g.getImageData(0, 0, c.width, c.height).data, wide = c.width / 80, high = c.height / 48;
+      let wrong = 0, lit = 0;
+      const on = (x, y) => all[4 * (y * c.width + x) + 3] === 255;
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) {
+        const want = (vmh11.ram[SCR + 64 * (y >> 1) + x] >> (y & 1) & 1) > 0, x0 = Math.round((COL0 - 1 + x) * wide), x1 = Math.round((COL0 + x) * wide), y0 = Math.round((2 * ROW0 - 2 + y) * high), y1 = Math.round((2 * ROW0 - 1 + y) * high);
+        lit += want;
+        for (const [a, b] of [[x0, y0], [x1 - 1, y0], [x0, y1 - 1], [x1 - 1, y1 - 1], [x0 + x1 >> 1, y0 + y1 >> 1]]) if (on(a, b) !== want) { wrong++; break; }
+      }
+      const r = c.getBoundingClientRect();
+      return { wrong, lit, size: [r.width / 80, r.height / 48] };
+    }, names);
+    const same = async (p, what) => {
+      let seen;
+      for (let i = 0; i < 10; i++) {              // (a game may just have cleared its screen, and then nothing is lit for a moment)
+        await p.keyboard.press('p'); await p.waitForTimeout(500);
+        seen = await dots(p);
+        if (seen.wrong || seen.lit) break;
+        await p.keyboard.press('p'); await p.waitForTimeout(300);
+      }
+      if (seen.wrong || !seen.lit) wrong(`${what}: ${seen.wrong} of the dots are not as the machine has them, and ${seen.lit} are lit`);
+      await p.keyboard.press('p');
+      return seen;
+    };
+    await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.goto(PAGE);
+    await toggles(17, 'CHIP-8');
+    await shows('> Cave Explorer');
+    const games = await page.evaluate(() => [...document.querySelectorAll('#prog option')].map(o => o.textContent));
+    if (games.length !== 51 || games[13] !== 'Br8kout') wrong(`the menu has ${games.length} lines: ${games.slice(0, 16)}`);
+    await page.selectOption('#prog', { label: 'Br8kout' });
+    await shows('Br8kout by SharpenedSpoon'); await page.waitForTimeout(1500);
+    await same(page, 'Br8kout');
+    // (keys 6 to 11 are bits 0 to 2 and 4 to 6 of PK1, as the panel sends them: 7 is bit 1, and 9 is bit 4)
+    await page.keyboard.down('d'); await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(150);
+    if (await cell(page, 'PK1') !== 0x12) wrong(`D and the arrow to the left are down, and the machine has ${await cell(page, 'PK1')}`);
+    await page.keyboard.up('d'); await page.waitForTimeout(150);
+    if (await cell(page, 'PK1') !== 0x02) wrong('D is up again, and the machine does not have that');
+    await page.keyboard.up('ArrowLeft'); await page.waitForTimeout(150);
+    if (await cell(page, 'PK1') !== 0) wrong('all keys are up, and the machine has one down');
+    await page.keyboard.press('Tab'); await page.waitForTimeout(700); await page.keyboard.press('Tab');
+    await until("the dots as ' . :", s => /[.':]{5}/.test(s));
+    await page.keyboard.press('Tab'); await page.waitForTimeout(700); await same(page, 'after all three kinds of dots');
+    await page.keyboard.press('Escape'); await shows('Arrows choose'); await shows('> Br8kout');
+    await page.keyboard.press('ArrowDown'); await shows('> Carbon8');
+    // a file from the PC: a game that lights one dot and goes round for ever, and one that is too long
+    const file = path.join(TMP, 'my-game.ch8'), long = path.join(TMP, 'long.ch8');
+    fs.writeFileSync(file, Buffer.from('A206D0181206FFFFFFFFFFFFFFFF'.replace('A206D0181206', 'A206D0181204'), 'hex')); fs.writeFileSync(long, Buffer.alloc(3585));
+    await page.setInputFiles('#file', long);
+    if (!await saidSoon(s => s.includes('SUPER-CHIP'))) wrong('a game that is too long: ' + await said());
+    await page.setInputFiles('#file', file);
+    await shows('MY-GAME.CH8 by'); await page.waitForTimeout(700); await same(page, 'a game from the PC');
+    await toggles(0, 'B8Script'); await page.waitForTimeout(300);
+    if (!await page.evaluate(() => document.querySelector('#screen .cur'))) wrong('B8Script has no cursor after a game');
+    await toggles(17, 'CHIP-8'); await shows('> Cave Explorer');
+
+    for (const [what, viewport] of [['upright', { width: 390, height: 844 }], ['sideways', { width: 844, height: 390 }]]) {
+      const p = await (await browser.newContext({ ...devices['iPhone 13'], viewport, screen: viewport, defaultBrowserType: undefined })).newPage();
+      p.on('pageerror', e => errors.push(e.message));
+      await p.goto(PAGE);
+      const text = () => p.evaluate(() => [...document.querySelectorAll('#screen div')].map(d => d.textContent.trimEnd()).join('\n'));
+      const has = async t => { for (let i = 0; i < 100; i++) { if ((await text()).includes(t)) return; await p.waitForTimeout(100); } wrong(`the phone never showed ${t}:\n${await text()}`); };
+      await p.evaluate(() => { for (const t of ['sw2', 'sw6']) document.getElementById(t).click(); });
+      await has('> Cave Explorer'); await p.waitForTimeout(300);
+      const near = await p.evaluate(() => { const g = document.getElementById('glass').getBoundingClientRect(), s = document.getElementById('screen').getBoundingClientRect(); return s.left >= g.left - 1 && s.right <= g.right + 1; });
+      if (!near) wrong(`on a phone ${what} the list is cut off`);
+      await p.evaluate(() => { const s = document.getElementById('prog'); s.value = 'chip:4'; s.onchange(); });
+      await has('down8 by tinaun'); await p.waitForTimeout(1500);
+      const seen = await same(p, `on a phone ${what}`);
+      const fits = await p.evaluate(({ ROW0, COL0 }) => {           // the dots, and every key that there is, are inside the window
+        const b = document.getElementById('blocks').getBoundingClientRect(), w = b.width / 80, out = [];
+        if (b.left + (COL0 - 2) * w < -1 || b.left + (COL0 + 64) * w > innerWidth + 1 || b.bottom > innerHeight || b.top < 0) out.push('the dots');
+        const keys = [...document.querySelectorAll('.game')].filter(k => k.offsetParent);
+        for (const k of keys) { const r = k.getBoundingClientRect(); if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || r.width < 40 || r.height < 40) out.push(`${k.textContent} ${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)}`); }
+        return { out, keys: keys.length };
+      }, names);
+      if (fits.out.length || fits.keys !== 16) wrong(`on a phone ${what}: ${fits.keys} keys, and these do not fit: ${fits.out}`);
+      if (seen.size[0] < 4.5) wrong(`on a phone ${what} a dot is ${seen.size[0].toFixed(1)} wide`);
+      const box = await p.evaluate(() => { const k = [...document.querySelectorAll('.game')].filter(k => k.offsetParent).find(k => k.textContent === 'W'); const r = k.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      const touch = await p.context().newCDPSession(p);
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box[0], y: box[1] }] }); await p.waitForTimeout(200);
+      if (await cell(p, 'PK0') !== 0x40) wrong(`on a phone ${what}: W is held, and the machine has ${await cell(p, 'PK0')}`);
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(200);
+      if (await cell(p, 'PK0') !== 0) wrong(`on a phone ${what}: W was let go, and is still down`);
+      if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `phone-${what}.png`) });
+      console.log(`CHIP-8 on a phone ${what}: a dot is ${seen.size.map(x => x.toFixed(1)).join(' x ')}, and the keys fit and work`);
+      await p.close();
+    }
+    if (process.env.SHOTS) {
+      const p = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 })).newPage();
+      await p.goto(PAGE); await p.evaluate(() => { for (const t of ['sw2', 'sw6']) document.getElementById(t).click(); }); await p.waitForTimeout(2500);
+      await p.screenshot({ path: path.join(process.env.SHOTS, 'list.png') });
+      await p.selectOption('#prog', { label: 'Cave Explorer' }); await p.waitForTimeout(4000); await p.keyboard.press('e'); await p.waitForTimeout(3000);
+      await p.screenshot({ path: path.join(process.env.SHOTS, 'game.png') }); await p.close();
+    }
+    console.log('CHIP-8: the 50 in the menu, one played, every dot as the machine has it, keys held two at once, a file from the PC');
+  };
+  if (process.argv.includes('--prolog')) { await prolog(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (process.argv.includes('--forth')) { await forth(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  // 22
+  const text = p => p.evaluate(() => [...document.querySelectorAll('#screen div')].map(d => d.textContent.trimEnd()).join('\n').trimEnd());
+  const sees = async (p, what, test, ms = 20000) => { for (let i = 0; i < ms / 100; i++) { if (test(await text(p))) return text(p); await p.waitForTimeout(100); } wrong(`the game never showed ${what}:\n${await text(p)}`); };
+  const onPhones = async (n, name, play) => {
+    for (const [how, device] of [['upright', devices['iPhone 13']], ['sideways', devices['iPhone 13 landscape']]]) {
+      const phone = await (await browser.newContext({ ...device })).newPage();
+      phone.on('pageerror', e => errors.push(e.message));
+      await phone.goto(PAGE); await phone.waitForTimeout(700);
+      await phone.evaluate(() => document.body.classList.add('menu'));
+      await toggles(n, name, phone);
+      await phone.evaluate(() => document.body.classList.remove('menu'));
+      const tap = async label => { await phone.locator('#touch, #left, #right').locator(`button:visible:text-is("${label}")`).first().tap(); await phone.waitForTimeout(80); };
+      await play(phone, tap);
+      const [box, wide, high] = await phone.evaluate(() => { const r = document.querySelector('#screen').getBoundingClientRect(); return [[r.left, r.top, r.right, r.bottom], innerWidth, innerHeight]; });
+      if (box[0] < 0 || box[2] > wide + 1 || box[3] > high + 1) wrong(`a phone held ${how}: the screen is at ${box}, and the phone is ${wide} by ${high}`);
+      if (process.env.SHOTS) await phone.screenshot({ path: path.join(process.env.SHOTS, `${name}-${how}.png`) });
+      await phone.context().close();
+    }
+  };
+  const reversi = async () => {
+    const dots = t => { const out = []; t.split('\n').forEach((row, r) => { if (r >= 2 && r <= 16 && r % 2 === 0) for (let c = 0; c < 8; c++) if (row[7 + 6 * c] === '.') out.push('abcdefgh'[c] + r / 2); }); return out; };
+    const mine = t => dots(t).length > 0 || t.includes('The game is over');      // the dots are there when it is your turn
+    await page.goto(PAGE); await page.waitForTimeout(700);
+    await toggles(19, 'Reversi');
+    let t = await sees(page, 'the first dots', t => dots(t).length > 3 || t.includes('The game is over')), moves = 0;
+    if (dots(t).join() !== 'd3,c4,f5,e6') wrong('the first moves are ' + dots(t));
+    await page.waitForTimeout(1500);
+    if (!/Thinking: depth [4-9]/.test(await text(page))) wrong('it does not think on your time:\n' + await text(page));
+    while (!t.includes('The game is over')) {
+      const all = dots(t), move = all[Math.floor(Math.random() * all.length)], before = t;
+      await page.keyboard.type(move); await page.keyboard.press('Enter'); await page.waitForTimeout(150); await page.keyboard.press('Escape');
+      await sees(page, `an answer to ${move}`, s => s !== before && mine(s) && !/Your move: \S/.test(s) && !(dots(s).join() === all.join()));
+      await page.waitForTimeout(150); t = await text(page); moves++;
+      if (process.env.SHOTS && moves === 12) await page.screenshot({ path: path.join(process.env.SHOTS, 'Reversi.png') });
+    }
+    if (!/The game is over: (I win|you win|a draw)\./.test(t)) wrong(t);
+    await onPhones(19, 'Reversi', async (phone, tap) => {
+      let t = await sees(phone, 'the first dots', mine);
+      for (let i = 0; i < 4; i++) {
+        const [move] = dots(t), before = t;
+        for (const c of move) await tap(c);
+        await sees(phone, 'the move that was tapped', s => s.includes('Your move: ' + move));
+        await tap('⌫'); await tap('⌫'); for (const c of move) await tap(c);
+        await tap('⏎'); await tap('Now!');
+        await sees(phone, 'an answer', s => s !== before && mine(s) && /plays/.test(s) && dots(s).join() !== dots(before).join());
+        await phone.waitForTimeout(200); t = await text(phone);
+      }
+    });
+    console.log(`Reversi: it thinks on your time, a whole game of ${moves} moves, and four on a phone, upright and sideways`);
+  };
+  // Chess: somebody who plays any move that the ROM's own list has (its pages MVF and MVT, and the cell NMOVES: banks/games/chess/chess.asm)
+  const chess = async () => {
+    const list = p => p.evaluate(() => { const out = []; for (let i = 0; i < vmh11.ram[0xFE30]; i++) { const at = b => 'abcdefgh'[b & 7] + ((b >> 4) - 1), f = vmh11.ram[0x1A00 + i], t = vmh11.ram[0x1B00 + i];
+      if (!(f & 8 || t & 8)) out.push(at(f) + at(t)); } return out; });
+    const over = t => /Mate: |A draw: /.test(t);
+    const turn = (n, was) => s => over(s) || /Thinking: depth \d/.test(s) && /Your move: *$/m.test(s) && s !== was && (s.match(/plays \w+/) || [''])[0] !== n;
+    await page.goto(PAGE); await page.waitForTimeout(700);
+    await toggles(18, 'Chess');
+    let t = await sees(page, 'a depth', s => /Thinking: depth [2-9]/.test(s)), moves = 0;
+    if (!/8 \|  r  \|: n :\|  b  \|: q :\|  k  \|: b :\|  n  \|: r :\|/.test(t) || !/You are White/.test(t)) wrong('the first position:\n' + t);
+    while (!over(t) && moves < 60) {
+      const all = await list(page), move = all[Math.floor(Math.random() * all.length)], before = t;
+      await page.keyboard.type(move); await page.keyboard.press('Enter'); await page.waitForTimeout(250); await page.keyboard.press('Escape');
+      await sees(page, `an answer to ${move}`, s => over(s) || /Black plays/.test(s) && /Your move: *$/m.test(s) && s.split('\n').slice(1, 18).join() !== before.split('\n').slice(1, 18).join() && !/\[[A-Z]\]/.test(s));
+      await page.waitForTimeout(250); t = await text(page); moves++;
+      if (process.env.SHOTS && moves === 5) await page.screenshot({ path: path.join(process.env.SHOTS, 'Chess.png') });
+    }
+    const end = (t.match(/^(Mate|A draw).*$/m) || ['not over yet'])[0];
+    await onPhones(18, 'Chess', async (phone, tap) => {
+      await sees(phone, 'a depth', s => /Thinking: depth [2-9]/.test(s));
+      for (const wish of ['e2e4', 'd2d3', 'a2a3']) {                                       // (after some answers one of them is not allowed: then any other)
+        const all = await list(phone), move = all.includes(wish) ? wish : all[0];
+        for (const c of move) await tap(c);
+        await sees(phone, 'the move that was tapped', s => s.includes('Your move: ' + move));
+        await tap('⏎'); await phone.waitForTimeout(300); await tap('Now!');
+        await sees(phone, 'an answer', s => /Black plays/.test(s) && !/\[[A-Z]\]/.test(s) && /Your move: *$/m.test(s));
+      }
+    });
+    console.log(`Chess: it thinks on your time, a game of ${moves} moves (${end}), and three on a phone, upright and sideways`);
+  };
+  if (process.argv.includes('--games')) { await reversi(); await chess(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (process.argv.length < 3 && has('reversi')) { await reversi(); await chess(); }
+  if (process.argv.includes('--chip8')) { await chip8(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (process.argv.length < 3 && has('chip8')) await chip8();
+  if (process.argv.includes('--os8')) { await os8(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (!process.argv.includes('--test') && !process.argv.includes('--unix') && !process.argv.includes('--kim1') && has('os8')) await os8();
+  if (process.argv.includes('--unix')) { await unix(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (!process.argv.includes('--test') && !process.argv.includes('--kim1') && has('unix')) await unix();
+  if (process.argv.includes('--kim1')) { await kim1(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (!process.argv.includes('--test') && has('kim')) await kim1();
+  if (process.argv.includes('--fbasic')) { await fbasic(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (!process.argv.includes('--test') && has('fbasic')) await fbasic();
+  if (process.argv.length < 3 && has('forth')) await forth();
+  // 18
+  const edit = async () => {
+    const fresh = async p => { await p.goto(PAGE); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1200); await toggles(26, 'Text editor', p); };
+    await fresh(page);
+    await until('the list', s => s.startsWith('VMH11 EDITOR. The files on the card:') && s.includes('(new text)') && s.includes('> ZORK1.Z3') && s.endsWith('Esc: back to the text'));
+    if (!(await said()).startsWith('The text editor,')) wrong('the line under the screen is ' + await said());
+    await page.keyboard.press('Enter'); await shows('Too big: 86838. Room: 50176');
+    const key = async (...keys) => { for (const k of keys) await page.keyboard.press(k); };
+    await page.keyboard.type('1 "Hello from the editor"$\n2 3 4+#x');
+    await key('Backspace', 'ArrowUp', 'End', 'ArrowLeft', 'ArrowLeft', 'Delete', 'Control+z', 'ArrowDown', 'Home');
+    await until('two lines and a name for them', s => s.startsWith('1 "Hello from the editor"$\n2 3 4+#\n') && s.includes('(no name)    not saved  Line 2     Col 1'));
+    await key('Control+c'); await key('Alt+v');         // (Ctrl-V is the browser's, and pastes)
+    await key('Control+z', 'Control+Home', 'Alt+t'); await until('the copy taken back', s => /Line 1 +Col 1/.test(s) && !/\n2 .*\n2 /.test(s));
+    await key('Control+s'); await shows('Save as:'); await page.keyboard.type('hello.b8s'); await shows('Save as: HELLO.B8S'); await key('Enter'); await shows('HELLO.B8S    saved');
+    await page.waitForTimeout(700);
+    if (!(await listed()).some(f => f.startsWith('HELLO.B8S'))) wrong('the list by the card has no HELLO.B8S: ' + await listed());
+    // B8Script loads what was written here
+    await toggles(0, 'B8Script'); await page.waitForTimeout(700);
+    await page.keyboard.type('hello'.toUpperCase()); await key('Control+o'); await page.waitForTimeout(1500); await key('Control+g'); await until('it to run', s => /Hello from the editor\s*7/.test(s));
+    // a file from the PC, RESET, and find
+    await toggles(26, 'Text editor'); await shows('> HELLO.B8S'.replace('> ', ''));
+    fs.writeFileSync(path.join(TMP, 'letter.txt'), 'Dear Robb,\r\n\r\n' + 'This line is a good deal longer than the screen is wide, and so the editor shows it in two rows. '.repeat(2) + '\r\nYours\r\n');
+    await page.setInputFiles('#file', path.join(TMP, 'letter.txt'));
+    if (!await saidSoon(s => s === 'LETTER.TXT is on the card. Ctrl-O lists it.')) wrong('the page said ' + await said());
+    await key('Control+o'); await shows('LETTER.TXT'); await key('Home');
+    for (let i = 0; i < 80 && !(await screen()).includes('> LETTER.TXT'); i++) { await key('ArrowRight'); await page.waitForTimeout(60); }      // (CHIP-8's games are the last on the card)
+    await key('Enter'); await shows('Dear Robb,');
+    await key('Control+f'); await shows('Find:'); await page.keyboard.type('yours'); await key('Enter'); await until('line 4', s => /Line 4 +Col 1/.test(s));
+    await page.keyboard.type('Truly y'); await key('Delete'); await shows('Truly yours');
+    await page.click('#reset'); await shows('From before the RESET: not saved!'); await shows('Truly yours');
+    await page.evaluate(() => { const d = new DataTransfer(); d.setData('text', 'pasted one\r\npasted two\r\n'); dispatchEvent(new ClipboardEvent('paste', { clipboardData: d })); });
+    await until('what was pasted', s => /pasted one\npasted two\n/.test(s));
+    await key('Control+s'); await until('it saved', s => /LETTER.TXT +saved/.test(s));
+    // a phone
+    for (const [how, device] of [['upright', devices['iPhone 13']], ['sideways', devices['iPhone 13 landscape']]]) {
+      const phone = await (await browser.newContext({ ...device })).newPage();
+      phone.on('pageerror', e => errors.push(e.message));
+      await phone.goto(PAGE); await phone.waitForTimeout(1000);
+      await phone.evaluate(() => document.body.classList.add('menu'));
+      await toggles(26, 'Text editor', phone);
+      await phone.evaluate(() => document.body.classList.remove('menu')); await phone.waitForTimeout(1500);
+      const text = () => phone.evaluate(() => [...document.querySelectorAll('#screen div')].map(d => d.textContent.trimEnd()).join('\n').trimEnd());
+      const sees = async (what, test) => { for (let i = 0; i < 80; i++) { if (test(await text())) return; await phone.waitForTimeout(100); } wrong(`a phone held ${how} never showed ${what}:\n${await text()}`); };
+      const keys = '#touch, #keys, #left, #right';         // (the panel has a Save of its own, and it is not this one)
+      const tap = async label => { await phone.locator(keys).locator(`button:visible:text-is("${label}")`).first().tap(); await phone.waitForTimeout(150); };
+      await sees('the list', s => s.includes('(new text)'));
+      await tap('↓'); await tap('↑'); await tap('Home'); await tap('⏎');
+      await sees('an empty text', s => s.includes('(no name)'));
+      await phone.locator('#kbd').pressSequentially('from a phone');
+      await sees('what was typed', s => s.startsWith('from a phone'));
+      const [screenBox, bottom, wide, high] = await phone.evaluate(() => { const b = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }; return [b(document.querySelector('#screen')), b(document.querySelectorAll('#screen div')[23]), innerWidth, innerHeight]; });
+      if (screenBox[0] < 0 || screenBox[2] > wide + 1 || bottom[3] > high) wrong(`a phone held ${how}: the screen is at ${screenBox}, its last line ends at ${bottom[3]}, and the phone is ${wide} by ${high}`);
+      for (const b of ['Save', 'Open', 'Find', 'Undo', 'Cut', 'Copy', 'Put in', 'Home', 'End', 'PgUp', 'PgDn', 'Del', '←', '→', '↑', '↓', '⌫', '⏎', 'Esc']) {
+        const box = await phone.locator(keys).locator(`button:visible:text-is("${b}")`).first().boundingBox();
+        if (!box || box.x < 0 || box.y < 0 || box.x + box.width > wide + 1 || box.y + box.height > high + 1) wrong(`a phone held ${how}: the button ${b} is at ${JSON.stringify(box)}, and the phone is ${wide} by ${high}`);
+      }
+      if (await phone.evaluate(() => { const s = document.querySelector('#say').getBoundingClientRect(), r = document.querySelector('[data-ctl]').getBoundingClientRect(); return r.height > 0 && s.top < r.bottom; })) wrong(`a phone held ${how}: the line of help lies over the buttons`);
+      await tap('Home'); await tap('Del'); await sees('a letter less', s => s.startsWith('rom a phone')); await tap('Undo'); await sees('it back', s => s.startsWith('from a phone'));
+      await tap('Save'); await sees('the question', s => s.includes('Save as:'));
+      if (process.env.SHOTS) await phone.screenshot({ path: path.join(process.env.SHOTS, `phone-${how}.png`) });
+      await phone.context().close();
+    }
+    console.log('the text editor: its list, a program written, saved, and run by B8Script, RESET brings a text back, a file from the PC opens, and a phone shows it all, upright and sideways');
+  };
+  if (!process.argv.includes('--test') && has('prolog')) await prolog();
+  if (process.argv.includes('--edit')) { await edit(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (!process.argv.includes('--test') && has('edit')) await edit();
+  if (process.argv.includes('--mine')) { await mine(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (!process.argv.includes('--test') && has('flex')) await mine();
+  if (process.argv.includes('--flex')) { await flex(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (!process.argv.includes('--test') && has('flex')) await flex();
+  if (!process.argv.includes('--test') && has('pascal')) await pascal();
+  if (process.argv.includes('--pascal')) { await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (has('test')) await testRom();
+  if (process.argv.includes('--test')) { await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+
+  // 12
+  const z80 = async () => {
+    await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1200);
+    const options = () => page.evaluate(() => [...document.querySelectorAll('#prog option')].map(o => o.textContent));
+    const pick = async start => {
+      const label = (await options()).find(t => t.startsWith(start)) || wrong(`the menu has no ${start}: ${await options()}`);
+      await page.selectOption('#prog', { label });
+      return label;
+    };
+    await toggles(9, 'CP/M on a Z80'); await until('A>', s => s.endsWith('A>'));
+    if (!(await said()).startsWith('CP/M 2.2 again, on a Z80')) wrong('the line under the screen is ' + await said());
+    await pick('BBC BASIC'); await shows('(C) Copyright R.T.Russell');
+    await type('PRINT SQR(2)'); await shows('1.41421356'); await type('*BYE'); await prompt();
+    if (!(await pick('SIEVE')).includes('(B8SZ SIEVE.B8S)')) wrong('the menu does not run B8Script programs with B8SZ');
+    await until('the question', s => s.endsWith('Iterations?')); await page.waitForTimeout(300); await type('1'); await shows('1 iterations');
+    await page.click('#reset'); await until('A>', s => s.endsWith('A>'));
+    const lite = (await options()).findIndex(t => t.startsWith('WUMPUS') && t.includes('D:LITE'));
+    await page.selectOption('#prog', { index: lite }); await shows('HUNT THE WUMPUS\n\nInstructions?');
+    await page.click('#reset'); await until('A>', s => s.endsWith('A>'));
+    await type('D:'); await until('D>', s => s.endsWith('D>'));
+    await pick('STAT'); await until('STAT on drive A:', s => /Bytes Remaining On A: .*\n\nA>$/.test(s));
+    const own = path.resolve(__dirname, '..', 'banks', 'computers', 'cpm-disk', 'ext', 'turbo');
+    if (fs.existsSync(path.join(own, 'TURBO.COM'))) {
+      for (const f of ['TURBO.COM', 'TURBO.MSG', 'TURBO.OVR']) {
+        await page.setInputFiles('#file', path.join(own, f));
+        if (!await saidSoon(t => t.startsWith(f + ' is on drive A:'))) wrong(f + ' did not go on: ' + await said());
+        await page.waitForTimeout(800); await prompt();
+      }
+      await pick('TURBOSET'); await shows('TURBO.COM is set up'); await prompt();
+      await type('TURBO'); await shows('Include error messages'); await page.keyboard.type('y');
+      await until("Turbo's menu", s => s.includes('Logged drive: A') && s.endsWith('>'));
+    } else console.log('(no Turbo Pascal in banks/computers/cpm-disk/ext/turbo/: left out)');
+    await cpm();
+    const there = await options();
+    if (there.some(t => /B8SZ|LITE|BBC/.test(t)) || !there.some(t => t.includes('(B8S SIEVE.B8S)'))) wrong('ROM bank 8 has the Z80\'s menu: ' + there);
+    await type('TYPE BBCBASIC.TXT'); await until('the same card', s => s.includes('warranty') || s.includes('WARRANTY'));
+    console.log('the Z80: BBC BASIC, B8SZ and Lite from the menu, and ROM bank 8 has the same card and its own menu');
+  };
+  if (process.argv.includes('--z80')) { await z80(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  await z80();
+
+  // 1 and 2
+  await page.goto(PAGE);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.waitForTimeout(1200);
+  const start = await cpm();
+  await type('DIR'); await shows('TREK     BAS');
+  await page.selectOption('#prog', { label: 'ASM, LOAD and run HELLO' });
+  const hello = await shows('Hello from VMH11', 120000);
+  console.log(`CP/M starts ${(start / 1000).toFixed(1)} s after the toggle, and "ASM, LOAD and run HELLO" from the menu takes ${(hello / 1000).toFixed(1)} s`);
+
+  // 3
+  await prompt(); await page.waitForTimeout(300);     // (the page types Ctrl-C only when CP/M waits for a key, and that is a moment after its A>)
+  fs.writeFileSync(path.join(TMP, 'TEST.TXT'), 'one\ntwo\nthree\n');
+  await page.setInputFiles('#cardfile', path.join(TMP, 'TEST.TXT'));
+  await until('Ctrl-C, typed by the page', s => /\^C\nA>$/.test(s));
+  if (!(await said()).startsWith('TEST.TXT is on drive A:')) wrong('the file did not go on: ' + await said());
+  await type('TYPE TEST.TXT'); await shows('three');
+  await type('PIP NEW.TXT=TEST.TXT'); await until('PIP to end', s => s.endsWith('PIP NEW.TXT=TEST.TXT\n\nA>'));
+  await page.waitForTimeout(1000);                    // the list by the card follows half a second after the machine's last write
+
+  // 4
+  if (!(await listed()).some(f => f.startsWith('NEW.TXT'))) wrong('the list by the card has no NEW.TXT: ' + await listed());
+  await page.selectOption('#cardfiles', 'NEW.TXT');
+  let [name, data] = await saved(() => page.click('#cardget'));
+  if (name !== 'NEW.TXT' || data.toString() !== 'one\r\ntwo\r\nthree\r\n') wrong('NEW.TXT came off wrong: ' + JSON.stringify(data.toString()));
+  await page.selectOption('#cardfiles', 'PIP.COM');
+  [name, data] = await saved(() => page.click('#cardget'));
+  if (name !== 'PIP.COM' || !data.equals(fs.readFileSync(path.resolve(__dirname, '..', 'banks', 'computers', 'cpm-disk', 'PIP.COM')))) wrong('PIP.COM came off wrong');
+  [name, data] = await saved(() => page.click('#cardsave'));
+  if (name !== 'DRIVE-A.IMG' || data[0] !== 0xC3 || data.length > 1 << 20) wrong(`the image of drive A: is ${name}, ${data.length} bytes`);
+  const drive = data.length;
+  await page.selectOption('#cardwhere', 'all');
+  await page.click('#cardsave');
+  if (!/^That image is 24\d MB/.test(await said()) || !/^Save 24\d MB\?$/.test(await page.textContent('#cardsave'))) wrong('the whole card did not say how big it is: ' + await said());
+  await page.selectOption('#cardwhere', '0');
+  console.log(`a file goes on to drive A: and CP/M types it; a text and PIP.COM come off byte for byte; the drive's image is ${drive.toLocaleString('en')} bytes, and the whole card asks first`);
+
+  // 5
+  await toggles(1, 'BASIC'); await page.waitForTimeout(1500);
+  if (await page.inputValue('#cardwhere') !== 'ours') wrong('in BASIC the list by the card is not of our own files');
+  await type('10 PRINT "KEPT"'); await type('SAVE "T"'); await page.waitForTimeout(2500);
+  await toggles(8, 'CP/M on an 8080');
+  await until('CP/M again', s => /CP\/M 2\.2 on VMH11\n\nA>$/.test(s));
+  await type('DIR NEW.*'); await shows('A: NEW      TXT');
+  await toggles(1, 'BASIC'); await page.waitForTimeout(1500);
+  await type('LOAD "T"'); await page.waitForTimeout(2500); await type('RUN'); await until('KEPT', s => s.endsWith('RUN\nKEPT\nOK'));
+  console.log('BASIC saves a program, CP/M is visited, and BASIC loads and runs it again');
+
+  // 6
+  if (has('lisp')) {
+  await toggles(4, 'Lisp');
+  const lisp = await until('Lisp\'s prompt', s => s.endsWith('VMH11 Lisp\n>'));
+  if ((await page.evaluate(() => [...document.querySelectorAll('#prog optgroup')].map(g => g.label))).join() !== 'Lisp programs') wrong('the menu is not Lisp\'s');
+  await page.selectOption('#prog', { label: 'HANOI — the Towers of Hanoi' });
+  const hanoi = await until('HANOI to run', s => s.endsWith('Move disc 1 from a to c\ndone\n>'), 120000);
+  await type('(define (sq x) (* x x))'); await until('sq', s => s.endsWith('sq\n>'));
+  [name, data] = await saved(() => page.click('#save'));
+  if (name !== 'HANOI.LSP' || !data.toString().includes('(define (sq x) (* x x))\r\n') || !data.toString().startsWith('(define (hanoi n) (move n \'a \'c \'b))'))
+    wrong(`Save in Lisp gave ${name}: ${JSON.stringify(data.toString().slice(0, 200))}`);
+  await page.waitForTimeout(1000);
+  if (!(await listed()).some(f => f.startsWith('HANOI.LSP'))) wrong('the list by the card has no HANOI.LSP: ' + await listed());
+  await toggles(0, 'B8Script'); await page.waitForTimeout(500);   // (a file brings Lisp back)
+  fs.writeFileSync(path.join(TMP, 'CUBE.LSP'), '; a file from a PC\n(define (cube x)\n  (* x (* x x)))\n(cube 7)\n');
+  await page.setInputFiles('#file', path.join(TMP, 'CUBE.LSP'));
+  await until('CUBE.LSP to run', s => s.endsWith('(cube 7)\n343\n>'), 60000);
+  if (await page.textContent('#bank') !== 'ROM bank 4: Lisp') wrong('a .LSP file did not choose Lisp');
+  await type('(load "hanoi")'); await until('the load', s => s.endsWith('(load "hanoi")\n>'));
+  await type('(sq 12)'); await until('144', s => s.endsWith('(sq 12)\n144\n>'));
+  console.log(`Lisp starts ${(lisp / 1000).toFixed(1)} s after the toggle, HANOI from the menu runs after ${(hanoi / 1000).toFixed(1)} s, Save brings back what is defined, and a .LSP file runs`);
+  }
+
+  // 7
+  await page.reload(); await page.waitForTimeout(1200);
+  await cpm();
+  await type('DIR NEW.*'); await shows('A: NEW      TXT');
+  await page.selectOption('#cardwhere', 'ours');
+  if (!(await listed()).some(f => f.startsWith('T.BAS'))) wrong('BASIC\'s file is gone after the page was opened again: ' + await listed());
+  console.log('the page opened again has the card as it was left: CP/M\'s new file and BASIC\'s');
+
+  if (process.argv.includes('--trek')) {
+    await toggles(0, 'B8Script'); await cpm();
+    const from = Date.now();
+    await page.selectOption('#prog', { label: 'TREK — a small Star Trek, in Tiny BASIC (TREK.BAS)' });
+    await until('the game', s => /MAKING A GALAXY\n(.*\n)+1 WARP {2}2 PHASERS {2}3 MAP\n\?$/.test(s), 600000);
+    console.log(`TREK.BAS is typed into Tiny BASIC from the menu and runs: ${Math.round((Date.now() - from) / 1000)} s`);
+  }
+  // 11
+  await toggles(11, 'Apple 1');
+  await until('the monitor', s => s.endsWith('\\'));
+  await page.selectOption('#prog', { label: 'The monitor: look, store and run' });
+  await until('the A', s => /0300: A9A$/.test(s));
+  await page.selectOption('#prog', { label: 'Microsoft BASIC: a sine wave' });
+  await until('the sine wave', s => (s.match(/^ +\*$/gm) || []).length > 15 && s.endsWith('OK'));
+  await page.selectOption('#prog', { label: 'Microchess' });
+  await until('the board', s => /00 01 02 03 04 05 06 07/.test(s) && !s.includes('CHESS?'));
+  await page.waitForTimeout(500); const board = await screen(); await page.keyboard.press('p');
+  await until('its first move, out of the opening book', s => s !== board && s.trim().endsWith('?'), 30000);
+  let label = await page.evaluate(() => [...document.querySelectorAll('#prog option')].map(o => o.textContent).find(t => t.startsWith('SIEVE')));
+  await page.selectOption('#prog', { label });
+  await until('the question', s => s.endsWith('Iterations?')); await page.waitForTimeout(300); await type('1'); await shows('1 iterations');
+  await toggles(24, 'Files'); await until('its prompt', s => s.includes('VMH11 FILES') && s.endsWith('>'));
+  await type('L'); await shows('BASIC.A1');
+  await toggles(25, 'Benchmarks'); await until('its prompt', s => s.endsWith('>'));
+  await page.selectOption('#prog', { label: "BYTE's sieve, ten times" }); await shows('1899 primes DONE');
+  if (!await saidSoon(t => /^BYTE's sieve, ten times: 0\.8\d seconds/.test(t))) wrong('the sieve was not timed: ' + await said());
+  await toggles(23, 'empty'); await cpm();
+  console.log('the Apple 1: its monitor, Microsoft BASIC off the card and a B8Script program typed in, all from the menu; the file manager lists the card; ROM bank 23 is empty');
+
+  // 8
+  if (has('zork')) {
+  const menu = () => page.evaluate(() => [...document.querySelectorAll('#prog option')].map(o => o.textContent));
+  const turn = async (line, want) => {
+    await type(line);
+    await until(`"${want}" after "${line}"`, s => s.endsWith('>') && s.slice(s.lastIndexOf('>' + line)).includes(want));
+  };
+  await toggles(16, 'Zork and others');
+  const stories = ['Zork I — The Great Underground Empire (ZORK1.Z3)', 'Zork II — The Wizard of Frobozz (ZORK2.Z3)', 'Zork III — The Dungeon Master (ZORK3.Z3)'];
+  if ((await menu()).join() !== ['Zork: pick a story…', ...stories].join()) wrong('Zork\'s list is ' + await menu());
+  await shows('Which?');
+  let from = Date.now();
+  await page.selectOption('#prog', { label: stories[0] });
+  await until('the white house', s => s.includes('West of House\nYou are standing in an open field west of a white house') && s.endsWith('>'));
+  const house = Date.now() - from;
+  await until('the status line', s => /^ West of House +Score: 0 +Moves: 0$/.test(s.split('\n')[0]));      // (it is drawn after the prompt)
+  for (const [line, want] of [['open mailbox', 'reveals a leaflet'], ['read leaflet', 'WELCOME TO ZORK'], ['drop leaflet', 'Dropped'], ['north', 'North of House'],
+    ['east', 'Behind House'], ['open window', 'With great effort'], ['enter', 'Kitchen'], ['take all', 'brown sack: Taken'], ['west', 'Living Room'], ['take lamp', 'Taken']])
+    await turn(line, want);
+  await turn('inventory', 'A brass lantern');
+  const carried = (await screen()).slice((await screen()).lastIndexOf('You are carrying'));
+  await type('save'); await shows('File:'); await type('page'); await until('the game saved', s => s.endsWith('Ok.\n\n>'));
+  await page.waitForTimeout(1000);
+  await page.selectOption('#cardwhere', 'ours');
+  if (!(await listed()).some(f => f.startsWith('page.SAV  12,288'))) wrong('the list by the card has no saved game: ' + await listed());
+  await page.reload(); await page.waitForTimeout(1200);
+  await toggles(16, 'Zork and others'); await shows('Which?');
+  await page.selectOption('#prog', { label: stories[0] });
+  await until('the white house again', s => s.includes('West of House') && s.endsWith('>'));
+  await type('restore'); await shows('File:'); await type('page'); await until('the game restored', s => s.endsWith('Ok.\n\n>'));
+  await turn('inventory', 'A brass lantern');
+  if ((await screen()).slice((await screen()).lastIndexOf('You are carrying')) !== carried) wrong('after the page was opened again and the game restored, what is carried is not the same');
+  await turn('move rug', 'trap door'); await turn('open trap door', 'rickety staircase');
+  await until('the status line', s => /^ Living Room +Score: 10 +Moves: 1[0-9]$/.test(s.split('\n')[0]));
+  await page.selectOption('#cardfiles', 'page.SAV');
+  [name, data] = await saved(() => page.click('#cardget'));
+  if (name !== 'page.SAV' || data.length !== 12288) wrong(`the saved game came off as ${name}, ${data.length} bytes`);
+  console.log(`Zork: the white house ${(house / 1000).toFixed(1)} s after Zork I is picked; ten moves, a save, the page opened again, a restore, and on. The saved game comes off as a file of ${data.length.toLocaleString('en')} bytes`);
+  const test = path.resolve(__dirname, '..', 'banks', 'games', 'zork', 'stories', 'test', 'TEST.Z3');
+  fs.copyFileSync(test, path.join(TMP, 'my story.z3'));
+  await page.setInputFiles('#file', path.join(TMP, 'my story.z3'));
+  await shows('TEST: every instruction of version 3');
+  if (!(await menu()).includes('MYSTORY.Z3') || !(await listed()).some(f => f.startsWith('MYSTORY.Z3'))) wrong('the story that was opened is not on the card: ' + await listed());
+  fs.writeFileSync(path.join(TMP, 'LETTER.Z3'), 'Dear Robb,\n'.repeat(40));
+  await page.setInputFiles('#file', path.join(TMP, 'LETTER.Z3'));
+  if (!await saidSoon(t => t.startsWith('LETTER.Z3 is not a story that Zork\'s ROM can play: it does not start as a story file does'))) wrong('a text was not told that it is no story: ' + await said());
+  fs.writeFileSync(path.join(TMP, 'CURSES.Z6'), Buffer.concat([Buffer.from([6]), Buffer.alloc(3000, 1)]));
+  await page.setInputFiles('#file', path.join(TMP, 'CURSES.Z6'));
+  if (!await saidSoon(t => t.includes('it is a version 6 story, and this ROM plays versions 3, 5 and 8'))) wrong('a version 6 story was not told so: ' + await said());
+  if ((await listed()).some(f => /LETTER\.Z3|CURSES/.test(f))) wrong('a file that is no story went on the card: ' + await listed());
+  await page.setInputFiles('#file', path.resolve(__dirname, '..', 'banks', 'games', 'zork', 'stories', 'test', 'czech', 'czech.z5'));
+  await shows('[MORE]');                              // (it is longer than the screen)
+  for (let i = 0; i < 20 && !/Failed: 0,/.test(await screen()); i++) { if ((await screen()).endsWith('[MORE]')) await page.keyboard.press('Space'); await page.waitForTimeout(500); }
+  if (!/Passed: 406, Failed: 0,/.test(await screen())) wrong('czech.z5 did not end well:\n' + await screen());
+  console.log('a story file from the PC goes on the card and starts, of version 3 and of version 5; a text and a version 6 story are told plainly that they will not do');
+  }
+  await context.close();
+
+  // 10
+  for (const [how, device] of [['upright', devices['iPhone 13']], ['sideways', devices['iPhone 13 landscape']]]) {
+    const phone = await (await browser.newContext({ ...device })).newPage();
+    phone.on('pageerror', e => errors.push(e.message));
+    await phone.goto(PAGE); await phone.waitForTimeout(1000);
+    const box = sel => phone.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }, sel);
+    const header = await box('header'), before = await box('#screen'), wide = await phone.evaluate(() => innerWidth);
+    await phone.evaluate(() => document.getElementById('kbd').focus({ preventScroll: true }));
+    await phone.waitForTimeout(600);
+    const after = await box('#screen');
+    if (before[1] < header[3] || before[0] < 0 || before[2] > wide || before.join() !== after.join() || await phone.evaluate(() => scrollY) !== 0)
+      wrong(`a phone held ${how}: the title bar ends at ${header[3]}, and the screen is at ${before} and then ${after}`);
+    await phone.evaluate(() => document.body.classList.add('menu'));
+    await toggles(8, 'CP/M on an 8080', phone); await phone.waitForTimeout(300);
+    if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) wrong(`a phone held ${how}: the menu is wider than the phone`);
+    if (!there.includes('zork')) { await phone.context().close(); continue; }
+    await toggles(16, 'Zork and others', phone);
+    await phone.selectOption('#prog', { index: 1 });
+    await phone.evaluate(() => document.body.classList.remove('menu'));
+    await phone.waitForTimeout(4000);
+    const zorkBefore = await box('#screen');
+    await phone.evaluate(() => document.getElementById('kbd').focus({ preventScroll: true }));
+    await phone.waitForTimeout(600);
+    const zorkAfter = await box('#screen');
+    const top = await phone.evaluate(() => document.querySelector('#screen div').textContent);
+    if (zorkBefore.join() !== zorkAfter.join() || zorkBefore[1] < header[3] || zorkBefore[0] < 0 || zorkBefore[2] > wide || await phone.evaluate(() => scrollY) !== 0 || !/^ West of House/.test(top))
+      wrong(`a phone held ${how}, with Zork: the screen is at ${zorkBefore} and then ${zorkAfter}, and its top line is ${JSON.stringify(top)}`);
+    await phone.context().close();
+  }
+  console.log('a phone, upright and sideways: the screen is under the title bar, and stays where it is when the keyboard\'s box takes the focus' + (there.includes('zork') ? ', with Zork running too' : ''));
+  await browser.close();
+  if (errors.length) wrong('the page had errors: ' + errors.join('; '));
+})().catch(e => { console.error(String(e.message || e)); process.exit(1); });

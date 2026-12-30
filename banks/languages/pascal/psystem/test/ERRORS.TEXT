@@ -1,0 +1,9 @@
+PROGRAM ERRORS;
+VAR I,Z: INTEGER; A: ARRAY [1..10] OF INTEGER; X: REAL; C: CHAR;
+BEGIN
+  WRITE('WHICH? '); READ(KEYBOARD,C); WRITELN(C); Z := 0; I := 11; X := 0;
+  CASE C OF 'A': I := I DIV Z; 'B': I := I MOD Z; 'C': A[I] := 0; 'D': X := 1/X; 'E': X := SQRT(-1); 'F': X := LN(X); 'G': X := EXP(100);
+    'H': I := TRUNC(40000.0); 'I': X := PWROFTEN(39); 'J': HALT; 'K': X := LOG(-5); 'L': I := ROUND(-1.0E10); 'M': REPEAT WRITE('.') UNTIL FALSE;
+    'N': X := SIN(1.0E9) END;
+  WRITELN('NOT HERE')
+END.

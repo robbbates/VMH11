@@ -1,0 +1,57 @@
+; The games of ROM bank 17, a line for each. Change what you like: this is where the ROM looks.
+;   file, instructions in a frame, quirks, title, who made it, its keys and what it is about
+; Quirks: what interpreters did differently. - is none of them.
+;   S  8XY6 and 8XYE take VX, not VY          C  a sprite is cut off at the edge
+;   I  FX55 and FX65 leave I alone            V  one DXYN in a frame, and no more
+;   J  BNNN adds VX, not V0                   L  OR, AND and XOR put 0 into VF
+;   H  no quirk: a game where you hold keys, so a typed one stays down for longer
+CAVE.CH8|20|-|Cave Explorer|JohnEarnest|WASD: explore. E: lift crates. Q: retry
+SLIPPERY.CH8|30|-|Slippery Slope|JohnEarnest|WASD: slide on thin ice. E: retry level
+CHIPWAR.CH8|15|-|ChipWar|JohnEarnest|WASD E: attack. Q: end turn. A dice war
+DANM8KU.CH8|1000|H|Danm8ku|buffi|WASD: dodge the bullets. Survive 8 waves
+DOWN8.CH8|15|H|down8|tinaun|W: start. A D: fall, bounce on each ledge
+FUSE.CH8|15|H|Fuse|JohnEarnest|WASD E: lay line ahead of a burning fuse
+GLITCH.CH8|200|H|Glitch Ghost|JackieKircher|E: start, haunt. WASD: scare folk to graves
+MASTER.CH8|20|-|Mastermind|WilliamDonnelly|WASD: pick. V: guess. 4: help. Crack a code
+MATO8.CH8|15|-|Mato8|nortti|2 Q S E: up left down right. Snake eats
+LIGHTS.CH8|7|-|Mini Lights Out|tobiasvl|1234 QWER ASDF ZXCV: put all lights out
+TANK.CH8|200|H|Tank!|Rectus|2 players in turn: WS AD to aim. F: fire
+WDL.CH8|15|CVL|WDL|JohnEarnest|E: start. WASD E type. Q erase. Guess a word
+BR8KOUT.CH8|7|H|Br8kout|SharpenedSpoon|A D: the paddle. Break every brick
+CARBON8.CH8|15|H|Carbon8|Chromatophore|QA SD RF: turn dials. Freeze a man just so
+DINORUN.CH8|15|CVL|Dino Run|Andrezinrc|W: start and jump over the cactus
+GHOSTS.CH8|7|-|Ghost Escape|TomRintjema|X: stop the ghosts in line. Stack them high
+KNUMBER.CH8|15|CVL|Knumber Knower|JohnEarnest|W: go. Top number: A more, W same, D less
+MASQUER8.CH8|15|-|Masquer8|Chromatophore|1-4 QWER ASDF ZXC: skin. V: hide from shark
+RANCHER.CH8|7|-|Octo Rancher|SystemLogoff|E: start. WASD E Q. Raise fighting monsters
+OUTLAW.CH8|15|H|Outlaw|JohnEarnest|WASD: move. E: shoot. Hold W or S: aim
+PIPER.CH8|200|H|Piper|Aeris, JordanMecom, LillianWang|WASD: gather shells. Hold E: hide from waves
+RACER.CH8|20|H|Space Racer|WilliamDonnelly|2 players: Q A and R F. Race past the rocks
+SPACEJAM.CH8|100|H|Spacejam!|WilliamDonnelly|WASD: fly the cave. Dodge walls and stars
+PONG.CH8|30|H|Super Pong|offstatic|E: start. WASD: four paddles, one ball
+COURT1.CH8|7|-|8CE Attourny - Disc 1|SystemLogoff|Any key: read on. A court story, part 1
+COURT2.CH8|7|-|8CE Attourny - Disc 2|SystemLogoff|Q: press. W: go on. E: items, A D. Part 2
+COURT3.CH8|7|-|8CE Attourny - Disc 3|SystemLogoff|Any key: read on. A court story, part 3
+KAIJUJU.CH8|7|-|Bad Kaiju Ju|MattBooth|W: time your attack on the boats
+AQUARIUM.CH8|15|CVL|Chipquarium|mattmik|V feed. 4 clean. R sleep. C play. F stats
+FLIGHT.CH8|15|H|Flight Runner|TodPunk|WASD: fly down a narrowing tunnel
+STORY.CH8|7|-|Octo: a Chip 8 Story|SystemLogoff|Z X C: choose. A short branching story
+PUMPKIN.CH8|7|-|Pumpkin "Dreess" Up|SystemLogoff|Z: hat. X: eyes. C: mouth. Dress a pumpkin
+RPS.CH8|7|-|RPS|SystemLogoff|Z X C: rock paper scissors
+SNEK.CH8|1000|-|Snek|JohnEarnest|WASD: steer. The tail only grows. No biting
+SPOCK.CH8|15|-|Spock Paper Scissors|fontz|ASD ZX: rock paper scissors lizard Spock
+TICK.CH8|12|L|Tick|StanislavDidus|Z: press when the circle meets the square
+TOMBSTON.CH8|7|-|TOMB STON TIPP|TomRintjema|2 take turns on 1234 to ZXCV. Find a smile
+1DCELL.CH8|1000|-|1D Cellular Automata|SharpenedSpoon|No keys: patterns grow by simple rules
+HORSE.CH8|30|H|Horse World Online|TomRintjema|Hold Z: walk the horse. A joke
+OCTO1.CH8|7|H|Octojam 1 Title|JohnEarnest|Hold E: light the lantern. A title card
+OCTO2.CH8|7|-|Octojam 2 Title|JohnEarnest|No keys: a title card to look at
+OCTO3.CH8|7|-|Octojam 3 Title|JohnEarnest|No keys: a title card to look at
+OCTO4.CH8|30|-|Octojam 4 Title|JohnEarnest|No keys: a title card to look at
+OCTO5.CH8|7|-|Octojam 5 Title|JohnEarnest|No keys: a title card to look at
+OCTO6.CH8|7|-|Octojam 6 Title|JohnEarnest|No keys: a title card to look at
+OCTO7.CH8|30|-|Octojam 7 Title|JohnEarnest|No keys: a title card to look at
+OCTO8.CH8|7|-|Octojam 8 Title|JohnEarnest|No keys: a title card to look at
+OCTO9.CH8|15|V|Octojam 9 Title|JohnEarnest|No keys: a title card to look at
+OCTO10.CH8|7|-|Octojam 10 Title|JohnEarnest|No keys: a title card to look at
+PETDOG.CH8|7|-|Pet Dog|SystemLogoff|Any key: go on. Pet the dog, then again

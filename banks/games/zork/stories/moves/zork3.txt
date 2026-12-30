@@ -1,0 +1,267 @@
+take lamp
+turn on lamp
+s
+s
+s
+s
+turn off lamp
+drop lamp
+enter lake
+d
+take amulet
+inventory
+w
+s
+take torch
+wait
+wait
+wait
+touch table
+take can
+inventory
+wait
+touch table
+drop torch
+wait
+n
+spray repellent on me
+enter lake
+s
+s
+s
+e
+take key
+open manhole cover
+d
+n
+n
+n
+look
+take torch
+inventory
+w
+w
+w
+take bread
+inventory
+d
+wait
+tie chest to rope
+wait
+wait
+wait
+look
+grab rope
+inventory
+sw
+d
+wait
+wait
+wait
+look
+wait
+wait
+hello sailor
+hello sailor
+take vial
+inventory
+e
+s
+n
+s
+n
+attack figure with sword
+attack figure with sword
+attack figure with sword
+attack figure with sword
+attack figure with sword
+take hood
+take cloak
+wear cloak
+e
+e
+e
+n
+e
+ne
+look
+sw
+ne
+sw
+ne
+sw
+ne
+sw
+ne
+wake man
+give bread to man
+look
+sw
+w
+s
+e
+e
+s
+s
+look
+wait
+wait
+wait
+wait
+wait
+wait
+look
+e
+n
+look
+s
+open stone door
+e
+w
+n
+push gold machine south
+push gold machine east
+set dial to 776
+sit on seat
+push button
+take ring
+open door
+wait
+wait
+open door
+w
+open wooden door
+n
+look
+put ring under seat
+sit on seat
+set dial to 948
+push button
+stand
+look under seat
+inventory
+open wooden door
+s
+open stone door
+e
+take all
+inventory
+w
+s
+take note
+read note
+d
+push south wall
+e
+s
+e
+e
+push south wall
+take book
+inventory
+n
+n
+n
+push east wall
+w
+s
+s
+s
+push south wall
+e
+e
+n
+n
+n
+push west wall
+n
+w
+push south wall
+push south wall
+push south wall
+push east wall
+s
+s
+push west wall
+push north wall
+e
+n
+push west wall
+s
+push west wall
+push north wall
+w
+n
+n
+w
+n
+push east wall
+push east wall
+push east wall
+s
+s
+push west wall
+s
+w
+push north wall
+push north wall
+w
+n
+look
+u
+look
+inventory
+score
+drop note
+n
+w
+n
+n
+w
+w
+n
+e
+ne
+look
+open door
+n
+look
+n
+put sword in beam
+s
+push button
+n
+n
+n
+lift short pole
+push red panel
+push red panel
+lower short pole
+push mahogany panel
+push mahogany panel
+push mahogany panel
+lift short pole
+push red panel
+push red panel
+push red panel
+push red panel
+push pine panel
+n
+knock on door
+look
+n
+e
+n
+n
+turn dial to 4
+push button
+master, stay
+s
+open wooden door
+s
+master, turn dial to 1
+master, push button
+look
+unlock bronze door with key
+open bronze door
+s

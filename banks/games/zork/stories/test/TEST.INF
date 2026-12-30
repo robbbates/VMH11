@@ -1,0 +1,451 @@
+! A story that does every instruction of version 3, for zork.asm.
+!
+! tools/test_zork.py plays it on the ROM, with every instruction held against the reference in
+! tools/zork_bench.c, and on Frotz, and the two texts must be the same. It is not the judge of
+! what is right: it only does each thing, and prints what came of it.
+!
+! Made with Inform 6:   inform -v3 -e '$MAX_ABBREVS=8' TEST.INF TEST.Z3
+! (github.com/DavidKinder/Inform6. tools/test_zork.py says how, and makes it again if this file is newer.)
+
+Abbreviate " the ";
+Abbreviate "ation";
+Abbreviate ". ";
+
+Global location = 0;            ! the first three globals are what the status line shows
+Global score = 0;
+Global moves = 0;
+Global g;
+Global h;
+Global count;
+
+Attribute at0; Attribute at1; Attribute at2; Attribute at3; Attribute at4; Attribute at5;
+Attribute at6; Attribute at7; Attribute at8; Attribute at9; Attribute at10; Attribute at11;
+Attribute at12; Attribute at13; Attribute at14; Attribute at15; Attribute at16; Attribute at17;
+Attribute at18; Attribute at19; Attribute at20; Attribute at21; Attribute at22; Attribute at23;
+Attribute at24; Attribute at25; Attribute at26; Attribute at27; Attribute at28; Attribute at29;
+Attribute at30; Attribute at31;
+
+Property pa 111;                ! with a default each
+Property pb 222;
+Property pc 333;
+Property pd 444;
+Property pe;
+
+Object Chamber "Test Chamber, a long-named and well-lit place" with pa 1234, pc 1 2 3;
+Object -> Box "wooden box" has at3 at31 with pa 777, pb $FFFE, pd 9 8 7 6;
+Object -> -> Coin "gold coin" has at0 with pe 5;
+Object -> -> Ring "ring";
+Object -> Lamp "brass lamp" with pa 1;
+Object Nowhere "void";
+Object -> Ghost "ghost";
+
+Array text -> 64;
+Array parse -> 40;
+Array words --> 8;
+Array bytes -> 16;
+Array numbers --> (-1) 0 1 32767 (-32768) 100 (-100) 7 (-7) 255 256 12345 (-12345);
+
+[ Main;
+    location = Chamber;
+    print "TEST: every instruction of version 3^^";
+    Arith();
+    Compare();
+    Vars();
+    Calls();
+    Branches();
+    Objects();
+    Props();
+    Arrays();
+    Texts();
+    Rand();
+    Odds();
+    Wrap();
+    Lines(0);
+    print "^The end.^";
+    @quit;
+];
+
+! ---------------------------------------------------------------- arithmetic
+[ Show a b  x;
+    print a, " ", b, ":";
+    @add a b -> x; print " ", x;
+    @sub a b -> x; print " ", x;
+    @mul a b -> x; print " ", x;
+    if (b ~= 0) {
+        @div a b -> x; print " ", x;
+        @mod a b -> x; print " ", x;
+    }
+    @or a b -> x; print " ", x;
+    @and a b -> x; print " ", x;
+    @not a -> x; print " ", x;
+    new_line;
+];
+[ Arith i j;
+    print "Arithmetic: a b, then + - * / mod or and not^";
+    for (i = 0 : i < 13 : i++)
+        for (j = 0 : j < 13 : j = j + 3)
+            Show(numbers-->i, numbers-->j);
+    Show(32767, 32767); Show(-32768, -1); Show(-32768, 1); Show(181, 181); Show(-7, 2); Show(7, -2);
+    Show(-7, -2); Show(1000, 33); Show(-1000, 33); Show(12345, 10);
+];
+
+! ---------------------------------------------------------------- comparing
+[ Cmp a b;
+    print a, " ", b, ":";
+    @je a b ?~n1; print " ="; .n1;
+    @jl a b ?~n2; print " <"; .n2;
+    @jg a b ?~n3; print " >"; .n3;
+    @test a b ?~n4; print " t"; .n4;
+    @jz a ?~n5; print " z"; .n5;
+    new_line;
+];
+[ Compare i j x;
+    print "^Comparing^";
+    for (i = 0 : i < 13 : i++)
+        for (j = 0 : j < 13 : j = j + 2)
+            Cmp(numbers-->i, numbers-->j);
+    print "je with three and four:";
+    x = 5;
+    @je x 1 5 ?~m1; print " a"; .m1;
+    @je x 1 2 ?~m2; print " b"; .m2;
+    @je x 1 2 5 ?~m3; print " c"; .m3;
+    @je x 1 2 3 ?~m4; print " d"; .m4;
+    @je x 5 2 3 ?~m5; print " e"; .m5;
+    @je x 1 5 3 ?~m6; print " f"; .m6;
+    x = -2;
+    @je x 1 2 $FFFE ?~m7; print " g"; .m7;
+    new_line;
+];
+
+! ---------------------------------------------------------------- variables
+[ Vars a b c  x;
+    print "^Variables^";
+    a = 10; g = 20;
+    @inc a; @inc g; print a, " ", g;
+    @dec a; @dec a; @dec g; print " ", a, " ", g;
+    a = 32767; @inc a; print " ", a;
+    a = -32768; @dec a; print " ", a;
+    a = 0; @dec a; print " ", a; @inc a; print " ", a, "^";
+    a = 3;
+    .up; print a, " "; @inc_chk a 6 ?~up;
+    print "then";
+    .down; print " ", a; @dec_chk a 2 ?~down;
+    new_line;
+    g = -2;
+    .gup; print g, " "; @inc_chk g 1 ?~gup;
+    a = -1; @inc_chk a 0 ?~z1; print "?"; .z1;
+    a = 0; @dec_chk a $FFFF ?~z2; print "?"; .z2;
+    a = -32768; @dec_chk a 0 ?z3; print "wraps "; .z3;
+    a = 32767; @inc_chk a 0 ?~z4; print "?"; .z4;
+    new_line;
+    ! the stack, named by its number: it is read and written in place
+    @push 100;
+    @inc sp; @inc sp; @dec sp;
+    @load sp -> x; print "stack ", x;
+    @store sp 55;
+    @load sp -> x; print " ", x;
+    @inc_chk sp 55 ?~s1; print " over"; .s1;
+    @dec_chk sp 56 ?~s2; print " under"; .s2;
+    @pull x; print " ", x;
+    @push 1; @push 2; @push 3;
+    @pull sp;                           ! the 3 goes where the 2 was
+    @pull x; print " ", x;
+    @pull x; print " ", x, "^";
+    ! and by a number that is in a variable
+    b = 1;                              ! local 1 is a
+    @store [b] 77; print "a is ", a;
+    @inc [b]; @load [b] -> x; print " ", x;
+    b = 19;                             ! global 3 is g
+    @store [b] 88; @dec [b]; print ", g is ", g;
+    c = 0;
+    @push 9; @inc [c]; @pull x; print ", ", x, "^";
+    @load a -> x; @store g x; print g, "^";
+    @push 4; @push 5; @add sp sp -> sp; @pull x; print "4 + 5 on the stack: ", x, "^";
+    @push 6; @pop; @push 7; @pull g; print g, "^";
+];
+
+! ---------------------------------------------------------------- calls
+[ None; print "(none)"; ];
+[ One a; print "(", a, ")"; return a + 1; ];
+[ Three a b c; print "(", a, " ", b, " ", c, ")"; return a + b + c; ];
+[ Many a b c d e f g2 h2 i j k l m n o; o = a + b + c + d + e + f + g2 + h2 + i + j + k + l + m + n; return o; ];
+[ Deep n; if (n == 0) return 1; return 1 + Deep(n - 1); ];
+[ RetTrue; @rtrue; ];
+[ RetFalse; @rfalse; ];
+[ RetPopped; @push 321; @ret_popped; ];
+[ RetNeg; @ret $FFFB; ];
+[ PrintRet; "printed, and a new line, and true"; ];
+[ Leaves; @push 1; @push 2; @push 3; return 4; ];     ! what a routine leaves on the stack goes with it
+[ Calls x y;
+    print "^Calls^";
+    @call None -> x; print x, " ";
+    @call One 41 -> x; print x, " ";
+    @call One -> x; print x, " ";
+    @call Three 1 2 3 -> x; print x, " ";
+    @call Three 1 2 -> x; print x, " ";
+    @call Three 1 -> x; print x, " ";
+    @call One 1 2 3 -> x; print x, "^";
+    @call Many 1 2 3 -> x; print x, " ";
+    @call 0 1 2 -> x; print x, " ";
+    y = 0; @call y -> x; print x, " ";
+    y = Three; @call y 7 8 9 -> x; print x, " ";
+    @call Deep 40 -> x; print x, "^";
+    print RetTrue(), " ", RetFalse(), " ", RetPopped(), " ", RetNeg(), " ";
+    x = PrintRet(); print x, " ";
+    @push 99; x = Leaves(); @pull y; print x, " ", y, "^";
+    @call One 5 -> sp; @call One 6 -> sp; @add sp sp -> x; print x, "^";
+    @call Three sp 2 g -> g; print g, "^";
+];
+
+! ---------------------------------------------------------------- branches
+[ BrTrue x; @jz x ?rtrue; return 7; ];
+[ BrFalse x; @jz x ?rfalse; return 7; ];
+[ BrNotTrue x; @jz x ?~rtrue; return 7; ];
+[ BrNotFalse x; @jz x ?~rfalse; return 7; ];
+[ Far x;
+    ! a branch too far for one byte, both ways
+    @jz x ?far1;
+    print "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.^";
+    @jump far2;
+    .back; print "back ";
+    @jump far3;
+    .far1; print "far ";
+    .far2;
+    @jz 0 ?back;
+    .far3;
+    print "there^";
+];
+[ Branches;
+    print "^Branches^";
+    print BrTrue(0), BrTrue(1), BrFalse(0), BrFalse(1), BrNotTrue(0), BrNotTrue(1), BrNotFalse(0), BrNotFalse(1), "^";
+    Far(0); Far(1);
+];
+
+! ---------------------------------------------------------------- objects
+[ Tree o  c;
+    @print_obj o;
+    @get_child o -> c ?~nokids;
+    print " (";
+    .morekids;
+    Tree(c);
+    @get_sibling c -> c ?~lastkid;
+    print ", ";
+    @jump morekids;
+    .lastkid;
+    print ")";
+    .nokids;
+    return;
+];
+[ Where o  p;
+    @get_parent o -> p; print (name) o, " is in "; if (p) print (name) p; else print "nothing"; print ". ";
+];
+[ Attrs o  i;
+    print (name) o, ":";
+    for (i = 0 : i < 32 : i++) { @test_attr o i ?~no; print " ", i; .no; }
+    new_line;
+];
+[ Objects x;
+    print "^Objects^";
+    Tree(Chamber); new_line; Tree(Nowhere); new_line;
+    Where(Coin); Where(Box); Where(Chamber); new_line;
+    @jin Coin Box ?~j1; print "in "; .j1;
+    @jin Coin Chamber ?~j2; print "?"; .j2;
+    @jin Chamber 0 ?~j3; print "in nothing"; .j3;
+    new_line;
+    @insert_obj Coin Chamber; Tree(Chamber); new_line;
+    @insert_obj Coin Chamber; Tree(Chamber); new_line;         ! where it is already
+    @insert_obj Lamp Box; Tree(Chamber); new_line;
+    @insert_obj Box Nowhere; Tree(Chamber); print "; "; Tree(Nowhere); new_line;
+    @remove_obj Ring; Tree(Nowhere); new_line;                  ! a first child,
+    @insert_obj Ring Nowhere; @insert_obj Coin Nowhere;
+    Tree(Nowhere); new_line;
+    @remove_obj Ghost; Tree(Nowhere); new_line;                 ! a last one,
+    @remove_obj Ring; Tree(Nowhere); new_line;                  ! one in the middle,
+    @remove_obj Ring; Tree(Nowhere); new_line;                  ! and one that is nowhere
+    Where(Ring); Where(Ghost); Where(Lamp); new_line;
+    @get_sibling Ring -> x ?~g1; print "?"; .g1; print x;
+    @get_child Ring -> x ?~g2; print "?"; .g2; print x;
+    @get_child Nowhere -> x ?g3; print "?"; .g3; print " ", x, "^";
+    Attrs(Box); Attrs(Coin); Attrs(Lamp);
+    for (x = 0 : x < 32 : x++) { @set_attr Lamp x; }
+    Attrs(Lamp);
+    for (x = 0 : x < 32 : x = x + 3) { @clear_attr Lamp x; }
+    Attrs(Lamp);
+    @set_attr Lamp 9; @set_attr Lamp 9; @clear_attr Lamp 10; @clear_attr Lamp 10;
+    Attrs(Lamp);
+    for (x = 31 : x >= 0 : x--) { @clear_attr Lamp x; }
+    Attrs(Lamp); Attrs(Box);
+];
+
+! ---------------------------------------------------------------- properties
+[ AllProps o  p a l i;
+    print (name) o, ":";
+    p = 0;
+    .next;
+    @get_next_prop o p -> p;
+    @jz p ?done;
+    @get_prop_addr o p -> a;
+    @get_prop_len a -> l;
+    print " ", p, "[", l, "]";
+    for (i = 0 : i < l : i++) { @loadb a i -> g; print " ", g; }
+    @jump next;
+    .done;
+    new_line;
+];
+[ Props x;
+    print "^Properties^";
+    AllProps(Chamber); AllProps(Box); AllProps(Coin); AllProps(Lamp); AllProps(Ring);
+    @get_prop Box pa -> x; print x, " ";
+    @get_prop Box pb -> x; print x, " ";
+    @get_prop Box pc -> x; print x, " ";              ! not there: the default
+    @get_prop Ring pa -> x; print x, " ";
+    @get_prop Ring pd -> x; print x, " ";
+    @get_prop Coin pe -> x; print x, " ";
+    @get_prop Lamp pe -> x; print x, "^";
+    @get_prop_addr Box pc -> x; print x, " ";
+    @get_prop_addr Ring pa -> x; print x, " ";
+    @get_prop_len 0 -> x; print x, "^";
+    @put_prop Box pa 4321; @put_prop Coin pe $FFFF; @put_prop Box pb 0;
+    AllProps(Box); AllProps(Coin);
+    @get_prop Box pa -> x; print x, " ";
+    @get_prop Coin pe -> x; print x, "^";
+];
+
+! ---------------------------------------------------------------- arrays
+[ Arrays i x;
+    print "^Arrays^";
+    for (i = 0 : i < 8 : i++) { @storew words i i; }
+    @storew words 3 $ABCD; @storew words 7 $FFFF;
+    for (i = 0 : i < 16 : i++) { @storeb bytes i i; }
+    @storeb bytes 5 $1FF; @storeb bytes 15 $80;
+    for (i = 0 : i < 8 : i++) { @loadw words i -> x; print x, " "; }
+    new_line;
+    for (i = 0 : i < 16 : i++) { @loadb bytes i -> x; print x, " "; }
+    new_line;
+    for (i = 0 : i < 16 : i++) { @loadb words i -> x; print x, " "; }
+    new_line;
+    x = bytes + 2; @loadw x $FFFF -> g; print g, " "; @loadb x $FFFE -> g; print g, "^";
+    @loadw 0 3 -> x; @loadw 0 4 -> g; print x == Main - 1, " ", g, "^";    ! the header: where it starts, and the dictionary
+];
+
+! ---------------------------------------------------------------- text
+[ Texts i;
+    print "^Text^";
+    print "the quick brown fox jumps over the lazy dog. THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG.^";
+    print "0123456789 .,!?_#'~/@@92-:() and ones that are in no alphabet: @@64 $ % & * + ; < = > [ ] @@94 ` { | }^";
+    print "Abbreviation, station, the nation. The the the. Ration the ration. ation^";
+    @print_addr 'lantern'; new_line;
+    i = "A string by its packed address, the way most of a story's text is kept.";
+    @print_paddr i; new_line;
+    print (string) i, "^";
+    print "Characters:";
+    for (i = 32 : i < 127 : i++) { @print_char i; if (i == 79) new_line; }
+    @print_char 13; @print_char 0; @print_char 'x'; @print_char 13;
+    print "Numbers: ";
+    @print_num 0; print " "; @print_num 1; print " "; @print_num $FFFF; print " "; @print_num 32767; print " ";
+    @print_num $8000; print " "; @print_num 10; print " "; @print_num 100; print " "; @print_num 1000; print " ";
+    @print_num 10000; print " "; @print_num 9999; print " "; @print_num $FFF6; print " "; @print_num 65535; new_line;
+    @print_obj Chamber; new_line; @print_obj Coin; @new_line;
+    @nop;
+];
+
+! ---------------------------------------------------------------- random
+[ Rand i x lo hi;
+    print "^Random^";
+    for (i = 0 : i < 20 : i++) { @random 6 -> x; print x, " "; }
+    new_line;
+    for (i = 0 : i < 10 : i++) { @random 1 -> x; print x, " "; }
+    for (i = 0 : i < 10 : i++) { @random 32767 -> x; print x, " "; }
+    new_line;
+    lo = 1000; hi = 0;
+    for (i = 0 : i < 500 : i++) { @random 100 -> x; if (x < lo) lo = x; if (x > hi) hi = x; }
+    print lo, " to ", hi, "^";
+    @random $F830 -> x; print x, ":";
+    for (i = 0 : i < 8 : i++) { @random 1000 -> x; print " ", x; }
+    @random $F830 -> x; print "^", x, ":";
+    for (i = 0 : i < 8 : i++) { @random 1000 -> x; print " ", x; }
+    @random 0 -> x; print "^", x, "^";
+];
+
+! ---------------------------------------------------------------- what does nothing here
+[ Odds;
+    print "^Windows, streams and sounds: nothing to see^";
+    @split_window 3; @set_window 1; @set_window 0; @split_window 0;
+    @output_stream 1; @input_stream 0;
+    @show_status;
+    print "The header says: ", (0->1) & $50, "^";      ! (bit 5 is whether the screen can be split: Frotz's can)
+];
+
+! ---------------------------------------------------------------- where lines break
+[ Fill n  j;                    ! n characters: words of three letters, and a last word that makes it up
+    for (j = 0 : j + 8 <= n : j = j + 4) print "abc ";
+    for ( : j < n : j++) print (char) 'a' + j % 26;
+];
+[ Wrap i j;
+    print "^Lines^";
+    for (i = 74 : i < 84 : i++) { Fill(i); new_line; }          ! a line that just fits, and one that just does not
+    for (i = 74 : i < 84 : i++) { Fill(i); print " and a word after^"; }
+    for (i = 76 : i < 82 : i++) { Fill(i); print " "; new_line; }
+    for (i = 76 : i < 82 : i++) { Fill(i); print "  two spaces^"; }
+    for (i = 74 : i < 80 : i++) {
+        for (j = 0 : j < i : j++) print "=";
+        print " ";
+        new_line;
+    }
+    print "A line that is as long as the screen is wide, to the letter, all eighty of them.";
+    print " And what comes after it.^";
+    print "Hyphens: a well-known, self-evident, state-of-the-art, mother-of-pearl, run-of-the-mill, over-the-counter word--or two--and a dash - alone.^";
+    print "Spaces:  two,   three,    four,     five,      and at the end   ^";
+    print "A word as long as a line:^";         ! (Frotz loses the end of a longer one. This ROM breaks it)
+    for (i = 0 : i < 80 : i++) print (char) 'A' + i % 26;
+    print " and on.^";
+    for (i = 0 : i < 30 : i++) print "word ", i, " ";
+    new_line;
+];
+
+! ---------------------------------------------------------------- lines that are typed
+! Each line is shown as the dictionary sees it. Some words do things:
+!   save, restore, restart, verify, quit    those instructions
+!   bump        g goes up by one, so that a saved game can be told from another
+!   deeper      this routine calls itself, so that the stack is deeper. An empty line comes back
+!   score, time what the status line shows changes
+!   beep        two beeps, and a sound that is not there
+[ Lines level  i n a w;
+    print "^Typed lines, at level ", level, ". An empty line ends them.^";
+    .again;
+    for (i = 0 : i < 64 : i++) text->i = 0;
+    for (i = 0 : i < 40 : i++) parse->i = 0;
+    text->0 = 60; parse->0 = 8;
+    moves++; score = score + 5;
+    print ">";
+    @sread text parse;
+    n = parse->1;
+    print n, " words:";
+    for (i = 0 : i < n : i++) {
+        a = parse-->(1 + 2 * i);
+        print " ";
+        if (a) print (address) a; else print "?";
+        print "/", parse->(4 + 4 * i), "/", parse->(5 + 4 * i);
+    }
+    print " [";
+    for (i = 1 : text->i : i++) print (char) text->i;
+    print "]^";
+    w = parse-->1;
+    if (n == 0) { print "Back from level ", level, ".^"; return level; }
+    if (w == 'score') { score = -10; moves = 9998; }
+    if (w == 'time') { score = 18; moves = 4; }           ! (each prompt adds 5 and 1)
+    if (w == 'beep') { @sound_effect 1; @sound_effect 2; @sound_effect 3; }
+    if (w == 'bump') { g++; print "g is ", g, ".^"; }
+    if (w == 'deeper') { @push level; i = Lines(level + 1); @pull a; print "Level ", i, " came back to level ", a, ".^"; }
+    if (w == 'verify') { @verify ?good; print "The story is not as it should be.^"; jump again; .good; print "The story is whole.^"; }
+    if (w == 'save') { @save ?saved; print "Not saved.^"; jump again; .saved; print "Saved, or restored: g is ", g, " at level ", level, ".^"; }
+    if (w == 'restore') { @restore ?never; .never; print "Not restored.^"; }
+    if (w == 'restart') { @restart; }
+    if (w == 'quit') { @quit; }
+    jump again;
+];
+[ DictWords a;
+    a = 'take'; a = 'drop'; a = 'the'; a = 'lantern'; a = 'lanterns'; a = 'x'; a = 'mother-of-pearl';
+    a = '3'; a = '42'; a = 'o^clock'; a = 'a.m'; a = 'north-east'; a = 'zzzzzzzzz'; a = 'aaaaaa';
+    a = '$ve'; a = '#rec'; a = 'q'; a = 'beep';
+];

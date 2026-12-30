@@ -1,0 +1,104 @@
+# Building and testing
+
+**If you only want to use the machine, you need none of this:** open [the simulator](../simulator/README.md).
+
+The tools are plain Python 3, with nothing to install. Run them from the repository's top folder. Some tests want more:
+
+| Marked | Needs |
+|---|---|
+| C | A C compiler: the fast model and the test benches are in C |
+| N | Node. **P** is Node with Playwright and its Chromium |
+| B | A clone of [B8Script](https://github.com/robbbates/B8Script) beside this folder, or `--clone PATH` |
+| F | The network, the first time: the test fetches something that is not kept here |
+
+## From the source to the chips
+
+| Command | Makes |
+|---|---|
+| `python3 tools/steps.py` | `CTL.pld` and `SEQ.pld`, out of the table of steps, `gal/steps.txt` |
+| `python3 tools/gal.py gal/*.pld` | The eight `.jed` files that a programmer burns. It stops if an equation does not fit |
+| `sh tools/build_roms.sh` | Every ROM (`.asm` to `.lst` and `.bin`), and `banks/shared/flash.bin` with all of them, for the flash chip |
+| `python3 tools/build_simulator.py --clone ../B8Script` | `simulator/index.html` (B) |
+| `python3 tools/build_stepper.py` | `stepper/index.html`. Build the ROMs first |
+| `python3 tools/cheat_sheet.py --pdf` | `docs/cheat-sheet`, as `.md`, `.html` and `.pdf` |
+| `python3 tools/block_diagram.py` | `docs/block-diagram.svg` |
+| `python3 tools/box_outline.py` | `kicad/serpac-17s.kicad_pcb`: the outlines of the two boards for a Serpac 17S box |
+| `python3 tools/build_kicad.py` | The schematic. **With `--board` it places every part anew, and what has been routed is lost** |
+
+## Is the hardware right?
+
+| Command | Shows |
+|---|---|
+| `python3 tools/test_gals.py` | The eight GALs, from their fuses, on random programs, against a plain model (20 seconds) |
+| `python3 tools/test_panel.py` | [The panel](panel.md): its GAL and the ROM code for keys and digits, against a strict TM1638 (30 seconds) |
+| `python3 tools/compare.py` | The fast model does what the fuses do, step by step (C) |
+| `python3 tools/timing.py` | How fast it can be clocked, by the datasheets |
+| `python3 tools/check_kicad.py` | The schematic and the board against the design. Needs `kicad-cli` |
+| `node tools/test_rom.js` | The test ROM on a good machine (N) |
+| `python3 tools/bench.py --stuck A9:0` | The board with one wire broken: what it shows (C) |
+| `python3 tools/break.py faults.json`, then `python3 tools/faults.py faults.json` | Every fault there is, one at a time, and `docs/faults.md` out of that (C, 10 minutes on four processors) |
+
+## Is each ROM right?
+
+Run `sh tools/build_roms.sh` once first: the tests need files that it makes and git does not keep.
+
+Nearly every ROM is held against a second version of the same thing, written apart from it: another 8080, another Z-machine, another BASIC. The two are compared as they run.
+
+| ROM | Tests | Speed |
+|---|---|---|
+| B8Script | `python3 tools/run_b8s.py suite games loader`, and `editor paste utils` (C, B) | `tools/steps_b8s.py`, `tools/profile.py b8s` |
+| BASIC | `python3 tools/test_basic.py` (C, 10 minutes). `--random 500`, `--programs`. `tools/paste_basic.py` | `tools/bench_basic.py` |
+| BASIC with decimals | `python3 tools/test_fbmath.py`, then `python3 tools/test_fbasic.py` (C, 15 minutes). `--random 60`, `--programs`. `tools/paste_basic.py --rom fbasic`, `tools/test_card.py --basic fbasic` | `BASIC_ROM=fbasic tools/bench_basic.py` |
+| Lisp | `python3 tools/test_lisp.py` (C). `--stress` collects before every new cell. `--long` | `tools/bench_lisp.py`. `tools/lisp_trace.py '(+ 1 2)'` shows it at work |
+| Prolog | `python3 tools/test_prolog.py`, against GNU Prolog (`apt-get install gprolog`). `--random 150` makes up more. `python3 tools/test_prolog_dialogue.py`: programs, files, trace, memory running full, and the manual's dialogues | `tools/prolog_trace.py 'X = f(1).'` shows it at work |
+| Forth | `python3 tools/test_forth.py` (C, 1 minute). `suite`, `ours`, `leaks`, `programs`, `paste` or `times` for a part. After a change in `kernel.fs`: `python3 tools/forth_rows.py` first | `experiments/forth/words.py 'DUP DROP'`, and `INCLUDE SIEVE.FTH` |
+| UCSD Pascal | `python3 tools/test_pascal.py` (C) | `tools/test_pascal.py speed` |
+| CP/M, 8080 | `python3 tools/test_cpm.py` (C, B, F). `exm` is all of 8080EXM, half an hour | `tools/test_cpm.py speed` |
+| CP/M, Z80 | `python3 tools/test_z80.py` (C, B, F). `zexdoc` is ten minutes on four processors | `tools/test_z80.py speed` |
+| FLEX, 6809 | `python3 tools/test_6809.py` (C, B, F, 15 minutes) | `tools/test_6809.py speed` |
+| Apple 1 | `python3 tools/test_apple1.py` (C, B, F) | `tools/test_apple1.py speed` |
+| KIM-1 | `python3 tools/test_kim1.py` (C), and `tools/test_kim1_games.py` | `tools/test_kim1.py speed` |
+| Zork | `python3 tools/test_zork.py` (C, F) | `tools/test_zork.py speed` |
+| CHIP-8 | `python3 tools/test_chip8.py` (C, 3 minutes). `suite FOLDER` is Timendus' test suite, which you fetch | `tools/test_chip8.py times` |
+| Chess | `python3 tools/test_chess.py` (C, 1 minute. It needs `pip install chess`) | |
+| Reversi | `python3 tools/test_reversi.py` (C, 2 minutes) | |
+| Files | `python3 tools/test_files.py` (C). Needs `sx`, from lrzsz | |
+| Text editor | `python3 tools/test_editor.py` (C, 6 minutes). `keys --keys 1000000 --seed 2` types more | `tools/test_editor.py times` |
+| Benchmarks | `python3 tools/test_bench.py --clone ../B8Script` (C, B) | The same |
+| The card, in all of them | `python3 tools/test_card.py` (C, B, 5 minutes) | |
+
+`python3 tools/same.py --old main` runs random programs on these ROMs and on those of another commit, and compares what they print.
+
+## Is the page right?
+
+| Command | Shows |
+|---|---|
+| `python3 tools/test_simulator.py` | The page's machine against the fast model, in every ROM (C, N, B) |
+| `node tools/test_page.js` | The page in a browser: its buttons, its card, each ROM used as a person would (P, 3 minutes). `--mine`, `--flex`, `--pascal`, `--chip8` for a part |
+| `python3 tools/test_stepper.py` | The stepper's machine against the fast model (C, N) |
+
+## A card for a real machine
+
+| Command | Does |
+|---|---|
+| `python3 tools/card.py make CARD.IMG FOLDER` | A card's image from a folder of files. `banks/games/zork/stories` as the folder gives the three Zorks |
+| `python3 tools/build_cpm.py --clone ../B8Script CARD.IMG` | CP/M 2.2, with a ready drive A: |
+| `python3 tools/build_apple1.py card CARD.IMG` | Microsoft BASIC, B8Script and Microchess for the Apple 1 |
+| `python3 tools/build_kim1.py card CARD.IMG` | Eight games and Microsoft BASIC for the KIM-1 |
+| `python3 tools/build_chip8.py card CARD.IMG` | The fifty games for CHIP-8 |
+| `python3 tools/card.py add CARD.IMG A: FILE` | Puts a file on one of CP/M's drives. `list`, `take` and `del` are there too. `1:` is a FLEX drive, `4:` one of Pascal's |
+
+[`sd-card.md`](sd-card.md) has the rest, and how to write an image to a card.
+
+## Four ways to run the machine
+
+They differ in what they know, and each is checked against the one before it.
+
+1. **`tools/sim.py` works from the fuses.** It wires the eight `.jed` files together as [`wiring.md`](wiring.md) says, adds a ROM, a RAM and a UART, and lets go. It has no idea what an instruction is. It does some 5,000 steps a second.
+2. **`tools/bench.c` is the same in C,** and can break any wire.
+3. **`tools/model.c` does what the steps are meant to do.** It is thousands of times as fast, and `tools/compare.py` proves that it agrees with the fuses at every step, on random bytes too, so that codes no program uses are compared as well.
+4. **[`simulator/machine.js`](../simulator/machine.js) is the page.** It does an instruction at a time, and as many in a second as the real clock would allow. A character takes as long on its serial line as on the real one.
+
+None of them knows about **time inside a step.** `tools/timing.py` adds up the datasheets' delays along each path, and [`hardware.md`](hardware.md#timing) explains them. Only a real board can prove those.
+
+The `.pld` files are in GALasm's format, so GALasm can assemble them too. That is a good cross-check before real parts are burned, and it has not been done.

@@ -1,0 +1,78 @@
+# What the study measured. A line "@name" starts a job. ^C is Ctrl-C, ^[ is Escape.
+@directory
+DIR SYS:/E
+@help
+HELP
+@assembler
+PAL MUSIC.PA
+@fortran
+CREATE T.FT
+A
+      DO 10 I=1,100
+10    X=X+SQRT(FLOAT(I))
+      WRITE(4,20) X
+20    FORMAT(1X,F12.4)
+      END
+^LE
+EXE T.FT/G
+@basic
+R BASIC
+NEW
+TEST.BA
+10 FOR I=1 TO 1000
+20 LET S=S+I*2
+30 NEXT I
+40 PRINT S
+50 PRINT SQR(2),SIN(1)
+60 END
+RUN
+BYE
+@wumpus-start
+R BASIC
+OLD
+WUMPUS.BA
+RUN
+@wumpus-play
+7
+M
+3
+^C
+BYE
+@focal
+R UWF16K
+T 2+2,!
+1.1 F I=1,100;S A=A+FSQT(I)
+1.2 T A,!
+G
+^C
+@teco
+R TECO
+IHELLO^[HT^[^[
+EX^[^[
+@chess-start
+R CHEKMO
+PW
+@chess-move
+D7-D5
+@chess-move2
+G8-F6
+^C
+@adventure-first
+R FRTS
+ADVENT.LD^[
+
+
+
+
+~40
+@adventure-play
+NO
+IN
+GET LAMP
+XYZZY
+PLUGH
+^C
+@c-compiler
+EXE CCR
+FIB.C
+@end

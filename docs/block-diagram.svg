@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1212 660" font-family="Segoe UI, Helvetica, Arial, sans-serif" fill="#1b2030">
+<title>VMH11: its blocks, and the bus between them</title>
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1b2030"/></marker></defs>
+<rect width="1212" height="660" fill="#ffffff"/>
+<rect x="20" y="268" width="1172" height="32" fill="#ffffff" stroke="#1b2030" stroke-width="2"/>
+<text x="606" y="289" font-size="15" text-anchor="middle" font-weight="700">8-bit data bus</text>
+<rect x="20" y="92" width="220" height="112" rx="10" fill="#d9f2e0" stroke="#2f8f55" stroke-width="1.5"/>
+<text x="130" y="122" font-size="17" text-anchor="middle" font-weight="700">PC</text>
+<text x="130" y="143" font-size="14" text-anchor="middle">2 × 22V10, 14 bits</text>
+<text x="130" y="164" font-size="14" text-anchor="middle">Remembers the last byte:</text>
+<text x="130" y="185" font-size="14" text-anchor="middle">a jump&#x27;s page</text>
+<rect x="384" y="92" width="180" height="112" rx="10" fill="#e9defa" stroke="#7a4fc0" stroke-width="1.5"/>
+<text x="474" y="122" font-size="17" text-anchor="middle" font-weight="700">ROM</text>
+<text x="474" y="143" font-size="14" text-anchor="middle">Flash, 16K</text>
+<text x="474" y="164" font-size="14" text-anchor="middle">Five toggles pick</text>
+<text x="474" y="185" font-size="14" text-anchor="middle">1 of 32 ROM banks</text>
+<rect x="660" y="92" width="170" height="112" rx="10" fill="#d9f2e0" stroke="#2f8f55" stroke-width="1.5"/>
+<text x="745" y="122" font-size="17" text-anchor="middle" font-weight="700">Sequencer (SEQ)</text>
+<text x="745" y="143" font-size="14" text-anchor="middle">1 × 22V10</text>
+<text x="745" y="164" font-size="14" text-anchor="middle">6 bits of step,</text>
+<text x="745" y="185" font-size="14" text-anchor="middle">3 of function</text>
+<rect x="932" y="92" width="260" height="112" rx="10" fill="#e6e8ee" stroke="#7a8194" stroke-width="1.5"/>
+<text x="1062" y="122" font-size="17" text-anchor="middle" font-weight="700">Control (CTL)</text>
+<text x="1062" y="143" font-size="14" text-anchor="middle">1 × 22V10</text>
+<text x="1062" y="164" font-size="14" text-anchor="middle">Step in, control lines out.</text>
+<text x="1062" y="185" font-size="14" text-anchor="middle">It remembers nothing</text>
+<rect x="20" y="364" width="240" height="112" rx="10" fill="#e9defa" stroke="#7a4fc0" stroke-width="1.5"/>
+<text x="140" y="404" font-size="17" text-anchor="middle" font-weight="700">ALU</text>
+<text x="140" y="425" font-size="14" text-anchor="middle">2 × 22V10, 4 bits each</text>
+<text x="140" y="446" font-size="14" text-anchor="middle">Holds A and the carry</text>
+<rect x="308" y="364" width="160" height="112" rx="10" fill="#e9defa" stroke="#7a4fc0" stroke-width="1.5"/>
+<text x="388" y="404" font-size="17" text-anchor="middle" font-weight="700">RAM</text>
+<text x="388" y="425" font-size="14" text-anchor="middle">64K, less the</text>
+<text x="388" y="446" font-size="14" text-anchor="middle">16 bytes of IO</text>
+<rect x="618" y="364" width="240" height="112" rx="10" fill="#d9f2e0" stroke="#2f8f55" stroke-width="1.5"/>
+<text x="738" y="394" font-size="17" text-anchor="middle" font-weight="700">MAR</text>
+<text x="738" y="415" font-size="14" text-anchor="middle">2 × 22V10, 16 bits</text>
+<text x="738" y="436" font-size="14" text-anchor="middle">Counts up</text>
+<text x="738" y="457" font-size="14" text-anchor="middle">IO: on for $FEF0 to $FEFF</text>
+<rect x="992" y="364" width="200" height="112" rx="10" fill="#e9defa" stroke="#7a4fc0" stroke-width="1.5"/>
+<text x="1092" y="394" font-size="17" text-anchor="middle" font-weight="700">UART</text>
+<text x="1092" y="415" font-size="14" text-anchor="middle">TL16C550C</text>
+<text x="1092" y="436" font-size="14" text-anchor="middle">$FEF8 to $FEFF</text>
+<text x="1092" y="457" font-size="14" text-anchor="middle">Its spare pins: the SD card</text>
+<line x1="240" y1="148" x2="384" y2="148" stroke="#1b2030" stroke-width="2.5" marker-end="url(#head)"/>
+<text x="312" y="139" font-size="13" text-anchor="middle">14-bit address</text>
+<line x1="830" y1="148" x2="932" y2="148" stroke="#1b2030" stroke-width="2.5" marker-end="url(#head)"/>
+<text x="881" y="139" font-size="13" text-anchor="middle">S5–S0</text>
+<line x1="618" y1="420" x2="468" y2="420" stroke="#1b2030" stroke-width="2.5" marker-end="url(#head)"/>
+<text x="543" y="411" font-size="13" text-anchor="middle">A15–A0, IO</text>
+<line x1="858" y1="420" x2="992" y2="420" stroke="#1b2030" stroke-width="2.5" marker-end="url(#head)"/>
+<text x="925" y="411" font-size="13" text-anchor="middle">IO, A3–A0</text>
+<line x1="130" y1="268" x2="130" y2="204" stroke="#1b2030" stroke-width="2.5" marker-end="url(#head)"/>
+<line x1="474" y1="204" x2="474" y2="268" stroke="#1b2030" stroke-width="2.5" marker-end="url(#head)"/>
+<line x1="745" y1="268" x2="745" y2="204" stroke="#1b2030" stroke-width="2.5" marker-end="url(#head)"/>
+<line x1="140" y1="364" x2="140" y2="300" stroke="#1b2030" stroke-width="2.5" marker-end="url(#head)" marker-start="url(#head)"/>
+<line x1="388" y1="364" x2="388" y2="300" stroke="#1b2030" stroke-width="2.5" marker-end="url(#head)" marker-start="url(#head)"/>
+<line x1="738" y1="300" x2="738" y2="364" stroke="#1b2030" stroke-width="2.5" marker-end="url(#head)"/>
+<line x1="1092" y1="364" x2="1092" y2="300" stroke="#1b2030" stroke-width="2.5" marker-end="url(#head)" marker-start="url(#head)"/>
+<line x1="58" y1="46" x2="58" y2="92" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="58" y="38" font-size="12" text-anchor="middle">PC_LD</text>
+<line x1="129" y1="46" x2="129" y2="92" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="129" y="38" font-size="12" text-anchor="middle">P5, S1</text>
+<line x1="200" y1="46" x2="200" y2="92" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="200" y="38" font-size="12" text-anchor="middle">/ROM_OE</text>
+<line x1="474" y1="46" x2="474" y2="92" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="474" y="38" font-size="12" text-anchor="middle">/ROM_OE</text>
+<line x1="680" y1="92" x2="680" y2="46" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="680" y="38" font-size="12" text-anchor="middle">P5, S1</text>
+<line x1="745" y1="92" x2="745" y2="46" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="745" y="38" font-size="12" text-anchor="middle">F2–F0, S0</text>
+<line x1="812" y1="46" x2="812" y2="92" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="812" y="38" font-size="12" text-anchor="middle">INTR, /IRQ</text>
+<line x1="960" y1="46" x2="960" y2="92" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="960" y="38" font-size="12" text-anchor="middle">T</text>
+<line x1="1020" y1="46" x2="1020" y2="92" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="1020" y="38" font-size="12" text-anchor="middle">/RST</text>
+<line x1="1120" y1="92" x2="1120" y2="46" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="1120" y="38" font-size="12" text-anchor="middle">9 lines, CLKD</text>
+<line x1="50" y1="522" x2="50" y2="476" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="50" y="538" font-size="12" text-anchor="middle">/A_OE</text>
+<line x1="105" y1="522" x2="105" y2="476" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="105" y="538" font-size="12" text-anchor="middle">A_LD</text>
+<line x1="172" y1="522" x2="172" y2="476" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="172" y="538" font-size="12" text-anchor="middle">F2–F0, S0</text>
+<line x1="236" y1="476" x2="236" y2="522" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="236" y="538" font-size="12" text-anchor="middle">T</text>
+<line x1="348" y1="522" x2="348" y2="476" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="348" y="538" font-size="12" text-anchor="middle">/RD</text>
+<line x1="428" y1="522" x2="428" y2="476" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="428" y="538" font-size="12" text-anchor="middle">/WR</text>
+<line x1="654" y1="522" x2="654" y2="476" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="654" y="538" font-size="12" text-anchor="middle">MARL_LD</text>
+<line x1="738" y1="522" x2="738" y2="476" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="738" y="538" font-size="12" text-anchor="middle">MARH_LD</text>
+<line x1="822" y1="522" x2="822" y2="476" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="822" y="538" font-size="12" text-anchor="middle">MAR_CNT</text>
+<line x1="1044" y1="522" x2="1044" y2="476" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="1044" y="538" font-size="12" text-anchor="middle">/RD</text>
+<line x1="1140" y1="522" x2="1140" y2="476" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="1140" y="538" font-size="12" text-anchor="middle">/WR</text>
+<rect x="20" y="592" width="22" height="22" rx="4" fill="#e9defa" stroke="#7a4fc0" stroke-width="1.5"/>
+<text x="52" y="608" font-size="14" text-anchor="start">Can talk on the bus</text>
+<rect x="250" y="592" width="22" height="22" rx="4" fill="#d9f2e0" stroke="#2f8f55" stroke-width="1.5"/>
+<text x="282" y="608" font-size="14" text-anchor="start">Only listens</text>
+<rect x="430" y="592" width="22" height="22" rx="4" fill="#e6e8ee" stroke="#7a8194" stroke-width="1.5"/>
+<text x="462" y="608" font-size="14" text-anchor="start">Never on the bus</text>
+<text x="640" y="608" font-size="14" text-anchor="start">/ in front of a name: on when it is low. Clock and power are not drawn</text>
+</svg>

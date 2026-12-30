@@ -1,0 +1,119 @@
+# The names that Prolog makes when it is switched on. tools/prolog_strip.py puts them in front of the library, and makes prolog-names.asm of the places.
+# Each line: a name, how many arguments, and where its code is, if it is built in:
+#       nothing         no code: an atom, a functor, or a predicate that the library defines
+#       P_NAME          its code is in the core
+#       @P_NAME         machine code: a place
+#       @P_NAME n       and a number that this code reads: which answers are right
+# The first 32 fill the page SYMS, which SYM and WSYM look in. The sums come after them, in the order of SUMS in prolog-boot.asm.
+[] 0
+{} 0
+true 0 @P_TRUE
+! 0 P_CUT
+- 0
+< 0
+= 0
+> 0
+end_of_file 0
+; 0
+$go 0
+halt 0 @P_HALT
+$isop 1 P_ISOP
+. 2
+{} 1
+, 2 P_AND
+-> 2 P_THEN
+:- 2
+= 2 @P_UNIFY
+call 1 P_CALL
+$big 2
+$err 4
+$sum 1
+$trace 1
+is 2 @P_IS
+; 2 P_OR
+\+ 1 P_NOT
+fail 0 @P_FAIL
+false 0 @P_FAIL
+catch 3 P_CATCH
+throw 1 P_THROW
+functor 3 P_FUNCTOR
++ 2
+- 2
+* 2
+/ 2
+// 2
+mod 2
+rem 2
+- 1
+abs 1
+/\ 2
+findall 3 P_FINDALL
+asserta 1 P_ASSERTA
+assertz 1 P_ASSERTZ
+$is 2 @P_IS
+=:= 2 @P_COMPS 2
+=\= 2 @P_COMPS 5
+< 2 @P_COMPS 1
+> 2 @P_COMPS 4
+=< 2 @P_COMPS 3
+>= 2 @P_COMPS 6
+== 2 @P_ORDS 2
+\== 2 @P_ORDS 5
+@< 2 @P_ORDS 1
+@> 2 @P_ORDS 4
+@=< 2 @P_ORDS 3
+@>= 2 @P_ORDS 6
+compare 3 P_COMPARE
+var 1 @P_TYPES 1
+nonvar 1 @P_TYPES 14
+atom 1 @P_TYPES 4
+integer 1 @P_TYPES 2
+number 1 @P_TYPES 2
+atomic 1 @P_TYPES 6
+compound 1 @P_TYPES 8
+callable 1 @P_TYPES 12
+$arg 3 P_ARG
+$univ 2 P_UNIV
+$codes 2 P_CODES
+$atom 2 P_TOATOM
+$num 2 P_TONUM
+assert 1 P_ASSERTZ
+$cl 4 P_CL
+$erase 2 P_ERASE
+$dyn 2 P_DYN
+$out 2 P_OUT
+put_char 1 P_PUT
+$lp 0 P_LP
+$op 3 P_OP
+$opis 4 P_OPIS
+$read 3 P_READ
+get_code 1 P_GETC
+$key 1 P_KEY
+$get 2 P_GET
+$cp 1 P_CP
+$set 2 P_SET
+$next 4 P_NEXT
+$see 1 P_SEE
+seen 0 P_SEEN
+tell 1 P_TELL
+told 0 P_TOLD
+files 0 P_FILES
+$stamp 0 P_STAMP
+$ln 1 P_LN
+$seed 1 P_SEED
+$back 0 P_BACK
+# The operators: a line for each group, with how loosely they bind and their type. The first two have to be these, , and ; for the program counts on their lines.
+op 1000 xfy ,
+op 1100 xfy ;
+op 1050 xfy ->
+op 1200 xfx :- -->
+op 1200 fx :- ?-
+op 1150 fx dynamic
+op 900 fy \+
+op 700 xfx = \= == \== @< @> @=< @>= is =:= =\= < > =< >= =..
+op 500 yfx + - /\ \/ xor
+op 400 yfx * / // mod rem << >>
+op 200 xfx **
+op 600 xfy :
+op 200 xfy ^
+op 200 fy - + \

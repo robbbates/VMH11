@@ -1,0 +1,7 @@
+The 50 CHIP-8 programs of ROM bank 17 are from the CHIP-8 Archive, https://github.com/JohnEarnest/chip8Archive. Its readme says:
+"everything in this repository is placed under the Creative Commons 0 "No Rights Reserved" license."
+https://creativecommons.org/share-your-work/public-domain/cc0/
+Their authors: Aeris, Andrezinrc, buffi, Chromatophore, fontz, JackieKircher, JohnEarnest, JordanMecom, LillianWang, MattBooth, mattmik, nortti, offstatic, Rectus, SharpenedSpoon, StanislavDidus, SystemLogoff, tinaun, tobiasvl, TodPunk, TomRintjema, WilliamDonnelly.
+
+Mastermind and Space Racer, by William Donnelly, hold letters from Demian's Bitmap Fonts by Demian Wright, with a few slight
+modifications. Those are licensed under a Creative Commons Attribution 3.0 Unported License: http://creativecommons.org/licenses/by/3.0/

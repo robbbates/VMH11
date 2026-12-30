@@ -1,0 +1,69 @@
+GAL22V10
+PANEL
+
+WR       D0       D1       D2       IO       A0       A1       A2       A3       A4       RD       GND
+RESET    SEL1     LOW      PCLK     PSTB     PDIO     D7       SEL3     CWR      SEL2     CRD      VCC
+
+; A write to $FEF0 is the panel's only while no card is chosen.
+
+LOW.R    =  IO * A4 * /A3 * /A2 * /A1 * /A0 * /SEL1 * /SEL2 * /SEL3 * /D0
+         + /IO * LOW
+         + /A4 * LOW
+         +  A3 * LOW
+         +  A2 * LOW
+         +  A1 * LOW
+         +  A0 * LOW
+         +  SEL1 * LOW
+         +  SEL2 * LOW
+         +  SEL3 * LOW
+
+/PCLK.R  =  IO * A4 * /A3 * /A2 * /A1 * /A0 * /SEL1 * /SEL2 * /SEL3 * /D1
+         + /IO * /PCLK
+         + /A4 * /PCLK
+         +  A3 * /PCLK
+         +  A2 * /PCLK
+         +  A1 * /PCLK
+         +  A0 * /PCLK
+         +  SEL1 * /PCLK
+         +  SEL2 * /PCLK
+         +  SEL3 * /PCLK
+
+/PSTB.R  =  IO * A4 * /A3 * /A2 * /A1 * /A0 * /SEL1 * /SEL2 * /SEL3 * /D2
+         + /IO * /PSTB
+         + /A4 * /PSTB
+         +  A3 * /PSTB
+         +  A2 * /PSTB
+         +  A1 * /PSTB
+         +  A0 * /PSTB
+         +  SEL1 * /PSTB
+         +  SEL2 * /PSTB
+         +  SEL3 * /PSTB
+
+PDIO     = /LOW
+PDIO.E   = LOW
+
+D7       = PDIO
+D7.E     = IO * A4 * /A3 * /A2 * /A1 * /A0 * /SEL1 * /SEL2 * /SEL3 * /RD
+
+; Which card: kept from the moment that a write to $FEFF ends.
+
+SEL1.R   = IO * A4 * A3 * A2 * A1 * A0 * /D1 * D0 + /IO * SEL1 + /A4 * SEL1 + /A3 * SEL1 + /A2 * SEL1 + /A1 * SEL1 + /A0 * SEL1
+SEL2.R   = IO * A4 * A3 * A2 * A1 * A0 * D1 * /D0 + /IO * SEL2 + /A4 * SEL2 + /A3 * SEL2 + /A2 * SEL2 + /A1 * SEL2 + /A0 * SEL2
+SEL3.R   = IO * A4 * A3 * A2 * A1 * A0 * D1 * D0 + /IO * SEL3 + /A4 * SEL3 + /A3 * SEL3 + /A2 * SEL3 + /A1 * SEL3 + /A0 * SEL3
+
+; The cards' own strobes: low while a write, or a read, is for $FEF0 to $FEF7. So a card needs neither IO nor A3.
+
+/CWR     = IO * /A3 * /WR
+/CRD     = IO * /A3 * /RD
+
+AR       = RESET
+
+DESCRIPTION
+
+A TRIAL, for notes/box-plan.md. It is gal/panel/PANEL.pld, which chooses the slot too. It is not the one that is used.
+
+   write $FEFF   bits 0 and 1: which slot has $FEF0 to $FEF7. 0 is the panel itself, and 1 to 3 are the cards.
+                 That address is the UART's scratch register, which keeps the byte and does nothing with it.
+                 So a program can read there which slot is chosen. A reset chooses 0
+   SEL1 to SEL3  high for the slot that is chosen
+   CWR, CRD      the write and the read strobe for $FEF0 to $FEF7, whichever slot it is

@@ -1,0 +1,88 @@
+GAL22V10
+PCH
+
+CLKD     P1       P0       PCC      PC6      D7       D4       D3       D2       PC_LD    P5       GND
+S1       P2       P3       P4       PC13     PC12     PC11     PC10     PC9      PC8      PC7      VCC
+
+; Program counter, high half, and three bits of the page.
+;
+; See PCL. P0-P5 are the low six bits of the byte before this one: a jump's page.
+; S1 = 1 with PC_LD says that the jump is a short one: there was no page, so bits 8 to 13 stay.
+; PCC with PC_LD says that this is a reset: no line below is on then, and PC becomes 0.
+
+P2.R    = D2  ; whatever is on the bus
+
+P3.R    = D3
+
+P4.R    = D4
+
+PC7.R   = PC_LD * /PCC * D7          ; the low byte of a jump: load
+        + /PC_LD * /PCC * PC7        ; hold
+        + /PC_LD * PCC * PC7 * /PC6  ; counting, but stay 1: a lower bit is still 0
+        + /PC_LD * PCC * /PC7 * PC6  ; count: every lower bit is 1
+
+PC8.R   = PC_LD * /PCC * /S1 * P0          ; a jump: the page goes in with the low byte
+        + /PC_LD * /PCC * PC8              ; hold
+        + S1 * /PCC * PC8                  ; a short jump: hold
+        + /PC_LD * PCC * PC8 * /PC6        ; counting, but stay 1: a lower bit is still 0
+        + /PC_LD * PCC * PC8 * /PC7
+        + /PC_LD * PCC * /PC8 * PC6 * PC7  ; count: every lower bit is 1
+
+PC9.R   = PC_LD * /PCC * /S1 * P1                ; a jump: the page goes in with the low byte
+        + /PC_LD * /PCC * PC9                    ; hold
+        + S1 * /PCC * PC9                        ; a short jump: hold
+        + /PC_LD * PCC * PC9 * /PC6              ; counting, but stay 1: a lower bit is still 0
+        + /PC_LD * PCC * PC9 * /PC7
+        + /PC_LD * PCC * PC9 * /PC8
+        + /PC_LD * PCC * /PC9 * PC6 * PC7 * PC8  ; count: every lower bit is 1
+
+PC10.R  = PC_LD * /PCC * /S1 * P2                       ; a jump: the page goes in with the low byte
+        + /PC_LD * /PCC * PC10                          ; hold
+        + S1 * /PCC * PC10                              ; a short jump: hold
+        + /PC_LD * PCC * PC10 * /PC6                    ; counting, but stay 1: a lower bit is still 0
+        + /PC_LD * PCC * PC10 * /PC7
+        + /PC_LD * PCC * PC10 * /PC8
+        + /PC_LD * PCC * PC10 * /PC9
+        + /PC_LD * PCC * /PC10 * PC6 * PC7 * PC8 * PC9  ; count: every lower bit is 1
+
+PC11.R  = PC_LD * /PCC * /S1 * P3                              ; a jump: the page goes in with the low byte
+        + /PC_LD * /PCC * PC11                                 ; hold
+        + S1 * /PCC * PC11                                     ; a short jump: hold
+        + /PC_LD * PCC * PC11 * /PC6                           ; counting, but stay 1: a lower bit is still 0
+        + /PC_LD * PCC * PC11 * /PC7
+        + /PC_LD * PCC * PC11 * /PC8
+        + /PC_LD * PCC * PC11 * /PC9
+        + /PC_LD * PCC * PC11 * /PC10
+        + /PC_LD * PCC * /PC11 * PC6 * PC7 * PC8 * PC9 * PC10  ; count: every lower bit is 1
+
+PC12.R  = PC_LD * /PCC * /S1 * P4                                     ; a jump: the page goes in with the low byte
+        + /PC_LD * /PCC * PC12                                        ; hold
+        + S1 * /PCC * PC12                                            ; a short jump: hold
+        + /PC_LD * PCC * PC12 * /PC6                                  ; counting, but stay 1: a lower bit is still 0
+        + /PC_LD * PCC * PC12 * /PC7
+        + /PC_LD * PCC * PC12 * /PC8
+        + /PC_LD * PCC * PC12 * /PC9
+        + /PC_LD * PCC * PC12 * /PC10
+        + /PC_LD * PCC * PC12 * /PC11
+        + /PC_LD * PCC * /PC12 * PC6 * PC7 * PC8 * PC9 * PC10 * PC11  ; count: every lower bit is 1
+
+PC13.R  = PC_LD * /PCC * /S1 * P5                                            ; a jump: the page goes in with the low byte
+        + /PC_LD * /PCC * PC13                                               ; hold
+        + S1 * /PCC * PC13                                                   ; a short jump: hold
+        + /PC_LD * PCC * PC13 * /PC6                                         ; counting, but stay 1: a lower bit is still 0
+        + /PC_LD * PCC * PC13 * /PC7
+        + /PC_LD * PCC * PC13 * /PC8
+        + /PC_LD * PCC * PC13 * /PC9
+        + /PC_LD * PCC * PC13 * /PC10
+        + /PC_LD * PCC * PC13 * /PC11
+        + /PC_LD * PCC * PC13 * /PC12
+        + /PC_LD * PCC * /PC13 * PC6 * PC7 * PC8 * PC9 * PC10 * PC11 * PC12  ; count: every lower bit is 1
+
+DESCRIPTION
+   1  CLKD     the clock, from CTL
+   2  P0, P1   from PCL: two bits of the last byte
+   4  PCC      from PCL: counting, and bits 0 to 5 are all 1. Or a reset
+   5  PC6      from PCL, and to the ROM
+  10  PC_LD    from CTL: jump
+  11  P5       from SEQ: the page's sixth bit
+  13  S1       from SEQ: with PC_LD, 1 = a short jump

@@ -1,0 +1,428 @@
+open mailbox
+north
+north
+up
+take egg
+down
+south
+east
+open window
+west
+west
+take lamp
+move rug
+open trap door
+turn on lamp
+take sword
+down
+north
+kill troll with sword
+kill troll with sword
+kill troll with sword
+kill troll with sword
+kill troll with sword
+kill troll with sword
+inventory
+drop sword
+west
+south
+east
+up
+take coins
+inventory
+southwest
+east
+south
+southeast
+odysseus
+wait
+up
+give egg to thief
+down
+east
+east
+open case
+inventory
+east
+up
+take rope
+take knife
+down
+west
+drop knife
+turn off lamp
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+wait
+diagnose
+turn on lamp
+open trap door
+down
+north
+east
+east
+southeast
+east
+tie rope to railing
+down
+take torch
+turn off lamp
+south
+east
+diagnose
+take coffin
+west
+south
+pray
+look
+east
+south
+east
+west
+west
+open coffin
+take sceptre
+put coffin in case
+east
+east
+east
+east
+down
+down
+north
+wave sceptre
+take pot
+southwest
+up
+up
+northwest
+west
+west
+west
+put pot in case
+put sceptre in case
+score
+inventory
+drop lamp
+open trap door
+down
+north
+east
+east
+east
+echo
+take bar
+up
+east
+north
+take matches
+north
+take wrench
+take screwdriver
+press yellow button
+south
+south
+turn bolt with wrench
+drop wrench
+west
+inventory
+wait
+wait
+wait
+look
+north
+take trunk
+north
+take pump
+north
+take trident
+south
+south
+south
+drop pump
+southeast
+down
+west
+west
+west
+south
+south
+east
+take painting
+west
+north
+up
+put trunk in case
+put bar in case
+drop screwdriver
+drop matches
+down
+south
+east
+take painting
+west
+north
+up
+put painting in case
+take knife
+west
+west
+up
+kill thief with knife
+kill thief with knife
+kill thief with knife
+kill thief with knife
+kill thief with knife
+kill thief with knife
+drop knife
+take canary
+take egg
+take coins
+take chalice
+inventory
+down
+east
+east
+put egg in case
+put coins in case
+put chalice in case
+east
+east
+north
+north
+wind up canary
+take bauble
+south
+east
+west
+west
+put canary in case
+put bauble in case
+score
+diagnose
+west
+west
+up
+take trident
+down
+east
+east
+put trident in case
+score
+inventory
+take matches
+down
+north
+east
+east
+southeast
+east
+down
+south
+take bell
+south
+take candles
+blow out candles
+take book
+inventory
+down
+down
+ring bell
+take candles
+light match
+light candles with match
+read book
+south
+take skull
+north
+up
+blow out candles
+drop candles
+drop book
+drop matches
+north
+look
+north
+north
+west
+west
+south
+up
+put skull in case
+score
+take screwdriver
+take lamp
+east
+open sack
+take garlic
+west
+turn on lamp
+down
+north
+east
+east
+south
+south
+touch mirror
+look
+north
+west
+north
+west
+north
+take jade
+east
+put torch in basket
+put screwdriver in basket
+lower basket
+north
+down
+take bracelet
+east
+northeast
+southeast
+southwest
+down
+down
+south
+take coal
+north
+up
+up
+north
+east
+south
+north
+up
+south
+raise basket
+put coal in basket
+lower basket
+north
+down
+east
+northeast
+southeast
+southwest
+down
+down
+west
+drop all
+west
+take coal
+take screwdriver
+take torch
+south
+open lid
+put coal in machine
+close lid
+turn switch with screwdriver
+open lid
+take diamond
+north
+drop screwdriver
+put diamond in basket
+put torch in basket
+east
+take all
+drop timber
+east
+up
+up
+north
+east
+south
+north
+up
+south
+raise basket
+take diamond
+take torch
+inventory
+west
+south
+east
+south
+down
+up
+turn off lamp
+drop lamp
+drop garlic
+put diamond in case
+put bracelet in case
+put jade in case
+score
+diagnose
+down
+north
+east
+east
+east
+up
+northwest
+take pump
+east
+down
+inflate plastic with pump
+drop pump
+board boat
+launch
+look
+wait
+wait
+wait
+wait
+take buoy
+east
+leave boat
+take shovel
+northeast
+dig sand with shovel
+dig sand with shovel
+dig sand with shovel
+dig sand with shovel
+look
+take scarab
+southwest
+drop shovel
+south
+south
+look
+west
+west
+look
+open buoy
+take emerald
+drop buoy
+southwest
+up
+up
+northwest
+west
+west
+west
+put emerald in case
+put scarab in case
+score
+take lamp
+turn on lamp
+put torch in case
+score
+look
+take map
+read map
+east
+east
+south
+west
+southwest
+enter barrow

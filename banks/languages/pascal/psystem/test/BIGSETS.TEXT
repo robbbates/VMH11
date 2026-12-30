@@ -1,0 +1,74 @@
+PROGRAM BIGSETS;
+(* Sets of more than 256 members: they do not go into the window *)
+TYPE BIG = SET OF 0..1023; HUGE = SET OF 0..4079; MID = SET OF 0..299;
+     CHARS = SET OF CHAR;
+VAR A, B, C: BIG; H, G: HUGE; M: MID; S: CHARS; I, N: INTEGER;
+    R: RECORD BEFORE: INTEGER; X: BIG; AFTER: INTEGER END;
+
+  PROCEDURE COUNT(WHAT: STRING; VAR X: BIG);
+  VAR I, N, SUM: INTEGER;
+  BEGIN
+    N := 0; SUM := 0;
+    FOR I := 0 TO 1023 DO
+      IF I IN X THEN BEGIN N := N + 1; SUM := SUM + I END;
+    WRITELN(WHAT, ' ', N, ' ', SUM)
+  END;
+
+  FUNCTION TWICE(I: INTEGER): INTEGER;
+  VAR L: BIG;
+  BEGIN
+    L := [I..I + 3, 1000];
+    IF I + 2 IN L THEN TWICE := 2 * I ELSE TWICE := 0
+  END;
+
+  PROCEDURE SAY(B: BOOLEAN);
+  BEGIN IF B THEN WRITE(' TRUE') ELSE WRITE(' FALSE') END;
+
+  PROCEDURE ONE;
+  BEGIN
+  A := []; COUNT('EMPTY', A);
+  A := [3, 500, 1023]; COUNT('THREE', A);
+  B := [0..1023]; COUNT('ALL', B);
+  B := [10..20, 490..510]; COUNT('B', B);
+  C := A + B; COUNT('A + B', C);
+  C := A * B; COUNT('A * B', C);
+  C := B - A; COUNT('B - A', C);
+  C := A - B; COUNT('A - B', C);
+  C := A + [7]; COUNT('A + [7]', C);
+  C := [7] + A; COUNT('[7] + A', C);
+  C := B * [10..12]; COUNT('B * SHORT', C);
+  C := [10..12] * B; COUNT('SHORT * B', C);
+  C := B - [10..12]; COUNT('B - SHORT', C);
+  C := [10..12] - B; COUNT('SHORT - B', C);
+  C := (A + (B - [500])) * ([0..99] + [505..1023]); COUNT('NESTED', C);
+  C := A + [TWICE(300)] + [TWICE(4)..TWICE(6)]; COUNT('CALLS INSIDE', C);
+  SAY(A = B); SAY(A = A); SAY(A <> B); SAY(A <= B); SAY(A <= A + B); SAY(A + B >= B);
+  SAY([500] <= A); SAY(A >= [500]); SAY(A = [3]); SAY([3] <> A); SAY(A * [500] = [500]);
+  WRITELN
+  END;
+
+  PROCEDURE TWO;
+  BEGIN
+  M := [299, 3]; C := M; COUNT('FROM 300', C);
+  M := M * [0..255]; IF M = [3] THEN WRITELN('SHORTER');
+  H := [0..4079]; N := 0;
+  FOR I := 0 TO 4079 DO IF I IN H THEN N := N + 1;
+  WRITELN(N);
+  H := H - [100..4000]; G := H + [2000]; N := 0;
+  FOR I := 0 TO 4079 DO IF I IN G THEN N := N + 1;
+  WRITELN(N);
+  SAY(5000 - 1000 IN H); SAY(4001 IN H); SAY(4079 IN H); SAY(4079 IN A); SAY(1024 IN A);
+  WRITELN;
+  R.BEFORE := 111; R.AFTER := 222; R.X := A;
+  WITH R DO BEGIN X := X + [1..9]; COUNT('IN A RECORD', X); WRITELN(BEFORE, AFTER) END;
+  S := ['A'..'Z', CHR(200)..CHR(255)]; N := 0;
+  FOR I := 0 TO 255 DO IF CHR(I) IN S THEN N := N + 1;
+  WRITELN(N);
+  FOR I := 1 TO 200 DO A := A + [I] - [I - 1];
+  COUNT('MANY TIMES', A);
+  END;
+
+BEGIN
+  ONE; TWO;
+  WRITELN('DONE')
+END.

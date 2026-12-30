@@ -1,0 +1,53 @@
+#!/bin/sh
+# Assemble every ROM, and put them all into banks/shared/flash.bin, each in its ROM bank. It takes some four minutes.
+# The .bin and .lst of the ROMs that go into the flash are kept in git.
+# B8Script's three other builds, and Lisp's for its stress test, are only for the tests and the stepper, and are not.
+cd "$(dirname "$0")/../banks"
+asm() { python3 ../tools/asm.py "$@"; }
+
+# Languages: ROM banks 0 to 7
+asm languages/b8script/b8script.asm --set CHECKED --set EDITOR &                                             # 0: everything
+asm languages/b8script/b8script.asm --name languages/b8script/b8script-plain &                               #    unchecked, with the loader
+asm languages/b8script/b8script.asm --name languages/b8script/b8script-checked --set CHECKED &               #    checked, with the loader
+asm languages/b8script/b8script.asm --name languages/b8script/b8script-editor --set EDITOR &                 #    unchecked, with the editor
+asm languages/basic/basic.asm &                                                                              # 1
+asm languages/float-basic/fbasic.asm &                                                                       # 2: BASIC with decimals
+asm languages/pascal/pascal.asm &                                                                            # 3: the p-machine that runs the UCSD p-System
+python3 ../tools/lisp_strip.py languages/lisp/PRELUDE.LSP languages/lisp/PRELUDE.MIN > /dev/null             #    Lisp's library, without its comments
+asm languages/lisp/lisp.asm &                                                                                # 4
+asm languages/lisp/lisp.asm --name languages/lisp/lisp-stress --set STRESS &                                 #    collecting before every cons: for tools/test_lisp.py
+python3 ../tools/prolog_strip.py languages/prolog > /dev/null                                                #    Prolog's names, and its library without its comments
+asm languages/prolog/prolog.asm --dice 6 &                                                                  # 6: Prolog
+{ python3 ../tools/forth_rows.py && asm languages/forth/forth.asm --set SDKEYS; } &                          # 5: Forth. forth_rows.py makes rows of bytes of the words that are written in Forth
+
+# Computers: 8 to 15
+asm computers/cpm-8080/cpm.asm &                                                                             # 8
+asm computers/cpm-z80/z80.asm &                                                                              # 9
+asm computers/flex/6809.asm &                                                                                # 10
+{ python3 ../tools/build_apple1.py rom && asm computers/apple1/apple1.asm; } &                               # 11: the 65C02, with the 6502 code that it puts into RAM
+{ python3 ../tools/build_kim1.py rom && asm computers/kim1/kim1.asm; } &                                   # 12: the same 65C02 with digits, keys and timers, and the monitor
+asm computers/pdp8/pdp8.asm &                                                                                # 13: a PDP-8 with 32K words, for OS/8
+asm computers/pdp11/pdp11.asm --set CLEARS &                                                                 # 14: a PDP-11/40, for MINI-UNIX. CLEARS: Unix's loop that clears memory, in one go
+
+# Games: 16 to 23
+asm games/zork/zork.asm &                                                                                    # 16
+asm games/chip8/chip8.asm &                                                                                  # 17: CHIP-8, with five games in the ROM
+asm games/chess/chess.asm &                                                                                  # 18: numbers.asm and book.asm are made by tools/build_chess.py, and are kept
+asm games/reversi/reversi.asm &                                                                              # 19: rows.asm and turn.asm are made by tools/build_reversi.py, and are kept
+
+# The workshop: 24 to 31
+asm workshop/files/files.asm &                                                                               # 24
+asm workshop/benchmarks/bench.asm &                                                                          # 25
+asm workshop/editor/edit.asm --set SDKEYS &                                                                  # 26: the text editor, which takes keys while the card works
+asm workshop/test/test.asm &                                                                                 # 28
+asm workshop/test/freerun3.asm &                                                                             # 29: the free runs, for a new board
+asm workshop/test/freerun2.asm &                                                                             # 30
+asm workshop/test/freerun.asm &                                                                              # 31
+wait
+python3 ../tools/make_flash.py \
+    b8script.bin basic.bin fbasic.bin pascal.bin lisp.bin forth.bin prolog.bin - \
+    cpm.bin z80.bin 6809.bin apple1.bin kim1.bin pdp8.bin pdp11.bin - \
+    zork.bin chip8.bin chess.bin reversi.bin - - - - \
+    files.bin bench.bin edit.bin - test.bin freerun3.bin freerun2.bin freerun.bin > /dev/null
+# A name that Windows does not take would stop every clone there
+python3 ../tools/names.py

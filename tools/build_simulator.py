@@ -1,0 +1,433 @@
+#!/usr/bin/env python3
+"""Put the machine, the ROM images, the programs, a card with CP/M, the p-System and the three Zorks into the simulator page.
+
+    sh tools/build_roms.sh
+    python3 tools/build_simulator.py --clone ../B8Script
+
+Reads simulator/template.html and simulator/machine.js, and writes simulator/index.html,
+which opens in any browser. The B8Script programs, and the line on how to play each, come from
+B8Script's web player, web/b8script.html in the clone. The page's card is the one that
+tools/build_cpm.py makes, without Turbo Pascal, which is not ours to give: CP/M, its ready drive A:, and B8Script Lite on drive D:. Only the sectors that hold something
+go into the page. The p-System's volumes are on it too, packed with deflate, and FLEX's drives 0 to 2: see volumes(). The stories are ZORK1.Z3, ZORK2.Z3 and ZORK3.Z3, whole: the page puts
+them on its card as our own first three files.
+"""
+import argparse
+import base64
+import json
+import os
+import re
+import sys
+import zlib
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_cpm                                        # noqa: E402
+import card as cardfile                                 # noqa: E402
+import build_flex                                       # noqa: E402
+import build_chip8                                      # noqa: E402
+import build_kim1                                       # noqa: E402
+import flexdisk                                         # noqa: E402
+import os8                                              # noqa: E402
+import places                                             # noqa: E402
+import psystem                                          # noqa: E402
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+# Which ROM is in which ROM bank is what tools/build_roms.sh puts into the flash: see banks(). Here is the name of each,
+# and its kind   b8s: a program goes in with Ctrl-R. basic: it is typed in, and RUN
+#           fbasic: as basic, for ROM bank 2's BASIC with decimals. Bank 1's programs are listed for it too
+#           cpm: what is picked from the menu is on its drive A: already, and only its command is typed
+#           lisp: it is typed in, and then the expression that starts it
+#           prolog: it goes on the card, and Prolog reads it from there: [family].
+#           forth: a program is a file on the card, and picking one types INCLUDE and its name
+#           zork: the stories are files on the card, and picking one starts it
+#           kim: what is picked is pressed on the panel's keys, or typed if it is unplugged
+#           apple: what is picked is typed at the monitor. files: there is nothing to pick. edit: nor here
+#           pascal: a program of the list is on unit 10 of its card, compiled, and is run there
+#           flex: FLEX on the 6809, off its drives on the card: what is picked is typed at its prompt, +++
+#           unix: a PDP-11. Unix is not on the page: a person brings its disk. What is picked is typed at its prompt, #, once it is logged in
+#           os8: a PDP-8 with OS/8 on its drive 0: what is picked is typed at its dot
+#           chip8: the games are files on the card, and picking one presses the ROM's own keys. The page's keyboard holds down the panel's
+#           reversi, chess: there is nothing to pick, and they have keys of their own on a phone
+#           test: the list is ways to break the board. free: there is nothing to load
+NAMES = {'b8script': ('B8Script', 'b8s'), 'basic': ('BASIC', 'basic'), 'fbasic': ('Decimal BASIC', 'fbasic'), 'cpm': ('CP/M on an 8080', 'cpm'), 'z80': ('CP/M on a Z80', 'cpm'), 'test': ('Test ROM', 'test'), 'lisp': ('Lisp', 'lisp'), 'prolog': ('Prolog', 'prolog'), 'forth': ('Forth', 'forth'),
+         'zork': ('Zork and others', 'zork'), 'apple1': ('Apple 1', 'apple'), 'files': ('Files', 'files'), 'edit': ('Text editor', 'edit'), 'bench': ('Benchmarks', 'bench'), 'pascal': ('UCSD Pascal', 'pascal'),
+         '6809': ('FLEX on a 6809', 'flex'), 'pdp11': ('PDP-11/40', 'unix'), 'pdp8': ('OS/8 on a PDP-8', 'os8'),
+         'kim1': ('KIM-1', 'kim'), 'chip8': ('CHIP-8', 'chip8'), 'reversi': ('Reversi', 'reversi'), 'chess': ('Chess', 'chess'),
+         'freerun3': ('Free run, 3', 'free'), 'freerun2': ('Free run, 2', 'free'), 'freerun': ('Free run', 'free')}
+
+
+def banks():
+    """What is in each ROM bank, as tools/build_roms.sh has it: 'b8script', or None for an empty one."""
+    command = read('tools', 'build_roms.sh').replace('\\\n', ' ').split('make_flash.py')[1]      # (it goes on over several lines)
+    words = command.split('>')[0].split()
+    return [None if word == '-' else os.path.basename(word)[:-4] for word in words]
+
+
+# the stories on the page's card: the file, a word for the list, and what the line under the screen says
+HOW = (' Type what you want to do: <code>open mailbox</code>, <code>go north</code> or just <code>n</code>, <code>take all</code>, <code>inventory</code>. '
+       '<code>save</code> and <code>restore</code> ask for a name, and keep the game on the card.')
+STORIES = [('ZORK1.Z3', 'Zork I — The Great Underground Empire', '<b>Zork I</b> (Infocom, 1980): the white house, the trap door, and 350 points of treasure below.' + HOW),
+           ('ZORK2.Z3', 'Zork II — The Wizard of Frobozz', '<b>Zork II</b> (Infocom, 1981): deeper in, with a wizard who casts spells at you.' + HOW),
+           ('ZORK3.Z3', 'Zork III — The Dungeon Master', '<b>Zork III</b> (Infocom, 1982): the last part, where the score is not of treasure.' + HOW)]
+# the BASIC programs: a word on each for the menu, how to use it, and its keys on a phone
+NUMBERS = ['7 8 9', '4 5 6', '1 2 3', 'Bs 0 Ret']
+BASIC = {
+    'CARAVAN': ('a trading game', 'Buy cheap, carry it over the desert and sell dear. Have 1,500 coins by the end of day 20. '
+                'Answer with a letter or a number, then Return. The seed can be any number.', [['b s', 't w', 'q'], NUMBERS]),
+    'FORMAT': ('formats the SD card', 'It erases everything on the card in the slot, and takes ten seconds. Answer Y or N.', [['y', 'n'], []]),
+    'GUESS': ('guess the number, 1 to 1000', 'It says too high or too low. The seed can be any number, and chooses the game.',
+              [['y', 'n'], NUMBERS]),
+    'MANDEL': ('the Mandelbrot set in text', 'Whole numbers only: 64 stands for 1.', [[], []]),
+    'MAZE': ('makes a maze', 'It carves a maze of 15 by 9 cells, and then prints it.', [[], NUMBERS]),
+    'SIEVE': ('the primes below 1000', 'The sieve of Eratosthenes.', [[], []]),
+}
+# the programs in banks/languages/float-basic/programs, which need ROM bank 2's BASIC: as BASIC's
+FBASIC = {
+    'LOAN': ('the payment on a loan', 'Give the amount, the interest in percent a year and the years. It prints the payment, and the first year.',
+             [[], NUMBERS]),
+    'PI': ('three old ways to pi', 'Leibniz, Wallis and Archimedes, each closer as it goes on.', [[], []]),
+    'STATS': ('mean and standard deviation', 'Of the numbers in its DATA lines, with a bar for each.', [[], []]),
+    'TEMPS': ('Fahrenheit and Celsius', 'A table, every 20 degrees.', [[], []]),
+}
+# the Prolog programs: a word on each, and what to ask
+PROLOG = {
+    'FAMILY': ('who is whose grandparent', 'Ask <code>grandparent(anna, Who).</code>, and <code>;</code> for the next answer. <code>ancestor(X, eva).</code> asks it the other way round.'),
+    'MAP': ('a map in four colours', 'Ask <code>map(M).</code>, and <code>;</code> for another way to colour it.'),
+    'TONGUE': ('a grammar that translates both ways', 'Ask <code>translate([duri, kesa, miron], E).</code> Then <code>translate(X, [the, child, sees, the, fox]).</code>, which is the other way.'),
+    'ELIZA': ('a program that talks back', 'Ask <code>eliza.</code> and write to it, a line at a time: <code>i am tired of this</code>. <code>bye</code> ends it.'),
+    'ZEBRA': ('five houses, and who has the zebra?', 'Ask <code>zebra(Who).</code> or <code>houses(H).</code> The puzzle stands in the program almost as it is told.'),
+    'QUEENS': ('eight queens on a chessboard', 'Ask <code>queens(8, Q).</code>, and <code>;</code> for another way. <code>show(8).</code> draws one.'),
+    'FARMER': ('the wolf, the goat and the cabbage', 'Ask <code>go.</code>, or <code>plan(P).</code> and <code>;</code> for the other way.'),
+    'JUGS': ('four litres with a jug of five and one of three', 'Ask <code>go(4).</code>'),
+    'LETTERS': ('SEND + MORE = MONEY', 'Ask <code>go.</code> for the sum. <code>two(T, W, O, F, U, R).</code> is TWO + TWO = FOUR, and <code>;</code> finds more.'),
+    'TRAINS': ('the shortest way by train', 'Ask <code>way(delft, bern, W, Km).</code> and <code>;</code> for every way, or <code>best(delft, bern, W, Km).</code>'),
+    'HANOI': ('the Towers of Hanoi', 'Ask <code>hanoi(3).</code>'),
+    'KNIGHT': ('a knight visits every square', 'Ask <code>tour(5).</code> and wait a little.'),
+    'TICTAC': ('noughts and crosses', 'Ask <code>play.</code> You are x: say a square from 1 to 9 and a full stop, <code>5.</code> It never loses.'),
+    'GUESS': ('guesses your animal, and learns', 'Ask <code>play.</code> Answer <code>yes.</code> or <code>no.</code> <code>save(guess2).</code> keeps on the card what it has learned.'),
+    'EXPERT': ('an expert on animals that explains itself', 'Ask <code>go.</code> Answer <code>yes.</code>, <code>no.</code> or <code>why.</code>'),
+    'ADVENT': ('a small adventure', 'Ask <code>start.</code>, and then <code>look.</code> <code>go(north).</code> <code>take(lamp).</code>'),
+    'CALC': ('reads a sum, and works it out', 'Ask <code>calc("2 + 3 * (4 - 1)", V).</code>, or <code>roman(N, "MCMLXXVII").</code>'),
+    'DERIV': ('the derivative of a formula', 'Ask <code>slope(x^3 + 2*x + 1, S).</code>'),
+    'NUMBERS': ('primes, factors, Fibonacci', 'Ask <code>primes(100, L).</code> or <code>factors(5040, L).</code> or <code>fib(40, F).</code>'),
+    'SORTS': ('four ways to put a list in order', 'Ask <code>quick([3, 1, 4, 1, 5, 9, 2, 6], L).</code>'),
+    'META': ('Prolog, written in Prolog', 'Ask <code>solve(mortal(X)).</code> <code>proof(mortal(X), P), show(P).</code> says why.'),
+}
+# the Lisp programs: a word on each for the menu, how to use it, what is typed to start it, and its keys on a phone
+FORTH = {
+    'TT': ('Tetris, by Dirk Uwe Zoller, 1994', '<code>J</code> left, <code>L</code> right, <code>K</code> turns, and the space bar drops. <code>P</code> is a pause, and <code>Q</code> gives up.', 'tt\r',
+           [['. k', 'j . l', 'Spc'], ['p q', 'y n']]),
+    'NIBBLES': ('a snake, by Ben Hoyt', '<code>I</code> is up, <code>K</code> down, <code>J</code> left, <code>L</code> right, and <code>Q</code> ends it. Eat the <code>&amp;</code>, and run into nothing.', 'NIBBLES\r',
+                [['. i', 'j k l'], ['q']]),
+    'WUMPUS': ('Hunt the Wumpus, by Anthony C Howe', 'You are in a cave of 20 rooms, and so is the Wumpus. The rules are on the screen: <code>S</code> shoots and <code>M</code> moves, and Enter after it.', 'play\r', [['s m', 'Ret'], NUMBERS]),
+    'ROOMS': ('a small adventure, and the language it is written in', '<code>N</code>, <code>TAKE LAMP</code> and <code>OPEN CHEST</code> are Forth words like all others. The file says how: about 30 lines are the language, and what follows is the story.', '',
+              [['. N', 'W S E', 'Ret'], []]),
+    'LIFE': ("John Conway's game of life", 'It starts with a world by chance, and a key ends it. Then <code>GLIDER LIVE</code> starts it with a glider.', '', [['Spc'], []]),
+    'QUEENS': ('eight queens on a chess board', 'All 92 ways, in three seconds. A word that calls itself.', '', [[], []]),
+    'HANOI': ('the towers of Hanoi', 'Four discs. Try <code>6 HANOI</code>, and <code>SEE TOWER</code>.', '4 HANOI\r', [[], []]),
+    'MANDEL': ('the Mandelbrot set', 'In whole numbers, with <code>*/</code>.', '', [[], []]),
+    'MORSE': ('Morse code', 'Try <code>MORSE</code> with your own name after it. The table in the file reads like what it means.', 'MORSE HELLO WORLD\r', [[], []]),
+    'SIEVE': ("BYTE's benchmark", 'The primes up to 16,383, ten times. BYTE magazine compared the languages of 1981 with it.', '', [[], []]),
+    'LIFT': ('a lift, by Francois Laagel', 'Type <code>5G</code>: somebody in the lift wants to go to floor 5. <code>3U</code> and <code>6D</code>: somebody on floor 3 waits to go up, on 6 to go down. Esc ends it.', '', [['U D G', 'Esc'], NUMBERS]),
+    'EDIT': ('an editor for blocks', 'A block is 16 lines of 64 characters on the card. The arrows move, and what you type is written there. Ctrl-Y takes a line out, Ctrl-O puts one in, and Esc ends and writes it to the card. Then <code>1 LOAD</code> runs block 1.', '1 EDIT\r', [[], []]),
+}
+LISP = {
+    'EVAL': ('Lisp, written in Lisp', 'At its own prompt, <code>lisp&gt;</code>, type <code>(define fact (lambda (n) (if (= n 0) 1 (* n (fact (- n 1))))))</code> '
+             'and then <code>(fact 5)</code>. Ctrl-C leaves. <code>(pp ev)</code> shows its heart.', '(lisp)', [['( )', 'Spc Ret'], NUMBERS]),
+    'HANOI': ('the Towers of Hanoi', 'It moves three discs. Try <code>(hanoi 5)</code>, or <code>(pp move)</code> to see how.', '(hanoi 3)', [['( )', 'Spc Ret'], NUMBERS]),
+    'QUEENS': ('eight queens on a chessboard', 'Six queens first, in less than half a second. <code>(queens 8)</code> takes two and a half.', '(queens 6)', [['( )', 'Spc Ret'], NUMBERS]),
+    'DERIV': ('the derivative of a formula', "Try <code>(deriv '(+ (* 3 (* x x)) (* 5 x)) 'x)</code>.", "(deriv '(* x x) 'x)", [['( )', 'Spc Ret'], NUMBERS]),
+    'ELIZA': ('a program that talks back', 'Say things in brackets, with no commas or full stops: <code>(i am tired of this)</code>. <code>(bye)</code> ends it.',
+              '(eliza)', [['( )', 'Spc Ret'], []]),
+    'CHASE': ('a small game', 'You are <code>@</code>. Pick up the five <code>*</code> before <code>M</code> reaches you: w is up, s down, a left, d right, and q gives up.',
+              '(chase)', [['w', 'a s d', 'q'], []]),
+}
+# CP/M's menu: what is typed, a word for the list, and what the line under the screen says. Then
+# come the B8Script programs that tools/build_cpm.py put on drive A:, each run with B8S
+CPM = [('DIR\r', 'DIR — the files on the drive', 'Every file on the drive. <code>DIR B:</code> shows another drive, and <code>DIR *.COM</code> only the programs.'),
+       ('STAT *.*\r', 'STAT — how big each file is', '<code>STAT</code> alone says how much room the drive has left, and <code>STAT DSK:</code> how the drive is laid out.'),
+       ('TYPE HELLO.ASM\r', 'TYPE HELLO.ASM — shows a text', 'Ctrl-S stops the text where it is, and any key lets it go on.'),
+       ('ASM HELLO\rLOAD HELLO\rHELLO\r', 'ASM, LOAD and run HELLO', '<b>Three commands:</b> <code>ASM HELLO</code> assembles HELLO.ASM, <code>LOAD HELLO</code> makes HELLO.COM of the hex file, and <code>HELLO</code> runs it.'),
+       ('DUMP HELLO.ASM\r', 'DUMP — a file in hex', 'Any key stops it.'),
+       ('ED NOTES.TXT\r', 'ED — the line editor', '<b>ED</b> is at its <code>*</code>. <code>i</code> and Return starts typing lines in, Ctrl-Z ends that, <code>b#t</code> shows them all, and <code>e</code> saves the file and leaves.'),
+       ('DDT\r', 'DDT — the debugger', '<b>DDT</b> is at its <code>-</code>. <code>d100</code> shows memory, <code>l100</code> lists instructions, <code>a100</code> takes them in, and <code>g0</code> or Ctrl-C leaves.'),
+       ('PIP B:=A:*.COM[V]\rDIR B:\r', 'PIP — copy every program to drive B:', '<b>PIP</b> copies files: here every .COM file to drive B:, reading each back to check it.')]
+# What only the Z80 has, in ROM bank 9's menu
+Z80 = [('BBCBASIC\r', 'BBC BASIC', '<b>BBC BASIC</b> for the Z80, by R. T. Russell. Lines go in with numbers: <code>10 PRINT SIN(1)</code>, then <code>RUN</code>, <code>LIST</code>, <code>SAVE "NAME"</code>. <code>*BYE</code> leaves.'),
+       ('B8SE\r', 'B8SE — B8Script with its line editor', '<b>B8Script</b> as it is in ROM bank 0: <code>12 text</code> puts in line 12, and Ctrl-G runs it all. Ctrl-Z, or Ctrl-C twice, leaves.'),
+       ('TURBOSET\r', 'TURBOSET — sets up your own Turbo Pascal 3', '<b>Turbo Pascal 3</b> is Borland\'s, and not on this page. If you have it, open or drop <code>TURBO.COM</code>, <code>TURBO.MSG</code> and <code>TURBO.OVR</code> one at a time. '
+        'Then <code>TURBOSET</code> sets it up for this screen, once, and <code>TURBO</code> starts it.')]
+# By other people, on drives B: and C:. tools/build_cpm.py has the list, and banks/computers/cpm-disk/others/README.md whose they are
+OTHERS = [('B:\rSIGSEEK\r', 'Signal Seeker — a night at a relay station', '<b>Signal Seeker,</b> by Costin Stroie (MIT). Say 1 for the terminal. <code>,</code> and <code>.</code> tune, <code>&lt;</code> and <code>&gt;</code> in big steps: find a peak, and stay on it until it locks. <code>?</code> is the help.'),
+          ('B:\rLIGHT\r', 'Lighthouse of Doom — an adventure', '<b>The Lighthouse of Doom,</b> by Steve Kemp (GPL 2). A ship is coming, and the light is out. <code>LOOK</code>, <code>DOWN</code>, <code>TAKE TORCH</code>, <code>INVENTORY</code>.'),
+          ('B:\rGORILLA VT100\r', 'Gorillas', '<b>Gorillas,</b> by Francesco Sblendorio (GPL 2), after the one that came with MS-DOS. Two players: an angle, a speed, and the banana flies.'),
+          ('B:\rCWORDLE\r', 'CWORDLE — a word in six guesses', '<b>CWORDLE,</b> by Kevin Boone (GPL 3). A letter in its right place is shown as <code>!X!</code>.'),
+          ('B:\rFTM VT100\r', 'FTM — find that mine', '<b>Find That Mine,</b> by Miguel Garcia (GPL 3): a minesweeper in three sizes.'),
+          ('B:\rGUESS\r', 'GUESS — a language model', '<b>A language model</b> of 40K, by HarryR (MIT or Apache 2). It has a thing in mind: ask <code>IS IT AN ANIMAL?</code> It answers YES, NO or MAYBE, and has to think for most of a minute.'),
+          ('C:\rC -V HELLO.C\r', 'HI-TECH C — compile HELLO.C', '<b>HI-TECH C 3.09,</b> free for any use, kept up by Tony Nicholson. It makes HELLO.COM in half a minute: then <code>HELLO</code> runs it.'),
+          ('C:\rF83\r', 'F83 — a Forth', '<b>F83,</b> by Henry Laxen and Mike Perry, 1983: public domain. <code>: SQ DUP * ;</code> makes a word, <code>12 SQ .</code> uses it, <code>BYE</code> leaves.'),
+          ('C:\rALGOLM LUNAR\rRUNALG LUNAR\r', 'ALGOL-M — compile a lunar lander, and land', '<b>ALGOL-M,</b> of the Naval Postgraduate School, 1977. <code>USRMAN.TXT</code> is its manual, and there are five more <code>.ALG</code> programs.'),
+          ('C:\rTE NOTES.TXT\r', 'TE — a screen editor', '<b>TE,</b> by Miguel Garcia (GPL 2). The arrows move, and Esc is the menu.'),
+          ('C:\rRUN EL-E\r', 'EL-E — antennas, coils, filters', '<b>Electrical engineering and design,</b> by Joe Schrabal, WA2USS, 1979: free for use without profit. 9 is a dipole: say <code>14.2</code>.')]
+# The Apple 1's: what is typed at its monitor, a word for the list, and the line under the screen
+APPLE = [('C100R\rBASIC\rBD61R\r\r\r', 'Microsoft BASIC', '<b>Microsoft BASIC</b> 1.1 for the 6502, from 1976, off the card. Try <code>PRINT SQR(2)</code>. <code>SAVE "NAME"</code> and <code>LOAD "NAME"</code> use the card.'),
+         ('C100R\rBASIC\rBD61R\r\r\r10 FOR A=0 TO 6.2 STEP .3\r20 PRINT TAB(30+25*SIN(A));"*"\r30 NEXT A\rRUN\r', 'Microsoft BASIC: a sine wave', 'BASIC, and a program of three lines typed in and run. <code>LIST</code> shows it.'),
+         ('FF00.FF0F\r300: A9 C1 20 EF FF 4C 1F FF\r300R\r', 'The monitor: look, store and run', 'It shows sixteen bytes of the monitor itself, puts a program of eight bytes at <code>$0300</code>, and runs it: it prints an A.'),
+         ('C100R\rCHESS\r1000R\rC', 'Microchess', '<b>Microchess</b>, the first chess program that was sold for a microcomputer. <code>P</code> lets it move. Yours is four digits and Enter: <code>6343</code> is from row 6, column 3 '
+          'to row 4, column 3. <code>E</code> changes sides, <code>C</code> sets the board up, <code>Q</code> leaves. It thinks for about a minute. Copyright 1976 Peter Jennings, benlo.com, under the MIT licence.'),
+         ('C100R\r\r', 'What is on the card', 'The card\'s own program is at <code>$C100</code>, where an Apple 1 had its cassette interface. At its <code>*</code>, Enter alone lists the files.')]
+# The KIM-1's: the keys, as the panel has them, a word for the list, and the line under the screen. A ? waits until the tape is in.
+# Tape number 01 is loaded by AD 17F9 DA 01 AD 1873 GO, and then AD 0200 GO starts it: docs/kim1.md
+TAPE = 'N17F9V%sN1873G?'
+KIM = [('N0200VE6+F9+20+1F+1F+4C+00+02N0200G', 'A first program: it counts', '', '<b>Eight bytes,</b> typed in at <code>0200</code> and started: it counts in the last two digits, 300 times a second. <code>S</code> stops it and shows where, <code>G</code> goes on. '
+        'Then <code>S</code>, <code>R</code> for one step at a time, and <code>G</code> for each step.'),
+       (TAPE % '01' + 'N0200G', 'Lunar Lander', '01LANDER.PTP', '<b>Lunar Lander,</b> by Jim Butterfield. The height, and how fast you fall. <code>1</code> to <code>9</code> is the thrust, and 5 holds the speed. <code>0</code> puts the motor out for good. '
+        '<code>F</code> shows the fuel, <code>A</code> the height. Land at 5 or less. <code>G</code> is a new flight.'),
+       (TAPE % '02' + 'N0305G', 'Hunt the Wumpus', '02WUMPUS.PTP', '<b>Wumpus,</b> by Stan Ockers, after Gregory Yob. 16 rooms, 0 to F, and the digits say in running letters which one you are in and where its four tunnels go. Press the room to go to. '
+        'To throw one of your three cans of gas, <code>P</code> and the room. Two pits, two rooms with bats.'),
+       (TAPE % '03' + 'N0200G', 'Asteroid', '03ASTERO.PTP', '<b>Asteroid,</b> by Stan Ockers. You are the short line at the bottom that blinks, and the rocks fall. <code>0</code> goes left and <code>3</code> right: hold the key for a moment. When you are hit, the number says how far you came.'),
+       (TAPE % '04' + 'N0200G', 'Farmer Brown', '04FARMER.PTP', '<b>Farmer Brown,</b> by Jim Butterfield. Animals come for your corn. Call each by its letter once all of it is in sight: <code>A</code>nt, <code>B</code>ird, <code>C</code>ow, <code>D</code>og, <code>E</code>lephant, <code>F</code>ox.'),
+       (TAPE % '05' + 'N0200G', 'Blackjack', '05BLACKJ.PTP', '<b>Blackjack,</b> by Jim Butterfield. It asks <code>BET?</code> beside your money: <code>1</code> to <code>9</code>. Then <code>3</code> is a third card, <code>4</code> a fourth, <code>5</code> a fifth, and <code>0</code> no more. '
+        'A is an ace, and F ten or a face card. It wants a second after the deal before it hears a key.'),
+       (TAPE % '06' + 'N0200G', 'Bagels', '06BAGELS.PTP', '<b>Bagels,</b> by Jim Butterfield. It has chosen four letters, A to F. Guess: the last two digits say how many are right and in their place, and how many are right but elsewhere. Ten guesses.'),
+       (TAPE % '07' + 'N0200G', 'Horserace', '07HORSES.PTP', '<b>Horserace,</b> by Chuck Eaton. Three short lines run eight laps, from left to right. The whips: <code>P</code> for Prince Charming at the top, <code>C</code> for Colorado Cowboy, <code>4</code> for Irish Rair at the bottom. Too much of it tires them.'),
+       (TAPE % '08' + 'N0200G', 'Bandit', '08BANDIT.PTP', '<b>Bandit,</b> by Jim Butterfield. The wheels are on the left, and your 25 dollars on the right. Any key spins, for one of them. Three bars pay 15.'),
+       (TAPE % '09' + 'N0000G', 'Microsoft BASIC, on the terminal', '09BASIC.PTP', "<b>Microsoft's BASIC</b> of 1978, as a KIM-1 had it. It is off the card in four seconds, and talks to the terminal. It asks three things: Enter, Enter and <code>Y</code> will do. "
+        '<code>SAVE 20</code> puts a program on the card as number 20, and <code>LOAD 20</code> gets it. Both go by the monitor: when it says <code>0000</code>, press <code>G</code>.')]
+# the benchmarks in the machine's own code: the key, the name, and what is said while it runs
+BENCH = [('S', "BYTE's sieve, ten times", "<b>BYTE's sieve</b> of September 1981: 8,191 flags, ten times round. In machine code a 1 MHz 6502 took 13.9 seconds, and a 4 MHz Z80 6.8."),
+         ('M', 'The Mandelbrot set', "<b>The Mandelbrot set,</b> 78 x 22: B8Script's picture, to the character. In B8Script it takes 5.4 seconds."),
+         ('P', 'Pi to 100 digits', "<b>Pi,</b> by the spigot of Rabinowitz and Wagon: the digits come out one at a time. In B8Script it takes 10 seconds."),
+         *((str(i), f'Rugg and Feldman {i}, 100 times', f"<b>Rugg and Feldman's benchmark {i}</b> of 1977, a hundred times. They were made for BASICs: here it is machine code, and a sum is a call of a routine.") for i in range(1, 8))]
+APPLE_B8S = ['SIEVE', 'PI', 'MANDEL', 'WUMPUS', 'SUPERTRK', 'MERCHANT', 'ROBOTS', 'G2048']
+TREK = ('<b>TREK</b>, a small Star Trek in BASIC, for Tiny BASIC, which is itself a B8Script program: three languages deep. Its listing is typed in for you, '
+        'which takes nearly three minutes, and then run. Answer with a number and Return. Ctrl-C twice quickly leaves.')
+# The Pascal programs in banks/languages/pascal/programs: a word for the list, how to use it, and its keys on a phone
+PASCAL = {
+    'QUEENS': ('eight queens on a chessboard', 'It draws the first of the 92 ways and lists them all, in eight seconds. Ctrl-S holds the screen, and lets it go on.', [[], []]),
+    'LIFE': ("Conway's Life", 'It asks how many turns: a number, and Return.', [[], NUMBERS]),
+    'WORDS': ('counts the words of a text', 'It asks for a text file: <code>#10:WORDS.TEXT</code> is the program itself. The words are kept in a tree, with pointers.', [[], []]),
+    'SIEVE': ("BYTE's sieve, ten turns", 'The benchmark of September 1981. It takes a minute.', [[], []]),
+    'BENCH': ('how fast is each thing?', "Rugg and Feldman's seven benchmarks in Pascal, and five more. Eighteen seconds.", [[], []]),
+}
+# what the texts say of the web player's own buttons, which are not here
+# FLEX's own commands, from its drive 0, typed at its prompt: the keys, a word for the list, and the line under the screen.
+# Drive 1 comes as an empty disk to try them on, and drive 2 with the free programs of banks/computers/flex/software/free/
+FLEX = [('CAT\r', 'CAT — the files on drive 0', '<b>CAT</b> lists a drive: <code>CAT 1</code> is drive 1, and <code>CAT 0 .CMD</code> only the commands. After 22 lines FLEX waits: Esc goes on, Enter stops.'),
+        ('BUILD 1.HELLO.TXT\rHELLO FROM FLEX\rON THE VMH11\r#\rLIST 1.HELLO.TXT\r', 'BUILD — a text file on drive 1, and LIST it',
+         '<b>BUILD</b> makes a text file of the lines typed, up to one that is <code>#</code> alone. <b>LIST</b> shows a text file.'),
+        ('COPY 0 1\rCAT 1\r', 'COPY — every file of drive 0 to drive 1', '<b>COPY</b> copies a whole drive, or one file: <code>COPY 0.CAT.CMD 1.CAT.CMD</code>.'),
+        ('DELETE 1.HELLO.TXT\rYY', 'DELETE — a file off drive 1', '<b>DELETE</b> asks twice whether you mean it, and Y answers each time.'),
+        ('DATE\r', 'DATE — the date FLEX was given', '<b>DATE</b> alone says the date that you gave when FLEX started; <code>DATE 12,31,26</code> changes it.'),
+        ('CAT 2\r', 'CAT 2 — the free programs on drive 2', '<b>Drive 2</b> has three programs whose authors let them be passed on: Small C, SWEEP and a small Kermit.'),
+        ('2.SWEEP\r', 'SWEEP — a file manager, from drive 2', '<b>SWEEP</b> (C. G. Butcher, 1985) copies, deletes, renames and shows files from one menu. The space bar steps through the files, and X goes back to FLEX.'),
+        ('ASN\r', 'ASN — which drive is which', '<b>ASN</b> says which drive FLEX loads commands from and which it works on: <code>ASN W=1</code> makes drive 1 the working one.')]
+NOT_HERE = [r' Keep Checked on\.', r' \(in the web player, turn on Checked\)', r' How it works\.']
+
+
+def read(*path):
+    with open(os.path.join(ROOT, *path), encoding='utf-8') as f:
+        return f.read()
+
+
+def under_cpm(b8s, name, clone):
+    """The word for the list and the line of how to use it, for a B8Script program on CP/M's drive A:."""
+    item = b8s.get(name + '.B8S')
+    if item:
+        return item['name'].replace(' — ', ' — ', 1), item['info']
+    # the two that read and write CP/M's files are not in the web player: the table in programs/README.md has them
+    row = re.search(r'\| `cpm/%s\.B8S` \| \*\*(.+?)\*\*:? ?(.+?) \| (.+?) \|' % name, read(os.path.abspath(clone), 'programs', 'README.md'))
+    text = re.sub(r'`([^`]+)`', r'<code>\1</code>', f'<b>{row[1]}</b>: {row[2]} <i>{row[3]}</i>')
+    return f'{name} — {row[2].split(":")[0].rstrip(".").lower()}', text
+
+
+def volumes(clone):
+    """The p-System's part of the page's card: [[first sector, bytes, deflated, in base64]], one for each volume.
+    WORK: is empty, so that a new page never comes between somebody and what they wrote there."""
+    psystem.day = (2026, 12, 29)                        # (the same page from the same files, on any day)
+    card, out = cardfile.Card(), []
+    units = {unit: psystem.Volume(card, unit) for unit in (4, 5, 9, 10)}
+    for unit, name in ((4, 'mended.vol'), (5, 'utility.vol')):
+        units[unit].load(open(os.path.join(places.PSYSTEM, name), 'rb').read())
+    units[9].format('WORK')
+    units[10].format('PROGS', 512)
+    for name in PASCAL:
+        for file in (name + '.TEXT', name + '.CODE'):   # (the second is what tools/test_pascal.py had the compiler make of the first)
+            units[10].add(file, open(os.path.join(places.programs('pascal'), file), 'rb').read())
+    for name in ('UCSD', 'MILLER'):                     # the terms go with every copy
+        units[10].add(name + '.TEXT', open(os.path.join(places.PSYSTEM, f'LICENSE-{name}.txt'), 'rb').read())
+    for volume in units.values():
+        first = volume.first
+        last = max(n for n, s in card.sectors.items() if first <= n < first + psystem.APART and any(s))
+        out.append([first, packed(card.get(first, last + 1 - first))])
+    # and FLEX's drives 0 to 2: the system disk, with B8Script on it, an empty one, and the free programs (banks/computers/flex/software/free/)
+    for d, disk in enumerate((build_flex.system_disk(os.path.abspath(clone), date=DAY, own=False), flexdisk.new(80, 72, 'WORK', date=DAY),
+                              build_flex.free_disk(date=DAY))):
+        out.append([flexdisk.CARD_FIRST + d * flexdisk.CARD_DRIVE, packed(bytes(disk.d))])
+    # and the PDP-8's drive 0: DEC's OS/8, and three programs of ours
+    out.append([os8.FIRST, packed(os8.load(os.path.join(places.PDP8, 'os8.rk05.gz')))])
+    return out
+
+
+# What is typed at OS/8's dot
+OS8 = [('DIR\r', 'DIR — the files on DSK:', '<b>DIR</b> lists a directory. DSK: is the second half of the disk, with the programs that you can try and those that you write.'),
+       ('DIR SYS:\r', 'DIR SYS: — the system itself', "SYS: is the first half of the disk: OS/8, its compilers and all its programs. <code>.SV</code> is a program that is ready to run: <code>R</code> and its name."),
+       ('HELP\r', "HELP — DEC's own help", '<b>HELP</b> says what it can help with. <code>HELP DIR</code> has all about DIR. Ctrl-S stops the screen, and Ctrl-Q goes on.'),
+       ('TYPE HELLO.FT\r', 'TYPE HELLO.FT — a FORTRAN program on the screen', 'Here is what the next one of the list compiles.'),
+       ('EXE HELLO.FT\r', 'EXE HELLO.FT — FORTRAN IV: compile it, link it, run it', '<b>EXE</b> looks at the ending, and calls the compiler, the loader and the program one after the other. It takes some 13 seconds.'),
+       ('EXE HELLO.PA\r', "EXE HELLO.PA — the PDP-8's own language", "PAL8 assembles it. <code>TYPE HELLO.PA</code> shows it, with a word on every line of it."),
+       ('R BASIC\rOLD\rHELLO.BA\rRUN\r', 'R BASIC — a program with square roots', '<b>BASIC</b> asks <code>NEW OR OLD</code>. The page has answered OLD, and typed the name. <code>LIST</code> shows the program, a line with a number changes it, and <code>BYE</code> leaves. A program needs an END line.'),
+       ('R TECO\r', 'R TECO — the editor that EMACS grew out of', "<b>TECO</b> shows a <code>*</code>. Try <code>IHELLO</code> and Escape, then <code>HT</code>, and Escape twice: it types the whole text. Ctrl-C at the <code>*</code> leaves."),
+       ('SET TTY WIDTH=80\r', 'SET TTY WIDTH=80', 'OS/8 breaks a line at 72 characters, as a Teletype did. This lets it use the whole screen, and it stays so on the disk.')]
+
+
+# What is typed at Unix's prompt, in the same three parts. A \n in it: the page waits for the next prompt there. Only what we type is here: nothing of Unix is on the page
+UNIX = [('', 'Start Unix, and log in', '<b>Unix starts,</b> and the page types <code>rkmx</code> and <code>root</code> for you. It takes half a minute. <b>Before you close the page type <code>sync</code>.</b>'),
+        ('ls -l /bin\r', 'ls -l /bin — its commands', '<b>ls</b> lists a directory, and <code>-l</code> says all about each file. <code>chdir</code> goes to another: it was not <code>cd</code> yet.'),
+        ('stty erase \b\r', 'Backspace takes back a character', 'In this Unix <code>#</code> takes back a character, for it was made for teletypes. <b>stty</b> gives that work to the Backspace key, until you log out.'),
+        ('ed\ra\rmain()\r{\r\tprintf("hello, world\\n");\r}\r.\rw hello.c\rq\r\ncc hello.c\r\na.out\r', 'A program in C: hello, world',
+         '<b>ed</b> takes the text, <b>cc</b> compiles it, and <b>a.out</b> is what it made. That takes 45 seconds.'),
+        ('bas\r10 for i=1 5\r20 print i " " i/7 " " exp(i) " " sqr(i)\r30 next\rrun\r', "bas — Unix's BASIC, with decimals",
+         'This PDP-11 has no instructions for decimals: each one traps, and a library in <b>bas</b> does it. Type <code>done</code> to leave it.'),
+        ('dc\r2 200^p\r', 'dc — 2 to the 200th', '<b>dc</b> works with numbers of any length, and what you do comes after them: <code>3 4+p</code>. Type <code>q</code> to leave it.'),
+        ('cal 9 1752\r', 'cal — September 1752', '<b>cal</b> prints a month or a year. In this one Britain lost eleven days.'),
+        ('/usr/games/chess\r', 'chess — of 1973', "Type a move as <code>p-k4</code>, and an empty line to see the board. Delete, or Stop, ends it. It thinks for minutes, and its manual warns: use it too much and it goes away."),
+        ('/etc/mount /dev/rk1 /mnt\r\nls /mnt\r', 'mount — the disk on drive 1', '<b>mount</b> puts the disk on drive 1 at <code>/mnt</code>: with <code>tape2.bin</code> there, the sources. <code>/etc/umount /dev/rk1</code> takes it off again, and only one can be on at a time.'),
+        ('sync\r', 'sync — before you close the page', '<b>sync</b> writes on the disk what Unix has not written yet. This browser keeps it a second later.')]
+DAY = (12, 29, 26)                                      # the date on the FLEX disks: the same page from the same files, on any day
+
+
+def packed(data):
+    pack = zlib.compressobj(9, zlib.DEFLATED, -15)
+    return base64.b64encode(pack.compress(data) + pack.flush()).decode()
+
+
+def forth_files():
+    """What goes on the card for Forth: the programs, and the words that did not fit in its ROM."""
+    for folder in (places.programs('forth'), os.path.join(places.folder('forth'), 'library')):
+        for name in sorted(os.listdir(folder)):
+            if name.endswith('.FTH'):
+                yield name, open(os.path.join(folder, name), 'rb').read()
+
+
+def built_card(clone):
+    """CP/M's part of the page's card, as {packed: [[first sector, bytes, deflated and in base64]], fill: [[first, how many, the byte]]}:
+    only the sectors that hold something, and the empty directories, which are all $E5, by their numbers alone."""
+    sectors = {n: bytes(s) for n, s in build_cpm.card(os.path.abspath(clone), z80=True).sectors.items() if n >= cardfile.CPM_FIRST}
+    runs, fill = [], []
+    for n in sorted(sectors):
+        if sectors[n] == b'\xE5' * 512:
+            if fill and fill[-1][0] + fill[-1][1] == n:
+                fill[-1][1] += 1
+            else:
+                fill.append([n, 1, 0xE5])
+        elif runs and runs[-1][0] + len(runs[-1][1]) // 512 == n:
+            runs[-1][1] += sectors[n]
+        else:
+            runs.append([n, bytearray(sectors[n])])
+    return {'fill': fill, 'packed': [[n, packed(bytes(data))] for n, data in runs] + volumes(clone)}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--clone', required=True)
+    args = ap.parse_args()
+
+    player = read(os.path.abspath(args.clone), 'web', 'b8script.html')
+    groups = json.loads(re.search(r'<script id="progs" type="application/json">(.*?)</script>', player, re.S).group(1))
+    for group in groups:
+        for item in group['items']:
+            del item['txt']
+            for text in NOT_HERE:
+                item['info'] = re.sub(text, '', item['info'])
+            item['info'] = re.sub(r'\*(\w+)\*', r'<i>\1</i>', item['info'])
+    basic = [{'id': f'basic/{name}.BAS', 'name': f'{name} — {tag}', 'file': f'{name}.BAS', 'basic': True,
+              'info': f'<b>{name}</b>, in BASIC: {tag}. {how}', 'src': read(places.programs('basic'), name + '.BAS'), 'keys': keys}
+             for name, (tag, how, keys) in BASIC.items()]
+    groups.insert(1, {'group': 'BASIC programs', 'items': basic})
+    decimal = [{'id': f'fbasic/{name}.BAS', 'name': f'{name} — {tag}', 'file': f'{name}.BAS', 'basic': True, 'fbasic': True,
+                'info': f'<b>{name}</b>, in BASIC with decimals: {tag}. {how}', 'src': read(places.programs('fbasic'), name + '.BAS'), 'keys': keys}
+               for name, (tag, how, keys) in FBASIC.items()]
+    groups.insert(2, {'group': 'Decimal BASIC programs', 'items': decimal})
+    b8s = {item['file']: item for group in groups for item in group['items'] if 'basic' not in item}
+    lisp = [{'id': f'lisp/{name}.LSP', 'name': f'{name} — {tag}', 'file': f'{name}.LSP', 'lisp': True,
+             'info': f'<b>{name}</b>, in Lisp: {tag}. {how}', 'src': read(places.programs('lisp'), name + '.LSP') + start + '\n', 'start': start, 'keys': keys}
+            for name, (tag, how, start, keys) in LISP.items()]
+    prolog = [{'id': f'prolog/{name}.PL', 'name': f'{name} — {tag}', 'file': f'{name}.PL', 'prolog': True,
+               'info': f'<b>{name}</b>, in Prolog: {tag}. {how}', 'src': read(places.programs('prolog'), name + '.PL'), 'keys': [['( )', '[ ]', '; ,'], ['. Ret']]}
+              for name, (tag, how) in PROLOG.items()]
+    ours = [{'id': f'cpm/{n}', 'name': f'{word} (B8S {os.path.basename(n)}.B8S)', 'keys': b8s[os.path.basename(n) + '.B8S']['keys'] if os.path.basename(n) + '.B8S' in b8s else [[], []],
+             'cmd': f'B8S {os.path.basename(n)}.B8S\r', 'info': info}
+            for n in build_cpm.PROGRAMS for word, info in [under_cpm(b8s, os.path.basename(n), args.clone)]]
+    trek = read(places.CPM, 'programs', 'TREK.BAS').replace('\r\n', '\r').replace('\n', '\r')
+    ours.append({'id': 'cpm/TREK', 'name': 'TREK — a small Star Trek, in Tiny BASIC (TREK.BAS)', 'keys': [[], NUMBERS], 'cmd': 'B8S TINYBAS.B8S\r' + trek + 'RUN\r', 'info': TREK})
+    groups.append({'group': "CP/M's own programs", 'items': [{'id': f'cpm/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []]}
+                                                            for i, (cmd, name, info) in enumerate(CPM)]})
+    groups.append({'group': 'B8Script programs and games, under CP/M', 'items': ours})
+    z80 = [{'id': f'z80/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []], 'z80': True} for i, (cmd, name, info) in enumerate(Z80)]
+    groups.append({'group': 'For the Z80 only', 'items': z80})
+    groups.append({'group': 'By other people, on drives B: and C:', 'items': [{'id': f'others/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []], 'z80': True}
+                                                                              for i, (cmd, name, info) in enumerate(OTHERS)]})
+    lite = []
+    for where in build_cpm.LITE:
+        name = os.path.basename(where)
+        word, info = under_cpm(b8s, name, args.clone)
+        lite.append({'id': f'lite/{name}', 'name': f'{word} (D:LITE {name}.B8S)', 'cmd': f'D:\rLITE {name}.B8S\rG\r', 'info': info.replace(' Needs a checked build.', ''),
+                     'keys': b8s[name + '.B8S']['keys'] if name + '.B8S' in b8s else [[], []], 'z80': True})
+    groups.append({'group': 'B8Script Lite programs and games, on drive D:', 'items': lite})
+    groups.append({'group': 'Lisp programs', 'items': lisp})
+    groups.append({'group': 'Prolog programs', 'items': prolog})
+    forth = [{'id': f'forth/{name}', 'name': f'{name} — {tag}', 'file': f'{name}.FTH', 'forth': True, 'cmd': start, 'keys': keys, 'info': f'<b>{name}</b>, in Forth: {tag}. {how}'}
+             for name, (tag, how, start, keys) in FORTH.items()]
+    groups.append({'group': 'Forth programs', 'items': forth})
+    apple = [{'id': f'apple/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [['c', 'p', 'e', 'q'], NUMBERS] if name == 'Microchess' else [[], []], 'apple': True} for i, (cmd, name, info) in enumerate(APPLE)]
+    games = [{'id': f'apple/{name}', 'name': b8s[name + '.B8S']['name'], 'cmd': 'C100R\rB8SCRIPT\rE003R\r', 'src': b8s[name + '.B8S']['src'], 'info': b8s[name + '.B8S']['info'],
+              'keys': b8s[name + '.B8S']['keys'], 'apple': True} for name in APPLE_B8S]
+    groups.append({'group': "Benchmarks in the machine's own code", 'items': [{'id': f'bench/{key}', 'name': name, 'cmd': key, 'info': info, 'keys': [['s', 'm', 'p'], ['1 2 3', '4 5 6', '7']], 'bench': True} for key, name, info in BENCH]})
+    groups.append({'group': 'The Apple 1', 'items': apple})
+    groups.append({'group': 'B8Script programs, on the Apple 1', 'items': games})
+    groups.append({'group': 'Eight games of The First Book of KIM, and more', 'items': [
+        {'id': f'kim/{i}', 'name': name, 'cmd': cmd, 'file': file, 'info': info, 'keys': [[], []], 'kim': True, 'prints': 'BASIC' in name} for i, (cmd, name, file, info) in enumerate(KIM)]})
+    groups.append({'group': 'Pascal programs', 'items': [
+        {'id': f'pascal/{name}', 'name': f'{name} — {tag}', 'cmd': f'X#10:{name}\r', 'pascal': True, 'keys': keys,
+         'info': f'<b>{name}</b>, in Pascal: {tag}. {how} To look at it, and change it: <code>F</code> <code>G</code> <code>#10:{name}</code>, then <code>Q</code> <code>E</code>. <code>R</code> compiles what you made of it, and runs that.'}
+        for name, (tag, how, keys) in PASCAL.items()]})
+    groups.append({'group': "FLEX's own commands", 'items': [{'id': f'flex/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []], 'flex': True}
+                                                            for i, (cmd, name, info) in enumerate(FLEX)]})
+    under = [os.path.basename(p) for p in build_flex.programs(os.path.abspath(args.clone))]
+    groups.append({'group': 'B8Script programs and games, under FLEX', 'items': [
+        {'id': f'flex/{name}', 'name': f"{b8s[name + '.B8S']['name']} (B8S {name})", 'cmd': f'B8S {name}\r',
+         'info': b8s[name + '.B8S']['info'], 'keys': b8s[name + '.B8S']['keys'], 'flex': True}
+        for name in under if name + '.B8S' in b8s]})
+    groups.append({'group': 'Typed at its prompt, once it is logged in', 'items': [{'id': f'unix/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []], 'unix': True}
+                                                                                   for i, (cmd, name, info) in enumerate(UNIX)]})
+    groups.append({'group': "Typed at OS/8's dot", 'items': [{'id': f'os8/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []], 'os8': True}
+                                                            for i, (cmd, name, info) in enumerate(OS8)]})
+    # an image without the $FF that fills it up, for the page starts with an erased flash
+    image = lambda name: base64.b64encode(open(places.rom(name + '.bin'), 'rb').read().rstrip(b'\xFF')).decode()
+    roms = [dict(name=NAMES[name][0], kind=NAMES[name][1], data=image(name)) if name else dict(name='', kind='', data='') for name in banks()]
+    files = [{'file': file, 'data': base64.b64encode(open(os.path.join(places.APPLE1, 'files', file), 'rb').read()).decode()} for file in ('BASIC.A1', 'B8SCRIPT.A1', 'CHESS.A1')]
+    files += [{'file': name, 'data': base64.b64encode(data).decode()} for name, data in [*build_kim1.files().items(), *build_chip8.files().items(), *forth_files()]]
+    stories = [{'file': file, 'name': name, 'info': info, 'data': base64.b64encode(open(os.path.join(places.ZORK, file), 'rb').read()).decode()}
+               for file, name, info in STORIES]
+    card = built_card(args.clone)
+
+    page = read('simulator', 'template.html')
+    for mark, text in (('PROGRAMS', json.dumps(groups, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')),
+                       ('ROMS', json.dumps(roms)), ('CARD', json.dumps(card, separators=(',', ':'))),
+                       ('STORIES', json.dumps(stories, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')),
+                       ('FILES', json.dumps(files)), ('MACHINE', read('simulator', 'machine.js'))):
+        assert page.count(f'/*{mark}*/') == 1, mark
+        page = page.replace(f'/*{mark}*/', text)
+    # the MIT licence wants its text to go along with every copy, and the page holds copies
+    theirs = ''.join(f'\n\n{what}\n\n{read(*where)}' for what, where in (('Zork I, II and III', (places.ZORK, 'LICENSE.txt')), ('Microchess', (places.APPLE1, 'chess', 'LICENSE')),
+                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md'))))
+    assert '</script' not in theirs and page.count('</body></html>') == 1
+    page = page.replace('</body></html>', f'<script type="text/plain" id="licences">{theirs}\n</script>\n</body></html>')
+    with open(os.path.join(ROOT, 'simulator', 'index.html'), 'w', encoding='utf-8') as f:
+        f.write(page)
+    print(f'simulator/index.html: {sum(len(g["items"]) for g in groups)} programs, {len(page):,} characters. '
+          f'ROM banks: {", ".join(f"{n} {NAMES[name][0]}" for n, name in enumerate(banks()) if name)}')
+
+
+if __name__ == '__main__':
+    main()

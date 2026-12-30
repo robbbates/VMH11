@@ -1,0 +1,84 @@
+PROGRAM LIFE;
+(* Conway's game of life, all over the screen. A cell with 3
+   neighbours is born, one with 2 or 3 lives on, any other dies. The
+   edges meet. Only what changes is drawn. *)
+CONST WIDE = 78; HIGH = 22;
+TYPE ROW = PACKED ARRAY [0..79] OF 0..1;
+     BOARD = ARRAY [0..23] OF ROW;
+VAR NOW, NEXT: BOARD;
+    X, Y, N, TURN: INTEGER;
+    SEED, TURNS: INTEGER;
+
+  FUNCTION RANDOM: INTEGER;
+  BEGIN
+    SEED := (SEED * 25 + 13) MOD 1009;
+    RANDOM := SEED
+  END;
+
+  PROCEDURE BEGINNING;
+  BEGIN
+    FILLCHAR(NOW, SIZEOF(NOW), CHR(0));
+    FOR Y := 1 TO HIGH DO
+      FOR X := 1 TO WIDE DO
+        IF RANDOM MOD 4 = 0 THEN
+          BEGIN
+            NOW[Y][X] := 1;
+            GOTOXY(X, Y); WRITE('O')
+          END
+  END;
+
+  PROCEDURE EDGES;
+  (* A row and a column all around, each the same as the one across *)
+  BEGIN
+    FOR Y := 1 TO HIGH DO
+      BEGIN
+        NOW[Y][0] := NOW[Y][WIDE];
+        NOW[Y][WIDE + 1] := NOW[Y][1]
+      END;
+    NOW[0] := NOW[HIGH];
+    NOW[HIGH + 1] := NOW[1]
+  END;
+
+  PROCEDURE STEP;
+  VAR A, B, C: ROW; LEFT, MID, RIGHT: INTEGER;
+  BEGIN
+    FOR Y := 1 TO HIGH DO
+      BEGIN
+        A := NOW[Y - 1]; B := NOW[Y]; C := NOW[Y + 1];
+        MID := A[0] + B[0] + C[0];
+        RIGHT := A[1] + B[1] + C[1];
+        FOR X := 1 TO WIDE DO
+          BEGIN
+            LEFT := MID; MID := RIGHT;
+            RIGHT := A[X + 1] + B[X + 1] + C[X + 1];
+            N := LEFT + MID + RIGHT;
+            IF (N = 3) OR ((N = 4) AND (B[X] = 1)) THEN
+              BEGIN
+                NEXT[Y][X] := 1;
+                IF B[X] = 0 THEN BEGIN GOTOXY(X, Y); WRITE('O') END
+              END
+            ELSE
+              BEGIN
+                NEXT[Y][X] := 0;
+                IF B[X] = 1 THEN BEGIN GOTOXY(X, Y); WRITE(' ') END
+              END
+          END
+      END
+  END;
+
+BEGIN
+  WRITE('How many turns? ');
+  READLN(TURNS);
+  PAGE(OUTPUT);
+  SEED := 7;
+  BEGINNING;
+  FILLCHAR(NEXT, SIZEOF(NEXT), CHR(0));
+  FOR TURN := 1 TO TURNS DO
+    BEGIN
+      GOTOXY(0, 0); WRITE('LIFE  TURN ', TURN);
+      EDGES;
+      STEP;
+      NOW := NEXT
+    END;
+  GOTOXY(0, 23)
+END.

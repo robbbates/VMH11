@@ -1,0 +1,33 @@
+"Find: list the lines of the program in memory that hold some text.";
+"It asks for the text, and prints each line that has it, with its number, as a";
+"listing does. Capitals and small letters are different. It reads the program's";
+"text and changes none of it.";
+
+"Variables";
+"  t  the text to find, as typed: it ends with a CR";
+"  p  the place in the program   s  where the line there starts   n  its number";
+"  f  true if the line holds the text   i  a counter";
+
+"The program's address. It is the only number here that belongs to the machine.";
+2048p!
+
+"The text to find: a line of 40 characters at most.";
+"Find? "$ 40~?t!
+
+"A line a pass. At each place in the line, count in i how many characters are";
+"the same there as in the text, up to the text's CR: t's character less 13, and";
+"the test for equal, are both true only then. If the CR was reached, the line";
+"has it. The CR can't be passed, even when the line has a CR in the same place.";
+"A line ends at its line feed, or at the NUL that ends the program:";
+"c x (c - 10) is 0 for both. Then the line is printed, if it has the text: a";
+"new line, its number, and its characters but for the CR and LF. It is all";
+"over when the line ended at the NUL, or when the NUL is all that is left:";
+"the product of the two characters is 0.";
+0n! 1(
+   1n^; p@s! 0f!
+   1(
+      1~i! 1( 1i^; t@i@+, :13-% p@i@+,= &)
+      t@i@+,13= f@|f!
+      p@, 1p^; :10-*)
+   f@( "/;"$ n@# 32' 1( s@, :31>( :' 0) ; 1s^ p@-) 0)
+   p@1-, p@,*)

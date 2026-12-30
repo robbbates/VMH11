@@ -1,0 +1,100 @@
+PROGRAM BENCH;
+(* How fast is it? Rugg and Feldman's seven of 1977, as they would be
+   in Pascal, and five more. It beeps when each starts and ends: hold
+   a watch to it. *)
+VAR I, J, K, L, N: INTEGER;
+    A, B: REAL;
+    M: ARRAY [1..5] OF INTEGER;
+    S: SET OF CHAR;
+    W: STRING;
+    C: CHAR;
+
+  PROCEDURE NOTHING;
+  BEGIN
+  END;
+
+  PROCEDURE START(WHAT: STRING; TIMES: INTEGER);
+  BEGIN
+    WRITE(WHAT, ' ':24 - LENGTH(WHAT), TIMES:5, ' TIMES ', CHR(7))
+  END;
+
+  PROCEDURE STOP;
+  BEGIN
+    WRITELN(CHR(7))
+  END;
+
+  FUNCTION FIB(N: INTEGER): INTEGER;
+  BEGIN
+    IF N < 2 THEN FIB := N ELSE FIB := FIB(N - 1) + FIB(N - 2)
+  END;
+
+BEGIN
+  START('1 FOR', 10000);
+  FOR K := 1 TO 10000 DO;
+  STOP;
+
+  START('2 REPEAT', 10000);
+  K := 0;
+  REPEAT K := K + 1 UNTIL K >= 10000;
+  STOP;
+
+  START('3 K DIV K * K + K - K', 10000);
+  K := 0;
+  REPEAT
+    K := K + 1; N := K DIV K * K + K - K
+  UNTIL K >= 10000;
+  STOP;
+
+  START('4 K DIV 2 * 3 + 4 - 5', 10000);
+  K := 0;
+  REPEAT
+    K := K + 1; N := K DIV 2 * 3 + 4 - 5
+  UNTIL K >= 10000;
+  STOP;
+
+  START('5 AND A PROCEDURE', 10000);
+  K := 0;
+  REPEAT
+    K := K + 1; N := K DIV 2 * 3 + 4 - 5; NOTHING
+  UNTIL K >= 10000;
+  STOP;
+
+  START('6 AND FOR L := 1 TO 5', 1000);
+  K := 0;
+  REPEAT
+    K := K + 1; N := K DIV 2 * 3 + 4 - 5; NOTHING;
+    FOR L := 1 TO 5 DO
+  UNTIL K >= 1000;
+  STOP;
+
+  START('7 AND M[L] := N', 1000);
+  K := 0;
+  REPEAT
+    K := K + 1; N := K DIV 2 * 3 + 4 - 5; NOTHING;
+    FOR L := 1 TO 5 DO M[L] := N
+  UNTIL K >= 1000;
+  STOP;
+
+  START('8 REALS: + - * /', 1000);
+  A := 1.0; B := 3.7;
+  FOR K := 1 TO 1000 DO A := (A * B + 1.5) / B - 0.25;
+  STOP;
+
+  START('9 SIN(X)', 100);
+  A := 0.0;
+  FOR K := 1 TO 100 DO B := SIN(K / 50.0);
+  STOP;
+
+  START('10 FIB(16)', 1);
+  N := FIB(16);
+  STOP;
+
+  START('11 C IN [''A''..''Z'']', 1000);
+  S := ['A'..'Z']; C := 'Q'; N := 0;
+  FOR K := 1 TO 1000 DO IF C IN S THEN N := N + 1;
+  STOP;
+
+  START('12 WRITELN', 100);
+  FOR K := 1 TO 100 DO WRITELN('THIS IS LINE ', K);
+  STOP
+END.

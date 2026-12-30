@@ -1,0 +1,75 @@
+GAL22V10
+PCL
+
+CLKD     PC_LD    /RD      /ROM_OE  D6       D5       D4       D3       D2       D1       D0       GND
+NC       PC0      PC1      PC2      PC3      PC4      PC5      PC6      PCC      P0       P1       VCC
+
+; Program counter, low half, and two bits of the page.
+;
+; PC counts whenever ROM is read (/ROM_OE), and loads when PC_LD is on. Loading wins.
+;
+; A jump is two bytes, and they always come in two steps in a row: the page, then the low byte.
+; P0-P5 remember the low six bits of the byte that went by in the step before. So when the low byte
+; comes, with PC_LD, they have the page, and all 14 bits go in at once. (P5 is in SEQ.)
+;
+; PCC goes to PCH and means one of two things:
+;   without PC_LD   PC counts, and bits 0 to 5 are all 1
+;   with PC_LD      nobody talks: this is RESET or WAKE, and both chips clear PC
+
+PC0.R   = PC_LD * /PCC * D0       ; the low byte of a jump: load. In a reset: 0
+        + /PC_LD * /ROM_OE * PC0  ; hold
+        + /PC_LD * ROM_OE * /PC0  ; count
+
+PC1.R   = PC_LD * /PCC * D1             ; the low byte of a jump: load. In a reset: 0
+        + /PC_LD * /ROM_OE * PC1        ; hold
+        + /PC_LD * PC1 * /PC0           ; stay 1: a lower bit is still 0
+        + /PC_LD * ROM_OE * /PC1 * PC0  ; count: every lower bit is 1
+
+PC2.R   = PC_LD * /PCC * D2                   ; the low byte of a jump: load. In a reset: 0
+        + /PC_LD * /ROM_OE * PC2              ; hold
+        + /PC_LD * PC2 * /PC0                 ; stay 1: a lower bit is still 0
+        + /PC_LD * PC2 * /PC1
+        + /PC_LD * ROM_OE * /PC2 * PC0 * PC1  ; count: every lower bit is 1
+
+PC3.R   = PC_LD * /PCC * D3                         ; the low byte of a jump: load. In a reset: 0
+        + /PC_LD * /ROM_OE * PC3                    ; hold
+        + /PC_LD * PC3 * /PC0                       ; stay 1: a lower bit is still 0
+        + /PC_LD * PC3 * /PC1
+        + /PC_LD * PC3 * /PC2
+        + /PC_LD * ROM_OE * /PC3 * PC0 * PC1 * PC2  ; count: every lower bit is 1
+
+PC4.R   = PC_LD * /PCC * D4                               ; the low byte of a jump: load. In a reset: 0
+        + /PC_LD * /ROM_OE * PC4                          ; hold
+        + /PC_LD * PC4 * /PC0                             ; stay 1: a lower bit is still 0
+        + /PC_LD * PC4 * /PC1
+        + /PC_LD * PC4 * /PC2
+        + /PC_LD * PC4 * /PC3
+        + /PC_LD * ROM_OE * /PC4 * PC0 * PC1 * PC2 * PC3  ; count: every lower bit is 1
+
+PC5.R   = PC_LD * /PCC * D5                                     ; the low byte of a jump: load. In a reset: 0
+        + /PC_LD * /ROM_OE * PC5                                ; hold
+        + /PC_LD * PC5 * /PC0                                   ; stay 1: a lower bit is still 0
+        + /PC_LD * PC5 * /PC1
+        + /PC_LD * PC5 * /PC2
+        + /PC_LD * PC5 * /PC3
+        + /PC_LD * PC5 * /PC4
+        + /PC_LD * ROM_OE * /PC5 * PC0 * PC1 * PC2 * PC3 * PC4  ; count: every lower bit is 1
+
+PCC     = /PC_LD * ROM_OE * PC0 * PC1 * PC2 * PC3 * PC4 * PC5  ; counting, and bits 0 to 5 are all 1
+        + PC_LD * /ROM_OE * /RD                                ; a reset: PC_LD, and nobody talks
+
+PC6.R   = PC_LD * /PCC * D6    ; load, or 0 in a reset
+        + /PC_LD * /PCC * PC6  ; hold
+        + /PC_LD * PCC * /PC6  ; count
+
+P0.R    = D0  ; whatever is on the bus
+
+P1.R    = D1
+
+DESCRIPTION
+   1  CLKD     the clock, from CTL
+   2  PC_LD    from CTL: jump. This byte is the low half
+   3  /RD      RAM is talking, or the UART
+   4  /ROM_OE  ROM is being read, so count
+  21  PCC      to PCH: see above
+  22  P0, P1   to PCH: two bits of the last byte

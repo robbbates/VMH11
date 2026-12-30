@@ -1,0 +1,37 @@
+--- a/tools/steps.py	2026-12-29 06:59:53.320902992 -0600
++++ b/tools/steps.py	2026-12-29 07:09:21.210038006 -0600
+@@ -170,6 +170,12 @@
+             terms.append((whole(fetch) + literals(D, p), 'code: ' + few([c[0].written for i, c in enumerate(all_codes) if c and i & p[0] == p[1]])))
+         if fetch.number >> b & 1 and not block.number >> b & 1:
+             terms.append((whole(block) + [f'/D{i}' for i in range(7, -1, -1)], "block: the byte was 0, so it is done"))
++        low, irq = steps['disp_low'].number, steps['disp_irq'].number
++        assert bin(low ^ irq).count('1') == 1
++        if irq >> b & 1 and not low >> b & 1:
++            for line in ('IRQ', 'INTR'):
++                terms.append((whole(steps['disp_page']) + ['F0', line], f'DISP with F0 on, and {line} asks: do not go'))
++        assert not (low >> b & 1 and not irq >> b & 1)
+         out.append((f'S{b}.R', terms))
+     for i in range(3):
+         want = [None] * 64
+@@ -196,8 +202,8 @@
+ CTL_HEAD = """GAL22V10
+ CTL
+ 
+-CLK      S0       S1       S2       S3       S4       S5       /RST     NC       /IRQ     T        GND
+-INTR     /WR      /RD      MARH_LD  MARL_LD  MAR_CNT  A_LD     /A_OE    CLKD     /ROM_OE  PC_LD    VCC
++CLK      S0       S1       S2       S3       S4       S5       /RST     NC       NC       T        GND
++NC       /WR      /RD      MARH_LD  MARL_LD  MAR_CNT  A_LD     /A_OE    CLKD     /ROM_OE  PC_LD    VCC
+ 
+ ; Made by tools/steps.py from gal/steps.txt. Change that table, not this file.
+ ;
+@@ -221,8 +227,8 @@
+ SEQ_HEAD = """GAL22V10
+ SEQ
+ 
+-CLKD     NC       /RST     D7       D6       D5       D4       D3       D2       D1       D0       GND
+-NC       F0       F1       S5       S4       S3       S2       S1       S0       F2       P5       VCC
++CLKD     INTR     /RST     D7       D6       D5       D4       D3       D2       D1       D0       GND
++/IRQ     F0       F1       S5       S4       S3       S2       S1       S0       F2       P5       VCC
+ 
+ ; Made by tools/steps.py from gal/steps.txt. Change that table, not this file.
+ ;

@@ -1,0 +1,54 @@
+"Check: are the brackets and the quotes of the program in memory matched?";
+"It reads the program's text and runs none of it. It stops at the first thing";
+"that is wrong, and prints the character, its line and its column:";
+"  a ) or ] with no bracket open, or closing a bracket of the other kind";
+"  a ( or [ that is still open when the text ends: the last one opened";
+"  a quote whose string never closes";
+"It counts as the interpreter's skipper does: only ( [ ) ] and the quote matter,";
+"a string is passed over whole, and in a string a / takes the next character";
+"with it.";
+
+"Variables";
+"  s  the program's address   p  the place in the text   b  the character there";
+"  z  the heap's top with no bracket open   e  the place of what is wrong, or 0";
+"  q  the opening quote of a string; and a place, in W";
+"  a l k  used by W";
+
+"The open brackets are kept on the heap, the address of each: 2_ makes room for";
+"one and 2~_ gives it back. The heap is empty at z.";
+
+"The program's address. It is the only number here that belongs to the machine.";
+2048s!
+
+"Routines";
+
+"W: ( a -- )  print the line and the column of address a, both from 1. It reads";
+"   the text from its start up to a: l counts the lines, and k is where the";
+"   line that a is in starts.";
+[W a! 1l! s@:q!k! 1(
+      q@a@- :( q@,10=( 1l^; q@1+k! 0) 1q^; 0))
+   l@# 44' a@k@-1+#]
+
+"Main program";
+
+"Read the text, a character a pass, until its NUL or until e is set.";
+"  a quote     Pass over the string, to its closing quote or to the NUL:";
+"              c x (c - 34) is 0 for both. An escaped quote is made 33, so that";
+"              it does not end the string. If it was the NUL, the string never";
+"              closed.";
+"  ( or [      Its address goes on the heap.";
+"  ) or ]      With nothing on the heap, it is wrong. If not, the last opener";
+"              comes off. ) is one more than ( and ] is two more than [, and";
+"              1-2~& is 0 for 1 and 2 only.";
+s@p! 0_z! 0e!
+1( p@,b!
+   b@34=( p@q! 1( 1p^, :47=( ; 1p^, :34=+ 0) :34-*) p@,0=( q@e! 0) 0)
+   b@40= b@91= |( p@ 2_! 0)
+   b@41= b@93= |(
+      0_z@=( p@e! 0)(
+         b@ 2~_2-@, - 1-2~&( p@e! 0) 0) 0)
+   1p^; b@ e@0=&)
+
+"At the end, a bracket that is still open is wrong too: the last one.";
+e@0= 0_z@- &( 0_2-@e! 0)
+e@( e@,' " unmatched at "$ e@W 0)( "No fault"$ 0)

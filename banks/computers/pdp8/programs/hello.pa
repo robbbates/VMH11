@@ -1,0 +1,21 @@
+/EXE HELLO.PA
+/THE PDP-8'S OWN LANGUAGE. NUMBERS ARE OCTAL
+
+        *200            /THE PROGRAM BEGINS AT WORD 0200
+START,  CLA CLL         /AC=0, L=0
+        TAD (LINE-1     /WORD 10 COUNTS BY ITSELF: IT GOES UP
+        DCA 10          /  BEFORE IT IS USED
+LOOP,   TAD I 10        /THE NEXT LETTER
+        SNA             /SKIP IF IT IS NOT 0
+        JMP I (7600     /0: BACK TO OS/8, AND ITS DOT
+        TLS             /SEND IT TO THE TERMINAL
+        TSF             /SKIP WHEN THAT IS READY AGAIN
+        JMP .-1         /NOT YET: ASK AGAIN
+        CLA
+        JMP LOOP
+
+LINE,   215;212         /RETURN AND LINE FEED
+        "H;"E;"L;"L;"O;" ;"F;"R;"O;"M;" ;"P;"A;"L;"8
+        215;212
+        0
+$

@@ -1,0 +1,103 @@
+GAL22V10
+MARH
+
+CLKD     H5X      D7       D6       D5       D4       D3       D2       D1       D0       CARRY    GND
+MARH_LD  IO       A10      A11      A9       A8       A13      A14      A15      A12      MARL_LD  VCC
+
+; Memory address register, high half, and the UART's select.
+;
+;   MARH_LD  MARL_LD  CARRY
+;      1        0        0      load the bus
+;      1        1        0      an instruction names a cell: this half becomes $FE
+;      0        1        1      a FETCH, and the instruction names a register: the same
+;      0        0        1      MARL rolls over: count
+;      0        x        0      hold
+;
+; IO is on when the address is $FEF0 to $FEFF. It is a register, worked out one step ahead, so it changes
+; together with the address. That way the UART never sees half a change.
+
+A8.R    = MARH_LD * /MARL_LD * D0            ; load. Off when a cell is named: $FE ends in a 0
+        + /MARH_LD * /CARRY * A8             ; hold
+        + /MARH_LD * CARRY * /MARL_LD * /A8  ; count
+
+A9.R    = MARH_LD * D1                 ; load
+        + MARH_LD * MARL_LD            ; a cell: this half becomes $FE
+        + MARL_LD * CARRY              ; a register: the same
+        + /MARH_LD * /CARRY * A9       ; hold
+        + /MARH_LD * A9 * /A8          ; stay 1: a lower bit is still 0
+        + /MARH_LD * CARRY * /A9 * A8  ; count: every lower bit is 1
+
+A10.R   = MARH_LD * D2                       ; load
+        + MARH_LD * MARL_LD                  ; a cell: this half becomes $FE
+        + MARL_LD * CARRY                    ; a register: the same
+        + /MARH_LD * /CARRY * A10            ; hold
+        + /MARH_LD * A10 * /A8               ; stay 1: a lower bit is still 0
+        + /MARH_LD * A10 * /A9             
+        + /MARH_LD * CARRY * /A10 * A8 * A9  ; count: every lower bit is 1
+
+A11.R   = MARH_LD * D3                             ; load
+        + MARH_LD * MARL_LD                        ; a cell: this half becomes $FE
+        + MARL_LD * CARRY                          ; a register: the same
+        + /MARH_LD * /CARRY * A11                  ; hold
+        + /MARH_LD * A11 * /A8                     ; stay 1: a lower bit is still 0
+        + /MARH_LD * A11 * /A9                   
+        + /MARH_LD * A11 * /A10                  
+        + /MARH_LD * CARRY * /A11 * A8 * A9 * A10  ; count: every lower bit is 1
+
+A12.R   = MARH_LD * D4                                   ; load
+        + MARH_LD * MARL_LD                              ; a cell: this half becomes $FE
+        + MARL_LD * CARRY                                ; a register: the same
+        + /MARH_LD * /CARRY * A12                        ; hold
+        + /MARH_LD * A12 * /A8                           ; stay 1: a lower bit is still 0
+        + /MARH_LD * A12 * /A9                         
+        + /MARH_LD * A12 * /A10                        
+        + /MARH_LD * A12 * /A11                        
+        + /MARH_LD * CARRY * /A12 * A8 * A9 * A10 * A11  ; count: every lower bit is 1
+
+A13.R   = MARH_LD * D5                                         ; load
+        + MARH_LD * MARL_LD                                    ; a cell: this half becomes $FE
+        + MARL_LD * CARRY                                      ; a register: the same
+        + /MARH_LD * /CARRY * A13                              ; hold
+        + /MARH_LD * A13 * /A8                                 ; stay 1: a lower bit is still 0
+        + /MARH_LD * A13 * /A9                               
+        + /MARH_LD * A13 * /A10                              
+        + /MARH_LD * A13 * /A11                              
+        + /MARH_LD * A13 * /A12                              
+        + /MARH_LD * CARRY * /A13 * A8 * A9 * A10 * A11 * A12  ; count: every lower bit is 1
+
+A14.R   = MARH_LD * D6                                               ; load
+        + MARH_LD * MARL_LD                                          ; a cell: this half becomes $FE
+        + MARL_LD * CARRY                                            ; a register: the same
+        + /MARH_LD * /CARRY * A14                                    ; hold
+        + /MARH_LD * A14 * /A8                                       ; stay 1: a lower bit is still 0
+        + /MARH_LD * A14 * /A9                                     
+        + /MARH_LD * A14 * /A10                                    
+        + /MARH_LD * A14 * /A11                                    
+        + /MARH_LD * A14 * /A12                                    
+        + /MARH_LD * A14 * /A13                                    
+        + /MARH_LD * CARRY * /A14 * A8 * A9 * A10 * A11 * A12 * A13  ; count: every lower bit is 1
+
+A15.R   = MARH_LD * D7                                                     ; load
+        + MARH_LD * MARL_LD                                                ; a cell: this half becomes $FE
+        + MARL_LD * CARRY                                                  ; a register: the same
+        + /MARH_LD * /CARRY * A15                                          ; hold
+        + /MARH_LD * A15 * /A8                                             ; stay 1: a lower bit is still 0
+        + /MARH_LD * A15 * /A9                                           
+        + /MARH_LD * A15 * /A10                                          
+        + /MARH_LD * A15 * /A11                                          
+        + /MARH_LD * A15 * /A12                                          
+        + /MARH_LD * A15 * /A13                                          
+        + /MARH_LD * A15 * /A14                                          
+        + /MARH_LD * CARRY * /A15 * A8 * A9 * A10 * A11 * A12 * A13 * A14  ; count: every lower bit is 1
+
+IO.R    = H5X * MARH_LD * MARL_LD                                                 ; a cell
+        + H5X * MARH_LD * /D0 * D1 * D2 * D3 * D4 * D5 * D6 * D7                  ; or loaded with $FE
+        + H5X * /MARH_LD * /CARRY * /A8 * A9 * A10 * A11 * A12 * A13 * A14 * A15  ; or is $FE and staying
+
+DESCRIPTION
+   1  CLKD     the clock, from CTL
+   2  H5X      from MARL: A4-A7 will all be 1
+  11  CARRY    from MARL
+  13  MARH_LD  load the bus
+  14  IO       high selects the UART and turns RAM off
+  23  MARL_LD  the low half is loading (this pin is an input)

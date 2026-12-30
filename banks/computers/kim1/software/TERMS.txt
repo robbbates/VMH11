@@ -1,0 +1,17 @@
+The eight games in files/ are from The First Book of KIM, edited by Jim Butterfield, Stan Ockers and
+Eric Rehnke, copyright 1977 by F.J. Butterfield. The book says, on its page 3:
+
+    Individual programs in this book were contributed by the various authors without copyright
+    restrictions. These programs may be used or copied without restriction. It is, however, common
+    courtesy to quote author and source when copying; and a copy of any published material should be
+    sent directly to the author.
+
+    01LANDER.PTP    Lunar Lander     Jim Butterfield
+    02WUMPUS.PTP    Wumpus           Stan Ockers, adapted from a game by Gregory Yob
+                                     in The Best of Creative Computing
+    03ASTERO.PTP    Asteroid         Stan Ockers
+    04FARMER.PTP    Farmer Brown     Jim Butterfield
+    05BLACKJ.PTP    Blackjack        Jim Butterfield
+    06BAGELS.PTP    Bagels           Jim Butterfield
+    07HORSES.PTP    Horserace        Chuck Eaton
+    08BANDIT.PTP    Bandit           Jim Butterfield

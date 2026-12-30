@@ -1,0 +1,143 @@
+GAL22V10
+ALUL
+
+CLKD     /A_OE    D4       D3       F2       D2       F1       D0       D1       F0       A_LD     GND
+CY       S0       C3       Q1       Q0       C2       C4       Q2       Q3       C1       ZL       VCC
+
+; ALU, low half: bits 0 to 3 of A, and everything that can happen to them.
+; Function, F2-F0:  000 load (shift right if A is talking)   001 AND   010 OR   011 XOR
+;                   100 add   101 add with carry   110 subtract   111 subtract with borrow
+; With S0 on, a cell is being worked on, and two of them are something else: 000 INC, 001 DEC.
+;
+; The carries are worked out two bits at a time. C2 comes straight from the inputs, C4
+; straight from C2, and ALUH goes on the same way. So the last bit of an add waits for
+; four signals in a row, not seven, and that sets how fast the clock can run.
+; C1 and C3 are only for the sums of bits 1 and 3.
+;
+; INC and DEC leave A out: a bit of the answer is the cell's own bit, turned over if a carry comes in.
+; They use the same C1-C7. In a load every C is 0. For AND a C is 1 where the cell has a 1 and A a 0, which
+; turns that 1 into a 0. So one pair of lines in each bit does all four.
+;
+; In a shift right the carries have nothing to do, and C4 takes bit 0 to ALUH, for the carry flag.
+
+Q0.R    = /A_LD * Q0                                 ; hold
+        + A_LD * /F2 * /F1 * /F0 * A_OE * D1         ; shift right (A loaded from itself)
+        + A_LD * /F2 * /F1 * /F0 * /A_OE * /S0 * D0  ; load
+        + A_LD * /F2 * /F1 * F0 * /S0 * Q0 * D0      ; AND
+        + A_LD * /F2 * /F1 * /A_OE * S0 * /D0        ; INC and DEC: bit 0 always turns over
+        + A_LD * /F2 * F1 * Q0 * /D0                 ; OR and XOR: just one of them is 1
+        + A_LD * /F2 * F1 * /Q0 * D0               
+        + A_LD * /F2 * F1 * /F0 * Q0 * D0            ; OR: or both
+        + A_LD * F2 * /F0 * Q0 * /D0                 ; add or subtract, ignoring carry
+        + A_LD * F2 * /F0 * /Q0 * D0               
+        + A_LD * F2 * F0 * Q0 * /D0 * /CY            ; add or subtract, using the carry
+        + A_LD * F2 * F0 * /Q0 * D0 * /CY          
+        + A_LD * F2 * F0 * /Q0 * /D0 * CY          
+        + A_LD * F2 * F0 * Q0 * D0 * CY            
+Q0.E    = A_OE
+
+Q1.R    = /A_LD * Q1                           ; hold
+        + A_LD * /F2 * /F1 * /F0 * A_OE * D2   ; shift right (A loaded from itself)
+        + A_LD * /F2 * /F1 * /A_OE * D1 * /C1  ; load, AND, INC, DEC: the bit, turned over if a carry comes
+        + A_LD * /F2 * /F1 * F0 * D1 * /C1   
+        + A_LD * /F2 * /F1 * /A_OE * /D1 * C1
+        + A_LD * /F2 * F1 * Q1 * /D1           ; OR and XOR: just one of them is 1
+        + A_LD * /F2 * F1 * /Q1 * D1         
+        + A_LD * /F2 * F1 * /F0 * Q1 * D1      ; OR: or both
+        + A_LD * F2 * Q1 * /D1 * /C1           ; add or subtract: an odd number of 1s
+        + A_LD * F2 * /Q1 * D1 * /C1         
+        + A_LD * F2 * /Q1 * /D1 * C1         
+        + A_LD * F2 * Q1 * D1 * C1           
+Q1.E    = A_OE
+
+Q2.R    = /A_LD * Q2                           ; hold
+        + A_LD * /F2 * /F1 * /F0 * A_OE * D3   ; shift right (A loaded from itself)
+        + A_LD * /F2 * /F1 * /A_OE * D2 * /C2  ; load, AND, INC, DEC: the bit, turned over if a carry comes
+        + A_LD * /F2 * /F1 * F0 * D2 * /C2   
+        + A_LD * /F2 * /F1 * /A_OE * /D2 * C2
+        + A_LD * /F2 * F1 * Q2 * /D2           ; OR and XOR: just one of them is 1
+        + A_LD * /F2 * F1 * /Q2 * D2         
+        + A_LD * /F2 * F1 * /F0 * Q2 * D2      ; OR: or both
+        + A_LD * F2 * Q2 * /D2 * /C2           ; add or subtract: an odd number of 1s
+        + A_LD * F2 * /Q2 * D2 * /C2         
+        + A_LD * F2 * /Q2 * /D2 * C2         
+        + A_LD * F2 * Q2 * D2 * C2           
+Q2.E    = A_OE
+
+Q3.R    = /A_LD * Q3                           ; hold
+        + A_LD * /F2 * /F1 * /F0 * A_OE * D4   ; shift right (A loaded from itself)
+        + A_LD * /F2 * /F1 * /A_OE * D3 * /C3  ; load, AND, INC, DEC: the bit, turned over if a carry comes
+        + A_LD * /F2 * /F1 * F0 * D3 * /C3   
+        + A_LD * /F2 * /F1 * /A_OE * /D3 * C3
+        + A_LD * /F2 * F1 * Q3 * /D3           ; OR and XOR: just one of them is 1
+        + A_LD * /F2 * F1 * /Q3 * D3         
+        + A_LD * /F2 * F1 * /F0 * Q3 * D3      ; OR: or both
+        + A_LD * F2 * Q3 * /D3 * /C3           ; add or subtract: an odd number of 1s
+        + A_LD * F2 * /Q3 * D3 * /C3         
+        + A_LD * F2 * /Q3 * /D3 * C3         
+        + A_LD * F2 * Q3 * D3 * C3           
+Q3.E    = A_OE
+
+C1      = F2 * /F1 * Q0 * D0               ; add: carry out of bit 0
+        + F2 * /F1 * Q0 * CY * F0        
+        + F2 * F1 * /Q0 * D0               ; subtract: borrow out of bit 0
+        + F2 * F1 * /Q0 * CY * F0        
+        + F2 * D0 * CY * F0              
+        + /F2 * /F1 * /F0 * S0 * D0        ; INC: a carry goes on through 1s
+        + /F2 * /F1 * F0 * S0 * /D0        ; DEC: a borrow goes on through 0s
+        + /F2 * /F1 * F0 * /S0 * D1 * /Q1  ; AND: turns bit 1 of the bus over where A has a 0
+
+C2      = F2 * /F1 * Q1 * D1               ; add: bit 1 makes a carry
+        + F2 * /F1 * Q1 * Q0 * D0          ; or passes on one that bit 0 makes
+        + F2 * /F1 * Q1 * Q0 * CY * F0     ; or one that bit 0 passes on
+        + F2 * /F1 * Q1 * D0 * CY * F0   
+        + F2 * /F1 * D1 * Q0 * D0        
+        + F2 * /F1 * D1 * Q0 * CY * F0   
+        + F2 * F1 * /Q1 * D1               ; subtract: the same, with A upside down
+        + F2 * F1 * /Q1 * /Q0 * D0         ; or passes on one that bit 0 makes
+        + F2 * F1 * /Q1 * /Q0 * CY * F0    ; or one that bit 0 passes on
+        + F2 * F1 * /Q1 * D0 * CY * F0   
+        + F2 * F1 * D1 * /Q0 * D0        
+        + F2 * F1 * D1 * /Q0 * CY * F0   
+        + F2 * D1 * D0 * CY * F0           ; both bits pass a carry on, whatever A is
+        + /F2 * /F1 * /F0 * S0 * D0 * D1   ; INC: a carry goes on through 1s
+        + /F2 * /F1 * F0 * S0 * /D0 * /D1  ; DEC: a borrow goes on through 0s
+        + /F2 * /F1 * F0 * /S0 * D2 * /Q2  ; AND: turns bit 2 of the bus over where A has a 0
+
+C3      = F2 * /F1 * Q2 * D2               ; add: carry out of bit 2
+        + F2 * /F1 * Q2 * C2             
+        + F2 * F1 * /Q2 * D2               ; subtract: borrow out of bit 2
+        + F2 * F1 * /Q2 * C2             
+        + F2 * D2 * C2                   
+        + /F2 * /F1 * /F0 * S0 * D2 * C2   ; INC: a carry goes on through 1s
+        + /F2 * /F1 * F0 * S0 * /D2 * C2   ; DEC: a borrow goes on through 0s
+        + /F2 * /F1 * F0 * /S0 * D3 * /Q3  ; AND: turns bit 3 of the bus over where A has a 0
+
+C4      = F2 * /F1 * Q3 * D3                    ; add: bit 3 makes a carry
+        + F2 * /F1 * Q3 * Q2 * D2               ; or passes on one that bit 2 makes
+        + F2 * /F1 * Q3 * Q2 * C2               ; or one that bit 2 passes on
+        + F2 * /F1 * Q3 * D2 * C2             
+        + F2 * /F1 * D3 * Q2 * D2             
+        + F2 * /F1 * D3 * Q2 * C2             
+        + F2 * F1 * /Q3 * D3                    ; subtract: the same, with A upside down
+        + F2 * F1 * /Q3 * /Q2 * D2              ; or passes on one that bit 2 makes
+        + F2 * F1 * /Q3 * /Q2 * C2              ; or one that bit 2 passes on
+        + F2 * F1 * /Q3 * D2 * C2             
+        + F2 * F1 * D3 * /Q2 * D2             
+        + F2 * F1 * D3 * /Q2 * C2             
+        + F2 * D3 * D2 * C2                     ; both bits pass a carry on, whatever A is
+        + /F2 * /F1 * /F0 * S0 * D2 * D3 * C2   ; INC: a carry goes on through 1s
+        + /F2 * /F1 * F0 * S0 * /D2 * /D3 * C2  ; DEC: a borrow goes on through 0s
+        + /F2 * /F1 * /F0 * A_OE * D0           ; shift right: the bit that falls out
+
+ZL      = /Q0 * /Q1 * /Q2 * /Q3         ; the low half of A is zero
+
+DESCRIPTION
+   1  CLKD     the clock, from CTL
+   3  D4       bit 4 of the bus, for shift right
+   5  F2       F0-F2 from SEQ: the function
+  13  CY       the carry flag, from ALUH
+  14  S0       from SEQ: this is opS, INC or DEC (this pin is an input)
+  17  Q0       Q0-Q3 are tied to D0-D3
+  19  C4       to ALUH
+  23  ZL       to ALUH

@@ -1,0 +1,60 @@
+GAL22V10
+PANEL
+
+WR       D0       D1       D2       IO       A0       A1       A2       A3       A4       RD       GND
+RESET    LOW      PDIO     PCLK     PSTB     D7       NC       NC       NC       NC       NC       VCC
+
+; A write to $FEF0 is kept from the moment that /WR ends. Anything else changes nothing.
+
+LOW.R    =  IO * A4 * /A3 * /A2 * /A1 * /A0 * /D0
+         + /IO * LOW
+         + /A4 * LOW
+         +  A3 * LOW
+         +  A2 * LOW
+         +  A1 * LOW
+         +  A0 * LOW
+
+/PCLK.R  =  IO * A4 * /A3 * /A2 * /A1 * /A0 * /D1
+         + /IO * /PCLK
+         + /A4 * /PCLK
+         +  A3 * /PCLK
+         +  A2 * /PCLK
+         +  A1 * /PCLK
+         +  A0 * /PCLK
+
+/PSTB.R  =  IO * A4 * /A3 * /A2 * /A1 * /A0 * /D2
+         + /IO * /PSTB
+         + /A4 * /PSTB
+         +  A3 * /PSTB
+         +  A2 * /PSTB
+         +  A1 * /PSTB
+         +  A0 * /PSTB
+
+; The data wire is pulled low, or let go. The TM1638 does the same, and a resistor pulls it high.
+
+PDIO     = /LOW
+PDIO.E   = LOW
+
+; A read of $FEF0 shows the wire as bit 7. The other seven bits are nobody's.
+
+D7       = PDIO
+D7.E     = IO * A4 * /A3 * /A2 * /A1 * /A0 * /RD
+
+AR       = RESET
+
+DESCRIPTION
+
+The one GAL on the panel board: docs/panel.md. It is not one of the machine's 11 chips. The machine
+runs with no panel, and this chip sits on the expansion header J4.
+
+It makes the three wires of a TM1638, which lights the digits and reads the keys:
+
+   write $FEF0   bit 0 = PDIO, the data wire: 0 pulls it low, 1 lets go of it
+                 bit 1 = PCLK, the clock
+                 bit 2 = PSTB, the select: low while the TM1638 is spoken to
+   read  $FEF0   bit 7 = PDIO
+
+WR is pin 1, the clock of the registers: they take D0 to D2 as /WR goes high. RESET clears all three, and
+PCLK and PSTB are upside down inside, so a reset leaves PCLK and PSTB high and PDIO let go: idle.
+
+A4 is here so that $FEF0 stays the panel's if the IO window is ever made 32 addresses wide.

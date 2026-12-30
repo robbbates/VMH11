@@ -1,0 +1,72 @@
+"Letters: which words and variables the program in memory uses, and how often.";
+"It reads the program's text and runs none of it. It prints six lists:";
+"  Words      words that are defined and called, each with how often it is called";
+"  Undefined  words that are called and never defined, the same";
+"  Unused     words that are defined and never called";
+"  Free       words that the program does not use at all";
+"  Vars       variables that are used, each with how often";
+"  Free       variables that are not";
+"A word's definition is not a call. A variable is used by its letter in the code,";
+"by [x and by /x in a string. Letters in a string are not counted, and nor are";
+"the hex digits of a load. Every string is taken to be printed, so a slash and a";
+"small letter in a comment count as a use.";
+
+"Variables";
+"  p  the place in the text   b  the character there";
+"  c  the counts: 384 cells. A character is counted in the cell of its own";
+"     number, at c + 2 x the character. But the name after a [ is counted 256";
+"     cells higher if it is a capital. So a word's calls are in its letter's";
+"     cell, its definitions 256 cells above that, and all the uses of a";
+"     variable in its letter's cell";
+"  i  a letter, or a counter   x  the class to list   u  a letter's count";
+
+"The program's address. It is the only number here that belongs to the machine.";
+2048p!
+
+"All the counts start at 0.";
+768_c! 0i! 1( 0 c@i@+! 2i^ 768<)
+
+"Routines";
+
+"K: ( n -- )  count one more in cell n.";
+[K :+c@+ 1%^;]
+
+"R: ( x i -- )  list the 26 letters from i on whose class is x. A letter's class";
+"   is 1 if its count is not 0, and 2 more if the count 256 cells (512 bytes)";
+"   above is not 0: for a word, called and defined. 0=1+ turns a count into 0";
+"   for 0 and 1 for anything else. A count that is not 0 is printed after its";
+"   letter. The letters end when the low five bits of i reach 27: both A and a";
+"   have 1 there.";
+[R i! x! 1(
+      c@i@:++ :@u! 512+@ 0=1+:+ u@0=1++
+      x@=( i@' u@( u@# 0) 32' 0)
+      1i^ 31& 27-)]
+
+"Main program";
+
+"Read the text, a character a pass, up to its NUL. Four kinds of character are";
+"not just counted:";
+"  a quote   The string is passed over, to its closing quote or to the NUL:";
+"            c x (c - 34) is 0 for both. In it a / takes the next character";
+"            with it. That one is counted if it is a small letter (95>& makes";
+"            anything else 0), and if it is a quote it is made 33, so that it";
+"            does not end the string. After the string b is read again, so";
+"            that a NUL there ends the pass.";
+"  [         The name after it is counted, 256 cells up if it is a capital.";
+"            It becomes b, for the same reason.";
+"  a grave   The hex digits after it are passed over. A character made lower";
+"            case, less 48, is a digit if it is 0 to 9, or less 39 more if it";
+"            was a to f; 16~& is 0 for 0 to 15 only.";
+"The cases are a ladder: each block after the first leaves with \ if it is not";
+"the one.";
+1( p@,b!
+   b@34=( 1( 1p^, :47=( ; 1p^, ::95>&K :34=+ 0) :34-*) p@,b! 0)(
+      b@91-\ 1p^, :b! :96<256&+K 0)(
+      b@96-\ 1( p@1+, 32|48- :9>( 39- 0) 16~&0= :( 1p^; 0)) 0)(
+      b@K 0)
+   1p^; b@)
+
+"The lists. A word is in class 3, 1, 2 or 0. A variable has no count 256 cells";
+"above, so it is in class 1 or 0.";
+"Words "$ 3 65R "/;Undefined "$ 1 65R "/;Unused "$ 2 65R "/;Free "$ 0 65R
+"/;Vars "$ 1 97R "/;Free "$ 0 97R

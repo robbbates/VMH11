@@ -1,0 +1,26 @@
+#9:CALLS
+      1      2      6     24    120    720   5040 -25216
+13  1597  1597
+EVEN
+ODD
+OUTER    10    42   150
+OUTER     6    22   223
+OUTER     3    10   253
+OUTER     1     3   262
+22LOCAL PASSED
+14PASSED
+N IS  5
+5-2
+5
+51
+*STK OFLOW*
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0] 
+
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]

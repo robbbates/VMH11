@@ -1,0 +1,36 @@
+GAL22V10
+TIMER
+
+CLKD     Q12      SEL      CWR      CRD      A0       D0       RESET    NC       NC       NC       GND
+NC       C0       C1       C2       C3       C4       S1       S2       D7       ON       IRQ      VCC
+
+; The 74HC4040's last output is looked at with this clock, twice, so that its rise is seen once.
+
+S1.R     = Q12
+S2.R     = S1
+
+; It is counted from 0 to 29: 7.3728 MHz / 4096 / 30 = 60 in a second.
+
+C0.R     = S1 * /S2 * /C0 + /S1 * C0 + S2 * C0
+C1.R     = S1 * /S2 * C0 * /C1 * /C4 + S1 * /S2 * C0 * /C1 * /C3 + S1 * /S2 * C0 * /C1 * /C2 + S1 * /S2 * /C0 * C1 + /S1 * C1 + S2 * C1
+C2.R     = S1 * /S2 * C0 * C1 * /C2 + S1 * /S2 * /C0 * C2 * /C4 + S1 * /S2 * /C0 * C2 * C4 + S1 * /S2 * /C1 * C2 * /C3 + S1 * /S2 * /C1 * C2 * /C4 + /S1 * C2 + S2 * C2
+C3.R     = S1 * /S2 * C0 * C1 * C2 * /C3 + S1 * /S2 * /C0 * C3 + S1 * /S2 * /C1 * C3 * /C2 + S1 * /S2 * /C2 * C3 + S1 * /S2 * /C1 * C3 * /C4 + /S1 * C3 + S2 * C3
+C4.R     = S1 * /S2 * C0 * C1 * C2 * C3 * /C4 + S1 * /S2 * /C0 * C4 + S1 * /S2 * /C2 * C4 + S1 * /S2 * /C3 * C4 + /S1 * C4 + S2 * C4
+
+; A tick is remembered until the program says "heard": a write to the card's first address.
+
+D7.R     = S1 * /S2 * C0 * /C1 * C2 * C3 * C4 + D7 * /SEL + D7 * CWR + D7 * A0
+D7.E     = SEL * /CRD
+
+; A write to its second address: bit 0 turns the asking on or off. A reset turns it off.
+
+ON.R     = SEL * /CWR * A0 * D0 + /SEL * ON + CWR * ON + /A0 * ON
+
+IRQ      = /ON
+IRQ.E    = ON * D7
+
+AR       = RESET
+
+DESCRIPTION
+
+A TRIAL, for notes/box-plan.md: a timer card, with a 74HC4040 in front of it that divides CLKD by 4,096.

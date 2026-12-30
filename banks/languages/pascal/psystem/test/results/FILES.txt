@@ -1,0 +1,32 @@
+#9:FILES
+197
+9CHANGED
+1800 LINE  60   THE QUICK BROWN FOX
+LI
+LINE   2   THE QUICK BROWN FOX1
+2060
+0
+10
+9
+7
+9
+9
+04WO
+2
+?4
+0
+9
+0
+NOW A NAME THAT IS NOT THERE
+
+IO error: file not found
+S# 1, P# 1, I# 230
+Type <space> to continue 
+
+
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]

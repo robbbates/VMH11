@@ -1,0 +1,79 @@
+PROGRAM WORDS;
+(* How often is each word in a text? They are kept in a tree on the
+   heap: smaller words to the left, greater ones to the right. *)
+TYPE NAME = STRING[16];
+     LINK = ^NODE;
+     NODE = RECORD
+              WORD: NAME;
+              TIMES: INTEGER;
+              LEFT, RIGHT: LINK
+            END;
+VAR TREE: LINK;
+    F: TEXT;
+    FILENAME, LINE: STRING;
+    W: NAME;
+    I, LINES, ALL, DIFFERENT, COLUMN: INTEGER;
+    LETTERS: SET OF CHAR;
+
+  PROCEDURE COUNT(VAR P: LINK);
+  BEGIN
+    IF P = NIL THEN
+      BEGIN
+        NEW(P);
+        DIFFERENT := DIFFERENT + 1;
+        WITH P^ DO
+          BEGIN WORD := W; TIMES := 1; LEFT := NIL; RIGHT := NIL END
+      END
+    ELSE
+      IF W < P^.WORD THEN COUNT(P^.LEFT)
+      ELSE
+        IF W > P^.WORD THEN COUNT(P^.RIGHT)
+        ELSE P^.TIMES := P^.TIMES + 1
+  END;
+
+  PROCEDURE PRINT(P: LINK);
+  BEGIN
+    IF P <> NIL THEN
+      BEGIN
+        PRINT(P^.LEFT);
+        WRITE(P^.TIMES:5, ' ', P^.WORD, ' ':17 - LENGTH(P^.WORD));
+        COLUMN := COLUMN + 1;
+        IF COLUMN MOD 3 = 0 THEN WRITELN;
+        PRINT(P^.RIGHT)
+      END
+  END;
+
+  PROCEDURE ENDOFWORD;
+  BEGIN
+    IF LENGTH(W) > 0 THEN BEGIN ALL := ALL + 1; COUNT(TREE); W := '' END
+  END;
+
+BEGIN
+  LETTERS := ['A'..'Z', 'a'..'z'];
+  TREE := NIL; LINES := 0; ALL := 0; DIFFERENT := 0; COLUMN := 0;
+  WRITE('Words of what text? ');
+  READLN(FILENAME);
+  (*$I-*) RESET(F, FILENAME); (*$I+*)
+  IF IORESULT <> 0 THEN WRITELN('There is no ', FILENAME)
+  ELSE
+    BEGIN
+      WHILE NOT EOF(F) DO
+        BEGIN
+          READLN(F, LINE);
+          LINES := LINES + 1;
+          W := '';
+          FOR I := 1 TO LENGTH(LINE) DO
+            IF LINE[I] IN LETTERS THEN
+              BEGIN
+                IF LENGTH(W) < 16 THEN
+                  BEGIN W := CONCAT(W, ' '); W[LENGTH(W)] := LINE[I] END
+              END
+            ELSE ENDOFWORD;
+          ENDOFWORD
+        END;
+      PRINT(TREE);
+      WRITELN;
+      WRITELN(LINES, ' lines, ', ALL, ' words, ', DIFFERENT, ' different');
+      CLOSE(F)
+    END
+END.

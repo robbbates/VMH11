@@ -1,0 +1,133 @@
+GAL22V10
+SEQ
+
+CLKD     INTR     /RST     D7       D6       D5       D4       D3       D2       D1       D0       GND
+/IRQ     F0       F1       S5       S4       S3       S2       S1       S0       F2       P5       VCC
+
+; Made by tools/steps.py from gal/steps.txt. Change that table, not this file.
+;
+; The sequencer: which step is next? S0-S5 are the number of the step that the machine is in.
+; Each line below says when a bit of the NEXT number is 1. It has two kinds of product:
+;   after ...   this step alone says what comes next
+;   code: ...   this step is FETCH, and the instruction is on the bus. Its first step is next
+; P5 is not of the sequencer's. It is the sixth bit of a jump's page, remembered for one step for PCH, which
+; has no pin to take D5 in by.
+; INTR is the UART's interrupt line, and /IRQ the expansion header's. Nothing looks at them yet. The tracks are there so that a DISP can,
+; one day. They come here and not to CTL, for they change at any moment. A register looks once, at the clock's edge, and if the two steps that could
+; follow differ in one bit, then whatever it caught is one of the two.
+; F0-F2 are the function for the ALU, or the condition of a jump. They are taken at a FETCH too.
+; They are mostly the last three bits of the code. For a register's instruction they are what
+; gal/steps.txt says.
+
+S0.R    = /S0 * S2 * S3 * /S4 * /S5                                  ; after c_stc, call_to_page
+        + /S2 * /S3 * /S4 * S5                                       ; after disp_page
+        + S0 * S1 * S5                                               ; after cell_dec_pop, c_ops, c_dec, jump_page, call_page and 1 more
+        + S1 * /S3 * S5                                              ; after a_marl_p, ram_marl_p, c_ops, c_pop, jump_page
+        + S2 * S4 * S5                                               ; after rom_ram+2, a_marl_p, rom_marl_p, jump_page, call_page
+        + S1 * S2 * /S4 * /S5                                        ; after c_stc, c_stc2, c_call, c_ret
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D5 * /D6                  ; code: INC cell, DEC cell, opS cell, INC M+, DEC M+ and 5 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D3 * D4 * D6             ; code: LMH A, LMH #n, LMH M+, LDM cell, LMP and 2 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D0 * /D2 * D4 * D6 * /D7  ; code: LMH #n, LDM cell, STI #n, STA cell
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D0 * D5 * /D7             ; code: DEC cell, opS cell, DEC M+, opS M+, Jcc label and 3 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D3 * /D4 * D5             ; code: INC M+, DEC M+, opS M+, INC r, POP i
+
+S1.R    = S1 * /S3 * /S4                                              ; after cell_op, ram_marl_sta, c_ops, c_pop, c_call and 1 more
+        + /S0 * S2 * /S3 * /S4                                        ; after c_pop, c_sta_i, c_lml_p, c_call
+        + S1 * S2 * S3 * S5                                           ; after c_op, c_dec, call_page
+        + S0 * /S1 * /S2 * S3 * S4                                    ; after a_ram_ptr_pop, ram_marh_lmp
+        + S0 * /S1 * /S3 * S5                                         ; after c_sta
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D4 * /D6                   ; code: op M+, op cell, Jcc label, Jcc label (short), STA r and 1 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D5                         ; code: INC cell, DEC cell, opS cell, INC M+, DEC M+ and 14 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D0 * D3 * D4 * /D7        ; code: op cell, Jcc label (short), STA M+, INM
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D4 * D7                   ; code: LDA r, INC r, LML r,#p, XOR v, POP i
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D0 * /D1 * D3 * /D4 * D6  ; code: LML A, LML A,#p, LML r,#p, POP i
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D0 * D2 * D3 * /D4 * D6   ; code: LML A,#p, LML M+,#p, LML r,#p, POP i
+
+S2.R    = /S0 * S1 * /S5                                             ; after op_ram+, a_ram+, a_ram, inm, ram_marl_sta and 2 more
+        + /S3 * S4                                                   ; after WAKE, a_ram, block, ram_marl, a_marl_p and 7 more
+        + S0 * /S1 * /S4                                             ; after a_marh, rom_marh, ram_marh, c_sta, c_ldm and 2 more
+        + /S0 * /S2 * S3                                             ; after op_a, op_rom, op_ram+, op_ram, a_ram+ and 3 more
+        + S0 * S2 * S4                                               ; after rom_ram+, rom_ram+2, jump_page, jump_low, jump_short and 2 more
+        + S2 * S3 * /S4 * /S5                                        ; after rom_marh, c_stc, c_stc2, call_to_page
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D3 * D4 * /D6 * /D7       ; code: op cell, Jcc label (short)
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D3 * D5 * /D7            ; code: INC cell, DEC cell, opS cell, Jcc label, STC cell,#n and 4 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D0 * D1 * D3 * D6 * /D7   ; code: LML cell, LML cell,#p, STA cell, STA (cell)
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D1 * D2 * D3 * D6 * /D7  ; code: LML A,#p, LML #n,#p, block
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D3 * D4 * /D5 * D6 * D7  ; code: STC v,#n
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D0 * D4 * D6 * /D7        ; code: LMH #n, LDM cell, STI #n, STA cell, block and 1 more
+
+S3.R    = S0 * /S5                                                                         ; after cell_op, cell_dec, a_ram_ptr_pop, rom_ram+, a_marh and 9 more
+        + /S0 * /S2 * S3                                                                   ; after op_a, op_rom, op_ram+, op_ram, a_ram+ and 3 more
+        + /S0 * S1 * S2                                                                    ; after a_ram, a_marl_p, c_op, c_pop, c_stc and 1 more
+        + S0 * /S1 * S3                                                                    ; after a_ram_ptr_pop, rom_ram+, rom_ram+2, a_marh, rom_marh and 3 more
+        + /S0 * /S2 * S4                                                                   ; after WAKE, a_ram+, a_ram_ptr, a_marl, rom_marl and 3 more
+        + S0 * S2 * S3                                                                     ; after rom_ram+, rom_ram+2, rom_marh, c_dec, c_ldm and 3 more
+        + S0 * /S2 * /S4                                                                   ; after cell_op, cell_dec, cell_dec_pop, a_marh, ram_marh and 1 more
+        + /S0 * S4 * S5                                                                    ; after a_marl, rom_marl, ram_marl, a_marl_p, rom_marl_p and 1 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D5 * /D6                                       ; code: op A, op #n, op M+, op cell, LDA r and 1 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D3 * D4 * /D5                                  ; code: op M+, LMH A, LMH #n, LMH M+, LDM cell and 3 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D4 * D5 * D6 * D7                              ; code: XOR v, POP i
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D1 * /D2 * D3 * /D5 * /D7                      ; code: op #n, op cell, LML A, LML #n, STA M+ and 1 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D0 * /D1 * /D2 * /D4 * D5 * /D7                 ; code: DEC cell, DEC M+, STC cell,#a,#b
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D1 * /D2 * /D4 * D5 * D6                       ; code: STC cell,#n, STC cell,#a,#b, XOR v, POP i
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D0 * /D2 * D3 * /D4 * /D5 * /D7                 ; code: op #n, LML #n, LML cell
+        + /S0 * /S1 * S2 * /S3 * S4 * /S5 * /D7 * /D6 * /D5 * /D4 * /D3 * /D2 * /D1 * /D0  ; block: the byte was 0, so it is done
+
+S4.R    = /S3 * S4 * /S5                                             ; after WAKE, a_ram, block, inm, jump_low and 2 more
+        + S0 * /S1 * S2                                              ; after rom_ram+, rom_ram+2, rom_marh, c_sta, c_ldm and 2 more
+        + /S1 * /S4 * S5                                             ; after op_rom, ram_marh, c_sta, c_lml, c_lml_p and 2 more
+        + /S2 * /S4                                                  ; after RESET, op_a, op_rom, op_ram+, op_ram and 8 more
+        + /S0 * /S2 * S3                                             ; after op_a, op_rom, op_ram+, op_ram, a_ram+ and 3 more
+        + S1 * /S4 * /S5                                             ; after op_ram+, cell_op, cell_dec, ram_marl_sta, c_stc and 3 more
+        + /S1 * /S2 * S5                                             ; after op_rom, rom_marl, ram_marl, ram_marh, ram_marh_lmp and 1 more
+        + S0 * S2 * S4 * S5                                          ; after rom_ram+2, jump_page, call_page
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D4 * D5 * /D7             ; code: Jcc label, Jcc label (short)
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D4 * /D5 * D7             ; code: STA r, STC v,#n, LML i
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D5 * D6 * D7             ; code: LML r,#p, STC v,#n, LML i
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D1 * D3 * /D5 * D6       ; code: LML A, LML #n, LML A,#p, LML #n,#p, STA M+ and 4 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D0 * D3 * /D5 * D6       ; code: LML A, LML M+, LML A,#p, LML M+,#p, STA M+ and 3 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D0 * D2 * D4 * /D5 * D6  ; code: LMP, STC v,#n, LML i
+
+S5.R    = S0 * S1 * S2 * /S4 * /S5                                        ; after c_stc2, c_ret
+        + /S0 * S2 * /S4 * S5                                             ; after c_op, c_pop, c_lml, c_lml_p
+        + S0 * /S1 * /S2 * S3 * S4                                        ; after a_ram_ptr_pop, ram_marh_lmp
+        + /S0 * S1 * S2 * /S3 * /S4                                       ; after c_pop, c_call
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D3 * /D5 * /D6 * /D7           ; code: op #n, op cell
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D3 * D5 * /D6 * /D7           ; code: INC cell, DEC cell, opS cell, Jcc label
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D4 * /D5 * D6                 ; code: DISP, LML A, LML #n, LML M+, LML cell and 5 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D3 * /D5 * D6 * D7             ; code: LML r,#p, LML i
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D3 * /D4 * D6                  ; code: LML A, LML #n, LML M+, LML cell, LML A,#p and 5 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D0 * D2 * D6 * /D7            ; code: DISP, LML A,#p, LML M+,#p, LMP, POP cell
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D1 * /D3 * D4 * D6 * /D7       ; code: LMH M+, LDM cell
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D0 * D1 * /D2 * D3 * /D5 * D6  ; code: LML cell, STA cell, LML r,#p, LML i
+
+F0.R    = /S0 * /S1 * S2 * S3 * S4 * /S5 * D0 * /D7  ; code: op A, op #n, op M+, op cell, DEC cell and 6 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D5 * D6   ; code: POP cell, XOR v, POP i, ADCS v
+        + S5 * F0                                    ; hold: a later step needs it
+
+F1.R    = /S0 * /S1 * S2 * S3 * S4 * /S5 * D1 * /D7             ; code: op A, op #n, op M+, op cell, opS cell and 4 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * /D3 * /D4 * D6 * D7  ; code: XOR v
+        + S5 * F1                                               ; hold: a later step needs it
+
+F2.R    = /S0 * /S1 * S2 * S3 * S4 * /S5 * D2 * /D6 * /D7  ; code: op A, op #n, op M+, op cell, opS cell and 3 more
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D4 * D7         ; code: ADDS r, ADCS v
+        + /S0 * /S1 * S2 * S3 * S4 * /S5 * D2 * /D5 * D6   ; code: DISP
+        + S5 * F2                                          ; hold: a later step needs it
+
+P5.R    = S0 * D5               ; the page of a jump, a CALL or a RET
+        + S2 * D5               ; the page of a jump, a CALL or a RET
+
+; Reset clears all ten: that is step 0, RESET, where the ROM is silent and PC is cleared. /RST may end at any moment, even
+; just as the clock rises. The step after it, WAKE, differs in one bit only. So this chip is
+; in one or in the other, whatever it caught of that edge, and the ROM first talks at the FETCH that follows.
+
+AR = RST
+
+DESCRIPTION
+   1  CLKD     the clock, from CTL
+   2  INTR     from the UART. Not used
+   3  /RST     from the reset chip
+   4  D7       D7-D0: the bus, for the instruction, and for the 0 that ends a block
+  13  /IRQ     from the expansion header. Not used
+  14  F0       F0-F2 to the ALU
+  16  S5       S0-S5 to CTL. Some go on: see docs/wiring.md

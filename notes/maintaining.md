@@ -1,0 +1,113 @@
+# Before you change a ROM
+
+What the sessions that wrote the ROMs learned the hard way. The manuals in `docs/` say how each ROM works. This says what will bite you. How to test each is in [`docs/building.md`](../docs/building.md).
+
+## All of them
+
+- **`LDA` and `STA` of a register or a cell move MAR.** After `LMP`, take what is there before you name a cell. Only `#n` leaves MAR alone. Most mistakes were this one.
+- **`INC r` leaves the new value in A.** What A held is gone.
+- **A routine has one pair of cells for its way back.** It can't call itself. The assembler lets routines share a pair if they are never under way together. It works that out from the source, so a jump that it can't see has to be told to it (`RETURNS`, `WAYS`).
+- **`PLACE` is where `DISP` can go:** 32 bytes apart, and below `$2000`. `LOOSE` lets the assembler move a piece into the gaps. A piece without either belongs to the one above it.
+- **`TWINS`** are labels that do the same, and a jump goes to the nearest. From a twin to the first of them the jump needs an `=`, as in `JMP READY=`, or it goes to itself.
+- **A jump inside its own page is a byte and a step shorter.** So one byte more in a busy page can make other jumps long. Run the speed test before and after.
+- **Loops that keep time count their steps.** They are written so that their jumps stay long. If the clock changes, so do they, and the UART's divisor.
+- **The other ROMs must come out the same to the byte.** `git status` after `tools/build_roms.sh` shows it.
+
+## B8Script
+
+- `tools/harness_vmh11.py` watches every run for a use of MAR that the assembler's choice of a shorter form has broken.
+- `MSLOOP` is how many looks at the keyboard make a millisecond. If `KEY` or `WAIT1` change, work it out again.
+
+## BASIC
+
+- `WAYS` says where a `DISP` can go: one kind each for `STAB`, `OPND`, `OPJN`, `OPJS` and `FMK`. A new statement or function goes in there too.
+- The first page holds the statement loop.
+- `PAUSE` should take 7,373 steps for a millisecond.
+
+## Lisp
+
+- A built-in function may change `V`, `E`, `T`, `N`, `M`, `H` and scratch cells. One that needs `X`, `ENV`, `F` or `Y` must be `ALONE` first, as `print` is.
+- **A value that must live through `FINDCELL`** has to be in a cell where the collector looks: `V`, `E`, `X`, `ENV`, `T`, `N` with `M`, `F`, `Y`, `Z`, `W`, or the long stack. `test_lisp.py --stress` finds the one that was forgotten.
+- A free cell has bit 0 on, and one in use has it off. Only while the collector runs is it the other way round.
+
+## Prolog
+
+- **7 bytes are free, and the size of the ROM is a matter of luck:** it depends on the order in which the assembler lays the pieces, by up to 100 bytes. `--tries 4` in `build_roms.sh` lays them four times and takes the smallest. If it says "cannot jump to ... at $40xx", it is too big. `--size 32768` tells by how much.
+- **Most of what is packed costs less than it looks.** A letter of the library is 0.37 bytes, a byte of the core 0.8, a byte of machine code 1. So a new predicate goes into `LIBRARY.PL`.
+- **In `LIBRARY.PL`, call only names that a program will not define,** or the ones with a `$`. A program may have its own `write`: the dialogue uses `$p`.
+- **A cut in every loop of the library,** or a first argument that tells the clauses apart. What is left open keeps memory.
+- **A cell that is used as a pair takes the one after it too:** `MOV`, `STORE`, `COPY` and the like. A counter that lay behind such a pair was overwritten for a day before anybody saw it.
+- After a change to the collector, or to what a frame holds, build the ROM that collects at every call: `SUB #MINFREE` twice in `prolog.asm` becomes `SUB #111`. Then ask it the same questions.
+
+## Forth
+
+- **`words.asm` is made.** Change `kernel.fs`, and `tools/forth_rows.py` writes it. `tools/build_roms.sh` does both.
+- **A line `;: NAME ( a -- b )` in `forth.asm` is read by a program.** It makes the name, and the number after it says how many bytes come behind the word in a row.
+- After `DISP`, MAR is on the byte behind the word. A word that has something behind it must read that before it names a register, or go back to IP first (`NEEDM` does).
+- **Every new basic word that takes numbers begins with `NEED n`,** or `NEEDM n` if it reads what stands behind it in the row. Nothing else looks. `test_forth.py few` reads from the line `;: NAME ( n1 n2 -- n3 )` how many the word takes, and tries it with fewer.
+- `COMPILE,` makes a number and a `+` after it one word. A place that a jump can come to must clear `_JOIN`, as `BEGIN` and `THEN` do.
+- **No call right before `EXIT` may become a jump:** programs write `R> DROP` to leave the word that called them.
+- `MSLOOP` is how many looks at the keyboard make a millisecond. `test_forth.py times` says if it is off, and it is after a change that moves `MS2` across the end of a page.
+- A `SAVE`d file belongs to one build of the ROM. The bytes of the basic words are where their code stands.
+
+## CP/M, on the 8080 and on the Z80
+
+- `z80.asm` was begun from `cpm.asm`, and nothing makes one from the other. **A fault in the card's code has to be put right in both.**
+- The BIOS on the card is the same for both. The Z80's ROM changes its calls in RAM.
+- `DELAY` in Turbo Pascal counts by 2 MHz.
+
+## The Apple 1
+
+- `BNE` and the other seven go astray if they jump to their own second byte, whose value would be `$FF`. To put it right would cost every branch backwards 2 steps.
+- BASIC keeps one key while a program runs, and does not refuse a `MEMORY SIZE?` above 40448.
+- `--set OWNPAGE` builds a ROM that keeps page `$D1` for itself: 0.5% to 2% faster. Robb chose not to.
+- WozMon and Integer BASIC are not here, for no written licence was found. From a card of your own, `WOZMON.A1` takes over from the ROM's monitor.
+
+## The KIM-1
+
+- **`banks/shared/65c02.asm` is the Apple 1's too.** What only one of them wants goes in by `LOOPED`, `JUMPED`, `IOMASK` and `stores.asm`. After a change both have to pass their tests, and ROM bank 11 has to come out the same to the byte.
+- **A jump backwards that does not go through `LOOPED` is a loop that `S` can't stop,** and that no timer sees.
+- `WAIT` counts steps, and `TIMGET` counts 6 units for itself. `python3 tools/test_kim1.py timers` says whether pauses are still as long as they should be.
+- The monitor's routines stand at fixed addresses, close together. `tools/build_kim1.py` says when one runs into the next. What does not fit goes into `extra.asm`, at `$1400`.
+- `GETCH` looks at the 6502's stack to see who called it: only then does Ctrl-Z stop a program and not the monitor.
+
+## The PDP-8
+
+- **The high byte's bits above L are anything.** Mask with `#$1F` before AC goes to memory or is compared.
+- `CL` with `CPH`, and `EL` with `IFB`, are pointers. What changes `CPH` has to put it back, or change `PCH` too.
+- After anything that sets `EV`, `JPH` has to be the page `NOJUMP`, and `TURN` `$FF` if the next jump has to look.
+- The tests type only when the program asks. What a key does that comes at another time is in `python3 tools/test_simulator.py pdp8`.
+- On the page, the parts of the card go by their first letter: `r0` is the PDP-11's, `e0` the PDP-8's. No other part may begin so.
+- `python3 tools/test_pdp8.py speed` before and after a change: one step more in `NEXT` is 2.5%.
+
+## CHIP-8
+
+- **Every piece of code says what it took,** at its `DONE` or `ADDS TIME`, in units of two steps. Change a piece, and its number has to follow: `python3 tools/test_chip8.py times` says which is wrong.
+- What the ROM says is in two pages, `TXT` and `TXTB`, for `SAY` moves only through one. `test_chip8.py list` says if a page is too full.
+- `LOOK` to `LOOKN` and the other cells after `PK0` are set in one row of `STI` at the start. Their order counts.
+- ROM bank 17 reads the panel's four bytes itself, by `PNX` in `panel.asm`. Change that, and run `test_chip8.py keys`.
+- **Known, and left:** in the list, of the keys that come while a page is written (0.13 seconds) only the last counts.
+
+## Zork's ROM
+
+- `PCP` and `PP` are pages of RAM that were looked up. Change `PCH`, `PCX`, `PH` or `PX`, and `SETPC` or `SETP` has to follow. After anything that may read the card, `PP` has to be looked up again.
+- A copy of `NEXT` has to be named `NEXTA` to `NEXTZ`, or the bench does not look there.
+- **Known, and left:** a story that asks about object 0 reads nonsense. `restart` and `restore` do not keep Flags 2. Stories that change much of their memory are slow, for they leave few places for the rest: Violet's usual turn is 4.4 seconds.
+
+## The p-machine
+
+- **Hold new programs against Peter Miller's own p-machine too.** The one in `tools/pmachine.c` and the ROM agreed with each other all through a fault in the compiler, and only his showed it.
+- Where the two differ on purpose: his has numbers below 1.2E-38 and a minus zero, and here they are 0. He halves `MEMAVAIL` twice, and calls a string of one letter unequal to that letter. Dividing a real by 0 is "Floating point error" here, as on the Z80 of 1979, and "Divide by zero" there. Units 3 and 6 give error 9 here and 2 there.
+- **Address 14 has to stay 0** for the compiler as it was supplied: it reads and writes through NIL. `banks/languages/pascal/psystem/README.md` tells the whole of it.
+- A set of more than 16 words can't be a value parameter. A `VAR` parameter is right.
+- A list of names is laid out backwards: `A, B, C: CHAR` has C at the lowest address.
+- `SYSTEM.MISCINFO` says that the machine has a clock, and it has none. The volumes are as they came.
+
+## FLEX and the 6809
+
+It has a page of its own, for work on it is going on: [`handoff-6809.md`](handoff-6809.md).
+
+## The test ROM
+
+- **A part may only use what the parts before it have proved.** `tools/test_rom.js` checks that, and that all 224 instructions run before it says `All good`.
+- After any change to the GALs, run `tools/break.py` and `tools/faults.py` again: `docs/faults.md` and `docs/power-up.md` hold their numbers.

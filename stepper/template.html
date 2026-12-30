@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VMH11 stepper</title>
+<meta name="claude:search" content="An interactive stepper for a homebrew 8-bit computer built from 11 chips. You type a small postfix program and watch the real ROM code run one clock step at a time on a block diagram, with the control lines, the sequencer's step table, registers, source listing and terminal shown live. Also known as a CPU simulator or cycle visualizer.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#10131c,#eef1fb);--mute:light-dark(#4d5468,#a9b2cc);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#c4cce4,#39435f);--blue:light-dark(#1240e0,#7d9bff);--onblue:light-dark(#fff,#0a0d18);--hot:light-dark(#c93f06,#ff9158);--onhot:light-dark(#fff,#1c0b02)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}h2{font-size:21px;margin-bottom:10px}
+p{margin:0;max-width:68ch}code,.m{font-family:"JetBrains Mono",ui-monospace,monospace}
+.wrap{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}.scroll{overflow-x:auto}
+button,select,input{font:500 16px Inter,system-ui,sans-serif;min-height:44px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+body{font-size:14px;line-height:1.4}h2{font-size:14px;margin:0 0 5px}.wrap{padding:0 12px}
+button,select,input{font-size:13px;min-height:30px;padding:0 9px}
+header{background:light-dark(#1240e0,#16246b);color:#fff;padding:8px 0}
+header .wrap{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center}header h1{font-size:17px}
+header form{display:flex;gap:6px;flex:1 1 380px;align-items:center}header label{flex:none}header input{flex:1;background:#fff;color:#10131c;border:0}header button{background:#10131c;color:#fff;border:0;white-space:nowrap}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:6px 0}.bar .wrap{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.bar .go{background:var(--blue);color:var(--onblue);border:0}
+.main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px 16px;padding-top:8px;padding-bottom:14px}
+#d{display:block;width:100%;height:auto}
+svg text{font-family:Inter,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}svg .v{font-family:"JetBrains Mono",monospace;font-size:11.5px}svg .t{font-size:12.5px;font-weight:600}svg .l{font-size:11.5px;fill:var(--mute)}
+svg rect{fill:var(--zone);stroke:var(--line)}svg .w rect{fill:var(--blue);stroke:var(--blue)}svg .w text{fill:var(--onblue)}svg .r rect{fill:var(--hot);stroke:var(--hot)}svg .r text{fill:var(--onhot)}
+svg path{stroke:var(--line);stroke-width:1.5;fill:none}svg path.on{stroke:var(--blue);stroke-width:4}svg path.in{stroke:var(--hot);stroke-width:4}
+.say{font-size:14px;min-height:4.2em;max-width:none;background:var(--zone);padding:6px 9px;border-radius:4px;margin-top:6px}
+.seq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}.seq div{border:1px solid var(--line);padding:3px 8px;border-radius:4px;font-size:13px}.seq div b{display:block;font-size:12px;font-weight:500;color:var(--mute)}.seq .c{background:var(--blue);color:var(--onblue);border-color:var(--blue)}.seq .c b{color:inherit}.seq .no{opacity:.45;border-style:dashed}
+.byte{display:flex;gap:2px 14px;flex-wrap:wrap;font-size:13px}.byte b{font-family:"JetBrains Mono",monospace;font-size:14px;margin-right:5px}
+.code{position:relative}#src{position:absolute;inset:22px 0 0;overflow:auto;border:1px solid var(--line);border-radius:4px;font:12px/1.45 "JetBrains Mono",ui-monospace,monospace}
+#src div{white-space:pre;padding:0 7px;width:max-content;min-width:100%}#src .c{background:var(--blue);color:var(--onblue)}
+.main table{border-collapse:collapse;width:100%;font-size:12.5px;line-height:1.3}.main td{padding:2px 6px;border-bottom:1px solid var(--line);vertical-align:top}#ct td:first-child{font-family:"JetBrains Mono",monospace;font-weight:600;white-space:nowrap;width:76px}.main tr.on td{background:var(--blue);color:var(--onblue)}
+.side{display:flex;flex-direction:column;gap:9px}
+#term{background:#10131c;color:#dfe6ff;font:13px/1.4 "JetBrains Mono",monospace;padding:6px 8px;border-radius:4px;height:52px;overflow:auto;white-space:pre-wrap;margin:0}
+#prog{font:600 15px "JetBrains Mono",monospace;margin:0;overflow-wrap:anywhere}#prog i{font-style:normal;background:var(--hot);color:var(--onhot);padding:0 2px}
+#mem{font:12.5px/1.5 "JetBrains Mono",monospace;overflow-x:auto;white-space:pre;min-height:3em}#mem b{font-weight:600;background:var(--hot);color:var(--onhot)}
+#st{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none}#st li{border:1px solid var(--line);padding:1px 8px;border-radius:4px;display:flex;gap:8px;font-size:13px}#st li:first-child{background:var(--zone);font-weight:600}
+#rg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;font:12.5px/1.4 "JetBrains Mono",monospace}#rg div{border:1px solid var(--line);border-radius:4px;padding:1px 6px;display:flex;justify-content:space-between;gap:4px}#rg div.on{background:var(--hot);color:var(--onhot);border-color:var(--hot)}#rg span{opacity:.75}
+#nx p{font-size:13px}#nx .bits{margin:4px 0 6px}#nx .bits div{grid-template-columns:repeat(6,minmax(0,1fr));max-width:230px}
+.box{background:var(--zone);padding:14px 0}.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px}.how ol{margin:0;padding-left:18px}
+.bits{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;align-items:center;margin:8px 0}.bits div{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px}.bits i{font:600 13px "JetBrains Mono",monospace;text-align:center;padding:2px 0;border-radius:3px;background:var(--blue);color:var(--onblue)}.bits i small{display:block;font:400 11px Inter,sans-serif}.bits i.h{background:var(--hot);color:var(--onhot)}.bits i.z{background:var(--bg);color:var(--ink)}
+@media(max-width:640px){.main,.how{grid-template-columns:minmax(0,1fr)}#src{position:static;height:230px}.bar{position:static}header form{flex-wrap:wrap}header input{flex:1 1 200px}}
+@media(pointer:coarse){button,select,input{min-height:42px}input{font-size:16px}}
+</style>
+<header><div class="wrap"><h1>VMH11</h1><form id="f"><label for="p">Program</label><input id="p" class="m" autocomplete="off" spellcheck="false" maxlength="200" value="2 3+#"><button>Load it</button><button type="button" id="b0">Power on</button></form></div></header>
+<div class="bar"><div class="wrap"><button class="go" id="b1">One step</button><button id="b2">One instruction</button><button id="b5">Over this line</button><button id="b3">One command</button><button id="b4">Run</button><label for="sp">Speed <select id="sp"><option value="2">2 steps a second</option><option value="8" selected>8 steps a second</option><option value="60">60 steps a second</option><option value="3000">Fast</option></select></label></div></div>
+<div class="wrap main">
+<div><svg id="d" viewBox="0 0 552 224" role="img" aria-label="Block diagram: four blocks above the data bus and four below. The block putting a byte on the bus is blue, the block taking it is orange."></svg><p class="say" id="say" aria-live="polite"></p><div class="seq" id="seq"></div><div class="byte" id="byte"></div></div>
+<section class="code"><h2>The code in ROM</h2><div id="src" tabindex="0" aria-label="Source listing"></div></section>
+<div><section><h2>Control lines (lit = on now)</h2><table><tbody id="ct"></tbody></table></section><section id="nx" style="margin-top:10px"><h2>Sequencer: the step's number, and the next one</h2><div class="bits"><span>Now</span><div id="n0"></div><span>Next</span><div id="n1"></div></div><p id="nt"></p></section></div>
+<div class="side"><section><h2>Terminal</h2><pre id="term"></pre></section><section><h2>Program in RAM</h2><p id="prog"></p></section><section><h2>Registers: $FE00 to $FE0F (lit = MAR is there)</h2><div id="rg"></div></section><section><h2>RAM around MAR</h2><div id="mem"></div></section><section><h2>Data stack</h2><ul id="st"></ul></section></div>
+</div>
+<div class="box"><div class="wrap how"><section><h2>Inside one step</h2><p>One step is one cycle of the oscillator. Between two rising edges, signals just settle, in this order:</p><ol><li>At the rising edge, the step number moves on and registers show their new values.</li><li>The nine control lines settle, from the step number alone.</li><li>One block puts its byte on the bus, and the ALU works out its answer.</li><li>At the next rising edge, the block whose load line is on takes the byte. RAM is written during the second half of the cycle.</li></ol><p>The clock reaches the other chips through the control chip. So it is late by that chip's delay, and so is the write line, which is made there too: a write ends just as the registers change, never after.</p></section>
+<section><h2>Jumps: one address from two bytes</h2><p>A jump's first byte is the page, bits 13 to 8, and its second is the low byte. The page needs no control line: six flip-flops, P0 to P5, remember the low six bits of <i>every</i> byte that goes by. So when the second byte is on the bus, they hold the page, and PC loads all 14 bits at once. Here, <code>12</code> then <code>A5</code> jumps to <code>$12A5</code>. A short jump has only the second byte, and stays in its page.</p><div class="bits"><span>P0-P5</span><div id="ja"></div><span>Bus</span><div id="jb"></div><span>PC</span><div id="jc"></div></div></section>
+<section><h2>An instruction is a row of steps</h2><p>There is no instruction register. The first step of every instruction is FETCH: the sequencer takes the byte from the bus and goes to the first step that belongs to it, and from then on each step knows the next one by itself. There are 53 steps for 224 codes, and many are shared: five instructions end with the same <code>rom_marh</code>. The table is <a href="https://github.com/robbbates/VMH11/blob/revision-5/gal/steps.txt">gal/steps.txt</a>, and this page runs from it.</p></section>
+<section><h2>Registers cost nothing to name</h2><p>The 16 registers are the first 16 cells of page $FE, in RAM. Codes from $80 up have a register's number in their last four bits, and MAR takes it from the bus <i>while</i> the sequencer takes the instruction. So <code>LDA r</code> is one byte and two steps, and after its FETCH it is the same as a load from wherever MAR points.</p></section>
+<section><h2>DISP</h2><p>Every command of a program is reached by <code>DISP</code> (<code>$40</code>). It reads one byte of RAM twice: first its low five bits are the page, and then all of it is the low byte. So a byte in a table is a whole jump. "One command" below the title goes on to the next one.</p></section>
+<section><h2>About the interpreter</h2><p>It is <a href="https://github.com/robbbates/B8Script">B8Script</a> 1.0, unchecked. A program is typed at the loader, which puts it in RAM from $0800 and shows each character, and Ctrl-Z starts it. Try <code>1i! 1( i@# " "$ i@1+:i! 6&lt;)</code> or <code>[F :1&gt;( :1-F* 0)] 5F#</code>.</p></section>
+<section><h2>About the stack display</h2><p>T, the top of the stack, is kept in its own two cells. The rest is in RAM from $FE40 up, each number with its high byte first. The bottom value is whatever T held before the first push.</p></section></div></div>
+<script>
+{
+// STEP[number] = [name, its lines, what F does, the step after it, in words]. CODE[byte] = [its first step's number, F, how it is written], or 0
+const ROM=/*ROM*/,LST=/*LST*/,SYM=/*SYM*/,CELL=/*CELL*/,STEP=/*STEP*/,CODE=/*CODE*/;
+const $=i=>document.getElementById(i),hx=(v,n=2)=>'$'+v.toString(16).toUpperCase().padStart(n,'0');
+const NUM=Object.fromEntries(Object.entries(STEP).map(([n,x])=>[x[0],+n])),FETCH=NUM.FETCH;
+const cell=a=>a>>8===0xFE&&CELL[a&255]||'',where=a=>hx(a,4)+(cell(a)?' ('+cell(a)+')':''),io=a=>a>=0xFEF0&&a<=0xFEFF;
+const FA=['load','AND','OR','XOR','add','add with carry','subtract','subtract with borrow'],FJ=['always','if carry or zero','if zero','if not zero','if carry','if no carry','if negative','if not negative'];
+const OPS=['LDA','AND','OR','XOR','ADD','ADC','SUB','SBB'],JS=/*JCC*/;
+let S,timer=null;
+const cond=(f,a,c)=>[true,c||!a,!a,!!a,!!c,!c,a>127,a<128][f];
+// ---- what is on in this step, and what is on the bus
+function look(){const{s,f,pc,mar,a,c}=S,L={};for(const l of STEP[s][1])L[l]=1;
+  L.want=L['PC_LD?'];if(L.want){delete L['PC_LD?'];if(cond(f,a,c))L.PC_LD=1}
+  let bus=255,w='';
+  if(L.ROM_OE){bus=ROM[pc]??255;w='ROM'}else if(L.A_OE){bus=a;w='ALU'}
+  else if(L.RD&&io(mar)){const r=mar&7;w='UART';bus=!(mar&8)?255:r===5?32|(S.q.length?1:0):r===3?S.lcr:r===0?S.q.charCodeAt(0)||0:0}
+  else if(L.RD){w='RAM';bus=S.ram[mar]}
+  return{L,bus,w}}
+// The step after this one. After a FETCH the byte says it, and a block goes on until its byte is 0
+function after(s,bus){const t=STEP[s][3];return s===FETCH?(CODE[bus]||[FETCH])[0]:t==='block/FETCH'?(bus?s:FETCH):NUM[t]}
+// S0 tells the ALU that a cell is worked on: F = 0 is then INC and not a load, and F = 1 DEC and not AND
+function alu(s,f,a,b,c,self){let r,n=c;
+  if(s&1&&f<2)r=b+(f?-1:1)&255;
+  else if(f===0){if(self){r=a>>1|(c?128:0);n=a&1}else r=b}else if(f<4)r=[a&b,a|b,a^b][f-1];
+  else if(f<6){const t=a+b+(f&1&&c?1:0);r=t&255;n=t>>8}else{const t=a-b-(f&1&&c?1:0);r=t&255;n=t<0?1:0}
+  return[r,n]}
+// ---- one step: everything changes at once, at its end
+function tick(){const{L,bus}=look(),o=S,{s}=o,name=STEP[s][0],then=after(s,bus),u=io(o.mar)&&o.mar&8;
+  if(L.RD&&u&&(o.mar&7)===0)o.q=o.q.slice(1);
+  if(L.WR){if(!io(o.mar))o.ram[o.mar]=bus;else if(u&&(o.mar&7)===3){o.lcr=bus;o.dlab=bus&128}else if(u&&(o.mar&7)===0&&!o.dlab)o.out+=String.fromCharCode(bus)}
+  if(L.A_LD)[o.a,o.c]=alu(s,o.f,o.a,bus,o.c,!!L.A_OE);
+  if(name==='RESET'||name==='WAKE')o.pc=0;
+  else if(L.PC_LD)o.pc=name==='jump_short'?o.pc&0x3F00|bus:o.p<<8|bus;
+  else if(L.ROM_OE)o.pc=o.pc+1&0x3FFF;
+  o.p=bus&(name==='disp_page'?31:63);
+  if(s===FETCH){if(bus&128)o.mar=0xFE00|bus&15}
+  else if(L.MARL_LD&&L.MARH_LD)o.mar=0xFE00|bus;
+  else if(L.MARL_LD)o.mar=o.mar&0xFF00|bus;
+  else if(L.MARH_LD)o.mar=bus<<8|o.mar&255;
+  else if(L.MAR_CNT)o.mar=o.mar+1&0xFFFF;
+  if(s===FETCH){o.ir=bus;o.f=(CODE[bus]||[0,0])[1]??0}else if(STEP[s][2]==='F=0')o.f=0;
+  o.k=then===FETCH?0:then===s?o.k:o.k+1;o.s=then;           // k: how far into the instruction's row of steps it is
+  o.n++;if(o.s===FETCH){o.at=o.pc;if(o.pc===SYM.START)o.up=true}}
+const idle=()=>S.s===FETCH&&S.pc===SYM.LOAD1&&!S.q.length;
+function load(t,cold){stop();S={s:NUM.RESET,k:0,ir:0,f:0,pc:0,p:0,mar:0,a:0,c:0,ram:new Uint8Array(65536),q:t+'\x1a',out:'',dlab:0,lcr:0,n:0,at:0,up:false};
+  if(cold){for(let i=0;i<65536;i++)S.ram[i]=Math.random()*256;$('p').value=t;show();return}
+  for(let i=0;i<4e6&&!(S.s===FETCH&&S.pc===SYM.NEXT);i++)tick();S.n=0;show()}
+// ---- the drawing
+const B={PC:[4,4,'PC'],ROM:[140,4,'ROM'],SEQ:[272,4,'Sequencer'],CTL:[408,4,'Control'],ALU:[4,138,'ALU: A and carry'],RAM:[140,138,'RAM'],MAR:[272,138,'MAR'],UART:[408,138,'UART']};
+const WD={PC:122,ROM:118,SEQ:122,CTL:140,ALU:122,RAM:118,MAR:122,UART:140};
+$('d').innerHTML=`<path id="bus" d="M4 104H548"/><text class="l" x="518" y="98">data bus</text><text class="v t" id="bv" x="265" y="98"></text><path id="aP" d="M126 36H140"/><path id="aI" d="M394 36H408"/><path id="aM" d="M272 170H258"/><path id="aU" d="M394 170H408"/>`+
+ Object.keys(B).map(k=>{const[x,y,t]=B[k],w=WD[k],up=y<100,c=x+w/2;return(k==='CTL'?'':`<path id="w${k}" d="M${c} ${up?'68V102':'138V106'}"/>`)+`<g id="g${k}"><rect x="${x}" y="${y}" width="${w}" height="64" rx="3"/><text class="t" x="${c}" y="${y+18}">${t}</text><text class="v" id="x${k}" x="${c}" y="${y+37}"></text><text class="v" id="y${k}" x="${c}" y="${y+54}"></text></g>`}).join('')+`<text class="l" x="276" y="219">Blue: puts the byte on the bus. Orange: takes it.</text>`;
+$('src').innerHTML=LST.map((l,i)=>`<div id="s${i}"></div>`).join('');
+LST.forEach((l,i)=>$('s'+i).textContent=((l[0]===null?'':l[0].toString(16).toUpperCase().padStart(4,'0')).padEnd(6)+l[1].padEnd(18)+(l[3]==='source'?'':'          + ')+l[2]).trimEnd()||' ');
+const LINE=[];LST.forEach((l,i)=>{if(l[1])l[1].split(' ').forEach((_,j)=>LINE[l[0]+j]=i)});      // the line that each byte of ROM belongs to
+const CT=[['ROM_OE','/ROM_OE','ROM talks, and PC counts on this same line.'],['RD','/RD','RAM talks, at MAR. Or the UART, at its addresses.'],['A_OE','/A_OE','A talks.'],['WR','/WR','RAM or the UART takes the byte, in the second half of the step.'],['A_LD','A_LD','A takes what the ALU makes of the byte.'],['PC_LD','PC_LD','PC jumps: the byte is the low half, and P0 to P5 the page. In a jump with a condition, only if it holds.'],['MARL_LD','MARL_LD','MAR\'s low half takes the byte. (In a FETCH only a register\'s number: see MAR_CNT.)'],['MARH_LD','MARH_LD','MAR\'s high half takes the byte. With MARL_LD: the byte is a cell\'s address, and the high half becomes $FE.'],['MAR_CNT','MAR_CNT','MAR moves on by one. With MARL_LD it is a FETCH: MAR goes to the register that the byte names, if it names one.']];
+const nice=l=>CT.find(c=>c[0]===l)[1];
+$('ct').innerHTML=CT.map(c=>`<tr id="c${c[0]}"><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('');
+{const o=0x12A5,bx=(n,c)=>`<i class="${c}">${o>>n&1}<small>${n}</small></i>`,row=f=>[13,12,11,10,9,8,7,6,5,4,3,2,1,0].map(n=>f(n)?bx(n,n>7?'h':''):'<u></u>').join('');$('ja').innerHTML=row(n=>n>7);$('jb').innerHTML=row(n=>n<8);$('jc').innerHTML=row(()=>true)}
+const bits=(n,o)=>[5,4,3,2,1,0].map(i=>`<i class="${o!==undefined&&(n^o)>>i&1?'h':''}">${n>>i&1}<small>S${i}</small></i>`).join('');
+// how an instruction is written, with the register that it names
+function written(op){const c=CODE[op];if(!c)return'no instruction';const n=op&15,f=op&7;
+  return op<128?c[2].replace(/^op( A$)?/,(_,self)=>f===0&&self?'SHR A':OPS[f]+(self||'')).replace(/^Jcc/,JS[f]).replace(/^DISP$/,f?'DISP '+FJ[f]:'DISP'):c[2].replace(/\b[rvi]\b/,CELL[n]||'r'+n)}
+// the row of steps that belongs to an instruction: their numbers, FETCH first
+function row(op){const p=[FETCH];let s=(CODE[op]||[FETCH])[0];while(s!==FETCH&&p.length<8){p.push(s);s=STEP[s][3]==='block/FETCH'?FETCH:NUM[STEP[s][3]]}return p}
+const PAGE={jump_page:1,disp_page:1,ret_page:1,call_to_page:1};
+function show(){const{L,bus,w}=look(),{s,f,ir,pc,mar,a,c}=S,name=STEP[s][0],start=s===NUM.RESET||s===NUM.WAKE;
+  const rd={};if(s===FETCH){rd.SEQ=1;if(bus&128)rd.MAR=1}if(L.WR)rd[io(mar)?'UART':'RAM']=1;if(L.A_LD)rd.ALU=1;if(L.PC_LD||PAGE[name])rd.PC=1;if(s!==FETCH&&(L.MARL_LD||L.MARH_LD))rd.MAR=1;
+  for(const k in B){$('g'+k).setAttribute('class',k===w?'w':rd[k]?'r':'');const p=$('w'+k);if(p)p.setAttribute('class',k===w?'on':rd[k]?'in':'')}
+  $('bus').setAttribute('class',w?'on':'');$('bv').textContent=w?hx(bus):'nobody talks';$('aP').setAttribute('class',L.ROM_OE?'on':'');
+  $('aM').setAttribute('class',(L.RD||L.WR)&&!io(mar)?'on':'');$('aU').setAttribute('class',(L.RD||L.WR)&&io(mar)?'on':'');$('aI').setAttribute('class','on');
+  const low=name==='jump_short'?pc&0x3F00|bus:S.p<<8|bus,on=CT.filter(x=>L[x[0]]).map(x=>x[1]);
+  const T={PC:[hx(pc,4),start?'becomes 0':L.PC_LD?'will load '+hx(low,4):L.want?'no jump: counts':PAGE[name]?'holds page '+hx(bus&(name==='disp_page'?31:63)):L.ROM_OE?'will count':''],ROM:['at '+hx(pc,4),'holds '+hx(ROM[pc]??255)],
+    SEQ:[name,`step ${s}, F = ${f}`],CTL:[on.slice(0,2).join(' ')||'nothing is on',on.slice(2).join(' ')],
+    ALU:['A '+hx(a)+'  C '+(c?1:0),L.A_LD?'will be '+hx(alu(s,f,a,bus,c,!!L.A_OE)[0]):a+' decimal'],RAM:['at '+hx(mar,4),io(mar)?'off':'holds '+hx(S.ram[mar])],
+    MAR:[hx(mar,4),cell(mar)||(s===FETCH&&bus&128?'will go to a register':L.MAR_CNT&&s!==FETCH?'will count':'')],UART:[io(mar)?'on':'off',S.q.length?S.q.length+' keys waiting':'no keys']};
+  for(const k in T){$('x'+k).textContent=T[k][0];$('y'+k).textContent=T[k][1]}
+  // ---- in words
+  const wn={ROM:'ROM',ALU:'A',RAM:'RAM at '+where(mar),UART:'The UART'}[w],named=n=>(CELL[n]?'the cell '+CELL[n]:'a cell');let t;
+  const op=s===FETCH?bus:ir;
+  if(start)t=(name==='RESET'?'The reset button holds the sequencer at 0, and that is a step of its own. ':'The way out of reset. ')+'Nobody talks, and with PC_LD on that means: PC becomes 0.';
+  else if(s===FETCH)t=`ROM puts ${hx(bus)} on the bus, and that is ${written(bus)}. The sequencer takes it, and goes to that instruction's first step, ${STEP[after(s,bus)][0]}.`+(bus&128?` Its last four bits are a register's number, so MAR goes to ${where(0xFE00|bus&15)} in the same step.`:' It names no register, so MAR stays.');
+  else{t=`${wn} puts ${hx(bus)} on the bus. `;
+    if(L.A_LD){const[z,n]=alu(s,f,a,bus,c,!!L.A_OE);t+=s&1&&f<2?`The ALU ${f?'takes 1 off':'adds 1 to'} it, and A takes the answer: ${hx(z)}. The carry stays.`:f===0?(L.A_OE?`Loading A from itself means shift right: A becomes ${hx(z)}, and the bit that fell out is the carry.`:'A takes it.'):`The ALU does "${FA[f]}" with A (${hx(a)}), and A takes the answer: ${hx(z)}${f>3?', carry '+n:''}.`}
+    if(L.WR)t+=`${io(mar)?'The UART':'RAM at '+where(mar)} takes it.`;
+    if(L.MARL_LD&&L.MARH_LD)t+=`It is the address of ${named(bus)}: MAR low takes it and MAR high becomes $FE, so MAR will be ${hx(0xFE00|bus,4)}.`;
+    else if(L.MARL_LD)t+=`${L.WR?' And ':''}MAR's low half takes it${L.WR?' too: MAR is then where the pointer points':''}.`;
+    else if(L.MARH_LD)t+="MAR's high half takes it.";
+    if(L.want)t+=L.PC_LD?`The jump is taken (${FJ[f]}), so PC loads ${hx(low,4)}${name==='jump_short'?': a short jump, so the page stays':''}.`:`The jump is not taken (${FJ[f]}), so ${L.ROM_OE?'PC goes on to the next instruction':'PC stays'}.`;
+    else if(L.PC_LD)t+=`PC loads it, with the page before it: ${hx(low,4)}.`;
+    if(PAGE[name])t+=`It is a page. P0 to P5 remember the low six bits of every byte, so they have it when the low byte comes.`+(name==='disp_page'?' For DISP only five of them count.':'');
+    if(name==='inm')t+='Nobody takes it. The point is that MAR counts.';
+    if(name==='block')t+=bus?' It is not 0, so this step comes again, with the next byte.':' It is 0, and that ends the block.';
+    if(L.ROM_OE&&!L.PC_LD&&!L.want)t+=' PC counts on.';if(L.MAR_CNT)t+=' MAR counts on to the next cell.'}
+  if(idle())t='The program has finished, and the loader is waiting for the next one. Load another program to go on.';
+  $('say').textContent=t.replace(/  +/g,' ');
+  // ---- the row of steps, the sequencer, the code
+  const P=start?[s]:row(op);
+  $('seq').innerHTML=P.map((n,i)=>`<div class="${i===(start?0:S.k)?'c':''}"><b>${n===FETCH?'FETCH':STEP[n][0]}</b>${n===FETCH?'the instruction':STEP[n][4]}</div>`).join('');
+  $('byte').innerHTML=start?'':`<span><b>${hx(op)}</b>${written(op)}</span><span>${P.length} steps${CODE[op]&&STEP[CODE[op][0]][3]==='block/FETCH'?', and one more for each byte':''}</span>`+(CODE[op]&&CODE[op][1]!==null?`<span><b>F = ${CODE[op][1]}</b>${P.some(n=>STEP[n][1].includes('PC_LD?'))?'jump '+FJ[CODE[op][1]]:P.some(n=>n&1&&STEP[n][1].includes('A_LD'))&&CODE[op][1]<2?(CODE[op][1]?'one less':'one more'):op===0?'shift right':FA[CODE[op][1]]}</span>`:'');
+  const then=after(s,bus);$('n0').innerHTML=bits(s);$('n1').innerHTML=bits(then,s);
+  $('nt').textContent=`${name} is number ${s}. `+(s===FETCH?`After a FETCH the byte on the bus says what comes next: ${hx(bus)} goes to ${STEP[then][0]}, ${then}.`:STEP[s][3]==='block/FETCH'?`This one looks at the bus: it stays until the byte is 0.`:`After it always comes ${STEP[then][0]}, ${then}.`)+' Orange bits change.';
+  CT.forEach(x=>$('c'+x[0]).className=L[x[0]]?'on':'');
+  const long=S.k&&(ir===0x5D||ir===0x60||ir===0x61),k=start?-1:LINE[long?pc:S.at]??-1;
+  if(show.k!==k){if(show.k>=0)$('s'+show.k).className='';if(k>=0){const e=$('s'+k);e.className='c';$('src').scrollTop=e.offsetTop-$('src').clientHeight/2+10}show.k=k}
+  $('term').textContent=S.out.replace(/\r/g,'')+'\u2588';$('term').scrollTop=1e6;
+  $('rg').innerHTML=[0,4,8,12,1,5,9,13,2,6,10,14,3,7,11,15].map(i=>`<div class="${mar===(0xFE00|i)?'on':''}"><span>${CELL[i]||i}</span>${S.ram[0xFE00|i].toString(16).toUpperCase().padStart(2,'0')}</div>`).join('');
+  {const g=mar&0xFFF0;let h='';for(let r=0;r<2;r++){h+=hx(g+r*8,4)+' ';for(let i=0;i<8;i++){const q=g+r*8+i,v=io(q)?'--':S.ram[q].toString(16).toUpperCase().padStart(2,'0');h+=' '+(q===mar?'<b>'+v+'</b>':v)}h+='\n'}$('mem').innerHTML=h}
+  const C=0xFE00,ip=S.ram[C+SYM.IPL]|S.ram[C+SYM.IPH]<<8,pr=$('prog');pr.textContent='';
+  if(!S.up)pr.textContent='not set up yet';else for(let i=SYM.PROG;i<SYM.PROG+600&&S.ram[i];i++){const q=document.createElement(i===ip?'i':'span');q.textContent=String.fromCharCode(S.ram[i]);pr.append(q)}
+  const sg=v=>v<<16>>16,it=[['T',sg(S.ram[C+SYM.TL]|S.ram[C+SYM.TH]<<8)]];if(S.up)for(let d=S.ram[C+SYM.DSP]-2;d>=SYM.STACK&&it.length<8;d-=2)it.push(['under it',sg(S.ram[C+d]<<8|S.ram[C+d+1])]);
+  $('st').innerHTML=!S.up?'<li><span>not set up yet</span></li>':it.map(x=>`<li><span>${x[0]}</span><span class="m">${x[1]}</span></li>`).join('')}
+function until(q){stop();if(idle())return;let i=0;do tick();while(!idle()&&!q()&&++i<1e6);show()}
+function stop(){clearInterval(timer);timer=null;$('b4').textContent='Run'}
+// Over this line: one instruction, or a whole call. A CALL holds where it comes back to, in its third byte and its fourth
+function over(){const a=S.at;
+  if(S.s!==NUM.RESET&&S.s!==NUM.WAKE&&ROM[a]===0x62){const ret=ROM[a+2]<<8|ROM[a+3];return until(()=>S.s===FETCH&&S.pc===ret)}
+  until(()=>S.s===FETCH)}
+$('b5').onclick=over;$('b0').onclick=()=>load($('p').value,true);
+$('b1').onclick=()=>until(()=>true);$('b2').onclick=()=>until(()=>S.s===FETCH);
+$('b3').onclick=()=>until(()=>S.s===FETCH&&ROM[S.pc]===0x40);                       // each command begins with a DISP
+function run(){const v=+$('sp').value,per=Math.max(1,Math.round(v/60));clearInterval(timer);$('b4').textContent='Pause';timer=setInterval(()=>{for(let i=0;i<per&&!idle();i++)tick();show();if(idle())stop()},Math.max(16,1000/v))}
+$('b4').onclick=()=>timer?stop():idle()?0:run();$('sp').onchange=()=>{if(timer)run()};
+$('f').onsubmit=e=>{e.preventDefault();load($('p').value)};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&!/INPUT|SELECT/.test(e.target.tagName)&&e.target.id!=='src'){e.preventDefault();$('b1').click()}});
+window.claude?.hot?.snapshot?.(()=>({p:$('p').value}));
+const go=d=>{if(d?.p)$('p').value=d.p;load($('p').value)};
+window.claude?.hot?.ready?window.claude.hot.ready(go):go(window.claude?.hot?.data);
+self.__t={get S(){return S},load,tick,idle};
+}
+</script></body></html>

@@ -1,0 +1,11 @@
+DRIVE B: GAMES BY OTHER PEOPLE. All are for the Z80 (ROM bank 9).
+
+SIGSEEK        Signal Seeker, a night at a relay station. Costin Stroie, MIT
+LIGHT          Lighthouse of Doom, an adventure. Steve Kemp, GPL 2
+GORILLA        Gorillas, for two. Francesco Sblendorio, GPL 2
+CWORDLE        A word in six guesses. Kevin Boone, GPL 3
+FTM VT100      Find That Mine. Miguel Garcia, GPL 3
+GUESS          A language model: ask what it has in mind. HarryR, MIT
+
+The licences, and the sources of those under the GPL:
+github.com/robbbates/VMH11, banks/computers/cpm-disk/others

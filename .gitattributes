@@ -1,0 +1,7 @@
+# Keep these exactly as written: a .jed file carries a checksum of its own bytes
+*.jed -text
+*.bin binary
+*.cmd -text
+*.CH8 binary
+# Programs by other people, as they came: Windows is not to change the ends of their lines
+banks/computers/cpm-disk/others/** -text

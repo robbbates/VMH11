@@ -1,0 +1,1251 @@
+                         ; ============================================================
+                         ;  BENCH: the benchmarks in VMH11's own instructions, for a ROM bank of their own.
+                         ;  One key runs one, and it says DONE when it ends: time it with a watch.
+                         ;
+                         ;       S       BYTE's sieve of September 1981: ten times round, 1899 primes
+                         ;       M       the Mandelbrot set of B8Script's MANDEL.B8S: the same picture to the character
+                         ;       P       pi to 100 digits, by the same spigot as B8Script's PI.B8S
+                         ;       1 to 7  Rugg and Feldman's benchmarks of 1977, each 100 times
+                         ;
+                         ;  They are written to be read, and to do the work the way that the other versions do it. So the sieve
+                         ;  sets, tests and clears each flag by itself, and nothing is unrolled. A faster one could be written.
+                         ;  This ROM is only for measuring: the ROM bank is free if something else wants it.
+                         ;
+                         ;  A number of 16 bits is two cells, the low half first: XL and XH are X. After an instruction with a
+                         ;  register MAR is on the cell after it, so what works on XL often leaves MAR on XH. Then LMP makes
+                         ;  MAR = X: it takes the high half from the cell at MAR, and the low half from A.
+                         ; ============================================================
+
+                         ; ---- page $FE: cells. The first 16 are the registers. Each program has its own names for them
+                         ; for the routines MUL and DIV, and what calls them
+                         N0      = $00           ; N: what is multiplied or divided, and the answer
+                         N1      = $01
+                         D0      = $02           ; D: what it is multiplied or divided by
+                         D1      = $03
+                         R0      = $04           ; R: what is left of a division. In MUL, the sum so far
+                         R1      = $05
+                         BITS    = $06           ; counts the rounds, up to 0
+                         ; ---- the sieve
+                         PRL     = $00           ; PR: the prime
+                         PRH     = $01
+                         KL      = $02           ; K: the address of the flag to clear
+                         KH      = $03
+                         XL      = $08           ; X: the address of the flag that is looked at
+                         XH      = $09
+                         ; ---- the Mandelbrot set
+                         PL      = $00           ; P: a product of two bytes. PL starts as one of the two
+                         PH      = $01
+                         MX      = $02           ; |x|, once it is known to be 128 or less
+                         MY      = $03           ; |y|
+                         X0      = $04           ; x and y themselves: 64 is 1.0
+                         X1      = $05
+                         Y0      = $06
+                         Y1      = $07
+                         ; ---- pi
+                         Q       = $00           ; q, the carry from cell to cell. It is never more than 31, but for the last cell
+                         W0      = $01           ; W: 10 a(i) + q i, and what is left as it is divided
+                         W1      = $02
+                         E0      = $03           ; E: the divisor times 16, 8, 4, 2, 1
+                         E1      = $04
+                         I0      = $05           ; I: the cell's number
+                         I1      = $06
+                         ; (XL and XH again: the address of a(i))
+                         ; ---- Rugg and Feldman's K, A and L
+                         K0      = $08
+                         K1      = $09
+                         A0      = $0A
+                         A1      = $0B
+                         L0      = $0C
+                         ; ---- the text being printed
+                         TP      = $0F
+                         ; ---- the rest are plain cells
+                         CH      = $10           ; the byte that TX sends
+                         ROUND   = $11           ; times round, counted up to 0
+                         CNTL    = $12           ; how many primes
+                         CNTH    = $13
+                         WHICH   = $14           ; Rugg and Feldman's: which of the seven
+                         U0      = $15           ; the Mandelbrot set's point: u and v
+                         U1      = $16
+                         V0      = $17
+                         V1      = $18
+                         ROW     = $19
+                         COL     = $1A
+                         STEP    = $1B           ; how often z may still be squared
+                         SQ0     = $1C           ; SQ: x x / 64
+                         SQ1     = $1D
+                         SIGN    = $1E
+                         UD      = $1F           ; what u goes on by, 2 and 3 in turn
+                         DD0     = $20           ; pi: the divisor 2i-1
+                         DD1     = $21
+                         TODO    = $22           ;   passes left
+                         OUT     = $23           ;   digits printed
+                         HELD    = $24           ;   the held digit, or $FF for none yet
+                         NINES   = $25           ;   how many 9s are held behind it
+                         DIG     = $26
+                         KEEP    = $27
+                         COUNT   = $28           ;   five bits, counted up to 0
+                         S0      = $29           ; for MUL and DIV: a copy of D, or a byte that may not be wanted
+                         S1      = $2A
+                         DIGITS  = $80           ; the digits of a number, up from here
+                                 RETURNS $50,$6F
+                                   + ; $50: TX DIV MUL SQUARES KTOD NOTHING
+                                   + ; $52: CRLF NUMBER SUM4 PRINT
+                                   + ; $54: DIGIT
+
+                         ; ---- the UART
+                         RBR     = $F8
+                         DLM     = $F9
+                         FCR     = $FA
+                         LCR     = $FB
+                         MCR     = $FC
+                         LSR     = $FD
+
+                         ; ---- memory
+                         TXT     = $0200         ; what this ROM says
+                         PARK    = 7             ; a page where the high half of a pointer waits: see where pi stores a(i)
+                         SQL     = $0400         ; n n / 64 for n = 0 to 128: the low bytes,
+                         SQH     = $0500         ;   and the high ones, which are 0 but for the last
+                         SHADES  = $0600         ; the characters of the Mandelbrot set
+                         ARRAY   = $0800         ; Rugg and Feldman's M(5)
+                         CELLS   = $1000         ; pi's array: 351 numbers of 16 bits
+                         FLAGS   = $2001         ; the sieve's 8,191 flags. The last one is at $3FFF, so that "past the end" is
+                         ENDPAGE = $40           ;   seen in the high half alone
+
+                         NEVER   = $FF
+                         TIMES   = 256           ; a cell that is TIMES-n is 0 after n INCs
+
+                         ; ---- macros
+                                 MACRO SAY               ; print a text
+                                 LDA #<\1
+                                 CALL PRINT
+                                 ENDM
+
+                         ; ============================================================
+                         ;  Power on
+                         ; ============================================================
+0000  08 83                      LDA #$83                ; UART: 115,200 baud, 8 bits, no parity, FIFOs, and flow control
+0002  5B FB                      STA LCR
+0004  5B FA                      STA FCR
+0006  08 04                      LDA #4
+0008  5B F8                      STA RBR
+000A  08 00                      LDA #0
+000C  5B F9                      STA DLM
+000E  08 03                      LDA #$03
+0010  5B FB                      STA LCR
+0012  08 22                      LDA #$22
+0014  5B FC                      STA MCR
+0016                             AT   TXT
+0016  4D 00 02                     + LML #<TXT,#>TXT
+                         M_HI    = HERE
+0019                             TEXT "\r\nVMH11 BENCH, in the machine's own code\r\n"
+0019  5D 0D                        + STI #13
+001B  0A                           + STI #10
+001C  56                           + STI #'V'
+001D  4D                           + STI #'M'
+001E  48                           + STI #'H'
+001F  31                           + STI #'1'
+0020  31                           + STI #'1'
+0021  20                           + STI #32
+0022  42                           + STI #'B'
+0023  45                           + STI #'E'
+0024  4E                           + STI #'N'
+0025  43                           + STI #'C'
+0026  48                           + STI #'H'
+0027  2C                           + STI #','
+0028  20                           + STI #32
+0029  69                           + STI #'i'
+002A  6E                           + STI #'n'
+002B  20                           + STI #32
+002C  74                           + STI #'t'
+002D  68                           + STI #'h'
+002E  65                           + STI #'e'
+002F  20                           + STI #32
+0030  6D                           + STI #'m'
+0031  61                           + STI #'a'
+0032  63                           + STI #'c'
+0033  68                           + STI #'h'
+0034  69                           + STI #'i'
+0035  6E                           + STI #'n'
+0036  65                           + STI #'e'
+0037  27                           + STI #39
+0038  73                           + STI #'s'
+0039  20                           + STI #32
+003A  6F                           + STI #'o'
+003B  77                           + STI #'w'
+003C  6E                           + STI #'n'
+003D  20                           + STI #32
+003E  63                           + STI #'c'
+003F  6F                           + STI #'o'
+0040  64                           + STI #'d'
+0041  65                           + STI #'e'
+0042  0D                           + STI #13
+0043  0A                           + STI #10
+                                 TEXT "S sieve x 10  M Mandelbrot  P pi  1-7 Rugg and Feldman x 100\r\n\0"
+0044  53                           + STI #'S'
+0045  20                           + STI #32
+0046  73                           + STI #'s'
+0047  69                           + STI #'i'
+0048  65                           + STI #'e'
+0049  76                           + STI #'v'
+004A  65                           + STI #'e'
+004B  20                           + STI #32
+004C  78                           + STI #'x'
+004D  20                           + STI #32
+004E  31                           + STI #'1'
+004F  30                           + STI #'0'
+0050  20                           + STI #32
+0051  20                           + STI #32
+0052  4D                           + STI #'M'
+0053  20                           + STI #32
+0054  4D                           + STI #'M'
+0055  61                           + STI #'a'
+0056  6E                           + STI #'n'
+0057  64                           + STI #'d'
+0058  65                           + STI #'e'
+0059  6C                           + STI #'l'
+005A  62                           + STI #'b'
+005B  72                           + STI #'r'
+005C  6F                           + STI #'o'
+005D  74                           + STI #'t'
+005E  20                           + STI #32
+005F  20                           + STI #32
+0060  50                           + STI #'P'
+0061  20                           + STI #32
+0062  70                           + STI #'p'
+0063  69                           + STI #'i'
+0064  20                           + STI #32
+0065  20                           + STI #32
+0066  31                           + STI #'1'
+0067  2D                           + STI #'-'
+0068  37                           + STI #'7'
+0069  20                           + STI #32
+006A  52                           + STI #'R'
+006B  75                           + STI #'u'
+006C  67                           + STI #'g'
+006D  67                           + STI #'g'
+006E  20                           + STI #32
+006F  61                           + STI #'a'
+0070  6E                           + STI #'n'
+0071  64                           + STI #'d'
+0072  20                           + STI #32
+0073  46                           + STI #'F'
+0074  65                           + STI #'e'
+0075  6C                           + STI #'l'
+0076  64                           + STI #'d'
+0077  6D                           + STI #'m'
+0078  61                           + STI #'a'
+0079  6E                           + STI #'n'
+007A  20                           + STI #32
+007B  78                           + STI #'x'
+007C  20                           + STI #32
+007D  31                           + STI #'1'
+007E  30                           + STI #'0'
+007F  30                           + STI #'0'
+0080  0D                           + STI #13
+0081  0A                           + STI #10
+0082  00                           + STI #0
+                         M_ASK   = HERE
+                                 TEXT "\r\n> \0"
+0083  5D 0D                        + STI #13
+0085  0A                           + STI #10
+0086  3E                           + STI #'>'
+0087  20                           + STI #32
+0088  00                           + STI #0
+                         M_DONE  = HERE
+                                 TEXT " DONE\r\n\0"
+0089  5D 20                        + STI #32
+008B  44                           + STI #'D'
+008C  4F                           + STI #'O'
+008D  4E                           + STI #'N'
+008E  45                           + STI #'E'
+008F  0D                           + STI #13
+0090  0A                           + STI #10
+0091  00                           + STI #0
+                         M_SIEVE = HERE
+                                 TEXT "10 iterations\r\n\0"
+0092  5D 31                        + STI #'1'
+0094  30                           + STI #'0'
+0095  20                           + STI #32
+0096  69                           + STI #'i'
+0097  74                           + STI #'t'
+0098  65                           + STI #'e'
+0099  72                           + STI #'r'
+009A  61                           + STI #'a'
+009B  74                           + STI #'t'
+009C  69                           + STI #'i'
+009D  6F                           + STI #'o'
+009E  6E                           + STI #'n'
+009F  73                           + STI #'s'
+00A0  0D                           + STI #13
+00A1  0A                           + STI #10
+00A2  00                           + STI #0
+                         M_PRIME = HERE
+                                 TEXT " primes\0"
+00A3  5D 20                        + STI #32
+00A5  70                           + STI #'p'
+00A6  72                           + STI #'r'
+00A7  69                           + STI #'i'
+00A8  6D                           + STI #'m'
+00A9  65                           + STI #'e'
+00AA  73                           + STI #'s'
+00AB  00                           + STI #0
+                                 AT   SHADES             ; the shade for 1, 2, 3 ... squarings that were left. 0: it never got away
+00AC  4D 00 06                     + LML #<SHADES,#>SHADES
+00AF                             TEXT "@@&#%ox*+=~-;:,. "
+00AF  59 40                        + STI #'@'
+00B1  59 40                        + STI #'@'
+00B3  59 26                        + STI #'&'
+00B5  59 23                        + STI #'#'
+00B7  59 25                        + STI #'%'
+00B9  59 6F                        + STI #'o'
+00BB  59 78                        + STI #'x'
+00BD  59 2A                        + STI #'*'
+00BF  59 2B                        + STI #'+'
+00C1  59 3D                        + STI #'='
+00C3  59 7E                        + STI #'~'
+00C5  59 2D                        + STI #'-'
+00C7  59 3B                        + STI #59
+00C9  59 3A                        + STI #':'
+00CB  59 2C                        + STI #','
+00CD  59 2E                        + STI #'.'
+00CF  59 20                        + STI #32
+                                 SAY M_HI
+00D1  08 00                        + LDA #<M_HI
+00D3  62 52 00 D9 06 30            + CALL PRINT
+
+00D9                     MAIN:   SAY M_ASK
+00D9  08 69                        + LDA #<M_ASK
+00DB  62 52 00 E1 06 30            + CALL PRINT
+00E1  18 FD              MAIN1:  LDA LSR                 ; wait for a key
+00E3  09 01                      AND #1
+00E5  3A E1                      JZ  MAIN1
+00E7  18 F8                      LDA RBR
+00E9  5B 27                      STA KEEP
+00EB  62 50 00 F1 06 22          CALL TX                 ; (it is shown)
+00F1  62 52 00 F7 06 41          CALL CRLF
+00F7  18 27                      LDA KEEP
+00F9  09 DF                      AND #$DF                ; a small letter is a capital too
+00FB  0B 53                      XOR #'S'
+00FD  32 01 32                   JZ  SIEVE
+0100  18 27                      LDA KEEP
+0102  09 DF                      AND #$DF
+0104  0B 4D                      XOR #'M'
+0106  3A 9F                      JZ  MANDEL
+0108  18 27                      LDA KEEP
+010A  09 DF                      AND #$DF
+010C  0B 50                      XOR #'P'
+010E  32 02 F1                   JZ  PI
+0111  18 27                      LDA KEEP
+0113  0E 31                      SUB #'1'
+0115  5B 14                      STA WHICH
+0117  0E 07                      SUB #7                  ; carry: it was 1 to 7
+0119  34 04 8E                   JC  RUGG
+011C                             SAY M_HI
+011C  08 00                        + LDA #<M_HI
+011E  62 52 01 24 06 30            + CALL PRINT
+0124  30 00 D9                   JMP MAIN
+
+0127                     DONE:   SAY M_DONE
+0127  08 6E                        + LDA #<M_DONE
+0129  62 52 01 2F 06 30            + CALL PRINT
+012F  30 00 D9                   JMP MAIN
+
+                         ; ============================================================
+                         ;  S: the sieve. Flag i stands for the number 2i+3
+                         ; ============================================================
+0132                     SIEVE:  SAY M_SIEVE
+0132  08 76                        + LDA #<M_SIEVE
+0134  62 52 01 3A 06 30            + CALL PRINT
+013A  60 11                      LDM ROUND
+013C  F6                         STI #TIMES-10
+                         ; ---- for (i = 0; i <= size; i++) flags[i] = true
+013D  61 12              SV1:    LDM CNTL
+013F  00                         STI #0
+0140  00                         STI #0
+0141  61 08                      LDM XL
+0143  01                         STI #<FLAGS
+0144  20                         STI #>FLAGS
+0145  88                 SV2:    LDA XL+                 ; A = XL, and MAR is on XH: so LMP makes MAR = X
+0146  54                 SV2A:   LMP
+0147  59 01                      STI #1
+0149  A8                         INC XL                  ; and so it is after this INC
+014A  3B 46                      JNZ SV2A
+014C  A9                         INC XH
+014D  0B 40                      XOR #ENDPAGE
+014F  3B 45                      JNZ SV2
+                         ; ---- for (i = 0; i <= size; i++) if (flags[i]) ...
+0151  61 08                      LDM XL
+0153  01                         STI #<FLAGS
+0154  20                         STI #>FLAGS
+0155  88                 SV3:    LDA XL+
+0156  54                 SV3A:   LMP
+0157  10                         LDA M+
+0158  3B 7C                      JNZ SV6
+015A  A8                 SV4:    INC XL
+015B  3B 56                      JNZ SV3A
+015D  A9                         INC XH
+015E  0B 40                      XOR #ENDPAGE
+0160  3B 55                      JNZ SV3
+0162  20 11                      INC ROUND
+0164  3B 3D                      JNZ SV1
+0166  18 12                      LDA CNTL
+0168  90                         STA N0
+0169  18 13                      LDA CNTH
+016B  91                         STA N1
+016C  62 52 01 72 05 FD          CALL NUMBER
+0172                             SAY M_PRIME
+0172  08 86                        + LDA #<M_PRIME
+0174  62 52 01 7A 06 30            + CALL PRINT
+017A  38 27                      JMP DONE
+                         ; ---- prime = i + i + 3. As X = i + $2001, that is 2X + 1 - $4000
+017C  08 80              SV6:    LDA #$80                ; carry on: the 1
+017E  04                         ADD A
+017F  88                         LDA XL
+0180  05                         ADC A
+0181  90                         STA PRL
+0182  89                         LDA XH
+0183  05                         ADC A
+0184  0E 40                      SUB #$40
+0186  91                         STA PRH
+0187  20 12                      INC CNTL                ; count = count + 1
+0189  3B 8D                      JNZ SV7
+018B  20 13                      INC CNTH
+                         ; ---- for (k = i + prime; k <= size; k += prime) flags[k] = false
+018D  88                 SV7:    LDA XL
+018E  92                         STA KL
+018F  89                         LDA XH
+0190  93                         STA KH
+0191  80                 SV8:    LDA PRL
+0192  B2                         ADDS KL
+0193  81                         LDA PRH
+0194  F3                         ADCS KH
+0195  0E 40                      SUB #ENDPAGE
+0197  3D 5A                      JNC SV4                 ; past the end
+0199  82                         LDA KL+
+019A  54                         LMP
+019B  59 00                      STI #0
+019D  38 91                      JMP SV8
+
+                         ; ============================================================
+                         ;  M: the Mandelbrot set, 78 x 22. 64 is 1.0. u goes from -141 by 2 and 3 in turn, v from -77 by 7.
+                         ;  z = z z + c, until z is past 2 from 0, or 16 times. The arithmetic is that of MANDEL.B8S:
+                         ;       x x / 64 and y y / 64, cut off. z has got away if |x| or |y| is past 128, or the two sum past 256
+                         ;       x = x x / 64 - y y / 64 + u
+                         ;       y = x y / 32 + v, cut off towards 0
+                         ; ============================================================
+                         NEG77   = 65536-77
+                         NEG141  = 65536-141
+019F  62 50 01 A5 02 BE  MANDEL: CALL SQUARES
+01A5  60 19                      LDM ROW
+01A7  EA                         STI #TIMES-22
+01A8  61 17                      LDM V0
+01AA  B3                         STI #<NEG77
+01AB  FF                         STI #>NEG77
+01AC  61 15              MB1:    LDM U0                  ; a row
+01AE  73                         STI #<NEG141
+01AF  FF                         STI #>NEG141
+01B0  60 1A                      LDM COL
+01B2  B2                         STI #TIMES-78
+01B3  60 1F                      LDM UD
+01B5  02                         STI #2
+01B6  18 15              MB2:    LDA U0                  ; a point. The first step from z = 0 is z = c
+01B8  94                         STA X0
+01B9  18 16                      LDA U1
+01BB  95                         STA X1
+01BC  18 17                      LDA V0
+01BE  96                         STA Y0
+01BF  18 18                      LDA V1
+01C1  97                         STA Y1
+01C2  60 1B                      LDM STEP
+01C4  10                         STI #16
+                         ; ---- |x| and |y|. If one is past 128, z has got away
+01C5  60 1E              MB3:    LDM SIGN
+01C7  00                         STI #0
+01C8  85                         LDA X1
+01C9  3E D1                      JN  MB4
+01CB  33 02 29                   JNZ MB9
+01CE  84                         LDA X0
+01CF  38 E0                      JMP MB5
+01D1  20 1E              MB4:    INC SIGN
+01D3  08 00                      LDA #0                  ; 0 - x
+01D5  1E 04                      SUB X0
+01D7  92                         STA MX
+01D8  08 00                      LDA #0
+01DA  1F 05                      SBB X1
+01DC  33 02 29                   JNZ MB9
+01DF  82                         LDA MX
+01E0  92                 MB5:    STA MX
+01E1  0E 81                      SUB #129
+01E3  35 02 29                   JNC MB9
+01E6  87                         LDA Y1
+01E7  3E EF                      JN  MB6
+01E9  33 02 29                   JNZ MB9
+01EC  86                         LDA Y0
+01ED  38 FE                      JMP MB7
+01EF  20 1E              MB6:    INC SIGN                ; (two minuses make 2: bit 0 is the product's sign)
+01F1  08 00                      LDA #0
+01F3  1E 06                      SUB Y0
+01F5  93                         STA MY
+01F6  08 00                      LDA #0
+01F8  1F 07                      SBB Y1
+01FA  33 02 29                   JNZ MB9
+01FD  83                         LDA MY
+01FE  93                 MB7:    STA MY
+01FF  0E 81                      SUB #129
+0201  3D 29                      JNC MB9
+                         ; ---- SQ = x x / 64. And if SQ + y y / 64 is past 256, z has got away
+0203  C2 04                      LML MX,#>SQL
+0205  10                         LDA M+
+0206  5B 1C                      STA SQ0
+0208  C2 05                      LML MX,#>SQH
+020A  10                         LDA M+
+020B  5B 1D                      STA SQ1
+020D  C3 04                      LML MY,#>SQL
+020F  10                         LDA M+
+0210  90                         STA PL                  ; (PL and PH hold y y / 64 for a moment)
+0211  C3 05                      LML MY,#>SQH
+0213  10                         LDA M+
+0214  91                         STA PH
+0215  18 1C                      LDA SQ0
+0217  1C 00                      ADD PL
+0219  5B 27                      STA KEEP
+021B  18 1D                      LDA SQ1
+021D  1D 01                      ADC PH
+021F  3A 2E                      JZ  MB10                ; 255 or less
+0221  0B 01                      XOR #1
+0223  3B 29                      JNZ MB9
+0225  18 27                      LDA KEEP
+0227  3A 2E                      JZ  MB10                ; 256 just
+0229  4F 1B 06           MB9:    LML STEP,#>SHADES       ; z has got away: the shade is by the squarings that were left
+022C  38 8E                      JMP MB13
+                         ; ---- x = SQ - y y / 64 + u
+022E  18 1C              MB10:   LDA SQ0
+0230  1E 00                      SUB PL
+0232  94                         STA X0
+0233  18 1D                      LDA SQ1
+0235  1F 01                      SBB PH
+0237  95                         STA X1
+0238  18 15                      LDA U0
+023A  B4                         ADDS X0
+023B  18 16                      LDA U1
+023D  F5                         ADCS X1
+                         ; ---- P = |x| |y|: eight times, if the lowest bit of one is on, add the other. The bits of |y| go out
+                         ;      of PL on the right as those of the product come in on the left
+023E  83                         LDA MY
+023F  90                         STA PL
+0240  D1                         LDM PH
+0241  00                         STI #0
+0242  60 27                      LDM KEEP
+0244  F8                         STI #TIMES-8
+0245  80                 MB11:   LDA PL
+0246  00                         SHR A
+0247  90                         STA PL
+0248  81                         LDA PH
+0249  3D 4D                      JNC MB12
+024B  1C 02                      ADD MX
+024D  00                 MB12:   SHR A
+024E  91                         STA PH
+024F  20 27                      INC KEEP
+0251  3B 45                      JNZ MB11
+0253  80                         LDA PL
+0254  00                         SHR A
+0255  90                         STA PL
+                         ; ---- P / 32 is P times 8, without its low byte. It may be 256 or 257, so there is a bit over
+0256  80                         LDA PL
+0257  04                         ADD A
+0258  90                         STA PL
+0259  81                         LDA PH
+025A  05                         ADC A
+025B  91                         STA PH
+025C  80                         LDA PL
+025D  04                         ADD A
+025E  90                         STA PL
+025F  81                         LDA PH
+0260  05                         ADC A
+0261  91                         STA PH
+0262  80                         LDA PL
+0263  04                         ADD A
+0264  81                         LDA PH
+0265  05                         ADC A
+0266  91                         STA PH                  ; PH is the low byte of the answer,
+0267  08 00                      LDA #0
+0269  05                         ADC A
+026A  90                         STA PL                  ;   and PL the high one
+026B  18 1E                      LDA SIGN
+026D  00                         SHR A
+026E  3C 7C                      JC  MB14
+0270  18 17                      LDA V0                  ; y = that + v
+0272  1C 01                      ADD PH
+0274  96                         STA Y0
+0275  18 18                      LDA V1
+0277  1D 00                      ADC PL
+0279  97                         STA Y1
+027A  38 86                      JMP MB15
+027C  18 17              MB14:   LDA V0                  ; y = v - that
+027E  1E 01                      SUB PH
+0280  96                         STA Y0
+0281  18 18                      LDA V1
+0283  1F 00                      SBB PL
+0285  97                         STA Y1
+0286  21 1B              MB15:   DEC STEP
+0288  33 01 C5                   JNZ MB3
+028B  4D 00 06                   LML #0,#>SHADES         ; it never got away
+028E  10                 MB13:   LDA M+
+028F  62 50 02 95 06 22          CALL TX
+0295  18 1F                      LDA UD                  ; u goes on by 2, by 3, by 2 ...
+0297  24 15                      ADDS U0
+0299  08 00                      LDA #0
+029B  25 16                      ADCS U1
+029D  18 1F                      LDA UD
+029F  0B 01                      XOR #1
+02A1  5B 1F                      STA UD
+02A3  20 1A                      INC COL
+02A5  33 01 B6                   JNZ MB2
+02A8  62 52 02 AE 06 41          CALL CRLF
+02AE  08 07                      LDA #7
+02B0  24 17                      ADDS V0
+02B2  08 00                      LDA #0
+02B4  25 18                      ADCS V1
+02B6  20 19                      INC ROW
+02B8  33 01 AC                   JNZ MB1
+02BB  30 01 27                   JMP DONE
+
+                         ; ---- the table of n n / 64, for n = 0 to 128. n n grows by 2n+1 from one n to the next: it is in A0 and A1
+02BE  60 08              SQUARES: LDM XL                 ; n
+02C0  00                         STI #0
+02C1  61 0A                      LDM A0
+02C3  00                         STI #0
+02C4  00                         STI #0
+02C5  8A                 SQ2:    LDA A0                  ; n n / 64 is n n times 4, without its low byte
+02C6  04                         ADD A
+02C7  92                         STA D0
+02C8  8B                         LDA A1
+02C9  05                         ADC A
+02CA  93                         STA D1
+02CB  08 00                      LDA #0                  ; (the bits that go out at the top)
+02CD  05                         ADC A
+02CE  94                         STA R0
+02CF  82                         LDA D0
+02D0  04                         ADD A
+02D1  83                         LDA D1
+02D2  05                         ADC A
+02D3  C8 04                      LML XL,#>SQL
+02D5  58                         STA M+
+02D6  84                         LDA R0
+02D7  05                         ADC A
+02D8  C8 05                      LML XL,#>SQH
+02DA  58                         STA M+
+02DB  08 80                      LDA #$80                ; n n + n + n + 1
+02DD  04                         ADD A
+02DE  88                         LDA XL
+02DF  05                         ADC A
+02E0  92                         STA D0
+02E1  08 00                      LDA #0
+02E3  05                         ADC A
+02E4  93                         STA D1
+02E5  82                         LDA D0
+02E6  BA                         ADDS A0
+02E7  83                         LDA D1
+02E8  25 0B                      ADCS A1
+02EA  A8                         INC XL
+02EB  0B 81                      XOR #129
+02ED  3B C5                      JNZ SQ2
+02EF  63 50                      RET SQUARES
+
+                         ; ============================================================
+                         ;  P: pi to 100 digits, by the spigot of Rabinowitz and Wagon.
+                         ;       pi = 2 + 1/3 (2 + 2/5 (2 + 3/7 (2 + ...)))
+                         ;  An array of 351 cells starts at 2 each. A pass goes from the last cell to the first:
+                         ;       x = 10 a(i) + q i      a(i) = x mod (2i-1)      q = x / (2i-1)
+                         ;  and the q that comes out of the first cell is the next digit. It may be a 10, and then the digits
+                         ;  before it have to go up by 1: so a digit is held, and the 9s after it are counted.
+                         ; ============================================================
+                         LAST    = 351                   ; (100 + 5) * 10 / 3 + 1
+                         NLAST   = 65536-LAST
+                         ENDCELL = CELLS+LAST+LAST-2     ; where a(351) is
+                         ENDDIV  = LAST+LAST-1
+02F1  61 08              PI:     LDM XL
+02F3  00                         STI #<CELLS
+02F4  10                         STI #>CELLS
+02F5  D5                         LDM I0
+02F6  A1                         STI #<NLAST
+02F7  59 FE                      STI #>NLAST
+02F9  88                 PI1:    LDA XL+
+02FA  54                         LMP
+02FB  5D 02                      STI #2
+02FD  00                         STI #0
+02FE  08 02                      LDA #2
+0300  B8                         ADDS XL
+0301  08 00                      LDA #0
+0303  1D 09                      ADC XH
+0305  99                         STA XH
+0306  A5                         INC I0
+0307  33 02 F9                   JNZ PI1
+030A  A6                         INC I1
+030B  33 02 F9                   JNZ PI1
+030E  60 23                      LDM OUT
+0310  00                         STI #0
+0311  61 24                      LDM HELD
+0313  FF                         STI #NEVER
+0314  00                         STI #0                  ; (NINES)
+                         ; ---- a pass
+0315  61 08              PI2:    LDM XL
+0317  BC                         STI #<ENDCELL
+0318  12                         STI #>ENDCELL
+0319  D5                         LDM I0
+031A  5F                         STI #<LAST
+031B  59 01                      STI #>LAST
+031D  61 20                      LDM DD0
+031F  BD                         STI #<ENDDIV
+0320  02                         STI #>ENDDIV
+0321  D0                         LDM Q
+0322  00                         STI #0
+                         ; ---- W = q i. q has five bits: the highest first, W doubles each time and i is added if the bit is on
+0323  80                 PI3:    LDA Q
+0324  04                         ADD A                   ; the five bits go to the top
+0325  04                         ADD A
+0326  04                         ADD A
+0327  90                         STA Q
+0328  D1                         LDM W0
+0329  00                         STI #0
+032A  59 00                      STI #0
+032C  60 28                      LDM COUNT
+032E  FB                         STI #TIMES-5
+032F  81                 PI4:    LDA W0
+0330  04                         ADD A
+0331  91                         STA W0
+0332  82                         LDA W1
+0333  05                         ADC A
+0334  92                         STA W1
+0335  80                         LDA Q
+0336  04                         ADD A
+0337  90                         STA Q
+0338  3D 3E                      JNC PI5
+033A  85                         LDA I0
+033B  B1                         ADDS W0
+033C  86                         LDA I1
+033D  F2                         ADCS W1
+033E  20 28              PI5:    INC COUNT
+0340  3B 2F                      JNZ PI4
+                         ; ---- W = W + 10 a(i): a is taken as E, and E times 2 and times 8 go in
+0342  88                         LDA XL+
+0343  54                         LMP
+0344  10                         LDA M+
+0345  5B 10                      STA CH
+0347  88                         LDA XL+
+0348  54                         LMP
+0349  5A                         INM
+034A  10                         LDA M+
+034B  94                         STA E1
+034C  18 10                      LDA CH
+034E  04                         ADD A
+034F  93                         STA E0
+0350  84                         LDA E1
+0351  05                         ADC A
+0352  94                         STA E1
+0353  83                         LDA E0
+0354  B1                         ADDS W0
+0355  84                         LDA E1
+0356  F2                         ADCS W1
+0357  83                         LDA E0
+0358  04                         ADD A
+0359  93                         STA E0
+035A  84                         LDA E1
+035B  05                         ADC A
+035C  94                         STA E1
+035D  83                         LDA E0
+035E  04                         ADD A
+035F  93                         STA E0
+0360  84                         LDA E1
+0361  05                         ADC A
+0362  94                         STA E1
+0363  83                         LDA E0
+0364  B1                         ADDS W0
+0365  84                         LDA E1
+0366  F2                         ADCS W1
+                         ; ---- the first cell is divided by 1: q is W
+0367  85                         LDA I0
+0368  0B 01                      XOR #1
+036A  1A 06                      OR  I1
+036C  3A DC                      JZ  PI9
+                         ; ---- q = W / E, and W is what is left. The answer has five bits, so E starts as 16 times the divisor
+036E  18 21                      LDA DD1
+0370  94                         STA E1
+0371  18 20                      LDA DD0
+0373  04                         ADD A
+0374  93                         STA E0
+0375  84                         LDA E1
+0376  05                         ADC A
+0377  94                         STA E1
+0378  83                         LDA E0
+0379  04                         ADD A
+037A  93                         STA E0
+037B  84                         LDA E1
+037C  05                         ADC A
+037D  94                         STA E1
+037E  83                         LDA E0
+037F  04                         ADD A
+0380  93                         STA E0
+0381  84                         LDA E1
+0382  05                         ADC A
+0383  94                         STA E1
+0384  83                         LDA E0
+0385  04                         ADD A
+0386  93                         STA E0
+0387  84                         LDA E1
+0388  05                         ADC A
+0389  94                         STA E1
+038A  D0                         LDM Q
+038B  00                         STI #0
+038C  60 28                      LDM COUNT
+038E  FB                         STI #TIMES-5
+038F  81                 PI6:    LDA W0                  ; W - E: if it goes, the bit is a 1
+0390  1E 03                      SUB E0
+0392  5B 10                      STA CH
+0394  82                         LDA W1
+0395  1F 04                      SBB E1
+0397  3C A2                      JC  PI7
+0399  92                         STA W1
+039A  18 10                      LDA CH
+039C  91                         STA W0
+039D  08 80                      LDA #$80                ; carry on
+039F  04                         ADD A
+03A0  38 A5                      JMP PI8
+03A2  08 00              PI7:    LDA #0                  ; carry off
+03A4  04                         ADD A
+03A5  80                 PI8:    LDA Q
+03A6  05                         ADC A
+03A7  90                         STA Q
+03A8  84                         LDA E1                  ; E = E / 2. (q is below 32, so its shift left no carry to come in at the top)
+03A9  00                         SHR A
+03AA  94                         STA E1
+03AB  83                         LDA E0
+03AC  00                         SHR A
+03AD  93                         STA E0
+03AE  20 28                      INC COUNT
+03B0  3B 8F                      JNZ PI6
+                         ; ---- a(i) = W. Then the cell before it
+03B2  89                         LDA XH                  ; A can hold the byte or the page that it goes to, not both. So the page waits
+03B3  C8 07                      LML XL,#PARK            ;   in page PARK, once for each byte, and LMH M+ fetches it from there
+03B5  58                         STA M+
+03B6  58                         STA M+
+03B7  81                         LDA W0
+03B8  C8 07                      LML XL,#PARK
+03BA  52                         LMH M+
+03BB  58                         STA M+
+03BC  82                         LDA W1
+03BD  C8 07                      LML XL,#PARK
+03BF  5A                         INM
+03C0  52                         LMH M+
+03C1  58                         STA M+
+03C2  08 FE                      LDA #-2
+03C4  B8                         ADDS XL
+03C5  3C CC                      JC  PI10
+03C7  08 FF                      LDA #-1
+03C9  1C 09                      ADD XH
+03CB  99                         STA XH
+03CC  08 FE              PI10:   LDA #-2                 ; the divisor goes down by 2, and i by 1
+03CE  24 20                      ADDS DD0
+03D0  08 FF                      LDA #-1
+03D2  25 21                      ADCS DD1
+03D4  08 FF                      LDA #-1
+03D6  B5                         ADDS I0
+03D7  08 FF                      LDA #-1
+03D9  F6                         ADCS I1
+03DA  38 23                      JMP PI3
+                         ; ---- the first cell: W is at most 110 or so. The digit is W / 10, and a(1) = W mod 10
+03DC  60 26              PI9:    LDM DIG
+03DE  00                         STI #0
+03DF  81                 PI11:   LDA W0
+03E0  0E 0A                      SUB #10
+03E2  3C E9                      JC  PI12
+03E4  91                         STA W0
+03E5  20 26                      INC DIG
+03E7  38 DF                      JMP PI11
+03E9  81                 PI12:   LDA W0
+03EA  4D 00 10                   LML #<CELLS,#>CELLS
+03ED  58                         STA M+
+03EE  59 00                      STI #0
+03F0  18 26                      LDA DIG
+03F2  0B 09                      XOR #9
+03F4  3B FA                      JNZ PI13
+03F6  20 25                      INC NINES
+03F8  38 15                      JMP PI2
+03FA  18 26              PI13:   LDA DIG
+03FC  0B 0A                      XOR #10
+03FE  33 04 20                   JNZ PI16
+                         ; ---- a 10: the held digit goes up by 1, and the 9s after it are 0s. A 0 is held
+0401  18 24                      LDA HELD
+0403  0C 01                      ADD #1
+0405  62 54 04 0B 04 48          CALL DIGIT
+040B  18 25              PI14:   LDA NINES
+040D  3A 1B                      JZ  PI15
+040F  08 00                      LDA #0
+0411  62 54 04 17 04 48          CALL DIGIT
+0417  21 25                      DEC NINES
+0419  38 0B                      JMP PI14
+041B  60 24              PI15:   LDM HELD
+041D  00                         STI #0
+041E  38 3E                      JMP PI18
+                         ; ---- a digit below 9: the held one is right, and so are its 9s. This one is held
+0420  18 24              PI16:   LDA HELD
+0422  3E 2A                      JN  PI17
+0424  62 54 04 2A 04 48          CALL DIGIT
+042A  18 25              PI17:   LDA NINES
+042C  3A 3A                      JZ  PI19
+042E  08 09                      LDA #9
+0430  62 54 04 36 04 48          CALL DIGIT
+0436  21 25                      DEC NINES
+0438  38 2A                      JMP PI17
+043A  18 26              PI19:   LDA DIG
+043C  5B 24                      STA HELD
+043E  18 23              PI18:   LDA OUT
+0440  0E 64                      SUB #100
+0442  34 03 15                   JC  PI2
+0445  30 01 27                   JMP DONE
+
+                         ; ---- print the digit in A, if fewer than 100 are out. A point follows the 3, and a space every 10 decimals
+0448  5B 27              DIGIT:  STA KEEP
+044A  18 23                      LDA OUT
+044C  0E 64                      SUB #100
+044E  3D 8C                      JNC DIGIT3
+0450  18 27                      LDA KEEP
+0452  0C 30                      ADD #'0'
+0454  62 50 04 5A 06 22          CALL TX
+045A  20 23                      INC OUT
+045C  0B 01                      XOR #1
+045E  3B 6A                      JNZ DIGIT1
+0460  08 2E                      LDA #'.'
+0462  62 50 04 68 06 22          CALL TX
+0468  63 54                      RET DIGIT
+046A  18 23              DIGIT1: LDA OUT                 ; 11, 21, 31 ...: ten more decimals are out
+046C  0E 01                      SUB #1
+046E  0E 0A              DIGIT2: SUB #10
+0470  3A 76                      JZ  DIGIT4
+0472  3D 6E                      JNC DIGIT2
+0474  63 54                      RET DIGIT
+0476  18 23              DIGIT4: LDA OUT
+0478  0B 33                      XOR #51
+047A  3B 84                      JNZ DIGIT5
+047C  62 52 04 82 06 41          CALL CRLF               ; a new line after fifty
+0482  63 54                      RET DIGIT
+0484  08 20              DIGIT5: LDA #' '
+0486  62 50 04 8C 06 22          CALL TX
+048C  63 54              DIGIT3: RET DIGIT
+
+                         ; ============================================================
+                         ;  1 to 7: Rugg and Feldman's benchmarks, each 100 times. Numbers are whole, of 16 bits, and * and /
+                         ;  are the two routines below, as a compiler would have it: even K/2 is a division.
+                         ; ============================================================
+                                 MACRO LOADK             ; N = K, for MUL or DIV
+                                 LDA K0
+                                 STA N0
+                                 LDA K1
+                                 STA N1
+                                 ENDM
+048E  60 11              RUGG:   LDM ROUND
+0490  9C                         STI #TIMES-100
+0491  61 08              RF0:    LDM K0
+0493  00                         STI #0
+0494  00                         STI #0
+0495  18 14                      LDA WHICH
+0497  3A C9                      JZ  RF1
+0499  0E 01                      SUB #1
+049B  3A CB                      JZ  RF2
+049D  0E 01                      SUB #1
+049F  3A D9                      JZ  RF3
+04A1  0E 01                      SUB #1
+04A3  32 05 11                   JZ  RF4
+04A6  0E 01                      SUB #1
+04A8  32 05 4E                   JZ  RF5
+04AB  30 05 6B                   JMP RF6
+04AE  20 11              RFEND:  INC ROUND
+04B0  3B 91                      JNZ RF0
+04B2  18 14                      LDA WHICH               ; print what came out: K for the first two, and A for the others
+04B4  0E 02                      SUB #2
+04B6  3C BC                      JC  RFEND1
+04B8  8A                         LDA A0
+04B9  98                         STA K0
+04BA  8B                         LDA A1
+04BB  99                         STA K1
+04BC                     RFEND1: LOADK
+04BC  88                           + LDA K0
+04BD  90                           + STA N0
+04BE  89                           + LDA K1
+04BF  91                           + STA N1
+04C0  62 52 04 C6 05 FD          CALL NUMBER
+04C6  30 01 27                   JMP DONE
+
+                                 MACRO UPK               ; K = K + 1, and go on at the label on the next line
+                                 INC K0
+                                 JNZ \1
+                                 INC K1
+                                 ENDM
+                                 MACRO AGAIN             ; IF K < 1000 THEN go to
+                                 LDA K0
+                                 SUB #<1000
+                                 LDA K1
+                                 SBB #>1000
+                                 JC  \1
+                                 JMP RFEND
+                                 ENDM
+                                 MACRO NUMD              ; D = a number
+                                 LDM D0
+                                 STI #<\1
+                                 STI #>\1
+                                 ENDM
+
+                         ; ---- 1: FOR K=1 TO 1000: NEXT K.    2: K=K+1: IF K<1000 THEN go round. As machine code they are the same
+04C9  38 CB              RF1:    JMP RF2
+04CB                     RF2:    UPK RF2U
+04CB  A8                           + INC K0
+04CC  3B CF                        + JNZ RF2U
+04CE  A9                           + INC K1
+04CF                     RF2U:   AGAIN RF2
+04CF  88                           + LDA K0
+04D0  0E E8                        + SUB #<1000
+04D2  89                           + LDA K1
+04D3  0F 03                        + SBB #>1000
+04D5  3C CB                        + JC RF2
+04D7  38 AE                        + JMP RFEND
+
+                         ; ---- 3: and A = K/K*K+K-K
+04D9                     RF3:    UPK RF3U
+04D9  A8                           + INC K0
+04DA  3B DD                        + JNZ RF3U
+04DC  A9                           + INC K1
+04DD                     RF3U:   LOADK
+04DD  88                           + LDA K0
+04DE  90                           + STA N0
+04DF  89                           + LDA K1
+04E0  91                           + STA N1
+04E1  62 50 04 E7 05 0B          CALL KTOD
+04E7  62 50 04 ED 05 DB          CALL DIV
+04ED  62 50 04 F3 05 AB          CALL MUL                ; (D is still K)
+04F3  88                         LDA K0
+04F4  B0                         ADDS N0
+04F5  89                         LDA K1
+04F6  F1                         ADCS N1
+04F7  80                         LDA N0
+04F8  1E 08                      SUB K0
+04FA  9A                         STA A0
+04FB  81                         LDA N1
+04FC  1F 09                      SBB K1
+04FE  9B                         STA A1
+04FF                             AGAIN RF3
+04FF  88                           + LDA K0
+0500  0E E8                        + SUB #<1000
+0502  89                           + LDA K1
+0503  0F 03                        + SBB #>1000
+0505  34 04 D9                     + JC RF3
+0508  30 04 AE                     + JMP RFEND
+050B  88                 KTOD:   LDA K0
+050C  92                         STA D0
+050D  89                         LDA K1
+050E  93                         STA D1
+050F  63 50                      RET KTOD
+
+                         ; ---- 4: and A = K/2*3+4-5
+0511                     RF4:    UPK RF4U
+0511  A8                           + INC K0
+0512  3B 15                        + JNZ RF4U
+0514  A9                           + INC K1
+0515  62 52 05 1B 05 26  RF4U:   CALL SUM4
+051B                             AGAIN RF4
+051B  88                           + LDA K0
+051C  0E E8                        + SUB #<1000
+051E  89                           + LDA K1
+051F  0F 03                        + SBB #>1000
+0521  3C 11                        + JC RF4
+0523  30 04 AE                     + JMP RFEND
+0526                     SUM4:   LOADK
+0526  88                           + LDA K0
+0527  90                           + STA N0
+0528  89                           + LDA K1
+0529  91                           + STA N1
+052A                             NUMD 2
+052A  D2                           + LDM D0
+052B  02                           + STI #<2
+052C  59 00                        + STI #>2
+052E  62 50 05 34 05 DB          CALL DIV
+0534                             NUMD 3
+0534  D2                           + LDM D0
+0535  03                           + STI #<3
+0536  59 00                        + STI #>3
+0538  62 50 05 3E 05 AB          CALL MUL
+053E  08 04                      LDA #4
+0540  B0                         ADDS N0
+0541  08 00                      LDA #0
+0543  F1                         ADCS N1
+0544  80                         LDA N0
+0545  0E 05                      SUB #5
+0547  9A                         STA A0
+0548  81                         LDA N1
+0549  0F 00                      SBB #0
+054B  9B                         STA A1
+054C  63 52                      RET SUM4
+
+                         ; ---- 5: and a GOSUB to a RETURN
+054E                     RF5:    UPK RF5U
+054E  A8                           + INC K0
+054F  3B 52                        + JNZ RF5U
+0551  A9                           + INC K1
+0552  62 52 05 58 05 26  RF5U:   CALL SUM4
+0558  62 50 05 5E 05 69          CALL NOTHING
+055E                             AGAIN RF5
+055E  88                           + LDA K0
+055F  0E E8                        + SUB #<1000
+0561  89                           + LDA K1
+0562  0F 03                        + SBB #>1000
+0564  3C 4E                        + JC RF5
+0566  30 04 AE                     + JMP RFEND
+0569  63 50              NOTHING: RET NOTHING
+
+                         ; ---- 6: and FOR L=1 TO 5: NEXT L.    7: and in that, M(L)=A
+056B                     RF6:    UPK RF6U
+056B  A8                           + INC K0
+056C  3B 6F                        + JNZ RF6U
+056E  A9                           + INC K1
+056F  62 52 05 75 05 26  RF6U:   CALL SUM4
+0575  62 50 05 7B 05 69          CALL NOTHING
+057B  60 0C                      LDM L0
+057D  01                         STI #1
+057E  18 14                      LDA WHICH
+0580  0B 06                      XOR #6
+0582  3A 8B                      JZ  RF7
+0584  AC                 RF6B:   INC L0
+0585  0E 06                      SUB #6
+0587  3C 84                      JC  RF6B
+0589  38 A0                      JMP RF8
+058B  8C                 RF7:    LDA L0                  ; the address of M(L): two bytes for each
+058C  04                         ADD A
+058D  5B 27                      STA KEEP
+058F  8A                         LDA A0
+0590  4F 27 08                   LML KEEP,#>ARRAY
+0593  58                         STA M+
+0594  20 27                      INC KEEP
+0596  8B                         LDA A1
+0597  4F 27 08                   LML KEEP,#>ARRAY
+059A  58                         STA M+
+059B  AC                         INC L0
+059C  0E 06                      SUB #6
+059E  3C 8B                      JC  RF7
+05A0                     RF8:    AGAIN RF6
+05A0  88                           + LDA K0
+05A1  0E E8                        + SUB #<1000
+05A3  89                           + LDA K1
+05A4  0F 03                        + SBB #>1000
+05A6  3C 6B                        + JC RF6
+05A8  30 04 AE                     + JMP RFEND
+
+                         ; ---- N = N * D, the low 16 bits. As long as N is not 0: if its lowest bit is on, add D to the sum. Then N / 2 and D * 2
+05AB  D4                 MUL:    LDM R0
+05AC  00                         STI #0
+05AD  59 00                      STI #0
+05AF  82                         LDA D0                  ; (D is kept for who called: this works on a copy, in S)
+05B0  5B 29                      STA S0
+05B2  83                         LDA D1
+05B3  5B 2A                      STA S1
+05B5  08 00              MUL1:   LDA #0                  ; carry off
+05B7  04                         ADD A
+05B8  81                         LDA N1
+05B9  00                         SHR A
+05BA  91                         STA N1
+05BB  80                         LDA N0
+05BC  00                         SHR A
+05BD  90                         STA N0
+05BE  3D C6                      JNC MUL2
+05C0  18 29                      LDA S0
+05C2  B4                         ADDS R0
+05C3  18 2A                      LDA S1
+05C5  F5                         ADCS R1
+05C6  18 29              MUL2:   LDA S0
+05C8  04                         ADD A
+05C9  5B 29                      STA S0
+05CB  18 2A                      LDA S1
+05CD  05                         ADC A
+05CE  5B 2A                      STA S1
+05D0  80                         LDA N0
+05D1  1A 01                      OR  N1
+05D3  3B B5                      JNZ MUL1
+05D5  84                         LDA R0
+05D6  90                         STA N0
+05D7  85                         LDA R1
+05D8  91                         STA N1
+05D9  63 50                      RET MUL
+
+                         ; ---- N = N / D, and R what is left. Sixteen times: N moves left into R, and if D goes into R a 1 comes into N
+05DB  D4                 DIV:    LDM R0
+05DC  00                         STI #0
+05DD  59 00                      STI #0
+05DF  D6                         LDM BITS
+05E0  F0                         STI #TIMES-16
+05E1  80                 DIV1:   LDA N0
+05E2  B0                         ADDS N0
+05E3  81                         LDA N1
+05E4  F1                         ADCS N1
+05E5  84                         LDA R0
+05E6  F4                         ADCS R0
+05E7  85                         LDA R1
+05E8  F5                         ADCS R1
+05E9  84                         LDA R0
+05EA  1E 02                      SUB D0
+05EC  5B 29                      STA S0
+05EE  85                         LDA R1
+05EF  1F 03                      SBB D1
+05F1  3C F8                      JC  DIV2
+05F3  95                         STA R1
+05F4  18 29                      LDA S0
+05F6  94                         STA R0
+05F7  A0                         INC N0
+05F8  A6                 DIV2:   INC BITS
+05F9  3B E1                      JNZ DIV1
+05FB  63 50                      RET DIV
+
+                         ; ============================================================
+                         ;  The terminal
+                         ; ============================================================
+                         ; ---- print N, by dividing it by 10 again and again: the digits come last first
+05FD  60 0C              NUMBER: LDM L0
+05FF  80                         STI #DIGITS
+0600                     NUMB1:  NUMD 10
+0600  D2                           + LDM D0
+0601  0A                           + STI #<10
+0602  59 00                        + STI #>10
+0604  62 50 06 0A 05 DB          CALL DIV
+060A  84                         LDA R0
+060B  0C 30                      ADD #'0'
+060D                             PUSH L0
+060D  FC                           + STA (L0)
+060E  AC                           + INC L0
+060F  80                         LDA N0
+0610  1A 01                      OR  N1
+0612  3B 00                      JNZ NUMB1
+0614  EC                 NUMB2:  POP L0
+0615  62 50 06 1B 06 22          CALL TX
+061B  8C                         LDA L0
+061C  0B 80                      XOR #DIGITS
+061E  3B 14                      JNZ NUMB2
+0620  63 52                      RET NUMBER
+
+0622  5B 10              TX:     STA CH                  ; send A
+0624  18 FD              TX1:    LDA LSR
+0626  09 20                      AND #$20
+0628  3A 24                      JZ  TX1
+062A  18 10                      LDA CH
+062C  5B F8                      STA RBR
+062E  63 50                      RET TX
+0630  9F                 PRINT:  STA TP                  ; send the text at A, in page TXT
+0631  CF 02              PRINT1: LML TP,#>TXT
+0633  10                         LDA M+
+0634  3A 3F                      JZ  PRINT2
+0636  62 50 06 3C 06 22          CALL TX
+063C  AF                         INC TP
+063D  38 31                      JMP PRINT1
+063F  63 52              PRINT2: RET PRINT
+0641  08 0D              CRLF:   LDA #13
+0643  62 50 06 49 06 22          CALL TX
+0649  08 0A                      LDA #10
+064B  62 50 06 51 06 22          CALL TX
+0651  63 52                      RET CRLF
+

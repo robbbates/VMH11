@@ -1,0 +1,60 @@
+PROGRAM QUEENS;
+(* Eight queens on a chess board, and none can take another. A
+   procedure that calls itself, and three sets that say which lines
+   are taken. There are 92 ways. *)
+CONST N = 8;
+VAR PLACE: ARRAY [1..N] OF INTEGER;
+    COLUMNS: SET OF 1..N;
+    UPS: SET OF 0..16;
+    DOWNS: SET OF 0..16;
+    WAYS: INTEGER;
+
+  PROCEDURE SHOW;
+  VAR R, C: INTEGER;
+  BEGIN
+    WAYS := WAYS + 1;
+    WRITE(WAYS:3, ':');
+    FOR R := 1 TO N DO WRITE(' ', CHR(ORD('A') + R - 1), PLACE[R]);
+    IF WAYS = 1 THEN
+      BEGIN
+        WRITELN;
+        FOR R := N DOWNTO 1 DO
+          BEGIN
+            WRITE('     ');
+            FOR C := 1 TO N DO
+              IF PLACE[C] = R THEN WRITE(' Q') ELSE WRITE(' .');
+            WRITELN
+          END
+      END
+    ELSE
+      IF ODD(WAYS) THEN WRITELN ELSE WRITE('    ')
+  END;
+
+  PROCEDURE TRY(R: INTEGER);
+  VAR C: INTEGER;
+  BEGIN
+    IF R > N THEN SHOW
+    ELSE
+      FOR C := 1 TO N DO
+        IF NOT (C IN COLUMNS) THEN
+          IF NOT (R + C IN UPS) THEN
+            IF NOT (R - C + N IN DOWNS) THEN
+              BEGIN
+                PLACE[R] := C;
+                COLUMNS := COLUMNS + [C];
+                UPS := UPS + [R + C];
+                DOWNS := DOWNS + [R - C + N];
+                TRY(R + 1);
+                COLUMNS := COLUMNS - [C];
+                UPS := UPS - [R + C];
+                DOWNS := DOWNS - [R - C + N]
+              END
+  END;
+
+BEGIN
+  WAYS := 0;
+  COLUMNS := []; UPS := []; DOWNS := [];
+  TRY(1);
+  WRITELN;
+  WRITELN(WAYS, ' WAYS')
+END.

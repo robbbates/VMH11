@@ -1,0 +1,194 @@
+#9:ERRORS
+WHICH? A
+
+Divide by zero
+S# 1, P# 1, I# 68
+Type <space> to continue 
+
+
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]X
+
+Execute what file? #9:ERRORS
+WHICH? B
+
+Divide by zero
+S# 1, P# 1, I# 75
+Type <space> to continue 
+
+
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]X
+
+Execute what file? #9:ERRORS
+WHICH? C
+
+Value range error
+S# 1, P# 1, I# 85
+Type <space> to continue 
+
+
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]X
+
+Execute what file? #9:ERRORS
+WHICH? D
+
+Floating point error
+S# 1, P# 1, I# 102
+Type <space> to continue 
+
+
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]X
+
+Execute what file? #9:ERRORS
+WHICH? E
+
+Floating point error
+S# 1, P# 1, I# 113
+Type <space> to continue 
+
+
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]X
+
+Execute what file? #9:ERRORS
+WHICH? F
+
+Floating point error
+S# 1, P# 1, I# 125
+Type <space> to continue 
+
+
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]X
+
+Execute what file? #9:ERRORS
+WHICH? G
+
+Floating point error
+S# 1, P# 1, I# 135
+Type <space> to continue 
+
+
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]X
+
+Execute what file? #9:ERRORS
+WHICH? H
+
+Integer overflow
+S# 1, P# 1, I# 147
+Type <space> to continue 
+
+
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]X
+
+Execute what file? #9:ERRORS
+WHICH? I
+
+Value range error
+S# 1, P# 1, I# 156
+Type <space> to continue 
+
+
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]X
+
+Execute what file? #9:ERRORS
+WHICH? J
+
+Programmed HALT
+S# 1, P# 1, I# 162
+Type <space> to continue 
+
+
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]X
+
+Execute what file? #9:ERRORS
+WHICH? K
+
+Floating point error
+S# 1, P# 1, I# 171
+Type <space> to continue 
+
+
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]X
+
+Execute what file? #9:ERRORS
+WHICH? L
+
+Integer overflow
+S# 1, P# 1, I# 184
+Type <space> to continue 
+
+
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]X
+
+Execute what file? #9:ERRORS
+WHICH? N
+
+Integer overflow
+S# 1, P# 1, I# 213
+Type <space> to continue 
+
+
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]

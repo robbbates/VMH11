@@ -1,0 +1,32 @@
+GAL22V10
+SOUND
+
+CLKD     D0       D1       D2       D3       D4       D5       D6       D7       SEL      CWR      GND
+A0       Q0       Q1       Q2       Q3       Q4       Q5       Q6       Q7       WE       HALF     VCC
+
+; A write to the card's first address: the byte stands here, for as long as the sound chip needs it.
+
+Q0.R     = SEL * /CWR * /A0 * D0 + /SEL * Q0 + CWR * Q0 + A0 * Q0
+Q1.R     = SEL * /CWR * /A0 * D1 + /SEL * Q1 + CWR * Q1 + A0 * Q1
+Q2.R     = SEL * /CWR * /A0 * D2 + /SEL * Q2 + CWR * Q2 + A0 * Q2
+Q3.R     = SEL * /CWR * /A0 * D3 + /SEL * Q3 + CWR * Q3 + A0 * Q3
+Q4.R     = SEL * /CWR * /A0 * D4 + /SEL * Q4 + CWR * Q4 + A0 * Q4
+Q5.R     = SEL * /CWR * /A0 * D5 + /SEL * Q5 + CWR * Q5 + A0 * Q5
+Q6.R     = SEL * /CWR * /A0 * D6 + /SEL * Q6 + CWR * Q6 + A0 * Q6
+Q7.R     = SEL * /CWR * /A0 * D7 + /SEL * Q7 + CWR * Q7 + A0 * Q7
+
+; A write to its second address: bit 0 is the sound chip's /WE.
+
+WE.R     = SEL * /CWR * A0 * D0 + /SEL * WE + CWR * WE + /A0 * WE
+
+; The clock by two: 3.6864 MHz.
+
+HALF.R   = /HALF
+
+DESCRIPTION
+
+A TRIAL, for notes/box-plan.md: the helper of an SN76489 on a sound card.
+
+The sound chip wants its byte, and /WE low, for some 32 of its clocks, which is 9 millionths of a second or 64 steps. A write of this machine
+is over in half a step. So the byte is kept here, and a program does: byte, /WE low, wait, /WE high.
+All twelve inputs and all ten outputs are used.

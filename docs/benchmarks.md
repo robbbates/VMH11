@@ -1,0 +1,123 @@
+# Benchmarks
+
+How fast VMH11 is, against the machines of its time. Run on 29 December 2026 on a program that plays the machine step by step (`tools/model.c`), at 7.3728 MHz. It is held against the contents of the logic chips, and takes the same steps. **None of it is from a real board.**
+
+- [The sieve](#the-sieve), [Rugg and Feldman's BASIC benchmarks](#rugg-and-feldmans-basic-benchmarks), [B8Script, the same program everywhere](#b8script-the-same-program-everywhere), [the processors that it plays](#the-processors-that-it-plays)
+- [The benchmarks in the machine's own code](#the-benchmarks-in-the-machines-own-code), in ROM bank 25
+- [Why it is as fast as it is](#why-it-is-as-fast-as-it-is), and [what these numbers are not](#what-these-numbers-are-not)
+
+## The sieve
+
+Jim Gilbreath's sieve of Eratosthenes, BYTE, September 1981, and again in January 1983: 8,191 flags, ten times round, 1,899 primes. It was made to compare languages, and everybody ran it.
+
+**In machine code:**
+
+| | Clock | Seconds |
+|---|---|---|
+| 6502 (OSI Superboard, and given for the Apple II too) | 1 MHz | 13.9 |
+| Z80 | 4 MHz | 6.8 |
+| 6809 | 2 MHz | 5.1 |
+| 8088, as in the IBM PC | 5 MHz | 4.0 |
+| 8086 | 8 MHz | 1.9 |
+| **VMH11** | **7.37 MHz** | **0.83** |
+| 68000 | 8 MHz | 0.49 |
+
+**In higher languages, on the same work:**
+
+| | There | VMH11 |
+|---|---|---|
+| UCSD Pascal | Apple II 516 s, a Z80 239 s, Western Digital's Pascal MicroEngine 54 s | **62 s** |
+| BASIC with whole numbers | Apple II, Integer BASIC: 2,320 s | **51 s** (ten times one turn of 5.1 s) |
+| [B8Script](https://github.com/robbbates/B8Script) | see [below](#b8script-the-same-program-everywhere) | **34 s** |
+| [Forth](forth.md#the-sieve) | A 6502 265 s | **13.8 s** |
+
+UCSD Pascal is the fairest line here: it is the same compiler and the same p-code, on another p-machine. The MicroEngine was a chip made to run p-code and nothing else.
+
+## Rugg and Feldman's BASIC benchmarks
+
+Seven small programs, Kilobaud, June 1977, each a loop of 1,000 with a little more in it than the last. Seconds:
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| **VMH11, its BASIC (whole numbers)** | **0.03** | **0.11** | **0.27** | **0.23** | **0.28** | **0.51** | **0.86** |
+| **VMH11, its BASIC with decimals** | **0.04** | **0.14** | **0.36** | **0.65** | **0.70** | **0.95** | **1.44** |
+| Apple II, Integer BASIC (whole numbers) | 1.3 | 3.1 | 7.2 | 7.2 | 8.8 | 18.5 | 28.0 |
+| BBC Micro, 2 MHz | 0.6 | 3.2 | 8.1 | 8.8 | 9.9 | 14.3 | 21.9 |
+| IBM PC | 1.5 | 5.2 | 12.1 | 12.6 | 13.6 | 23.5 | 37.4 |
+| VIC-20 | 1.4 | 8.3 | 15.5 | 17.1 | 18.3 | 27.2 | 42.7 |
+| Apple II, Applesoft | 1.3 | 8.5 | 16.0 | 17.8 | 19.1 | 28.6 | 44.8 |
+| Altair 8800b, 12K Extended BASIC | 1.9 | 7.5 | 20.6 | 20.9 | 22.1 | 37.0 | 58.5 |
+| Control Data Cyber 174, a mainframe | 0.08 | 0.07 | 0.15 | 0.15 | 0.24 | 0.80 | 1.04 |
+
+**Only the Apple's Integer BASIC is a fair match,** and VMH11 is 32 times as fast in the last one. The others work with a decimal point, which costs a lot in software. For that there is the same program under Microsoft
+BASIC on [this machine's Apple 1](apple1.md): 51 seconds for number 7, where the real processor would take 47. So with a decimal point, and a 6502 played in between, it is an ordinary machine of 1977.
+
+**The BASIC with decimals does the same arithmetic as the others here,** and takes 1.44 seconds for number 7, against the IBM PC's 37.4. Its own trick helps: a number stays whole for as long as it can, and most of these are whole.
+
+## B8Script, the same program everywhere
+
+The same `.B8S` files on B8Script's own interpreters. The other processors' times are worked out from [their counts of clock cycles](https://github.com/robbbates/B8Script), for the fast builds, which check nothing. VMH11's are for ROM bank 0, which
+checks everything as it goes.
+
+| Seconds | VMH11 | Z80, 4 MHz | 8080, 2 MHz | 6502, 1.02 MHz | 6809, 0.89 MHz |
+|---|---|---|---|---|---|
+| SIEVE, 1 turn | **3.4** | 11.0 | 21.8 | 29.0 | 19.8 |
+| PI, 100 digits | **10.0** | 37.2 | | | |
+| MANDEL | **5.4** | 16.0 | | | |
+
+## The processors that it plays
+
+Here another processor's instructions are done one at a time by this machine's. What a real one would take is from the count of its own clock cycles.
+
+| ROM bank | Processor | How fast |
+|---|---|---|
+| 8 | 8080, for CP/M | 1.14 of a 2 MHz one, over six programs |
+| 9 | Z80, for CP/M | About a 2 MHz one: 0.61 to 1.10 |
+| 10 | 6809, for FLEX | 0.69 to 0.77 of a 1 MHz one, and 1.04 while TSC's assembler works, since the ROM does part of its work with files |
+| 11 | 65C02, the Apple 1 | 0.86 to 0.89 of a real Apple 1 |
+| 12 | 65C02, the KIM-1 | 0.54 to 0.73 of a real KIM-1, over the 65C02's own test programs. It is the Apple 1's core, 0.5 to 0.6% slower for the ports and the time. A game's pauses take as long as they did |
+| 13 | PDP-8, for OS/8 | About 190,000 instructions a second: half of a PDP-8/I. Loops that only wait are done at once, so some programs feel quicker than that |
+| 14 | PDP-11/40, for MINI-UNIX | 9 microseconds for an average instruction, over a session of Unix, and 11 if none is done together with others. A real 11/40 took some 2 (remembered, not looked up). Compared by the job it is nearer to the PDP-11/10 that MINI-UNIX was made for: [how fast it is](unix.md#how-fast-it-is) |
+| 17 | CHIP-8 | About 51,000 instructions a second in its fastest game. Most games want 420 to 1,800, and leave nine tenths of the time |
+| 3 | The p-machine | 70,000 to 91,000 p-codes a second: eight times an Apple II |
+
+The Z80's row is from an earlier run, for two of its programs are Turbo Pascal's, which is not in the repository.
+
+## The benchmarks in the machine's own code
+
+ROM bank 25, [`bench.asm`](../banks/workshop/benchmarks/bench.asm): 1,619 bytes. A key runs one, and it says `DONE`. They do the work the way the other versions do it: each flag of the sieve is set, tested and cleared by itself, and nothing is unrolled.
+
+| Key | | Machine code | In B8Script | |
+|---|---|---|---|---|
+| `S` | The sieve, ten times | 0.83 s | 34.2 s | 41 times as fast |
+| `M` | MANDEL's picture, the same to the character | 0.59 s | 5.4 s | 9 times |
+| `P` | 100 digits of pi | 2.96 s | 10.0 s | 3.4 times |
+
+| Key, 100 times | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Seconds | 0.20 | 0.20 | 11.1 | 16.0 | 16.1 | 16.7 | 18.5 |
+| So machine code is this many times as fast as BASIC | 16 times | 52 | 2.4 | 1.4 | 1.8 | 3.0 | 4.7 |
+
+- **The sieve gains the most** because its work is adding and storing, and an interpreter spends nearly everything on finding out what to do.
+- **Pi gains the least of the three:** it is all multiplying and dividing, and the interpreter does those in machine code already.
+- **Rugg and Feldman's 3 to 7 are one division over and over.** `K/2` is a call of a routine that goes round sixteen times, as a plain compiler would have it. BASIC's own division has a shorter way for a divisor below 256, and nearly catches up.
+
+`python3 tools/test_bench.py --clone B8SCRIPT` checks what each prints, and times it. The bank is there for measuring only. If something wants the room, take it out of `tools/build_roms.sh`.
+
+## Why it is as fast as it is
+
+**It moves a byte in every step,** 7.4 million in a second. The sieve's inner loop is ten instructions in 23 steps, so about 3.2 million instructions in a second. A 6502 at 1 MHz does about a third of a million, and a Z80 at 4 MHz about half a million:
+they spend several clocks on each byte they fetch, and much of their time on fetching.
+
+What it lacks is width and registers. It works on eight bits at a time, has one register for sums and one pointer, and a multiplication is a loop. That is where a 68000 leaves it behind.
+
+## What these numbers are not
+
+- **Not from a board.** The model is held against the fuses, step by step, but it has no real chips in it.
+- **Not all from the same program.** The machine-code times of 1981 and 1983 are by many hands. Good programmers got a 1 MHz 6502 down to 3.3 seconds, and later to 1.4 to 1.8, with loops written out and tricks. VMH11's sieve has none of those either.
+- **Not all measured here.** The other machines' times are quoted.
+
+| From | |
+|---|---|
+| The sieve | *Apple Assembly Line*, [October 1981](https://www.txbobsc.com/aal/1981/aal8110.html) and [September 1985](https://www.txbobsc.com/aal/1985/aal8509.html), which quote BYTE. [6502.org](https://forum.6502.org/viewtopic.php?t=2097) for the 8088 and 8086. [Wikipedia](https://en.wikipedia.org/wiki/Byte_Sieve) for UCSD Pascal. [Code Archaeology](https://codearchaeology.dev/languages/assembler-motorola-6809/) for the 6809 |
+| BASIC | [The first article's table](https://www.scribd.com/document/795621881/BASIC-Benchmarks) for the Apple's Integer BASIC, the Altair and the Cyber. [The CPC wiki](https://www.cpcwiki.eu/index.php/BASIC_Benchmark) for the rest |

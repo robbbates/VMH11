@@ -1,0 +1,38 @@
+--- a/tools/test_gals.py	2026-12-29 06:59:53.320265031 -0600
++++ b/tools/test_gals.py	2026-12-29 07:09:45.359766785 -0600
+@@ -197,9 +197,13 @@
+     return len(writes & {s.number for s in steps.table().values()})
+ 
+ 
++fell = [0]
++def code_f(code):
++    return CODES[code][1]
++
++
+ def main(count=20000, seed=1):
+     steps.check()
+-    print(f'{quiet_in_reset()} steps write, and none of them while /RST is low')
+     random.seed(seed)
+     for _ in range(300):
+         Board()
+@@ -212,7 +216,12 @@
+         board.rom[before[0]] = code
+         if random.random() < 0.3:                   # bytes where things happen: ends of pages, 0, the UART's addresses
+             board.rom[before[0] + random.randrange(1, 4) & 16383] = random.choice((0, 1, 255, 254, 0xEF, 0xF0, 0xF7))
++        asks = random.random() < 0.3
++        board.net['IRQ'], board.net['INTR'] = (random.choice(((False, False), (False, True), (True, True))) if asks else (True, False))
+         want, took = model(board.rom, ram, *before), 0
++        kind = CODES[code][0].written.split()[0]
++        if asks and kind in ('DISP', 'LMPD') and code_f(code) & 1:
++            want = (before[0] + 1 & 16383, want[1], want[2], want[3] - 1 & 65535, want[4]); fell[0] += 1
+         while True:
+             board.step()
+             board.settle()
+@@ -226,6 +235,7 @@
+             sys.exit(f'WRONG: instruction {n}, ${code:02X} {CODES[code][0].written}\n  PC A CY MAR {before}\n  got  {got}, steps last\n  want {want}\n'
+                      f'  RAM {"the same" if ram == board.ram else "differs"}, IO {board.net["IO"]}')
+         seen[code] += 1
++    print('DISP or LMPD with F0 on while a line asked:', fell[0])
+     print(f'{count:,} instructions, {board.steps:,} steps, 300 power-ups: all right. {len(seen)} of {len(used)} codes, each {min(seen.values())} times or more')
+ 
+ 

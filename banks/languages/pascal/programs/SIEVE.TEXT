@@ -1,0 +1,30 @@
+PROGRAM SIEVE;
+(* The primes from 3 to 16383, by the sieve of Eratosthenes. The
+   benchmark of BYTE magazine, September 1981, with its 10 turns.
+   FLAGS[I] stands for the odd number I + I + 3. *)
+CONST SIZE = 8190;
+VAR FLAGS: ARRAY [0..SIZE] OF BOOLEAN;
+    I, PRIME, K, COUNT, TURN: INTEGER;
+BEGIN
+  WRITELN('10 TURNS');
+  FOR TURN := 1 TO 10 DO
+    BEGIN
+      COUNT := 0;
+      FOR I := 0 TO SIZE DO FLAGS[I] := TRUE;
+      FOR I := 0 TO SIZE DO
+        IF FLAGS[I] THEN
+          BEGIN
+            PRIME := I + I + 3;
+            K := I + PRIME;
+            WHILE K <= SIZE DO
+              BEGIN
+                FLAGS[K] := FALSE;
+                K := K + PRIME
+              END;
+            COUNT := COUNT + 1
+          END;
+      WRITE('.')
+    END;
+  WRITELN;
+  WRITELN(COUNT, ' PRIMES')
+END.

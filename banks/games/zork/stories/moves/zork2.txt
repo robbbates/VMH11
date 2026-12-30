@@ -1,0 +1,363 @@
+take lamp
+turn on lamp
+take sword
+south
+south
+south
+southwest
+south
+southeast
+in
+take matchbook
+take place mat
+take letter opener
+take newspaper
+take teapot
+out
+north
+northeast
+fill teapot with water
+look in teapot
+south
+southwest
+southwest
+northwest
+north
+north
+up
+move lid
+put mat under door
+put opener in keyhole
+take opener
+pull mat
+take key
+unlock door with key
+open door
+north
+take sphere
+south
+drop key
+drop opener
+down
+west
+north
+attack dragon with sword
+south
+attack dragon with sword
+south
+attack dragon with sword
+west
+west
+take ruby
+east
+east
+north
+north
+north
+open chest
+open chest
+take statuette
+south
+east
+wait
+east
+down
+south
+wait
+east
+wait
+east
+north
+wait
+wait
+wait
+north
+southwest
+southwest
+southeast
+take string
+northeast
+jump
+jump
+jump
+jump
+jump
+jump
+jump
+jump
+southeast
+say "a well"
+east
+take necklace
+east
+enter bucket
+pour water
+get out
+east
+drop teapot
+drop sword
+drop statuette
+drop ruby
+drop necklace
+drop newspaper
+take red cake
+take blue cake
+eat green cake
+east
+throw red cake in pool
+take candy
+west
+eat blue cake
+northwest
+turn off lamp
+robot, go east
+east
+robot, push triangular button
+robot, go south
+south
+take red sphere
+robot, lift cage
+take red sphere
+north
+west
+southeast
+turn on lamp
+drop rose
+take newspaper
+take necklace
+take ruby
+take statuette
+west
+put statuette in bucket
+put ruby in bucket
+put necklace in bucket
+east
+take teapot
+west
+enter bucket
+fill teapot
+get out
+drop teapot
+enter bucket
+take statuette
+get out
+west
+west
+northwest
+drop statuette
+drop newspaper
+drop matchbook
+open box
+southwest
+down
+give candy to lizard
+unlock door with key
+open door
+south
+west
+put blue sphere on sapphire stand
+put red sphere on ruby stand
+west
+turn off lamp
+attack aquarium with lamp
+take lamp
+take clear sphere
+east
+put clear sphere on diamond stand
+take black sphere
+south
+put black sphere in pentagram
+give key to demon
+north
+turn on lamp
+east
+north
+north
+take string
+northeast
+southeast
+east
+east
+enter bucket
+take ruby
+take necklace
+get out
+west
+west
+northwest
+take statuette
+take violin
+southwest
+southwest
+south
+west
+turn off lamp
+south
+give violin to demon
+give statuette to demon
+give necklace to demon
+give ruby to demon
+north
+turn on lamp
+east
+north
+north
+northeast
+northwest
+north
+north
+west
+west
+northeast
+east
+south
+take portrait
+north
+walk through curtain
+walk through south wall
+walk through north wall
+take bills
+walk through north wall
+drop bills
+drop portrait
+west
+west
+take portrait
+take bills
+walk through curtain
+south
+east
+east
+south
+south
+southeast
+southwest
+southwest
+south
+west
+turn off lamp
+south
+give bills to demon
+give portrait to demon
+north
+turn on lamp
+east
+north
+north
+northeast
+take matchbook
+take newspaper
+north
+take brick
+south
+northwest
+west
+west
+south
+enter basket
+open receptacle
+put newspaper in receptacle
+light match
+light newspaper with match
+look
+look
+wait
+land
+tie wire to hook
+get out
+take coin
+south
+take purple book
+open purple book
+take stamp
+north
+drop purple book
+enter basket
+untie wire
+turn off lamp
+look
+look
+look
+look
+look
+look
+look
+land
+tie wire to hook
+get out
+south
+put brick in hole
+put string in brick
+light match
+light string with match
+north
+south
+take crown
+north
+enter basket
+untie wire
+turn on lamp
+close receptacle
+look
+look
+look
+look
+look
+look
+look
+look
+look
+look
+look
+get out
+north
+get out
+north
+east
+east
+southeast
+southwest
+southwest
+south
+west
+turn off lamp
+south
+give stamp to demon
+give coin to demon
+give crown to demon
+demon, give me the wand
+take wand
+north
+turn on lamp
+east
+north
+north
+northeast
+south
+wave wand at menhir
+say "float"
+southwest
+take collar
+northeast
+south
+down
+down
+take club
+southeast
+northeast
+northwest
+southwest
+south
+down
+drop club
+put collar on dog
+east
+open door
+south
+inventory
+score
+diagnose
+close door
+turn off lamp
+open secret door
+south

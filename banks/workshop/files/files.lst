@@ -1,0 +1,1766 @@
+                         ; ============================================================
+                         ;  FILES: a file manager for the SD card, for a ROM bank of its own.
+                         ;  It lists the card, takes files from a PC over the serial line and sends them back.
+                         ;
+                         ;       L               list the files. L B8S: only those whose names end in .B8S
+                         ;       R NAME          receive a file by XMODEM, and keep it as NAME
+                         ;       R               receive any number of files by YMODEM: the PC says what they are called
+                         ;       S NAME          send a file by XMODEM
+                         ;       D NAME          delete a file
+                         ;
+                         ;  XMODEM in short. The file goes in blocks of 128 bytes, or of 1,024. A block is
+                         ;
+                         ;       SOH (128) or STX (1,024),  its number,  255 less its number,  the bytes,  two of CRC
+                         ;
+                         ;  The receiver starts it, by sending C ("send me blocks with a CRC") every three seconds. It
+                         ;  answers each block: ACK, good, go on. NAK, bad, send that one again. After the last block the
+                         ;  sender sends EOT. CAN from either side stops it all.
+                         ;
+                         ;  A block is always full, so the last one is filled up with Ctrl-Z. XMODEM does not say how long
+                         ;  the file really is. YMODEM is the same but for one block more before the file, number 0,
+                         ;  with its name and its length in it. And after the last file comes one with no name.
+                         ;
+                         ;  A file is written to a free place on the card, and gets its name only when all of it is
+                         ;  there. So a transfer that breaks off leaves an older file of that name as it was.
+                         ;
+                         ;  In this ROM X, S and B are pointers, each of two cells with the low half first.
+                         ; ============================================================
+
+                         ; ---- page $FE: cells. The first 16 are the registers: 0 to 7 for values, 8 to 15 for pointers
+                         CRCL    = $00           ; the CRC of a block
+                         CRCH    = $01
+                         SDT     = $02           ; a byte on its way somewhere
+                         SDS     = $03           ; the card: the byte going out and coming in,
+                         SDB     = $04           ;   and the count of its bits
+                         CNTL    = $05           ; counts the bytes of a block, up to 0
+                         CNTH    = $06
+                         CH      = $07           ; the byte that TX sends
+                         XL      = $08           ; X: where in memory the card's bytes go to or come from
+                         XH      = $09
+                         SL      = $0A           ; S: where in SBUF the file has got to
+                         SH      = $0B
+                         BL      = $0C           ; B: a place in BBUF
+                         BH      = $0D
+                         TP      = $0E           ; a text, or a digit's place
+                         SDP     = $0F           ; the card: a pointer along its command
+                         ; ---- the rest are plain cells
+                         C0      = $10           ; C0 to C5: the card's command
+                         C1      = $11
+                         C2      = $12
+                         C3      = $13
+                         C4      = $14
+                         C5      = $15
+                         SDPRE   = C0+216        ; (C0 less 40, as a byte)
+                         SDSEL   = $16
+                         SDTO    = $17           ; (two)
+                         SDIDLE  = $19
+                         SDN     = $1A           ; (two)
+                         SDW     = $1C
+                         SDNB    = $1D
+                         SDQ     = $1E
+                         SDJ     = $1F
+                         SLOT    = $20
+                         DOFF    = $21
+                         DSEC    = $22
+                         FSLOT   = $23           ; the entry that the file being received will have
+                         SEC     = $24           ; which sector of the file is in SBUF
+                         WRAP    = $25           ; 1 when all 256 sectors have been filled
+                         NEED    = $26           ; sending: SBUF has to be read again before the next block
+                         ENDL    = $27           ; receiving: SL, SH, SEC and WRAP as they were just after the last byte that
+                         ENDH    = $28           ;   was not Ctrl-Z
+                         ENDSEC  = $29
+                         ENDW    = $2A
+                         L0      = $2B           ; a file's length
+                         L1      = $2C
+                         L2      = $2D
+                         N0      = $2E           ; a number to print, or one that is being read
+                         N1      = $2F
+                         N2      = $30
+                         REM     = $31           ; what is left when it is divided by 10
+                         KNOWN   = $32           ; YMODEM said how long the file is
+                         BATCH   = $33           ; the names come from the PC
+                         HEAD    = $34           ; this file had a block 0
+                         BLK     = $35           ; the number of the next block
+                         BNO     = $36           ; the number that came, and what came after it
+                         BNC     = $37
+                         KBLOCK  = $38           ; this block has 1,024 bytes
+                         ASK     = $39           ; what to send to be sent a block: C, or NAK once they are coming
+                         TRIES   = $3A
+                         CRCMODE = $3B           ; sending: the other side wants a CRC, and not a plain sum
+                         SUM     = $3C
+                         PHASE   = $3D           ; what waits for a byte: 0 receiving, 1 to 3 sending (see TIMEOUT)
+                         T0      = $3E           ; the clock of a wait
+                         T1      = $3F
+                         T2      = $40
+                         LIMIT   = $41           ; how long RX waits
+                         BUSY    = $42           ; a transfer is under way: the PC has to be told if it is given up
+                         MSG     = $43
+                         LEN     = $44           ; how long the typed line is
+                         CNTB    = $45           ; counts the bits of a byte in the CRC
+                         KEEP    = $46
+                         ACROSS  = $47           ; L: how many more names this line takes,
+                         DOWN    = $48           ;   how many more lines this screen takes,
+                         WIDTH   = $49           ;   and the room that a length has, counted up to 0
+                                 RETURNS $50,$6F
+                                   + ; $50: SDIO TX RX UPPER NAME LENGTH START AIM CRC QUIET
+                                   + ; $52: FIND SECTOR PRINT CRLF RXPUT
+                                   + ; $54: SDDIO
+                                   + ; $56: SDX XON
+                                   + ; $58: SDCMD
+                                   + ; $5A: SDFND SDMNT
+                                   + ; $5C: SDNXT
+                         DIGITS  = $80           ; the digits of a number, up from here
+
+                         ; ---- the UART
+                         RBR     = $F8
+                         DLM     = $F9
+                         FCR     = $FA
+                         LCR     = $FB
+                         MCR     = $FC
+                         LSR     = $FD
+                         MSR     = $FE
+
+                         ; ---- memory
+                         TXT     = $0200         ; what this ROM says
+                         LINE    = $0300         ; the line that was typed
+                         SDNAME  = $0310         ; the name out of it, and a 0 as its 13th byte
+                         PARK    = 7             ; a page where PUT leaves the high half of a pointer
+                         SBUF    = $0400         ; a sector of the file, and its two bytes of checksum
+                         SDBUF   = $0800         ; a sector of the directory, and its two
+                         BBUF    = $1000         ; a block, and its CRC
+
+                         SOH     = 1
+                         STX     = 2
+                         CTRLC   = 3
+                         EOT     = 4
+                         ACK     = 6
+                         NAK     = 21
+                         CAN     = 24
+                         CTRLZ   = 26
+                         TENTHS  = 256           ; a wait of n tenths of a second is TENTHS-n
+
+                         ; ---- macros
+                                 MACRO GET               ; A = the byte that a pointer points at: GET X's low half
+                                 LDA \1+
+                                 LMP
+                                 LDA M+
+                                 ENDM
+                                 MACRO PUT               ; store SDT where a pointer points: PUT low half,high half
+                                 LDA \2                  ;   A cannot hold the page and the byte at once. So the page is first
+                                 LML \1,#PARK            ;   left in page PARK, where LMH M+ can fetch it
+                                 STA M+
+                                 LDA SDT
+                                 LML \1,#PARK
+                                 LMH M+
+                                 STA M+
+                                 ENDM
+
+                         ; ============================================================
+                         ;  Power on
+                         ; ============================================================
+0000  08 83                      LDA #$83                ; UART: 115,200 baud, 8 bits, no parity, FIFOs, and flow control
+0002  5B FB                      STA LCR
+0004  5B FA                      STA FCR
+0006  08 04                      LDA #4
+0008  5B F8                      STA RBR
+000A  08 00                      LDA #0
+000C  5B F9                      STA DLM
+000E  08 03                      LDA #$03
+0010  5B FB                      STA LCR
+0012  08 22                      LDA #$22
+0014  5B FC                      STA MCR
+0016                             AT   TXT                ; (together they are 244 characters, and there is room for 256: PRINT stays in this page)
+0016  4D 00 02                     + LML #<TXT,#>TXT
+                         M_HI    = HERE
+0019                             TEXT "\r\nVMH11 FILES\r\n"
+0019  5D 0D                        + STI #13
+001B  0A                           + STI #10
+001C  56                           + STI #'V'
+001D  4D                           + STI #'M'
+001E  48                           + STI #'H'
+001F  31                           + STI #'1'
+0020  31                           + STI #'1'
+0021  20                           + STI #32
+0022  46                           + STI #'F'
+0023  49                           + STI #'I'
+0024  4C                           + STI #'L'
+0025  45                           + STI #'E'
+0026  53                           + STI #'S'
+0027  0D                           + STI #13
+0028  0A                           + STI #10
+                         M_HELP  = HERE
+                                 TEXT "L [B8S] list  R [name] receive  S name send  D name delete\r\n\0"
+0029  4C                           + STI #'L'
+002A  20                           + STI #32
+002B  5B                           + STI #'['
+002C  42                           + STI #'B'
+002D  38                           + STI #'8'
+002E  53                           + STI #'S'
+002F  5D                           + STI #']'
+0030  20                           + STI #32
+0031  6C                           + STI #'l'
+0032  69                           + STI #'i'
+0033  73                           + STI #'s'
+0034  74                           + STI #'t'
+0035  20                           + STI #32
+0036  20                           + STI #32
+0037  52                           + STI #'R'
+0038  20                           + STI #32
+0039  5B                           + STI #'['
+003A  6E                           + STI #'n'
+003B  61                           + STI #'a'
+003C  6D                           + STI #'m'
+003D  65                           + STI #'e'
+003E  5D                           + STI #']'
+003F  20                           + STI #32
+0040  72                           + STI #'r'
+0041  65                           + STI #'e'
+0042  63                           + STI #'c'
+0043  65                           + STI #'e'
+0044  69                           + STI #'i'
+0045  76                           + STI #'v'
+0046  65                           + STI #'e'
+0047  20                           + STI #32
+0048  20                           + STI #32
+0049  53                           + STI #'S'
+004A  20                           + STI #32
+004B  6E                           + STI #'n'
+004C  61                           + STI #'a'
+004D  6D                           + STI #'m'
+004E  65                           + STI #'e'
+004F  20                           + STI #32
+0050  73                           + STI #'s'
+0051  65                           + STI #'e'
+0052  6E                           + STI #'n'
+0053  64                           + STI #'d'
+0054  20                           + STI #32
+0055  20                           + STI #32
+0056  44                           + STI #'D'
+0057  20                           + STI #32
+0058  6E                           + STI #'n'
+0059  61                           + STI #'a'
+005A  6D                           + STI #'m'
+005B  65                           + STI #'e'
+005C  20                           + STI #32
+005D  64                           + STI #'d'
+005E  65                           + STI #'e'
+005F  6C                           + STI #'l'
+0060  65                           + STI #'e'
+0061  74                           + STI #'t'
+0062  65                           + STI #'e'
+0063  0D                           + STI #13
+0064  0A                           + STI #10
+0065  00                           + STI #0
+                         M_MORE  = HERE
+                                 TEXT "-- more, or Esc --\0"
+0066  5D 2D                        + STI #'-'
+0068  2D                           + STI #'-'
+0069  20                           + STI #32
+006A  6D                           + STI #'m'
+006B  6F                           + STI #'o'
+006C  72                           + STI #'r'
+006D  65                           + STI #'e'
+006E  2C                           + STI #','
+006F  20                           + STI #32
+0070  6F                           + STI #'o'
+0071  72                           + STI #'r'
+0072  20                           + STI #32
+0073  45                           + STI #'E'
+0074  73                           + STI #'s'
+0075  63                           + STI #'c'
+0076  20                           + STI #32
+0077  2D                           + STI #'-'
+0078  2D                           + STI #'-'
+0079  00                           + STI #0
+                         M_ASK   = HERE
+                                 TEXT "\r\n> \0"
+007A  5D 0D                        + STI #13
+007C  0A                           + STI #10
+007D  3E                           + STI #'>'
+007E  20                           + STI #32
+007F  00                           + STI #0
+                         M_NC    = HERE
+                                 TEXT "No card\0"
+0080  5D 4E                        + STI #'N'
+0082  6F                           + STI #'o'
+0083  20                           + STI #32
+0084  63                           + STI #'c'
+0085  61                           + STI #'a'
+0086  72                           + STI #'r'
+0087  64                           + STI #'d'
+0088  00                           + STI #0
+                         M_OLD   = HERE
+                                 TEXT "Card too old\0"
+0089  5D 43                        + STI #'C'
+008B  61                           + STI #'a'
+008C  72                           + STI #'r'
+008D  64                           + STI #'d'
+008E  20                           + STI #32
+008F  74                           + STI #'t'
+0090  6F                           + STI #'o'
+0091  6F                           + STI #'o'
+0092  20                           + STI #32
+0093  6F                           + STI #'o'
+0094  6C                           + STI #'l'
+0095  64                           + STI #'d'
+0096  00                           + STI #0
+                         M_FAIL  = HERE
+                                 TEXT "Card error\0"
+0097  5D 43                        + STI #'C'
+0099  61                           + STI #'a'
+009A  72                           + STI #'r'
+009B  64                           + STI #'d'
+009C  20                           + STI #32
+009D  65                           + STI #'e'
+009E  72                           + STI #'r'
+009F  72                           + STI #'r'
+00A0  6F                           + STI #'o'
+00A1  72                           + STI #'r'
+00A2  00                           + STI #0
+                         M_NOT   = HERE
+                                 TEXT "Not formatted\0"
+00A3  5D 4E                        + STI #'N'
+00A5  6F                           + STI #'o'
+00A6  74                           + STI #'t'
+00A7  20                           + STI #32
+00A8  66                           + STI #'f'
+00A9  6F                           + STI #'o'
+00AA  72                           + STI #'r'
+00AB  6D                           + STI #'m'
+00AC  61                           + STI #'a'
+00AD  74                           + STI #'t'
+00AE  74                           + STI #'t'
+00AF  65                           + STI #'e'
+00B0  64                           + STI #'d'
+00B1  00                           + STI #0
+                         M_FULL  = HERE
+                                 TEXT "Card full\0"
+00B2  5D 43                        + STI #'C'
+00B4  61                           + STI #'a'
+00B5  72                           + STI #'r'
+00B6  64                           + STI #'d'
+00B7  20                           + STI #32
+00B8  66                           + STI #'f'
+00B9  75                           + STI #'u'
+00BA  6C                           + STI #'l'
+00BB  6C                           + STI #'l'
+00BC  00                           + STI #0
+                         M_NOF   = HERE
+                                 TEXT "Not found\0"
+00BD  5D 4E                        + STI #'N'
+00BF  6F                           + STI #'o'
+00C0  74                           + STI #'t'
+00C1  20                           + STI #32
+00C2  66                           + STI #'f'
+00C3  6F                           + STI #'o'
+00C4  75                           + STI #'u'
+00C5  6E                           + STI #'n'
+00C6  64                           + STI #'d'
+00C7  00                           + STI #0
+                         M_BIG   = HERE
+                                 TEXT "Too big\0"
+00C8  5D 54                        + STI #'T'
+00CA  6F                           + STI #'o'
+00CB  6F                           + STI #'o'
+00CC  20                           + STI #32
+00CD  62                           + STI #'b'
+00CE  69                           + STI #'i'
+00CF  67                           + STI #'g'
+00D0  00                           + STI #0
+                         M_LOST  = HERE
+                                 TEXT "Gave up\0"
+00D1  5D 47                        + STI #'G'
+00D3  61                           + STI #'a'
+00D4  76                           + STI #'v'
+00D5  65                           + STI #'e'
+00D6  20                           + STI #32
+00D7  75                           + STI #'u'
+00D8  70                           + STI #'p'
+00D9  00                           + STI #0
+                         M_STOP  = HERE
+                                 TEXT "Stopped\0"
+00DA  5D 53                        + STI #'S'
+00DC  74                           + STI #'t'
+00DD  6F                           + STI #'o'
+00DE  70                           + STI #'p'
+00DF  70                           + STI #'p'
+00E0  65                           + STI #'e'
+00E1  64                           + STI #'d'
+00E2  00                           + STI #0
+                         M_NAME  = HERE
+                                 TEXT "Needs a name\0"
+00E3  5D 4E                        + STI #'N'
+00E5  65                           + STI #'e'
+00E6  65                           + STI #'e'
+00E7  64                           + STI #'d'
+00E8  73                           + STI #'s'
+00E9  20                           + STI #32
+00EA  61                           + STI #'a'
+00EB  20                           + STI #32
+00EC  6E                           + STI #'n'
+00ED  61                           + STI #'a'
+00EE  6D                           + STI #'m'
+00EF  65                           + STI #'e'
+00F0  00                           + STI #0
+                         M_GO    = HERE
+                                 TEXT "Start it on the PC (Ctrl-C stops)\r\n\0"
+00F1  5D 53                        + STI #'S'
+00F3  74                           + STI #'t'
+00F4  61                           + STI #'a'
+00F5  72                           + STI #'r'
+00F6  74                           + STI #'t'
+00F7  20                           + STI #32
+00F8  69                           + STI #'i'
+00F9  74                           + STI #'t'
+00FA  20                           + STI #32
+00FB  6F                           + STI #'o'
+00FC  6E                           + STI #'n'
+00FD  20                           + STI #32
+00FE  74                           + STI #'t'
+00FF  68                           + STI #'h'
+0100  65                           + STI #'e'
+0101  20                           + STI #32
+0102  50                           + STI #'P'
+0103  43                           + STI #'C'
+0104  20                           + STI #32
+0105  28                           + STI #'('
+0106  43                           + STI #'C'
+0107  74                           + STI #'t'
+0108  72                           + STI #'r'
+0109  6C                           + STI #'l'
+010A  2D                           + STI #'-'
+010B  43                           + STI #'C'
+010C  20                           + STI #32
+010D  73                           + STI #'s'
+010E  74                           + STI #'t'
+010F  6F                           + STI #'o'
+0110  70                           + STI #'p'
+0111  73                           + STI #'s'
+0112  29                           + STI #')'
+0113  0D                           + STI #13
+0114  0A                           + STI #10
+0115  00                           + STI #0
+                         M_DONE  = HERE
+                                 TEXT "Done\0"
+0116  5D 44                        + STI #'D'
+0118  6F                           + STI #'o'
+0119  6E                           + STI #'n'
+011A  65                           + STI #'e'
+011B  00                           + STI #0
+011C  08 00                      LDA #<M_HI
+011E  62 52 01 24 08 87          CALL PRINT
+
+                         ; ============================================================
+                         ;  The line, and what it asks for
+                         ; ============================================================
+0124  60 42              MAIN:   LDM BUSY
+0126  00                         STI #0
+0127  08 5F                      LDA #<M_ASK
+0129  62 52 01 2F 08 87          CALL PRINT
+012F  60 44                      LDM LEN
+0131  00                         STI #0
+0132  18 FD              LINE1:  LDA LSR
+0134  09 01                      AND #1
+0136  3A 32                      JZ  LINE1
+0138  18 F8                      LDA RBR
+013A  97                         STA CH
+013B  0B 0D                      XOR #13
+013D  3A 87                      JZ  LINE4
+013F  87                         LDA CH
+0140  0B 08                      XOR #8
+0142  3A 69                      JZ  LINE3
+0144  87                         LDA CH
+0145  0B 7F                      XOR #127
+0147  3A 69                      JZ  LINE3
+0149  87                         LDA CH
+014A  62 50 01 50 08 AA          CALL UPPER
+0150  0E 20                      SUB #' '
+0152  3C 32                      JC  LINE1               ; (other control characters do nothing)
+0154  18 44                      LDA LEN
+0156  0B 0E                      XOR #14                 ; a command, a space, and a name of 12
+0158  3A 32                      JZ  LINE1
+015A  62 50 01 60 08 7C          CALL TX/TXCH
+0160  87                         LDA CH
+0161  4F 44 03                   LML LEN,#>LINE
+0164  58                         STA M+
+0165  20 44                      INC LEN
+0167  38 32                      JMP LINE1
+0169  18 44              LINE3:  LDA LEN                 ; backspace
+016B  3A 32                      JZ  LINE1
+016D  21 44                      DEC LEN
+016F  08 08                      LDA #8
+0171  62 50 01 77 08 7B          CALL TX
+0177  08 20                      LDA #' '
+0179  62 50 01 7F 08 7B          CALL TX
+017F  08 08                      LDA #8
+0181  62 50 01 32 08 7B          CALL TX,LINE1
+0187  4F 44 03           LINE4:  LML LEN,#>LINE          ; three zeros after it: an empty line has no command, and a command
+018A  59 00                      STI #0                  ;   alone has no name
+018C  59 00                      STI #0
+018E  59 00                      STI #0
+0190  62 52 01 96 08 98          CALL CRLF
+0196  4D 02 03                   LML #2,#>LINE           ; the name goes to where the card's routines look for one, with a 0 as
+0199  62 50 01 9F 01 C4          CALL NAME               ;   its 13th byte
+019F  4D 00 03                   LML #0,#>LINE
+01A2  10                         LDA M+
+01A3  97                         STA CH
+01A4  3A 24                      JZ  MAIN
+01A6  0B 4C                      XOR #'L'
+01A8  32 02 18                   JZ  LIST
+01AB  87                         LDA CH
+01AC  0B 52                      XOR #'R'
+01AE  32 03 5B                   JZ  RECV
+01B1  87                         LDA CH
+01B2  0B 53                      XOR #'S'
+01B4  32 06 39                   JZ  SEND
+01B7  87                         LDA CH
+01B8  0B 44                      XOR #'D'
+01BA  3A E6                      JZ  DELETE
+01BC  08 0F                      LDA #<M_HELP
+01BE  62 52 01 24 08 87  SAY:    CALL PRINT,MAIN
+
+                         ; ---- the name at LINE+2 goes to SDNAME. (Both are in page >LINE)
+01C4  61 0C              NAME:   LDM BL
+01C6  02                         STI #2
+01C7  03                         STI #>LINE
+01C8  61 08                      LDM XL
+01CA  10                         STI #<SDNAME
+01CB  03                         STI #>SDNAME
+01CC                     NAME1:  GET BL
+01CC  8C                           + LDA BL+
+01CD  54                           + LMP
+01CE  10                           + LDA M+
+01CF  92                         STA SDT
+01D0                             PUT XL,XH
+01D0  89                           + LDA XH
+01D1  C8 07                        + LML XL,#PARK
+01D3  58                           + STA M+
+01D4  82                           + LDA SDT
+01D5  C8 07                        + LML XL,#PARK
+01D7  52                           + LMH M+
+01D8  58                           + STA M+
+01D9  AC                         INC BL
+01DA  A8                         INC XL
+01DB  0B 1C                      XOR #<SDNAME+12
+01DD  3B CC                      JNZ NAME1
+01DF  4D 1C 03                   LML #<SDNAME+12,#>SDNAME
+01E2  59 00                      STI #0
+01E4  63 50                      RET NAME
+
+                         ; ---- D
+01E6  62 52 01 EC 01 F9  DELETE: CALL FIND
+01EC  4F 21 08                   LML DOFF,#>SDBUF
+01EF  59 00                      STI #0                  ; an entry that starts with a 0 is free
+01F1  08 07                      LDA #7
+01F3  62 54 06 34 09 9E          CALL SDDIO,DONE
+                         ; ---- the file with the name that was typed: SLOT, DSEC and DOFF say where, or it is not there
+01F9  4D 10 03           FIND:   LML #<SDNAME,#>SDNAME
+01FC  10                         LDA M+
+01FD  32 04 D1                   JZ  NONAME              ; (a name that is no name would be found: a free entry has that)
+0200  62 5A 02 06 09 EF          CALL SDMNT
+0206  60 1D                      LDM SDNB
+0208  10                         STI #<SDNAME
+0209  62 5A 02 0F 09 C7          CALL SDFND
+020F  3B 13                      JNZ NOFILE
+0211  63 52                      RET FIND
+0213  08 9C              NOFILE: LDA #<M_NOF
+0215  30 08 27                   JMP GIVEUP
+
+                         ; ---- L: the names of the files and their lengths, three on a line, 26 characters for each. After 22 lines it waits for a key.
+                         ;      With an ending behind the L, B8S or .B8S, only the files that have it
+0218  62 5A 02 1E 09 EF  LIST:   CALL SDMNT
+021E  61 47                      LDM ACROSS
+0220  03                         STI #3
+0221  16                         STI #22                 ; (DOWN)
+0222  18 21              LIST1:  LDA DOFF
+0224  9C                         STA BL
+0225  5B 1E                      STA SDQ
+0227  60 0D                      LDM BH
+0229  08                         STI #>SDBUF
+022A  D5                         LDM CNTL                ; the name's place is 14 wide,
+022B  F2                         STI #TENTHS-14
+022C  60 49                      LDM WIDTH               ;   and the length's 12
+022E  F4                         STI #TENTHS-12
+                                 GET BL
+022F  8C                           + LDA BL+
+0230  54                           + LMP
+0231  10                           + LDA M+
+0232  32 03 23                   JZ  LIST5               ; an entry that starts with a 0 is free
+                         ; ---- is it of the kind that was asked for?
+0235  4D 10 03                   LML #<SDNAME,#>SDNAME
+0238  10                         LDA M+
+0239  3A 68                      JZ  LIST2               ; none was: all of them
+023B  60 1F                      LDM SDJ                 ; SDJ = where the ending is that was typed, without its dot
+023D  10                         STI #<SDNAME
+023E  0B 2E                      XOR #'.'
+0240  3B 44                      JNZ LIST11
+0242  20 1F                      INC SDJ
+0244  4F 1E 08           LIST11: LML SDQ,#>SDBUF         ; SDQ goes to behind the dot in the file's name
+0247  10                         LDA M+
+0248  32 03 23                   JZ  LIST5               ; it has no dot
+024B  92                         STA SDT
+024C  20 1E                      INC SDQ
+024E  82                         LDA SDT
+024F  0B 2E                      XOR #'.'
+0251  3B 44                      JNZ LIST11
+0253  4F 1E 08           LIST12: LML SDQ,#>SDBUF         ; the two are the same up to and with the 0?
+0256  10                         LDA M+
+0257  92                         STA SDT
+0258  4F 1F 03                   LML SDJ,#>SDNAME
+025B  13                         XOR M+
+025C  33 03 23                   JNZ LIST5
+025F  82                         LDA SDT
+0260  3A 68                      JZ  LIST2
+0262  20 1E                      INC SDQ
+0264  20 1F                      INC SDJ
+0266  38 53                      JMP LIST12
+                         ; ---- the name, and spaces up to 14
+0268                     LIST2:  GET BL
+0268  8C                           + LDA BL+
+0269  54                           + LMP
+026A  10                           + LDA M+
+026B  3A 77                      JZ  LIST3
+026D  62 50 02 73 08 7B          CALL TX
+0273  AC                         INC BL
+0274  A5                         INC CNTL
+0275  38 68                      JMP LIST2
+0277  08 20              LIST3:  LDA #' '
+0279  62 50 02 7F 08 7B          CALL TX
+027F  A5                         INC CNTL
+0280  3B 77                      JNZ LIST3
+0282  62 50 02 88 03 39          CALL LENGTH
+0288  60 31              LIST4:  LDM REM                 ; print N, divided by 10 again and again: the digits come last first
+028A  00                         STI #0
+028B  D5                         LDM CNTL
+028C  E8                         STI #TENTHS-24
+028D  18 2E              LIST4A: LDA N0                  ; N and REM move left, a bit at a time,
+028F  24 2E                      ADDS N0
+0291  18 2F                      LDA N1
+0293  25 2F                      ADCS N1
+0295  18 30                      LDA N2
+0297  25 30                      ADCS N2
+0299  18 31                      LDA REM
+029B  25 31                      ADCS REM
+029D  0E 0A                      SUB #10                 ;   and where 10 goes into REM, a 1 goes into N
+029F  3C A5                      JC  LIST4B
+02A1  5B 31                      STA REM
+02A3  20 2E                      INC N0
+02A5  A5                 LIST4B: INC CNTL
+02A6  3B 8D                      JNZ LIST4A
+02A8  18 31                      LDA REM
+02AA  0C 30                      ADD #'0'
+02AC                             PUSH TP
+02AC  FE                           + STA (TP)
+02AD  AE                           + INC TP
+02AE  18 2E                      LDA N0
+02B0  1A 2F                      OR  N1
+02B2  1A 30                      OR  N2
+02B4  3B 88                      JNZ LIST4
+02B6  EE                 LIST4C: POP TP
+02B7  62 50 02 BD 08 7B          CALL TX
+02BD  20 49                      INC WIDTH
+02BF  8E                         LDA TP
+02C0  0B 80                      XOR #DIGITS
+02C2  3B B6                      JNZ LIST4C
+                         ; ---- on this line, on the next, or on the next screen?
+02C4  21 47                      DEC ACROSS
+02C6  3A D7                      JZ  LIST7
+02C8  08 20              LIST6:  LDA #' '                ; on this one: spaces up to 26
+02CA  62 50 02 D0 08 7B          CALL TX
+02D0  20 49                      INC WIDTH
+02D2  3B C8                      JNZ LIST6
+02D4  30 03 23                   JMP LIST5
+02D7  62 52 02 DD 08 98  LIST7:  CALL CRLF
+02DD  60 47                      LDM ACROSS
+02DF  03                         STI #3
+02E0  21 48                      DEC DOWN
+02E2  33 03 23                   JNZ LIST5
+02E5  60 48                      LDM DOWN
+02E7  16                         STI #22
+02E8  08 4C                      LDA #<M_MORE            ; the screen is full
+02EA  62 52 02 F0 08 87          CALL PRINT
+02F0  18 FD              LIST8:  LDA LSR
+02F2  09 01                      AND #1
+02F4  3A F0                      JZ  LIST8
+02F6  18 F8                      LDA RBR
+02F8  5B 46                      STA KEEP
+02FA  D5                         LDM CNTL                ; the question goes away again: over it go 18 spaces
+02FB  EE                         STI #TENTHS-18
+02FC  08 0D                      LDA #13
+02FE  62 50 03 04 08 7B          CALL TX
+0304  08 20              LIST9:  LDA #' '
+0306  62 50 03 0C 08 7B          CALL TX
+030C  A5                         INC CNTL
+030D  3B 04                      JNZ LIST9
+030F  08 0D                      LDA #13
+0311  62 50 03 17 08 7B          CALL TX
+0317  18 46                      LDA KEEP
+0319  0B 1B                      XOR #27
+031B  32 01 24                   JZ  MAIN
+031E  0B 18                      XOR #24                 ; Ctrl-C ends it too: 3 is 24 now, by the XOR above
+0320  32 01 24                   JZ  MAIN
+0323  62 5C 03 29 09 B5  LIST5:  CALL SDNXT
+0329  33 02 22                   JNZ LIST1
+032C  18 47                      LDA ACROSS              ; a line that is not full is ended
+032E  0B 03                      XOR #3
+0330  32 01 24                   JZ  MAIN
+0333  62 52 01 24 08 98          CALL CRLF,MAIN
+                         ; N = the length in the entry that DOFF points at. TP is set to the first digit's place
+0339  18 21              LENGTH: LDA DOFF
+033B  0C 0D                      ADD #13
+033D  4C 08                      LML A,#>SDBUF
+033F  10                         LDA M+
+0340  97                         STA CH
+0341  18 21                      LDA DOFF
+0343  0C 0E                      ADD #14
+0345  4C 08                      LML A,#>SDBUF
+0347  10                         LDA M+
+0348  5B 2F                      STA N1
+034A  18 21                      LDA DOFF
+034C  0C 0F                      ADD #15
+034E  4C 08                      LML A,#>SDBUF
+0350  10                         LDA M+
+0351  5B 30                      STA N2
+0353  87                         LDA CH
+0354  5B 2E                      STA N0
+0356  60 0E                      LDM TP
+0358  80                         STI #DIGITS
+0359  63 50                      RET LENGTH
+
+                         ; ============================================================
+                         ;  R: receive
+                         ; ============================================================
+035B  60 3D              RECV:   LDM PHASE
+035D  00                         STI #0
+035E  60 33                      LDM BATCH
+0360  00                         STI #0
+0361  4D 10 03                   LML #<SDNAME,#>SDNAME
+0364  10                         LDA M+
+0365  3B 69                      JNZ RECV1
+0367  20 33                      INC BATCH               ; no name was typed: they come from the PC
+0369  62 5A 03 6F 09 EF  RECV1:  CALL SDMNT
+036F  08 CB                      LDA #<M_GO
+0371  62 52 03 77 08 87          CALL PRINT
+                         ; ---- one file
+0377  62 5A 03 7D 0A 52  RFILE:  CALL SDMNT/SDDIR
+037D  60 1D                      LDM SDNB                ; a free entry: one whose name is no name
+037F  1C                         STI #<SDNAME+12
+0380  62 5A 03 86 09 C7          CALL SDFND
+0386  33 04 6A                   JNZ FULL
+0389  18 20                      LDA SLOT
+038B  5B 23                      STA FSLOT
+038D  62 50 03 93 07 76          CALL START
+0393  60 42                      LDM BUSY
+0395  01                         STI #1
+0396  60 32                      LDM KNOWN
+0398  00                         STI #0
+0399  60 34                      LDM HEAD
+039B  00                         STI #0
+039C  60 27                      LDM ENDL
+039E  00                         STI #<SBUF
+039F  5D 04                      STI #>SBUF
+03A1  00                         STI #0
+03A2  59 00                      STI #0
+03A4  60 39                      LDM ASK
+03A6  43                         STI #'C'
+03A7  18 39              ASKED:  LDA ASK                 ; ask for a block, and wait three seconds for its first byte
+03A9  62 50 03 AF 08 7B          CALL TX
+03AF  60 41              NEXT:   LDM LIMIT
+03B1  E2                         STI #TENTHS-30
+03B2  62 50 03 B8 07 D8  NEXT1:  CALL RX
+03B8  97                         STA CH
+03B9  0B 01                      XOR #SOH
+03BB  3A D9                      JZ  BLOCK
+03BD  87                         LDA CH
+03BE  0B 02                      XOR #STX
+03C0  3A D7                      JZ  BLOCK1K
+03C2  87                         LDA CH
+03C3  0B 04                      XOR #EOT
+03C5  32 05 59                   JZ  ENDED
+03C8  87                         LDA CH
+03C9  0B 18                      XOR #CAN
+03CB  3A D2                      JZ  STOPPED
+03CD  87                         LDA CH
+03CE  0B 03                      XOR #CTRLC
+03D0  3B B2                      JNZ NEXT1               ; anything else is noise
+03D2                     STOPPED:
+03D2  08 B6                      LDA #<M_STOP
+03D4  30 08 27                   JMP GIVEUP
+                         ; ---- a block. It is taken in whole before it is looked at
+03D7                     BLOCK1K:
+03D7  08 01                      LDA #1
+03D9  5B 38              BLOCK:  STA KBLOCK              ; (A is 0 for a short one)
+03DB  60 41                      LDM LIMIT
+03DD  F6                         STI #TENTHS-10          ; from here on a second without a byte is a fault
+03DE  62 50 03 E4 07 D8          CALL RX
+03E4  5B 36                      STA BNO
+03E6  62 50 03 EC 07 D8          CALL RX
+03EC  5B 37                      STA BNC
+03EE  62 50 03 F4 07 88          CALL AIM
+03F4  62 52 03 FA 07 F9  BLOCK2: CALL RXPUT
+03FA  A5                         INC CNTL
+03FB  3B F4                      JNZ BLOCK2
+03FD  A6                         INC CNTH
+03FE  3B F4                      JNZ BLOCK2
+0400  62 52 04 06 07 F9          CALL RXPUT              ; the CRC, after the bytes
+0406  62 52 04 0C 07 F9          CALL RXPUT
+040C  18 36                      LDA BNO                 ; is it a good one?
+040E  1B 37                      XOR BNC
+0410  0B FF                      XOR #$FF
+0412  3B 58                      JNZ BAD
+0414  62 50 04 1A 07 88          CALL AIM
+041A                     BLOCK3: GET BL
+041A  8C                           + LDA BL+
+041B  54                           + LMP
+041C  10                           + LDA M+
+041D  62 50 04 23 07 A1          CALL CRC
+0423  AC                         INC BL
+0424  3B 27                      JNZ BLOCK4
+0426  AD                         INC BH
+0427  A5                 BLOCK4: INC CNTL
+0428  3B 1A                      JNZ BLOCK3
+042A  A6                         INC CNTH
+042B  3B 1A                      JNZ BLOCK3
+042D                             GET BL                  ; B is on the CRC that came, high half first
+042D  8C                           + LDA BL+
+042E  54                           + LMP
+042F  10                           + LDA M+
+0430  E1                         XOR CRCH
+0431  3B 58                      JNZ BAD
+0433  AC                         INC BL                  ; (the CRC is never at the end of a page)
+0434  54                         LMP
+0435  10                         LDA M+
+0436  E0                         XOR CRCL
+0437  3B 58                      JNZ BAD
+0439  18 36                      LDA BNO                 ; is it the one that is wanted?
+043B  1B 35                      XOR BLK
+043D  3A 74                      JZ  STORE
+043F  18 35                      LDA BLK
+0441  0E 01                      SUB #1
+0443  1B 36                      XOR BNO
+0445  3B 65                      JNZ LOST                ; one is missing, and nothing can bring it back
+0447  18 36                      LDA BNO                 ; It is the last one again, whose ACK was lost on the way: say it once
+0449  1A 34                      OR  HEAD                ;   more. Unless it is number 0 and there was none yet
+044B  3A D6                      JZ  HEADER
+044D  60 3A              GOOD:   LDM TRIES
+044F  00                         STI #0
+0450  08 06                      LDA #ACK
+0452  62 50 03 AF 08 7B          CALL TX,NEXT
+0458  62 50 04 5E 08 0F  BAD:    CALL QUIET
+045E  20 3A              AGAIN:  INC TRIES               ; ask again, 20 times at the most: a minute at the start
+0460  0B 14                      XOR #20
+0462  33 03 A7                   JNZ ASKED
+0465  08 AE              LOST:   LDA #<M_LOST
+0467  30 08 27                   JMP GIVEUP
+046A  08 92              FULL:   LDA #<M_FULL
+046C  30 08 27                   JMP GIVEUP
+046F  08 A6              TOOBIG: LDA #<M_BIG
+0471  30 08 27                   JMP GIVEUP
+
+                         ; ---- the block's bytes go on into SBUF, and from there to the card whenever it is full
+0474  18 33              STORE:  LDA BATCH
+0476  3A 7C                      JZ  STORE0
+0478  18 34                      LDA HEAD
+047A  3A D1                      JZ  NONAME              ; an XMODEM file, and nobody said what it is called
+047C  18 25              STORE0: LDA WRAP
+047E  3B 6F                      JNZ TOOBIG
+0480  62 50 04 86 07 88          CALL AIM
+0486                     STORE1: GET BL
+0486  8C                           + LDA BL+
+0487  54                           + LMP
+0488  10                           + LDA M+
+0489  92                         STA SDT
+048A                             PUT SL,SH
+048A  8B                           + LDA SH
+048B  CA 07                        + LML SL,#PARK
+048D  58                           + STA M+
+048E  82                           + LDA SDT
+048F  CA 07                        + LML SL,#PARK
+0491  52                           + LMH M+
+0492  58                           + STA M+
+0493  AA                         INC SL
+0494  3B AD                      JNZ STORE2
+0496  AB                         INC SH
+0497  0B 06                      XOR #>SBUF+512
+0499  3B AD                      JNZ STORE2
+049B  08 07                      LDA #7
+049D  62 52 04 A3 07 BA          CALL SECTOR
+04A3  61 0A                      LDM SL
+04A5  00                         STI #<SBUF
+04A6  04                         STI #>SBUF
+04A7  20 24                      INC SEC
+04A9  3B AD                      JNZ STORE2
+04AB  20 25                      INC WRAP
+04AD  82                 STORE2: LDA SDT                 ; (a sector's last byte is in SBUF still, and SDT is not: see SECTOR)
+04AE  0B 1A                      XOR #CTRLZ
+04B0  3A C0                      JZ  STORE3
+04B2  8A                         LDA SL                  ; so far the file may end here
+04B3  5B 27                      STA ENDL
+04B5  8B                         LDA SH
+04B6  5B 28                      STA ENDH
+04B8  18 24                      LDA SEC
+04BA  5B 29                      STA ENDSEC
+04BC  18 25                      LDA WRAP
+04BE  5B 2A                      STA ENDW
+04C0  AC                 STORE3: INC BL
+04C1  3B C4                      JNZ STORE4
+04C3  AD                         INC BH
+04C4  A5                 STORE4: INC CNTL
+04C5  3B 86                      JNZ STORE1
+04C7  A6                         INC CNTH
+04C8  3B 86                      JNZ STORE1
+04CA  20 35                      INC BLK
+04CC  60 39                      LDM ASK
+04CE  15                         STI #NAK
+04CF  38 4D                      JMP GOOD
+04D1  08 BE              NONAME: LDA #<M_NAME
+04D3  30 08 27                   JMP GIVEUP
+
+                         ; ---- block 0: a name, a 0, and the length in digits
+04D6  62 50 04 DC 07 88  HEADER: CALL AIM
+04DC                             GET BL
+04DC  8C                           + LDA BL+
+04DD  54                           + LMP
+04DE  10                           + LDA M+
+04DF  32 05 51                   JZ  LASTFILE            ; no name: there are no more files
+04E2  61 08                      LDM XL
+04E4  10                         STI #<SDNAME
+04E5  03                         STI #>SDNAME
+04E6                     HEAD1:  GET BL
+04E6  8C                           + LDA BL+
+04E7  54                           + LMP
+04E8  10                           + LDA M+
+04E9  62 50 04 EF 08 AA          CALL UPPER
+04EF  92                         STA SDT
+04F0  88                         LDA XL                  ; 12 characters at the most, and only if none was typed
+04F1  0B 1C                      XOR #<SDNAME+12
+04F3  32 05 05                   JZ  HEAD2
+04F6  18 33                      LDA BATCH
+04F8  32 05 05                   JZ  HEAD2
+04FB                             PUT XL,XH
+04FB  89                           + LDA XH
+04FC  C8 07                        + LML XL,#PARK
+04FE  58                           + STA M+
+04FF  82                           + LDA SDT
+0500  C8 07                        + LML XL,#PARK
+0502  52                           + LMH M+
+0503  58                           + STA M+
+0504  A8                         INC XL
+0505  AC                 HEAD2:  INC BL
+0506  82                         LDA SDT
+0507  33 04 E6                   JNZ HEAD1
+050A  61 2B                      LDM L0
+050C  00                         STI #0
+050D  00                         STI #0
+050E  59 00                      STI #0
+0510                     HEAD3:  GET BL                  ; L = 10 L + the digit
+0510  8C                           + LDA BL+
+0511  54                           + LMP
+0512  10                           + LDA M+
+0513  0E 30                      SUB #'0'
+0515  3C 44                      JC  HEAD5
+0517  5B 2E                      STA N0
+0519  0E 0A                      SUB #10
+051B  3D 44                      JNC HEAD5
+051D  61 2F                      LDM N1
+051F  00                         STI #0
+0520  00                         STI #0
+0521  D5                         LDM CNTL
+0522  F6                         STI #TENTHS-10
+0523  18 2B              HEAD4:  LDA L0
+0525  24 2E                      ADDS N0
+0527  18 2C                      LDA L1
+0529  25 2F                      ADCS N1
+052B  18 2D                      LDA L2
+052D  25 30                      ADCS N2
+052F  A5                         INC CNTL
+0530  3B 23                      JNZ HEAD4
+0532  18 2E                      LDA N0
+0534  5B 2B                      STA L0
+0536  18 2F                      LDA N1
+0538  5B 2C                      STA L1
+053A  18 30                      LDA N2
+053C  5B 2D                      STA L2
+053E  AC                         INC BL
+053F  60 32                      LDM KNOWN
+0541  01                         STI #1
+0542  38 10                      JMP HEAD3
+0544  20 34              HEAD5:  INC HEAD
+0546  60 3A                      LDM TRIES
+0548  00                         STI #0
+0549  08 06                      LDA #ACK                ; and now the file itself
+054B  62 50 03 A7 08 7B          CALL TX,ASKED
+0551                     LASTFILE:
+0551  08 06                      LDA #ACK
+0553  62 50 06 34 08 7B          CALL TX,DONE
+
+                         ; ---- EOT: the file is all here. Give it its end, its length and its name, and only then say ACK
+0559  8B                 ENDED:  LDA SH                  ; what is left in SBUF
+055A  0B 04                      XOR #>SBUF
+055C  1A 0A                      OR  SL
+055E  3A 68                      JZ  ENDED1
+0560  08 07                      LDA #7
+0562  62 52 05 68 07 BA          CALL SECTOR
+0568  18 32              ENDED1: LDA KNOWN
+056A  3B 7D                      JNZ ENDED2
+056C  18 27                      LDA ENDL                ; the length, from where the last byte that was not Ctrl-Z went:
+056E  5B 2B                      STA L0                  ;   512 for each sector before it, and its place in SBUF
+0570  18 28                      LDA ENDH
+0572  00                         SHR A                   ;   (the carry is 1 in the second half of SBUF)
+0573  18 29                      LDA ENDSEC
+0575  05                         ADC A
+0576  5B 2C                      STA L1
+0578  18 2A                      LDA ENDW
+057A  05                         ADC A
+057B  5B 2D                      STA L2
+057D  18 2D              ENDED2: LDA L2                  ; a 0 goes after the last byte: read that sector, and write it again
+057F  00                         SHR A
+0580  3B A3                      JNZ ENDED3              ; (a file of all 128K has no room for one)
+0582  18 2C                      LDA L1
+0584  00                         SHR A
+0585  5B 24                      STA SEC
+0587  08 00                      LDA #0
+0589  62 52 05 8F 07 BA          CALL SECTOR
+058F  18 2C                      LDA L1
+0591  09 01                      AND #1
+0593  0C 04                      ADD #>SBUF
+0595  4F 2B 00                   LML L0,#0
+0598  50                         LMH A
+0599  59 00                      STI #0
+059B  08 07                      LDA #7
+059D  62 52 05 A3 07 BA          CALL SECTOR
+05A3  62 5A 05 A9 0A 52  ENDED3: CALL SDMNT/SDDIR        ; the older file of that name goes
+05A9  60 1D                      LDM SDNB
+05AB  10                         STI #<SDNAME
+05AC  62 5A 05 B2 09 C7          CALL SDFND
+05B2  3B C1                      JNZ ENDED4
+05B4  4F 21 08                   LML DOFF,#>SDBUF
+05B7  59 00                      STI #0
+05B9  08 07                      LDA #7
+05BB  62 54 05 C1 09 9E          CALL SDDIO
+05C1  18 23              ENDED4: LDA FSLOT               ; entry n is in sector n / 16, at 16 times what is left
+05C3  00                         SHR A
+05C4  00                         SHR A
+05C5  00                         SHR A
+05C6  00                         SHR A
+05C7  09 0F                      AND #15
+05C9  5B 22                      STA DSEC
+05CB  18 23                      LDA FSLOT
+05CD  04                         ADD A
+05CE  04                         ADD A
+05CF  04                         ADD A
+05D0  04                         ADD A
+05D1  5B 21                      STA DOFF
+05D3  62 54 05 D9 09 9C          CALL SDDIO/SDDRD
+05D9  18 21                      LDA DOFF
+05DB  98                         STA XL
+05DC  60 09                      LDM XH
+05DE  08                         STI #>SDBUF
+05DF  61 0C                      LDM BL
+05E1  10                         STI #<SDNAME
+05E2  03                         STI #>SDNAME
+05E3                     ENDED5: GET BL                  ; its name, and all 13 bytes of it
+05E3  8C                           + LDA BL+
+05E4  54                           + LMP
+05E5  10                           + LDA M+
+05E6  92                         STA SDT
+05E7                             PUT XL,XH
+05E7  89                           + LDA XH
+05E8  C8 07                        + LML XL,#PARK
+05EA  58                           + STA M+
+05EB  82                           + LDA SDT
+05EC  C8 07                        + LML XL,#PARK
+05EE  52                           + LMH M+
+05EF  58                           + STA M+
+05F0  A8                         INC XL
+05F1  AC                         INC BL
+05F2  0B 1D                      XOR #<SDNAME+13
+05F4  3B E3                      JNZ ENDED5
+05F6  18 2B                      LDA L0
+05F8  92                         STA SDT
+05F9                             PUT XL,XH
+05F9  89                           + LDA XH
+05FA  C8 07                        + LML XL,#PARK
+05FC  58                           + STA M+
+05FD  82                           + LDA SDT
+05FE  C8 07                        + LML XL,#PARK
+0600  52                           + LMH M+
+0601  58                           + STA M+
+0602  A8                         INC XL
+0603  18 2C                      LDA L1
+0605  92                         STA SDT
+0606                             PUT XL,XH
+0606  89                           + LDA XH
+0607  C8 07                        + LML XL,#PARK
+0609  58                           + STA M+
+060A  82                           + LDA SDT
+060B  C8 07                        + LML XL,#PARK
+060D  52                           + LMH M+
+060E  58                           + STA M+
+060F  A8                         INC XL
+0610  18 2D                      LDA L2
+0612  92                         STA SDT
+0613                             PUT XL,XH
+0613  89                           + LDA XH
+0614  C8 07                        + LML XL,#PARK
+0616  58                           + STA M+
+0617  82                           + LDA SDT
+0618  C8 07                        + LML XL,#PARK
+061A  52                           + LMH M+
+061B  58                           + STA M+
+061C  08 07                      LDA #7
+061E  62 54 06 24 09 9E          CALL SDDIO
+0624  08 06                      LDA #ACK
+0626  62 50 06 2C 08 7B          CALL TX
+062C  60 33                      LDM BATCH               ; YMODEM: there may be more, and they have names of their own
+062E  01                         STI #1
+062F  18 34                      LDA HEAD
+0631  33 03 77                   JNZ RFILE
+0634  08 EF              DONE:   LDA #<M_DONE
+0636  30 08 4D                   JMP GIVEUP1
+
+                         ; ============================================================
+                         ;  S: send
+                         ; ============================================================
+0639  62 52 06 3F 01 F9  SEND:   CALL FIND
+063F  18 20                      LDA SLOT
+0641  5B 23                      STA FSLOT
+0643  62 50 06 49 03 39          CALL LENGTH             ; N counts down what is still to send
+0649  62 50 06 4F 07 76          CALL START
+064F  08 CB                      LDA #<M_GO
+0651  62 52 06 57 08 87          CALL PRINT
+0657  20 42                      INC BUSY
+0659  60 3D                      LDM PHASE
+065B  01                         STI #1
+065C  60 41              SEND1:  LDM LIMIT               ; the other side starts it, and says what it wants
+065E  E2                         STI #TENTHS-30
+065F  62 50 06 65 07 D8  SEND2:  CALL RX
+0665  97                         STA CH
+0666  0B 03                      XOR #CTRLC
+0668  32 03 D2                   JZ  STOPPED
+066B  87                         LDA CH
+066C  0B 18                      XOR #CAN
+066E  32 03 D2                   JZ  STOPPED
+0671  60 3B                      LDM CRCMODE
+0673  00                         STI #0
+0674  87                         LDA CH
+0675  0B 15                      XOR #NAK
+0677  3A 80                      JZ  FILL
+0679  20 3B                      INC CRCMODE
+067B  87                         LDA CH
+067C  0B 43                      XOR #'C'
+067E  3B 5F                      JNZ SEND2
+                         ; ---- the next 128 bytes of the file go into BBUF. Four of those are a sector
+0680  60 3A              FILL:   LDM TRIES
+0682  00                         STI #0
+0683  18 2E                      LDA N0
+0685  1A 2F                      OR  N1
+0687  1A 30                      OR  N2
+0689  32 07 5F                   JZ  SENDEOT
+068C  18 26                      LDA NEED
+068E  3A A1                      JZ  FILL1
+0690  08 00                      LDA #0
+0692  62 52 06 98 07 BA          CALL SECTOR
+0698  20 24                      INC SEC
+069A  60 26                      LDM NEED
+069C  00                         STI #0
+069D  61 0A                      LDM SL
+069F  00                         STI #<SBUF
+06A0  04                         STI #>SBUF
+06A1  60 38              FILL1:  LDM KBLOCK
+06A3  00                         STI #0
+06A4  62 50 06 AA 07 88          CALL AIM
+06AA  D2                 FILL2:  LDM SDT
+06AB  1A                         STI #CTRLZ              ; past the end: Ctrl-Z
+06AC  18 2E                      LDA N0
+06AE  1A 2F                      OR  N1
+06B0  1A 30                      OR  N2
+06B2  3A D4                      JZ  FILL3
+06B4                             GET SL
+06B4  8A                           + LDA SL+
+06B5  54                           + LMP
+06B6  10                           + LDA M+
+06B7  92                         STA SDT
+06B8  AA                         INC SL
+06B9  3B C2                      JNZ FILL2A
+06BB  AB                         INC SH
+06BC  0B 06                      XOR #>SBUF+512
+06BE  3B C2                      JNZ FILL2A
+06C0  20 26                      INC NEED
+06C2  18 2E              FILL2A: LDA N0                  ; N = N - 1
+06C4  0E 01                      SUB #1
+06C6  5B 2E                      STA N0
+06C8  18 2F                      LDA N1
+06CA  0F 00                      SBB #0
+06CC  5B 2F                      STA N1
+06CE  18 30                      LDA N2
+06D0  0F 00                      SBB #0
+06D2  5B 30                      STA N2
+06D4                     FILL3:  PUT BL,BH
+06D4  8D                           + LDA BH
+06D5  CC 07                        + LML BL,#PARK
+06D7  58                           + STA M+
+06D8  82                           + LDA SDT
+06D9  CC 07                        + LML BL,#PARK
+06DB  52                           + LMH M+
+06DC  58                           + STA M+
+06DD  AC                         INC BL
+06DE  A5                         INC CNTL
+06DF  3B AA                      JNZ FILL2
+                         ; ---- send it, or send it again
+06E1  60 3D              SENDB:  LDM PHASE
+06E3  02                         STI #2
+06E4  62 50 06 EA 07 88          CALL AIM
+06EA  08 01                      LDA #SOH
+06EC  62 50 06 F2 08 7B          CALL TX
+06F2  18 35                      LDA BLK
+06F4  62 50 06 FA 08 7B          CALL TX
+06FA  18 35                      LDA BLK
+06FC  0B FF                      XOR #$FF
+06FE  62 50 07 04 08 7B          CALL TX
+0704                     SENDB1: GET BL
+0704  8C                           + LDA BL+
+0705  54                           + LMP
+0706  10                           + LDA M+
+0707  62 50 07 0D 08 7B          CALL TX
+070D  87                         LDA CH
+070E  24 3C                      ADDS SUM
+0710  87                         LDA CH
+0711  62 50 07 17 07 A1          CALL CRC
+0717  AC                         INC BL
+0718  A5                         INC CNTL
+0719  3B 04                      JNZ SENDB1
+071B  18 3B                      LDA CRCMODE
+071D  3B 27                      JNZ SENDB2
+071F  18 3C                      LDA SUM
+0721  62 50 07 35 08 7B          CALL TX,SENDB3
+0727  81                 SENDB2: LDA CRCH
+0728  62 50 07 2E 08 7B          CALL TX
+072E  80                         LDA CRCL
+072F  62 50 07 35 08 7B          CALL TX
+0735  60 41              SENDB3: LDM LIMIT               ; and what did it say?
+0737  9C                         STI #TENTHS-100
+0738  62 50 07 3E 07 D8  SENDB4: CALL RX
+073E  97                         STA CH
+073F  0B 06                      XOR #ACK
+0741  3A 6A                      JZ  SENT
+0743  87                         LDA CH
+0744  0B 18                      XOR #CAN
+0746  32 03 D2                   JZ  STOPPED
+0749  87                         LDA CH
+074A  0B 15                      XOR #NAK
+074C  3B 38                      JNZ SENDB4
+074E  20 3A              RESEND: INC TRIES
+0750  0B 14                      XOR #20
+0752  32 04 65                   JZ  LOST
+0755  18 3D                      LDA PHASE               ; what was it that did not get through?
+0757  0E 02                      SUB #2
+0759  34 06 5C                   JC  SEND1               ; 1: nothing yet
+075C  32 06 E1                   JZ  SENDB               ; 2: a block
+075F                     SENDEOT:
+075F  60 3D                      LDM PHASE               ; 3: the end
+0761  03                         STI #3
+0762  08 04                      LDA #EOT
+0764  62 50 07 35 08 7B          CALL TX,SENDB3
+076A  20 35              SENT:   INC BLK
+076C  18 3D                      LDA PHASE
+076E  0B 02                      XOR #2
+0770  32 06 80                   JZ  FILL
+0773  30 06 34                   JMP DONE
+
+                         ; ============================================================
+                         ;  The pieces of both
+                         ; ============================================================
+                         ; ---- before a file: an empty SBUF, and block 1
+0776  61 0A              START:  LDM SL
+0778  00                         STI #<SBUF
+0779  04                         STI #>SBUF
+077A  61 24                      LDM SEC
+077C  00                         STI #0
+077D  00                         STI #0                  ; (WRAP)
+077E  59 01                      STI #1                  ; (NEED)
+0780  60 35                      LDM BLK
+0782  01                         STI #1
+0783  60 3A                      LDM TRIES
+0785  00                         STI #0
+0786  63 50                      RET START
+                         ; ---- before a block: B is at its first byte, CNT counts them, and there is no CRC and no sum yet
+0788  61 0C              AIM:    LDM BL
+078A  00                         STI #<BBUF
+078B  10                         STI #>BBUF
+078C  D0                         LDM CRCL
+078D  00                         STI #0
+078E  59 00                      STI #0
+0790  60 3C                      LDM SUM
+0792  00                         STI #0
+0793  D5                         LDM CNTL
+0794  80                         STI #$80                ; $FF80 is 128 short of 0
+0795  59 FF                      STI #$FF
+0797  18 38                      LDA KBLOCK
+0799  3A 9F                      JZ  AIM1
+079B  D5                         LDM CNTL
+079C  00                         STI #0                  ; and $FC00 is 1,024
+079D  59 FC                      STI #$FC
+079F  63 50              AIM1:   RET AIM
+                         ; ---- the byte in A goes into the CRC: the divisor is $11021, highest bit first
+07A1  23 01              CRC:    XORS CRCH
+07A3  60 45                      LDM CNTB
+07A5  F8                         STI #TENTHS-8
+07A6  80                 CRC1:   LDA CRCL
+07A7  B0                         ADDS CRCL
+07A8  81                         LDA CRCH
+07A9  F1                         ADCS CRCH
+07AA  3D B4                      JNC CRC2
+07AC  08 21                      LDA #$21
+07AE  23 00                      XORS CRCL
+07B0  08 10                      LDA #$10
+07B2  23 01                      XORS CRCH
+07B4  20 45              CRC2:   INC CNTB
+07B6  3B A6                      JNZ CRC1
+07B8  63 50                      RET CRC
+                         ; ---- sector SEC of the file FSLOT: A = 0 to read it into SBUF, 7 to write it from there
+07BA  5B 1C              SECTOR: STA SDW
+07BC  82                         LDA SDT                 ; (the card's routines use SDT)
+07BD  5B 46                      STA KEEP
+07BF  18 23                      LDA FSLOT
+07C1  5B 13                      STA C3
+07C3  18 24                      LDA SEC
+07C5  5B 14                      STA C4
+07C7  61 08                      LDM XL
+07C9  00                         STI #<SBUF
+07CA  04                         STI #>SBUF
+07CB  18 1C                      LDA SDW
+07CD  62 50 07 D3 09 1A          CALL SDIO
+07D3  18 46                      LDA KEEP
+07D5  92                         STA SDT
+07D6  63 52                      RET SECTOR
+                         ; ---- wait for a byte, as long as LIMIT says
+07D8  18 41              RX:     LDA LIMIT
+07DA  5B 40                      STA T2
+07DC  18 FD              RX1:    LDA LSR
+07DE  09 01                      AND #1
+07E0  3B F5                      JNZ RX2
+07E2  20 3E                      INC T0                  ; 65,536 times round is a tenth of a second
+07E4  3B DC                      JNZ RX1
+07E6  20 3F                      INC T1
+07E8  3B DC                      JNZ RX1
+07EA  20 40                      INC T2
+07EC  3B DC                      JNZ RX1
+07EE  18 3D                      LDA PHASE               ; none came. Who was waiting?
+07F0  32 04 5E                   JZ  AGAIN
+07F3  38 4E                      JMP RESEND
+07F5  18 F8              RX2:    LDA RBR
+07F7  63 50                      RET RX
+                         ; ---- the same, and it goes where B points, and B moves on
+07F9  62 50 07 FF 07 D8  RXPUT:  CALL RX
+07FF  92                         STA SDT
+0800                             PUT BL,BH
+0800  8D                           + LDA BH
+0801  CC 07                        + LML BL,#PARK
+0803  58                           + STA M+
+0804  82                           + LDA SDT
+0805  CC 07                        + LML BL,#PARK
+0807  52                           + LMH M+
+0808  58                           + STA M+
+0809  AC                         INC BL
+080A  3B 0D                      JNZ RXPUT1
+080C  AD                         INC BH
+080D  63 52              RXPUT1: RET RXPUT
+                         ; ---- drop what comes, until nothing has for a tenth of a second
+080F  61 3E              QUIET:  LDM T0
+0811  00                         STI #0
+0812  00                         STI #0
+0813  18 FD              QUIET1: LDA LSR
+0815  09 01                      AND #1
+0817  3B 23                      JNZ QUIET2
+0819  20 3E                      INC T0
+081B  3B 13                      JNZ QUIET1
+081D  20 3F                      INC T1
+081F  3B 13                      JNZ QUIET1
+0821  63 50                      RET QUIET
+0823  18 F8              QUIET2: LDA RBR
+0825  38 0F                      JMP QUIET
+                         ; ---- a transfer is over, well or badly. A = what to say about it. If it is badly, and one was under
+                         ;      way, CAN tells the PC. Then a second for its program to end, or it would take the words
+0827  5B 43              GIVEUP: STA MSG
+0829  18 42                      LDA BUSY
+082B  3A 60                      JZ  GIVEUP3
+082D  62 50 08 33 08 0F          CALL QUIET
+0833  08 18                      LDA #CAN
+0835  62 50 08 3B 08 7B          CALL TX
+083B  08 18                      LDA #CAN
+083D  62 50 08 43 08 7B          CALL TX
+0843  08 18                      LDA #CAN
+0845  62 50 08 4B 08 7B          CALL TX
+084B  38 53                      JMP GIVEUP2
+084D                     GIVEUP1:
+084D  5B 43                      STA MSG
+084F  18 42                      LDA BUSY
+0851  3A 60                      JZ  GIVEUP3
+0853                     GIVEUP2:
+0853  60 40                      LDM T2
+0855  F6                         STI #TENTHS-10
+0856  62 50 08 5C 08 0F  GIVE1:  CALL QUIET
+085C  20 40                      INC T2
+085E  3B 56                      JNZ GIVE1
+0860                     GIVEUP3:
+0860  18 43                      LDA MSG
+0862  30 01 BE                   JMP SAY
+                         ; ---- what the card's routines find wrong
+0865  08 64              SDNC:   LDA #<M_NC
+0867  38 27                      JMP GIVEUP
+0869  08 6C              SDOLD:  LDA #<M_OLD
+086B  38 27                      JMP GIVEUP
+086D  08 79              SDFAIL: LDA #<M_FAIL
+086F  38 27                      JMP GIVEUP
+0871  08 84              SDNOT:  LDA #<M_NOT
+0873  38 27                      JMP GIVEUP
+
+                         ; ---- X moves on
+0875  A8                 XON:    INC XL
+0876  3B 79                      JNZ XON1
+0878  A9                         INC XH
+0879  63 56              XON1:   RET XON
+                         ; ---- send the byte in A. TX/TXCH: the one in CH
+087B  97                 TX:     STA CH
+087C  18 FD              TXCH:   LDA LSR
+087E  09 20                      AND #$20
+0880  3A 7C                      JZ  TXCH
+0882  87                         LDA CH
+0883  5B F8                      STA RBR
+0885  63 50                      RET TX
+                         ; ---- send the text at A, in page TXT
+0887  9E                 PRINT:  STA TP
+0888  CE 02              PRINT1: LML TP,#>TXT
+088A  10                         LDA M+
+088B  3A 96                      JZ  PRINT2
+088D  62 50 08 93 08 7B          CALL TX
+0893  AE                         INC TP
+0894  38 88                      JMP PRINT1
+0896  63 52              PRINT2: RET PRINT
+0898  08 0D              CRLF:   LDA #13
+089A  62 50 08 A0 08 7B          CALL TX
+08A0  08 0A                      LDA #10
+08A2  62 50 08 A8 08 7B          CALL TX
+08A8  63 52                      RET CRLF
+                         ; ---- a small letter in A becomes a capital. CH has it too
+08AA  97                 UPPER:  STA CH
+08AB  0E 61                      SUB #'a'
+08AD  3C B7                      JC  UPPER1
+08AF  0E 1A                      SUB #26
+08B1  3D B7                      JNC UPPER1
+08B3  87                         LDA CH
+08B4  0E 20                      SUB #32
+08B6  97                         STA CH
+08B7  87                 UPPER1: LDA CH
+08B8  63 50                      RET UPPER
+
+                         ; ============================================================
+                         ;  The card
+                         ; ============================================================
+                                 MACRO SDGET             ; what the card's routines ask of this ROM: the next byte to write
+                                 GET XL                  ;   is the one at X,
+                                 JMP \1
+                                 ENDM
+                                 MACRO SDPUT             ;   a byte that was read goes there too,
+                                 PUT XL,XH
+                                 ENDM
+                                 MACRO SDSTEP            ;   and X moves on after either
+                                 CALL XON
+                                 ENDM
+                                 MACRO SDPTR             ;   X is aimed by whoever asks for a sector,
+                                 ENDM
+                                 MACRO SDDPTR            ;   and for a sector of the directory it is aimed at SDBUF
+                                 LDM XL
+                                 STI #<SDBUF
+                                 STI #>SDBUF
+                                 ENDM
+                         ; ============================================================
+                         ;  Files on an SD card. Both ROMs take this file in: INCLUDE sd.asm.
+                         ;  docs/sd-card.md has the wiring, the layout of a card, and a walk-through of what goes
+                         ;  over the wires.
+                         ;
+                         ;  The card is on J3, on four of the UART's spare pins. Each pin is upside down: a 1 in
+                         ;  its bit is a low pin.
+                         ;       MCR bit 0, /DTR    data to the card       MCR bit 3, /OUT2    select, low to talk
+                         ;       MCR bit 2, /OUT1   clock                  MSR bit 7, /DCD     data from the card
+                         ;  MCR also holds flow control, $22, and every byte stored there has it. And every store
+                         ;  names the cell, STA MCR, as docs/hardware.md asks.
+                         ;
+                         ;  What the ROM that takes this in must give:
+                         ;    cells   SDS, SDB, SDSEL, SDP, SDTO (two), SDIDLE, SDN (two), SDW, SDT, SDNB,
+                         ;            SDQ and SDJ (one after the other), SLOT, DOFF and DSEC (one after the other),
+                         ;            and C0 to C5 (one after the other)
+                         ;    cells   for the ways back from its routines: RETURNS (see tools/asm.py)
+                         ;    SDPRE   C0 less 40, as a byte: 256 is added if that is below 0
+                         ;    SDBUF   514 bytes of RAM at the start of a page: a sector, and its checksum
+                         ;    SDNAME  where the wanted file's name is, at the start of a page, with a 0 after it
+                         ;    macros  SDGET label   A = the next byte to write, and on to label
+                         ;            SDPUT         store SDT as the next byte read
+                         ;            SDSTEP        after either: what is left to do, if they did not move on
+                         ;            SDPTR         aim both of those: used when a sector is to be read or written
+                         ;            SDDPTR        aim both of those at SDBUF: used for a sector of the directory
+                         ;            (a ROM whose bytes always go by way of SDBUF aims them in SDPTR, and leaves
+                         ;            SDDPTR empty. One that reads and writes anywhere does it the other way round.)
+                         ;    labels  SDNC    no card: nothing answered
+                         ;            SDOLD   a card that counts in bytes, which this cannot use
+                         ;            SDFAIL  the card answered wrongly, or stopped answering
+                         ;            SDNOT   the card is not ours: its first two bytes are not our mark. Nothing here
+                         ;                    writes to such a card, and nothing here can make it ours: a card is
+                         ;                    formatted once, from a PC or by FORMAT.BAS
+                         ;
+                         ;  SDKEYS, given to the assembler with --set, puts CALL POLL before every byte. POLL is that ROM's
+                         ;  own: it takes what has come from the terminal. A save of 50K takes three seconds, and the UART
+                         ;  holds only 16 keys. The editor is the one ROM that asks for it. In all others not a byte is
+                         ;  different.
+                         ;
+                         ;  The steps of one bit, from the listing: 36, or 37 where the jump back is a long one. So the
+                         ;  clock is 7,372,800 / 36 = 205 kHz at the most, and a card may be started with anything up to
+                         ;  400 kHz. One speed does for everything.
+                         ; ============================================================
+
+                         ; ---- One byte each way. A = the byte to send. A = the byte that came.
+                         ;      CALL SDX/SDRCV sends $FF, which is how a byte is fetched: the card sends, and we
+                         ;      keep our line high. CALL SDX/SDOFF lets go of the card first, and so gives it
+                         ;      eight clocks that it does nothing with, which a card wants after its last job.
+                         ;
+                         ;      The byte is in SDS, and goes round through the carry nine times. Each time round
+                         ;      the bit that came in goes in at the bottom, and the next bit to send comes out at
+                         ;      the top. The first bit in is from before the first clock and means nothing: it
+                         ;      falls out again on the ninth time, which has no clock.
+                         ;
+                         ;      The card takes our bit as the clock rises. It changes its own as the clock falls,
+                         ;      and we look just before the next fall: it has had the whole bit to settle.
+08BA  60 16              SDOFF:  LDM SDSEL
+08BC  27                         STI #$27        ; (select high, clock low: the clock is put high in the loop)
+08BD  08 FF              SDRCV:  LDA #$FF
+08BF  93                 SDX:    STA SDS
+08C0  D4                         LDM SDB         ; SDB counts the bits: a 1 that moves left until it falls out
+08C1  01                         STI #1
+08C2  18 FE              SDX1:   LDA MSR         ; bit 7 is the card's line, upside down,
+08C4  04                         ADD A           ;   and now it is in the carry
+08C5  83                         LDA SDS
+08C6  05                         ADC A           ; in at the bottom, and the top bit out to the carry
+08C7  93                         STA SDS
+08C8  18 16                      LDA SDSEL       ; $2F: flow control, select low, clock low, data low.
+08CA  0F 00                      SBB #0          ;   A 1 to send takes one off: data high
+08CC  5B FC                      STA MCR         ; the clock falls, and our bit is on the line
+08CE  09 FB                      AND #$FB
+08D0  5B FC                      STA MCR         ; the clock rises: the card takes the bit
+08D2  84                         LDA SDB
+08D3  04                         ADD A
+08D4  94                         STA SDB
+08D5  3D C2                      JNC SDX1
+08D7  18 FE                      LDA MSR         ; the eighth bit of the card's
+08D9  04                         ADD A
+08DA  83                         LDA SDS
+08DB  05                         ADC A
+08DC  0B FF                      XOR #$FF        ; (its line is upside down)
+08DE  63 56                      RET SDX
+
+                         ; ---- Send a command. A = its first byte, and C1 to C5 are the rest: four of argument
+                         ;      and one of checksum. A = the card's answer XOR $FF, or 0 if none came.
+                         ;      CALL SDCMD/SDWAIT only waits: for the first byte that is not $FF.
+                         ;      CALL SDCMD/SDWAIT0, with SDIDLE set, waits for the first byte that is not SDIDLE.
+                         ;      A wait is 16,384 bytes long, which is 0.7 seconds. So nothing here can hang.
+                         ;
+                         ;      Before the command, 40 bytes are fetched and dropped, with the card held or let go
+                         ;      as it was left. That does four jobs. It is the 74 clocks and more that a card wants
+                         ;      before its first command. It fetches what is left of the last command's answer, when
+                         ;      that was longer than a byte. It is the pause between two tries at starting a card.
+                         ;      And SDP, which counts them, ends on C0.
+08E0  5B 10              SDCMD:  STA C0
+08E2  60 0F                      LDM SDP
+08E4  E8                         STI #SDPRE
+08E5  62 56 08 EB 08 BD  SDCMD0: CALL SDX/SDRCV
+08EB  AF                         INC SDP
+08EC  0B 10                      XOR #C0
+08EE  3B E5                      JNZ SDCMD0
+08F0  60 16                      LDM SDSEL       ; the card is taken hold of: its select goes low with the
+08F2  2F                         STI #$2F        ;   command's first clock, and stays low until SDIO lets go
+08F3  DF                 SDCMD1: LML SDP         ; (MAR = the cell SDP points at)
+08F4  10                         LDA M+
+08F5  62 56 08 FB 08 BF          CALL SDX
+08FB  AF                         INC SDP
+08FC  0B 16                      XOR #C0+6
+08FE  3B F3                      JNZ SDCMD1
+0900  60 19              SDWAIT: LDM SDIDLE
+0902  FF                         STI #$FF
+0903                     SDWAIT0:
+0903  60 18                      LDM SDTO+1      ; (the low half starts as it happens to be: that is 255 bytes
+0905  C0                         STI #$C0        ;   of the 16,384 at the most)
+0906  62 56 09 0C 08 BD  SDW1:   CALL SDX/SDRCV
+090C  1B 19                      XOR SDIDLE
+090E  3B 18                      JNZ SDW2
+0910  20 17                      INC SDTO
+0912  3B 06                      JNZ SDW1
+0914  20 18                      INC SDTO+1
+0916  3B 06                      JNZ SDW1
+0918  63 58              SDW2:   RET SDCMD
+
+                         ; ---- Read or write one sector. A = 0 to read and 7 to write. C3 and C4 are its number,
+                         ;      and the bytes go where SDPTR aimed them.
+091A  5B 1C              SDIO:   STA SDW
+091C                             SDPTR
+091C  0C 51                      ADD #$51        ; the command: 17 to read one sector, 24 to write one
+091E  62 58 09 24 08 E0          CALL SDCMD
+0924  0B FF                      XOR #$FF
+0926  33 08 6D                   JNZ SDFAIL      ; its answer must be 0
+0929  18 1C                      LDA SDW
+092B  3A 3B                      JZ  SDIO1
+092D  62 56 09 33 08 BD          CALL SDX/SDRCV  ; to write: a byte's gap, and then $FE says that the sector follows
+0933  08 FE                      LDA #$FE
+0935  62 56 09 46 08 BF          CALL SDX,SDIO2
+093B  62 58 09 41 09 00  SDIO1:  CALL SDCMD/SDWAIT       ; to read: the card says $FE when it has found the sector
+0941  0B 01                      XOR #$01
+0943  33 08 6D                   JNZ SDFAIL
+0946  61 1A              SDIO2:  LDM SDN         ; 514 bytes: the sector, and two of checksum. Nothing looks at the
+0948  FE                         STI #$FE        ;   checksum, either way: it is stored after the sector, or the two
+0949  FD                         STI #$FD        ;   bytes after the sector are sent for it
+094A  18 1C              SDIO3:  LDA SDW
+094C  3A 53                      JZ  SDIO4
+094E                             SDGET SDIO5
+094E  88                           + LDA XL+
+094F  54                           + LMP
+0950  10                           + LDA M+
+0951  38 55                        + JMP SDIO5
+0953  08 FF              SDIO4:  LDA #$FF
+0955  62 56 09 5B 08 BF  SDIO5:  CALL SDX
+095B  92                         STA SDT
+095C  18 1C                      LDA SDW
+095E  3B 69                      JNZ SDIO6
+0960                             SDPUT
+0960  89                           + LDA XH
+0961  C8 07                        + LML XL,#PARK
+0963  58                           + STA M+
+0964  82                           + LDA SDT
+0965  C8 07                        + LML XL,#PARK
+0967  52                           + LMH M+
+0968  58                           + STA M+
+0969                     SDIO6:  SDSTEP
+0969  62 56 09 6F 08 75            + CALL XON
+096F  20 1A                      INC SDN
+0971  3B 4A                      JNZ SDIO3
+0973  20 1B                      INC SDN+1
+0975  3B 4A                      JNZ SDIO3
+0977  18 1C                      LDA SDW
+0979  3A 94                      JZ  SDIO7
+097B  62 58 09 81 09 00          CALL SDCMD/SDWAIT       ; written: the card says whether it took the sector. Of its
+0981  09 1F                      AND #$1F                ;   byte, 00101 is yes. (It comes here XOR $FF)
+0983  0B 1A                      XOR #$1A
+0985  33 08 6D                   JNZ SDFAIL
+0988  60 19                      LDM SDIDLE              ; then it holds its line low until the sector is in its
+098A  00                         STI #0                  ;   flash: wait for a byte that is not 0
+098B  62 58 09 91 09 03          CALL SDCMD/SDWAIT0
+0991  32 08 6D                   JZ  SDFAIL
+0994  62 56 09 9A 08 BA  SDIO7:  CALL SDX/SDOFF
+099A  63 50                      RET SDIO
+
+                         ; ---- Read sector DSEC of the directory into SDBUF. CALL SDDIO with A = 7 writes it.
+099C  08 00              SDDRD:  LDA #0          ; (CALL SDDIO/SDDRD)
+099E  5B 1C              SDDIO:  STA SDW
+09A0  60 13                      LDM C3
+09A2  00                         STI #0
+09A3  18 22                      LDA DSEC
+09A5  5B 14                      STA C4
+09A7                             SDDPTR
+09A7  61 08                        + LDM XL
+09A9  00                           + STI #<SDBUF
+09AA  08                           + STI #>SDBUF
+09AB  18 1C                      LDA SDW
+09AD  62 50 09 B3 09 1A          CALL SDIO
+09B3  63 54                      RET SDDIO
+
+                         ; ---- On to the next entry of the directory. A = its number, which is 0 when there are
+                         ;      no more. DSEC is the sector it is in, which is in SDBUF, and DOFF is where.
+09B5  08 10              SDNXT:  LDA #16         ; 16 entries of 16 bytes in a sector: its second half is not used
+09B7  24 21                      ADDS DOFF
+09B9  3D C3                      JNC SDNXT1
+09BB  20 22                      INC DSEC
+09BD  62 54 09 C3 09 9C          CALL SDDIO/SDDRD
+09C3  20 20              SDNXT1: INC SLOT
+09C5  63 5C                      RET SDNXT
+
+                         ; ---- Look through the directory, from the entry that SLOT, DSEC and DOFF are at, for the
+                         ;      name at SDNAME + SDNB. A = 0: found, and those three say where. A = 1: it is not there.
+                         ;      SDNAME has a 0 at its 13th byte, so with SDNB = 12 the name is no name at all, and what
+                         ;      is found is the first entry that is free.
+09C7  18 21              SDFND:  LDA DOFF
+09C9  5B 1E                      STA SDQ         ; SDQ walks the entry, and SDJ the name
+09CB  18 1D                      LDA SDNB
+09CD  5B 1F                      STA SDJ
+09CF  4F 1E 08           SDFND1: LML SDQ,#>SDBUF
+09D2  10                         LDA M+
+09D3  92                         STA SDT
+09D4  4F 1F 03                   LML SDJ,#>SDNAME
+09D7  13                         XOR M+
+09D8  3B E3                      JNZ SDFND2      ; not this one
+09DA  82                         LDA SDT
+09DB  3A ED                      JZ  SDFND3      ; both ended, and at the same place
+09DD  20 1E                      INC SDQ
+09DF  20 1F                      INC SDJ
+09E1  38 CF                      JMP SDFND1
+09E3  62 5C 09 E9 09 B5  SDFND2: CALL SDNXT
+09E9  3B C7                      JNZ SDFND
+09EB  08 01                      LDA #1
+09ED  63 5A              SDFND3: RET SDFND
+
+                         ; ---- Start the card, and see that it is ours. Afterwards the first sector of the
+                         ;      directory is in SDBUF, and SLOT, DSEC and DOFF are at its first entry.
+                         ;      CALL SDMNT/SDDIR goes back to that first entry, on a card that is started.
+09EF  60 16              SDMNT:  LDM SDSEL       ; the card is let go: the 40 bytes before the first command are
+09F1  27                         STI #$27        ;   its 74 clocks and more, with our line high
+09F2  61 11                      LDM C1          ; 1. Command 0, "go idle". With select low it also means "talk in
+09F4  00                         STI #0          ;    this simple way". Its checksum, $95, is looked at: the card
+09F5  00                         STI #0          ;    does not know yet that no others will be
+09F6  59 00                      STI #0
+09F8  59 00                      STI #0
+09FA  59 95                      STI #$95
+09FC  08 40                      LDA #$40
+09FE  62 58 0A 04 08 E0          CALL SDCMD
+0A04  0B FE                      XOR #$FE
+0A06  33 08 65                   JNZ SDNC        ; the answer must be 1, "idle". Nothing at all is no answer, and no card
+0A09  61 13                      LDM C3          ; 2. Command 8: "3.3 volts". A card of the first kind does not know
+0A0B  01                         STI #1          ;    it, and one that does sends four more bytes, which the next
+0A0C  00                         STI #0          ;    command's 40 fetch. Its checksum, $D5, is looked at too.
+0A0D  59 D5                      STI #$D5        ;    What the card made of it shows in step 4
+0A0F  08 48                      LDA #$48
+0A11  62 58 0A 17 08 E0          CALL SDCMD
+0A17  60 11                      LDM C1          ; 3. Command 55 and then 41, "start, and I can count in sectors",
+0A19  40                         STI #$40        ;    again and again until the answer is 0: ready. A card may take
+0A1A  60 13                      LDM C3          ;    a second: 255 tries are that long
+0A1C  00                         STI #0
+0A1D  60 1A                      LDM SDN
+0A1F  00                         STI #0
+0A20  20 1A              SDMNT1: INC SDN
+0A22  32 08 6D                   JZ  SDFAIL
+0A25  08 77                      LDA #$77
+0A27  62 58 0A 2D 08 E0          CALL SDCMD
+0A2D  08 69                      LDA #$69
+0A2F  62 58 0A 35 08 E0          CALL SDCMD
+0A35  32 08 6D                   JZ  SDFAIL      ; (no answer at all: the card has gone)
+0A38  0B FF                      XOR #$FF
+0A3A  3B 20                      JNZ SDMNT1
+0A3C  60 11                      LDM C1          ; (no more arguments with a high byte)
+0A3E  00                         STI #0
+0A3F  08 7A                      LDA #$7A        ; 4. Command 58: what kind of card? Bit 6 of the next byte says
+0A41  62 58 0A 47 08 E0          CALL SDCMD      ;    that it counts in sectors: SDHC or SDXC, 4 GB and up
+0A47  62 56 0A 4D 08 BD          CALL SDX/SDRCV
+0A4D  09 40                      AND #$40
+0A4F  32 08 69                   JZ  SDOLD
+0A52  53 20              SDDIR:  LDM SLOT        ; entry 1 is the first: entry 0 is where the mark is
+0A54  5D 01                      STI #1
+0A56  10                         STI #16
+0A57  00                         STI #0          ; (DSEC)
+0A58  62 54 0A 5E 09 9C          CALL SDDIO/SDDRD
+0A5E  4D 00 08                   LML #0,#>SDBUF  ; Is it ours? The card's first two bytes say so, and which layout
+                                                 ;   it has: "B" and "1"
+0A61  10                         LDA M+
+0A62  0B 42                      XOR #'B'
+0A64  33 08 71                   JNZ SDNOT
+0A67  10                         LDA M+
+0A68  0B 31                      XOR #'1'
+0A6A  33 08 71                   JNZ SDNOT
+0A6D  63 5A                      RET SDMNT
+
+

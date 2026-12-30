@@ -1,0 +1,17 @@
+#9:HEAP
+ -28688 -23221 -18447 -14101  -9992  -5038  -2494   2389   8063  10807  15299  18745  22486  27790  32493
+300    900
+0
+1
+0
+*STK OFLOW*
+
+
+System re-initialized
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0] 
+
+
+
+Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]

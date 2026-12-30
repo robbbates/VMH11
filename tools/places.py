@@ -1,0 +1,49 @@
+"""Where every ROM is, and the software that goes with it. Every tool asks here, so a folder is named once.
+
+banks/ has a folder for each ROM, on the shelves that the top two toggles choose: languages, computers, games and
+the workshop. banks/README.md is the same list, for people.
+"""
+import os
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+BANKS = os.path.join(ROOT, 'banks')
+
+FOLDERS = {                                             # the ROM's name -> its folder in banks/
+    'b8script': 'languages/b8script', 'basic': 'languages/basic', 'fbasic': 'languages/float-basic', 'lisp': 'languages/lisp',
+    'pascal': 'languages/pascal', 'prolog': 'languages/prolog', 'forth': 'languages/forth',
+    'cpm': 'computers/cpm-8080', 'z80': 'computers/cpm-z80', '6809': 'computers/flex', 'apple1': 'computers/apple1', 'kim1': 'computers/kim1',
+    'pdp11': 'computers/pdp11', 'pdp8': 'computers/pdp8',
+    'zork': 'games/zork', 'chip8': 'games/chip8', 'chess': 'games/chess', 'reversi': 'games/reversi',
+    'files': 'workshop/files', 'edit': 'workshop/editor', 'bench': 'workshop/benchmarks', 'test': 'workshop/test',
+    'freerun': 'workshop/test', 'freerun2': 'workshop/test', 'freerun3': 'workshop/test',
+    'fbmath': 'languages/float-basic', 'fbmtest': 'languages/float-basic',      # the decimal numbers, and a ROM that tests them
+    'sd': 'shared', 'panel': 'shared', 'flash': 'shared'}       # the card's routines, the panel's, and all the ROMs in one file for the flash chip
+
+
+def folder(name):
+    """The folder of a ROM: folder('basic')."""
+    return os.path.join(BANKS, *FOLDERS[name].split('/'))
+
+
+def rom(file):
+    """A ROM's source, image or listing: rom('basic.bin'). Another build of one has a dash in its name, 'lisp-stress.bin', and
+    stands beside it. A name with a folder in it already is left as it is."""
+    if '/' in file or os.sep in file:
+        return file
+    return os.path.join(folder(file.split('.')[0].split('-')[0]), file)
+
+
+def programs(name):
+    """The example programs that go with a ROM: programs('basic')."""
+    return os.path.join(folder(name), 'programs')
+
+
+# What others wrote, each with a readme that says where it came from
+CPM = os.path.join(BANKS, 'computers', 'cpm-disk')      # CP/M itself and its programs, for the 8080 and the Z80 alike
+FLEX = os.path.join(folder('6809'), 'software')
+APPLE1 = os.path.join(folder('apple1'), 'software')
+KIM1 = os.path.join(folder('kim1'), 'software')
+PDP8 = os.path.join(folder('pdp8'), 'software')
+PSYSTEM = os.path.join(folder('pascal'), 'psystem')
+ZORK = os.path.join(folder('zork'), 'stories')
+CHIP8 = os.path.join(folder('chip8'), 'software')

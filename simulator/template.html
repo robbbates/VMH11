@@ -1,0 +1,1818 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VMH11 simulator</title>
+<meta name="claude:search" content="A working simulator of a homebrew 8-bit computer built from 11 chips, at its real speed of 7.3728 MHz, with an 80 by 24 ANSI terminal on a 115,200 baud serial line. You pick a B8Script, BASIC or Lisp program, or open a .B8S, .BAS or .LSP file, and it is sent to the machine and run by its real ROM. A third ROM is an 8080 that runs CP/M 2.2 from an SD card, with its own programs on drive A:, another is a Z80 that runs the same CP/M and BBC BASIC, and a fourth is a Lisp. A fifth is a Z-machine that plays Zork I, II and III, and any other story file of version 3, 5 or 8, from the card. A front panel below the screen has reset, power and the ROM bank toggles. Also known as an emulator.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dfe4f5,#0a0d18);--ink:light-dark(#10131c,#eef1fb);--mute:light-dark(#4d5468,#a9b2cc);--panel:light-dark(#fff,#141a2e);--line:light-dark(#a9b3d4,#46517a);--blue:light-dark(#1240e0,#7d9bff);--onblue:light-dark(#fff,#0a0d18);--hot:light-dark(#d94400,#ff9158)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+p{margin:0}code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.95em}
+button,select{font:500 14px Inter,system-ui,sans-serif;min-height:36px;border-radius:4px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 11px;touch-action:manipulation}
+button{cursor:pointer;white-space:nowrap}button:active,button.on{background:var(--blue);color:var(--onblue);border-color:var(--blue)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media (pointer:coarse){button,select{min-height:44px}select{font-size:16px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:light-dark(#1240e0,#16246b);color:#fff;padding:7px max(12px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+h1{font:600 18px/1.1 "Space Grotesk",Inter,sans-serif;margin:0 6px 0 0}
+header select{flex:1 1 220px;max-width:420px;background:#fff;color:#10131c;border:0}
+header button{background:#10131c;color:#fff;border:0}
+</style>
+<header>
+  <h1>VMH11</h1>
+  <select id="prog" aria-label="Program to load"><option value="">Load a program…</option></select>
+  <button id="open">Open a file</button>
+  <button id="save" title="The machine sends its program back (Ctrl-W), as a file">Save</button>
+  <input type="file" id="file" hidden>
+  <claude-share></claude-share>
+</header>
+
+<style>
+#desk{flex:1;display:flex;min-height:0;justify-content:center;align-items:stretch;background:#05070d}
+#glass{flex:1;position:relative;overflow:hidden;display:grid;place-items:center;cursor:text}
+#screen{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;line-height:1.2;color:#dfe6f2;white-space:pre;font-size:14px;font-variant-ligatures:none}
+#screen div{height:1.2em}
+#screen .cur{background:#ff9158;color:#05070d}
+#kbd{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px}
+body.drop #glass{outline:4px dashed #ff9158;outline-offset:-8px}
+/* The front panel, docs/panel.svg. It lies over the terminal, so nothing moves when it comes or goes */
+#front{display:none;position:absolute;inset:0;background:#05070d;container-type:size;cursor:default;z-index:2}
+body.kim.front #front{display:grid;place-items:center;padding-top:40px}
+#board{width:min(98cqw,(100cqh - 46px)*1.418);aspect-ratio:665/469;background:#1b2233;border:1px solid #59658f;border-radius:10px;display:grid;
+  grid-template:135fr 334fr/259fr 406fr;grid-template-areas:"digits caps" "rest caps"}
+#board svg{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Inter,system-ui,sans-serif}
+#digits{grid-area:digits}#rest{grid-area:rest}#caps{grid-area:caps}
+#digits .seg{stroke:#2a1512;stroke-width:3.4;stroke-linecap:round}#digits .seg.on{stroke:#ff4a2e}
+#digits circle.seg{stroke:none;fill:#2a1512}#digits circle.seg.on{fill:#ff4a2e}
+#board text{fill:#a9b2cc;font-size:12px;text-anchor:middle;dominant-baseline:central}
+.cap{cursor:pointer;outline-offset:-3px}.cap rect{fill:#e8e8ea;stroke:#8a8f9c}.cap.cmd rect{fill:#c8ebdf;stroke:#0f6e56}
+#board .cap text{fill:#222;font-size:24px}#board .cap text.word{font-size:11px;fill:#0f4d3d}
+.cap.down rect{fill:#ff9158}.cap circle{fill:#e58a8a;stroke:#a32d2d}.cap:active circle{fill:#ff9158}
+#views{display:none;position:absolute;z-index:3;top:3px;right:6px;gap:6px;cursor:default}body.kim #views{display:flex}
+#views button{min-height:32px;background:#141a2e;color:#eef1fb;border-color:#59658f}#views button.new{border-color:#ff9158;color:#ff9158}
+body.kim.front #screen{visibility:hidden}
+/* The half blocks lie over the text, on a canvas of their own: see blocks() */
+#screen{position:relative}#blocks{position:absolute;left:0;top:0;pointer-events:none}
+</style>
+<div id="desk">
+  <div class="side" id="left"></div>
+  <div id="glass"><div id="screen" role="img" aria-label="The terminal: 80 columns by 24 rows"></div>
+    <textarea id="kbd" aria-label="Type to the machine" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+    <div id="front" role="group" aria-label="The front panel"><div id="board"></div></div>
+    <div id="views"><button id="view"></button><button id="plug"></button></div></div>
+  <div class="side" id="right"></div>
+  <aside id="banks" aria-label="The ROM banks"><button id="hide">Back to the machine</button><table id="banklist"></table></aside>
+</div>
+
+<style>
+#touch{display:none;padding:6px 8px 0;gap:6px;justify-content:space-between;align-items:center}
+.pad{display:grid;gap:5px}.pad button{min-width:42px;padding:0 6px;font-size:16px}
+/* CHIP-8's 16 keys: two or more can be held, so they are no ordinary buttons */
+.pad .game{min-width:50px;min-height:46px;touch-action:none;user-select:none;-webkit-user-select:none}.pad .game.down{background:var(--hot);color:#05070d}
+.row{display:flex;gap:5px;overflow-x:auto;padding:6px 8px 0}.row button{flex:1 0 auto;padding:0 9px}
+#keys{display:none}
+.side{display:none;flex-direction:column;justify-content:center;gap:5px;padding:4px;align-items:center}
+@media (pointer:coarse){
+  #keys{display:flex}#touch.has{display:flex}
+}
+</style>
+<div id="touch"><div class="pad" id="pl"></div><div class="pad" id="pr"></div></div>
+<div class="row" id="keys"></div>
+
+<style>
+/* Everything in the panel has its own place and a width that does not depend on what is in it. So nothing moves when a ROM bank, a
+   file or a number changes. What a ROM has no use for is dim, and still there */
+#panel{display:grid;grid-template-columns:max-content max-content 1fr;gap:8px 22px;align-items:center;padding:8px max(12px,env(safe-area-inset-left)) 8px}
+#panel>.line{grid-column:1/-1}
+#bank{width:212px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cardwhere{width:250px}#cardfiles{width:230px}
+button:disabled{opacity:.38;cursor:default}button:disabled:active{background:var(--panel);color:var(--ink);border-color:var(--line)}
+header button:disabled:active{background:#10131c;color:#fff}
+@media (max-width:940px){#panel{grid-template-columns:minmax(0,1fr)}}
+#panel>div{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sw{border:0;background:none;padding:0 4px;display:flex;align-items:center;gap:6px;color:var(--ink)}
+.sw:active{background:none;color:var(--ink)}
+.sw i{width:20px;height:34px;border-radius:50%/30%;background:light-dark(#9aa4c4,#3a4467);position:relative;box-shadow:inset 0 0 0 3px light-dark(#c9d0e6,#59658f)}
+.sw i::after{content:"";position:absolute;left:6px;width:8px;height:17px;border-radius:4px;background:light-dark(#10131c,#eef1fb);bottom:1px;transition:bottom .1s}
+.sw[aria-checked=true] i::after{bottom:16px;background:var(--hot)}
+.lamp{display:flex;align-items:center;gap:5px;color:var(--mute);font-size:13px}
+.lamp i{width:11px;height:11px;border-radius:50%;background:light-dark(#b9c1da,#2a3354)}.lamp.on i{background:var(--hot)}
+#speed{margin-left:8px;width:19ch;height:1.45em;font:500 14px "IBM Plex Mono",ui-monospace,monospace}
+#say{flex:1 1 100%;height:2.9em;overflow-y:auto;color:var(--mute);font-size:14px}#say b,#say a{color:var(--ink)}
+@media (max-width:1000px){#say{height:4.35em}}
+body.touch .mouse{display:none}
+/* A phone held sideways (wide) or upright (tall): the script says which. The shape of the window
+   cannot, because an open keyboard makes an upright phone's window wider than it is high */
+body.touch{position:fixed;inset:0 0 auto 0}
+body.wide header,body.wide #panel,body.wide #touch.has,body.wide #keys{display:none}
+body.wide .side{display:flex}
+body.wide.menu header{display:flex}body.wide.menu #panel{display:grid}
+body.wide.menu:not(.over) #desk{display:none}body.wide.menu #panel{overflow-y:auto;min-height:0}
+#shut{display:none}body.wide.menu #shut{display:block;grid-column:1/-1;justify-self:start}
+/* upright, the screen is as wide as the phone, right under the header, with the keys below it:
+   so all of them stay above the phone's keyboard, and nothing has to move when it opens */
+body.tall h1{display:none}body.tall header select{flex:1 1 100px}
+body.tall #desk{flex:none;height:calc(60vw + 8px)}
+/* CHIP-8's dots are in the middle 66 columns of the 80, and in a game a phone shows only those: see fit() */
+body.tall.chip #desk{height:calc(73vw + 8px)}
+/* the panel, upright: its digits, and its keys below them as wide as the phone. The lights and the toggles are left out */
+body.tall.kim.front #desk{height:calc(123vw + 52px)}
+body.tall #board{width:96cqw;aspect-ratio:auto;height:calc(100cqh - 44px);grid-template:25cqw 1fr/1fr;grid-template-areas:"digits" "caps"}body.tall #rest{display:none}
+body.tall #keys{order:1;flex:none}body.tall #touch{order:2}body.tall #panel{order:3;flex:0 1 auto;overflow-y:auto;min-height:0}
+body.tall:not(.menu) #panel .more{display:none}body.tall.menu #touch{display:none}
+body.tall #say{height:auto;overflow-y:visible}
+/* The table of ROM banks: beside the screen if there is room, and else over the page */
+#banks{display:none;flex:none;width:300px;overflow-y:auto;background:var(--panel);color:var(--ink);padding:8px 10px}
+body.list #banks{display:block}
+#banks table{border-collapse:collapse;width:100%;font-size:14px}
+#banks th{font-weight:500;font-size:11px;color:var(--mute);text-align:center;padding:2px 0 5px}#banks th:nth-child(n+6){text-align:left;padding-left:8px}
+#banks td{height:30px;padding:0;text-align:center;border-top:1px solid light-dark(#dfe4f5,#222b47)}
+#banks td.b{width:17px}#banks td.b i{display:inline-block;width:8px;height:15px;border-radius:4px;background:light-dark(#d5dbee,#2a3354);position:relative;vertical-align:middle}
+#banks td.b i::after{content:"";position:absolute;left:1px;bottom:1px;width:6px;height:6px;border-radius:50%;background:light-dark(#7c87ab,#6d7aa6)}
+#banks td.b i.on::after{bottom:8px;background:var(--hot)}
+#banks td.n{width:34px;font-family:"IBM Plex Mono",ui-monospace,monospace;color:var(--mute)}
+#banks td.w{text-align:left}#banks td.w button{width:100%;min-height:29px;border:0;background:none;text-align:left;padding:0 6px;overflow:hidden;text-overflow:ellipsis}
+#banks tr.free td{height:24px;color:var(--mute);font-size:13px;text-align:left}#banks tr.free td.n{text-align:center}
+#banks tr.shelf td{height:26px;padding-top:6px;font-size:12px;font-weight:600;color:var(--mute);text-align:left}
+#banks tr.now{background:var(--blue);color:var(--onblue)}#banks tr.now td.n,#banks tr.now button{color:var(--onblue)}
+#banks tr:not(.now):not(.free):not(.shelf):hover{background:light-dark(#eef1fb,#1c2440)}
+#hide{display:none;margin:0 0 8px}
+body.over #banks{position:fixed;z-index:5;inset:0;width:auto;padding:12px max(12px,env(safe-area-inset-left))}body.over #hide{display:block}
+body.over #banks table{max-width:420px}body.touch #banks td,body.touch #banks td.w button{height:44px}
+</style>
+<div id="panel">
+  <button id="shut">Back to the screen</button>
+  <div>
+    <button data-ctl="7" title="B8Script: Ctrl-G">Run</button><button data-ctl="3" title="Ctrl-C">Stop</button><button data-ctl="12" title="B8Script: Ctrl-L">List</button><button data-ctl="16" title="Ctrl-P">Utilities</button><button data-ctl="14" title="Clears the program. B8Script: Ctrl-N">New</button>
+  </div>
+  <div class="more">
+    <button id="reset" title="A program in RAM stays">Reset</button><button id="power" title="RAM is lost">Power off and on</button>
+  </div>
+  <div class="more"><span class="lamp" id="tx"><i></i>Sends</span><span class="lamp" id="rx"><i></i>Receives</span><span class="lamp" id="rts" title="The UART has told the terminal to wait"><i></i>Wait</span><span id="speed"></span></div>
+  <div class="more line">
+    <button class="sw" id="sw6" role="switch" aria-checked="false" aria-label="SW6: ROM bank plus 16"><i></i>+16</button>
+    <button class="sw" id="sw5" role="switch" aria-checked="false" aria-label="SW5: ROM bank plus 8"><i></i>+8</button>
+    <button class="sw" id="sw4" role="switch" aria-checked="false" aria-label="SW4: ROM bank plus 4"><i></i>+4</button>
+    <button class="sw" id="sw3" role="switch" aria-checked="false" aria-label="SW3: ROM bank plus 2"><i></i>+2</button>
+    <button class="sw" id="sw2" role="switch" aria-checked="false" aria-label="SW2: ROM bank plus 1"><i></i>+1</button>
+    <span id="bank"></span><button id="list" aria-pressed="false" title="A table of all the ROM banks. A click on one chooses it">All ROM banks</button><button id="burn" title="A ROM image of 16K or less for this ROM bank, or a longer one for ROM bank 0 and those after it">Put a ROM here</button><input type="file" id="romfile" hidden>
+  </div>
+  <div class="more line">
+    <button class="sw" id="cardin" role="switch" aria-checked="true" aria-label="The SD card is in its slot"><i></i>Card</button>
+    <select id="cardwhere" aria-label="Which part of the card the list and the buttons are for"><option value="ours" title="Programs, stories and saved games">Our own files</option><option value="0">CP/M's drive A:</option><option value="1">Drive B:</option><option value="2">Drive C:</option><option value="3">Drive D:</option><option value="4">Pascal's unit 4: the system</option><option value="5">Unit 5: utilities</option><option value="9">Unit 9: your own work</option><option value="10">Unit 10: example programs</option><option value="11">Unit 11</option><option value="12">Unit 12</option><option value="f0">FLEX's drive 0: the system</option><option value="f1">FLEX's drive 1</option><option value="f2">FLEX's drive 2</option><option value="f3">FLEX's drive 3</option><option value="r0">The PDP-11's drive 0: it starts from this</option><option value="r1">The PDP-11's drive 1</option><option value="r2">The PDP-11's drive 2</option><option value="r3">The PDP-11's drive 3</option><option value="e0">The PDP-8's drive 0: OS/8</option><option value="e1">The PDP-8's drive 1</option><option value="all">The whole card</option></select>
+    <select id="cardfiles" aria-label="The files on that part of the card"></select>
+    <button id="cardadd" title="A file from this computer or phone goes on that part of the card">Add a file</button><button id="cardget" title="The file that is picked in the list, as a file here">Save the file</button><button id="carddel">Delete it</button>
+    <button id="cardfmt" title="That part of the card as it was at the start: our own part with every program, story and game of the page, drive A: with CP/M and its programs, drive D: with B8Script Lite, the other drives empty, Pascal's units 4, 5 and 10 with what came on them, FLEX's drive 0 with FLEX, its others empty disks, the PDP-11's drives as they are in your folder, or empty, and the PDP-8's drive 0 with OS/8">Format</button><button id="cardopen" title="An image in place of that part of the card">Open an image</button><button id="cardsave" title="That part of the card as one file">Save the image</button>
+    <input type="file" id="cardfile" hidden><input type="file" id="cardimg" hidden>
+  </div>
+  <p id="say" class="line"></p>
+</div>
+
+<script id="progs" type="application/json">/*PROGRAMS*/</script>
+<script id="roms" type="application/json">/*ROMS*/</script>
+<script id="cpmcard" type="application/json">/*CARD*/</script>
+<script id="stories" type="application/json">/*STORIES*/</script>
+<script id="files" type="application/json">/*FILES*/</script>
+<!-- A person's own files: simulator/start.cmd reads the folder VMH11-files, beside the repository's, into this script. If there is none, nothing happens -->
+<script src="../../VMH11-files/files.js"></script>
+<script>
+/*MACHINE*/
+</script>
+<script>
+'use strict';
+{
+const $ = id => document.getElementById(id);
+const touch = matchMedia('(pointer: coarse)').matches;
+if (touch) document.body.classList.add('touch');
+
+// ---------------------------------------------------------------- the terminal
+// 80 x 24, with the usual ANSI (VT100) sequences: the cursor, clearing, inserting and
+// deleting, a scrolling region, and the 16 colours.
+const COLS = 80, ROWS = 24, PLAIN = 0x100;      // a cell's look: colour 0-15 or 16 (plain), + bold, + reverse, + background
+const PALETTE = ['#4a5468', '#ff6b6b', '#5fd38d', '#f5c451', '#6f9bff', '#d58cff', '#56d0e0', '#dfe6f2',
+                 '#8390ab', '#ff9b9b', '#94efb6', '#ffe08a', '#a3bfff', '#e8bcff', '#97ecf7', '#ffffff'];
+const BASE = { fg: -1, bg: -1, bold: false, rev: false };
+const term = {
+  reply: () => {},                              // for the sequences that ask something
+  reset() {
+    this.rows = Array.from({ length: ROWS }, () => this.blank());
+    this.dirty = new Array(ROWS).fill(true);
+    this.r = this.c = this.top = 0; this.bottom = ROWS - 1;
+    this.look = BASE; this.saved = [0, 0, BASE];
+    this.show = true; this.wrapOn = true; this.wrap = false; this.state = 0; this.args = ''; this.all256 = false;
+  },
+  blank() { return Array.from({ length: COLS }, () => [32, BASE]); },
+  touchAll() { this.dirty.fill(true); },
+  up(top, n) { for (; n > 0; n--) { this.rows.splice(top, 1); this.rows.splice(this.bottom, 0, this.blank()); } this.touchAll(); },
+  down(top, n) { for (; n > 0; n--) { this.rows.splice(this.bottom, 1); this.rows.splice(top, 0, this.blank()); } this.touchAll(); },
+  lf() {
+    if (this.r === this.bottom) this.up(this.top, 1);
+    else if (this.r < ROWS - 1) this.go(this.r + 1, this.c);
+  },
+  go(r, c) {
+    this.dirty[this.r] = true;
+    this.r = Math.max(0, Math.min(ROWS - 1, r)); this.c = Math.max(0, Math.min(COLS - 1, c));
+    this.dirty[this.r] = true; this.wrap = false;
+  },
+  put(ch) {
+    if (this.wrap) { this.c = 0; this.wrap = false; this.lf(); }
+    this.rows[this.r][this.c] = [ch, this.look]; this.dirty[this.r] = true;
+    if (this.c === COLS - 1) this.wrap = this.wrapOn; else this.c++;
+  },
+  clear(r, c0, c1) { for (let c = c0; c <= c1; c++) this.rows[r][c] = [32, BASE]; this.dirty[r] = true; },
+  colours(p) {
+    let l = { ...this.look };
+    for (let i = 0; i < p.length; i++) {
+      const v = p[i] || 0;
+      if (v === 0) l = { ...BASE };
+      else if (v === 1) l.bold = true;
+      else if (v === 22) l.bold = false;
+      else if (v === 7) l.rev = true;
+      else if (v === 27) l.rev = false;
+      else if (v >= 30 && v < 38) l.fg = v - 30;
+      else if (v === 39) l.fg = -1;
+      else if (v >= 40 && v < 48) l.bg = v - 40;
+      else if (v === 49) l.bg = -1;
+      else if (v >= 90 && v < 98) l.fg = v - 82;
+      else if (v >= 100 && v < 108) l.bg = v - 92;
+      else if (v === 38 || v === 48) i += p[i + 1] === 5 ? 2 : 4;      // 256 colours and more: passed over
+    }
+    this.look = l;
+  },
+  csi(end) {
+    const priv = this.args[0] === '?', p = this.args.replace('?', '').split(';').map(x => parseInt(x, 10) || 0);
+    const n = p[0] || 1, row = this.rows[this.r];
+    switch (end) {
+      case 'H': case 'f': this.go(n - 1, (p[1] || 1) - 1); break;
+      case 'A': this.go(this.r - n, this.c); break;
+      case 'B': case 'e': this.go(this.r + n, this.c); break;
+      case 'C': case 'a': this.go(this.r, this.c + n); break;
+      case 'D': this.go(this.r, this.c - n); break;
+      case 'E': this.go(this.r + n, 0); break;
+      case 'F': this.go(this.r - n, 0); break;
+      case 'G': case '`': this.go(this.r, n - 1); break;
+      case 'd': this.go(n - 1, this.c); break;
+      case 'J':
+        if (p[0] === 0) { this.clear(this.r, this.c, COLS - 1); for (let r = this.r + 1; r < ROWS; r++) this.clear(r, 0, COLS - 1); }
+        else if (p[0] === 1) { for (let r = 0; r < this.r; r++) this.clear(r, 0, COLS - 1); this.clear(this.r, 0, this.c); }
+        else for (let r = 0; r < ROWS; r++) this.clear(r, 0, COLS - 1);
+        break;
+      case 'K': this.clear(this.r, p[0] === 0 ? this.c : 0, p[0] === 1 ? this.c : COLS - 1); break;
+      case 'X': this.clear(this.r, this.c, Math.min(COLS, this.c + n) - 1); break;
+      case 'P': for (let i = 0; i < Math.min(n, COLS); i++) { row.splice(this.c, 1); row.push([32, BASE]); } this.dirty[this.r] = true; break;
+      case '@': for (let i = 0; i < Math.min(n, COLS); i++) { row.splice(this.c, 0, [32, BASE]); row.pop(); } this.dirty[this.r] = true; break;
+      case 'L': if (this.r >= this.top && this.r <= this.bottom) this.down(this.r, Math.min(n, ROWS)); break;
+      case 'M': if (this.r >= this.top && this.r <= this.bottom) this.up(this.r, Math.min(n, ROWS)); break;
+      case 'S': this.up(this.top, Math.min(n, ROWS)); break;
+      case 'T': this.down(this.top, Math.min(n, ROWS)); break;
+      case 'm': this.colours(p); break;
+      case 'r': {
+        const top = n - 1, bottom = Math.min(p[1] || ROWS, ROWS) - 1;
+        if (top < bottom) { this.top = top; this.bottom = bottom; this.go(0, 0); }
+        break;
+      }
+      case 's': this.saved = [this.r, this.c, this.look]; break;
+      case 'u': this.go(this.saved[0], this.saved[1]); this.look = this.saved[2]; break;
+      case 'n':
+        if (p[0] === 6) this.reply(`\x1b[${this.r + 1};${this.c + 1}R`);
+        else if (p[0] === 5) this.reply('\x1b[0n');
+        break;
+      case 'c': if (!priv) this.reply('\x1b[?1;2c'); break;
+      case 'h': case 'l':
+        if (priv && p.includes(25)) { this.show = end === 'h'; this.dirty[this.r] = true; }
+        if (priv && p.includes(7)) this.wrapOn = end === 'h';
+    }
+  },
+  write(bytes) {
+    for (const b of bytes) {
+      if (b === 27) { this.state = 1; continue; }
+      if (this.state === 1) {
+        this.state = 0;
+        const ch = String.fromCharCode(b);
+        if (ch === '[') { this.state = 2; this.args = ''; }
+        else if (ch === '(' || ch === ')') this.state = 3;              // a character set: passed over
+        else if (ch === '7') this.saved = [this.r, this.c, this.look];
+        else if (ch === '8') { this.go(this.saved[0], this.saved[1]); this.look = this.saved[2]; }
+        else if (ch === 'D') this.lf();
+        else if (ch === 'E') { this.go(this.r, 0); this.lf(); }
+        else if (ch === 'M') { if (this.r === this.top) this.down(this.top, 1); else this.go(this.r - 1, this.c); }
+        else if (ch === 'c') this.reset();
+        // Picoterm's two: F, from now on every byte from 128 up is one of the IBM PC's characters. G, letters only. It
+        // changes its font, and so what is on the screen already changes too
+        else if (ch === 'F' || ch === 'G') { this.all256 = ch === 'F'; this.touchAll(); }
+        continue;
+      }
+      if (this.state === 3) { this.state = 0; continue; }
+      if (this.state === 2 && b >= 32) {
+        if (b < 64) this.args += String.fromCharCode(b);
+        else { this.state = 0; this.csi(String.fromCharCode(b)); }
+        continue;
+      }
+      if (b === 13) this.go(this.r, 0);
+      else if (b === 10 || b === 11 || b === 12) { this.wrap = false; this.lf(); }
+      else if (b === 8) this.go(this.r, this.c - 1);
+      else if (b === 9) this.go(this.r, (this.c | 7) + 1);
+      else if (b === 7) beep();
+      else if ((b >= 32 && b < 127) || b >= 160 || (b >= 128 && this.all256)) this.put(b);
+    }
+  },
+};
+const lines = Array.from({ length: ROWS }, () => $('screen').appendChild(document.createElement('div')));
+// Three of the PC's 256 characters are drawn: the upper half block, the lower one, and the whole block. (Of the others only those are
+// right that a browser has at the same place.) No font's own would do, for with those a hair of the background shows between two of them.
+// So they are rectangles on a canvas, and each begins on the very pixel where the one beside it ends
+const BLOCKS = { 0xDF: [0, 1], 0xDC: [1, 2], 0xDB: [0, 2] }, blocks = $('screen').appendChild(document.createElement('canvas'));      // from which half to which
+blocks.id = 'blocks';
+let cellW = 0, cellH = 0;                       // a character's size, in pixels of the screen, and not whole numbers
+function sizeBlocks() {
+  const scale = window.devicePixelRatio || 1, size = parseFloat($('screen').style.fontSize);
+  blocks.width = Math.round(COLS * size * ratio * scale); blocks.height = Math.round(ROWS * size * 1.2 * scale);      // (and so it is empty again)
+  cellW = blocks.width / COLS; cellH = blocks.height / ROWS;
+  blocks.style.width = blocks.width / scale + 'px'; blocks.style.height = blocks.height / scale + 'px';
+  if (term.rows) term.touchAll();
+}
+function drawBlocks(r) {
+  const g = blocks.getContext('2d'), half = n => Math.round(n * cellH / 2);
+  g.clearRect(0, half(2 * r), blocks.width, half(2 * r + 2) - half(2 * r));
+  if (!term.all256) return;
+  term.rows[r].forEach(([ch, look], c) => {
+    const part = BLOCKS[ch]; if (!part) return;
+    const x = Math.round(c * cellW), y = half(2 * r + part[0]);
+    g.fillStyle = look.fg < 0 ? '#dfe6f2' : PALETTE[look.fg];
+    g.fillRect(x, y, Math.round((c + 1) * cellW) - x, half(2 * r + part[1]) - y);
+  });
+}
+function draw() {                               // only the rows that changed
+  for (let r = 0; r < ROWS; r++) {
+    if (!term.dirty[r]) continue;
+    term.dirty[r] = false;
+    const row = term.rows[r], parts = [];
+    let text = '', look = null, cur = false;
+    const flush = () => {
+      if (!text) return;
+      if (look === BASE && !cur) { parts.push(text); text = ''; return; }
+      const s = document.createElement('span');
+      s.textContent = text; text = '';
+      if (cur) s.className = 'cur';
+      else {
+        let fg = look.fg < 0 ? '' : PALETTE[look.fg + (look.bold && look.fg < 8 ? 8 : 0)], bg = look.bg < 0 ? '' : PALETTE[look.bg];
+        if (look.rev) [fg, bg] = [bg || '#05070d', fg || '#dfe6f2'];
+        s.style.color = fg; s.style.background = bg;
+        if (look.bold) s.style.fontWeight = 700;
+      }
+      parts.push(s);
+    };
+    for (let c = 0; c < COLS; c++) {
+      const here = term.show && r === term.r && c === term.c;
+      if (row[c][1] !== look || here !== cur) { flush(); look = row[c][1]; cur = here; }
+      text += term.all256 && BLOCKS[row[c][0]] ? ' ' : String.fromCharCode(row[c][0]);
+    }
+    flush();
+    lines[r].replaceChildren(...parts);
+    drawBlocks(r);
+  }
+}
+
+let ratio = 0.6;                                // a character's width for its size
+let zoomed = false;                             // on an upright phone, a game of CHIP-8: only the 66 columns in the middle, and they are bigger
+function fit() {                                // the largest size that shows all 80 x 24
+  const W = $('glass').clientWidth - (zoomed ? 4 : 12), H = $('glass').clientHeight - 8;
+  $('screen').style.fontSize = Math.max(3, Math.floor(Math.min(W / (zoomed ? 66 : COLS) / ratio, H / ROWS / 1.2) * 8) / 8) + 'px';
+  sizeBlocks();
+}
+function measure() {
+  const s = document.createElement('span');
+  s.textContent = 'M'.repeat(100);
+  s.style.cssText = 'position:absolute;visibility:hidden;font-size:100px';
+  $('screen').appendChild(s); ratio = s.getBoundingClientRect().width / 10000 || 0.6; s.remove();
+  fit();
+}
+const watchSize = new ResizeObserver(fit); watchSize.observe($('glass'));
+measure();
+document.fonts.load('14px "IBM Plex Mono"').then(measure, () => {});
+
+let audio = null;                               // the bell. A browser allows sound only after a key or a tap
+function beep() {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.value = 880; g.gain.value = 0.05;
+  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.12);
+}
+for (const e of ['keydown', 'pointerdown']) addEventListener(e, () => { try { audio = audio || new AudioContext(); } catch (x) {} }, { once: true });
+
+// ---------------------------------------------------------------- the machine
+const m = window.vmh11 = new Machine();         // (by that name for tools/test_page.js, and for you in the browser's console: vmh11.ram[0xFE00])
+const ROMS = JSON.parse($('roms').textContent);                 // [{name, kind, data}], ROM bank 0 first
+const names = Array(BANKS).fill(''), kinds = Array(BANKS).fill('');
+ROMS.forEach((rom, i) => {
+  m.rom.set(Uint8Array.from(atob(rom.data), ch => ch.charCodeAt(0)), i * BANK);
+  names[i] = rom.name; kinds[i] = rom.kind;
+});
+const ascii = s => Array.from(s, ch => ch.charCodeAt(0) & 0xFF);
+term.reset(); term.reply = s => m.send(ascii(s));
+
+let last = performance.now(), sentAt = 0;       // sentAt: the step at which the machine last sent something
+let since = last, ran = 0;
+const lamp = (id, on) => $(id).classList.toggle('on', on);
+function tick(now) {
+  // The time that went by since the last picture, in steps. If the page was hidden or the
+  // device fell behind by more than a tenth of a second, that time is dropped, not made up.
+  const steps = Math.round(Math.min(100, Math.max(0, now - last)) * CLOCK / 1000), from = m.steps;
+  last = now;
+  const received = m.unsent();
+  m.run(m.steps + steps);
+  ran += m.steps - from;
+  if (now - since >= 1000) {
+    const share = ran / (now - since) * 1000 / CLOCK;
+    $('speed').textContent = share > 0.985 ? '7.3728 MHz' : `${Math.round(share * 100)}% of real speed`;
+    since = now; ran = 0;
+  }
+  const out = m.out; m.out = [];
+  if (out.length) { sentAt = m.steps; term.write(out); if (keep) for (const b of out) keep.push(b); }
+  lamp('tx', out.length > 0); lamp('rx', received > 0); lamp('rts', m.stop);
+  if (job && job.next().done) job = null;
+  if (card.changed) cardSoon();                 // the machine wrote to the card
+  if (m.panel.fingers.length) m.panel.hand(m.steps);
+  if (isKim()) showDigits(out);
+  if (isChip()) chipTick();
+  if (m.panel.wrong.length) { say(`The panel was driven wrongly: ${m.panel.wrong[0]}.`); m.panel.wrong = []; }
+  if (card.wrong.length) { say(`The card was driven wrongly: ${card.wrong[0]}.`); card.wrong = []; }
+  if (fault && $('probe')) $('probe').textContent = '$' + (m.pc >> 8).toString(16).toUpperCase().padStart(2, '0');
+  draw();
+  requestAnimationFrame(tick);
+}
+
+const TOGGLES = [['sw2', 1], ['sw3', 2], ['sw4', 4], ['sw5', 8], ['sw6', 16]];
+// Which of the panel's keys mean something to each ROM, and which ROMs send their program back. A ROM of the person's own has them all
+const KEYS = { b8s: [7, 3, 12, 16, 14], basic: [7, 3, 12, 14], fbasic: [7, 3, 12, 14], lisp: [3], prolog: [3], forth: [3], cpm: [3], apple: [3], kim: [], zork: [], files: [], bench: [], pascal: [], flex: [3], unix: [3], os8: [3], test: [], free: [], edit: [], chip8: [], reversi: [], chess: [] };
+const SAVES = ['b8s', 'basic', 'fbasic', 'lisp', 'prolog'];
+function showBank() {
+  const b = m.bank;
+  if (fault && !isTest()) { fault = ''; m.breakIt(); }        // only the test ROM is ever given a broken board
+  for (const [id, bit] of TOGGLES) $(id).setAttribute('aria-checked', !!(b & bit));
+  $('bank').textContent = `ROM bank ${b}: ${names[b] || 'empty'}`;
+  const use = KEYS[kinds[b]];
+  for (const key of document.querySelectorAll('#panel [data-ctl]')) key.disabled = !!use && !use.includes(+key.dataset.ctl);
+  $('save').disabled = !!use && !SAVES.includes(kinds[b]);
+  showBanks();
+  $('cardwhere').value = kinds[b] === 'cpm' ? '0' : kinds[b] === 'pascal' ? '9' : kinds[b] === 'flex' ? 'f1' : kinds[b] === 'unix' ? 'r0' : kinds[b] === 'os8' ? 'e0' : 'ours';
+  kimShows();
+  const own = ['edit', 'chip8', 'reversi', 'chess'].includes(kinds[b]) ? kinds[b] : '';
+  if (own !== padsOf) {
+    if (isChip()) chipPads(); else pads({ edit: EDIT_PADS, reversi: REVERSI_PADS, chess: CHESS_PADS }[own] || [[], []]);
+    if (padsOf === 'chip8') { term.show = true; term.all256 = false; term.touchAll(); }      // (a real Picoterm would stay without a cursor if you left in the middle of a game: docs/chip8.md)
+  }
+  padsOf = own;
+  fillMenu(); showCard();
+}
+let padsOf = '';                                // whose keys are beside a phone's screen
+// The table of ROM banks. The five marks are the toggles. A click does what setting the toggles would. ROM banks with nothing in them are one line
+function showBanks() {
+  const make = (tag, name, ...inside) => { const e = document.createElement(tag); if (name) e.className = name; e.append(...inside); return e; };
+  const shelves = ['Languages', 'Computers', 'Games', 'Workshop'];        // the top two toggles choose one, and the other three what is on it
+  const rows = [make('tr', '', ...['16', '8', '4', '2', '1'].map(t => make('th', '', t)), make('th', '', 'Nr'), make('th', '', 'What is in it'))];
+  for (let b = 0; b < BANKS; b++) {
+    let end = b;
+    if (b % 8 === 0) { const td = make('td', '', shelves[b >> 3]); td.colSpan = 7; rows.push(make('tr', 'shelf', td)); }
+    if (!names[b]) while (end % 8 < 7 && !names[end + 1]) end++;
+    if (!names[b] && !(m.bank >= b && m.bank <= end)) {
+      const td = make('td', '', b === end ? `${b} is free` : `${b} to ${end} are free`); td.colSpan = 7; td.style.paddingLeft = '96px';
+      rows.push(make('tr', 'free', td)); b = end; continue;
+    }
+    const pick = make('button', '', names[b] || 'empty');
+    pick.onclick = () => { m.bank = b; if (document.body.classList.contains('over')) showList(false); showBank(); restart(false); say(); };
+    rows.push(make('tr', b === m.bank ? 'now' : '', ...[16, 8, 4, 2, 1].map(t => make('td', 'b', make('i', b & t ? 'on' : ''))), make('td', 'n', String(b)), make('td', 'w', pick)));
+  }
+  $('banklist').replaceChildren(...rows);
+}
+// Beside the screen it takes 300 pixels. If the screen would get smaller for that when the page opens, the table waits for its button
+function showList(on) {
+  const room = !touch && innerWidth >= 1000;
+  document.body.classList.toggle('list', on); document.body.classList.toggle('over', on && !room);
+  $('list').setAttribute('aria-pressed', on); $('list').classList.toggle('on', on);
+}
+$('list').onclick = () => { const on = !document.body.classList.contains('list'); showList(on); try { localStorage.setItem('list', on ? '1' : ''); } catch (e) {} };
+$('hide').onclick = () => showList(false);
+addEventListener('resize', () => { if (document.body.classList.contains('list')) showList(true); });
+{
+  let kept = null; try { kept = localStorage.getItem('list'); } catch (e) {}
+  const spare = $('glass').clientWidth - 12 - $('screen').getBoundingClientRect().width;
+  showList(!touch && innerWidth >= 1000 && (kept === null ? spare >= 300 : kept === '1'));
+}
+// Fault 1 to the last: the board is broken, and power goes off and on. The answer is folded up under the screen
+function breakBoard(id) {
+  fault = id; m.breakIt(id); restart(true); say();
+}
+function restart(power) {
+  job = keep = null; m.stopSending();
+  if (power) { m.powerUp(); term.reset(); } else m.reset();
+  m.panel.fingers = []; m.panel.keys = 0; chipHeld.clear(); started = m.steps;
+  m.out = []; m.card.wrong = []; m.panel.wrong = [];                // (a reset in the middle of a byte is not the ROM's fault)
+}
+$('reset').onclick = () => { restart(false); say(); };
+$('power').onclick = () => { restart(true); say(); };
+// On the board you hold RESET, set the toggles, and let go. Here a toggle does all three.
+for (const [id, bit] of TOGGLES) $(id).onclick = () => { m.bank ^= bit; showBank(); restart(false); say(); };
+$('burn').onclick = () => $('romfile').click();
+$('romfile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const data = new Uint8Array(await f.arrayBuffer());
+  if (!data.length || data.length > BANK * BANKS) { say(`${f.name} is not a ROM image: one is 16K, and all 32 ROM banks are 512K.`); return; }
+  const count = Math.ceil(data.length / BANK), first = count > 1 ? 0 : m.bank;   // a longer image starts at ROM bank 0
+  m.rom.fill(0xFF, first * BANK, (first + count) * BANK); m.rom.set(data, first * BANK);
+  for (let i = first; i < first + count; i++) { names[i] = f.name; kinds[i] = ''; }
+  showBank(); restart(false); say(`${f.name} is in, and the machine was reset.`);
+};
+
+// ---------------------------------------------------------------- loading and saving
+// What a person does at the terminal, done for them. Each yield lets the machine run on
+// until the next picture.
+let job = null, keep = null;                    // keep: what the machine sends, while Save collects it
+let running = '';                               // the program that was loaded last
+function* quiet(ms, from) {                     // wait until it has sent something since from, and then nothing for ms
+  while (sentAt <= from && m.steps < from + CLOCK) yield;
+  while (m.steps < sentAt + ms * CLOCK / 1000) yield;
+}
+function* sending(name, info) {
+  const all = m.unsent();
+  let from = m.steps;
+  while (m.unsent()) { from = m.steps; say(`Sending ${name}: ${Math.floor(100 - m.unsent() / all * 100)}%`); yield; }
+  say(info);
+  return from;                                  // before the last of it went
+}
+// B8Script's editor reads a whole text with Ctrl-R. BASIC, and any other ROM, is sent it as
+// if it were typed, a line at a time
+const takesText = name => kinds[m.bank] === 'b8s' || (!kinds[m.bank] && /\.b8s$/i.test(name));
+const isBasic = () => kinds[m.bank] === 'basic' || kinds[m.bank] === 'fbasic';     // fbasic: ROM bank 2's, with decimals
+const isCpm = () => kinds[m.bank] === 'cpm';
+const isZ80 = () => isCpm() && /Z80/.test(names[m.bank]);      // CP/M is in two ROM banks, on an 8080 and on a Z80, with the same card
+const isLisp = () => kinds[m.bank] === 'lisp';
+const isProlog = () => kinds[m.bank] === 'prolog';
+const isForth = () => kinds[m.bank] === 'forth';
+const isZork = () => kinds[m.bank] === 'zork';
+const isTest = () => kinds[m.bank] === 'test';
+const isApple = () => kinds[m.bank] === 'apple';
+const isKim = () => kinds[m.bank] === 'kim';
+const isFiles = () => kinds[m.bank] === 'files';
+const isEdit = () => kinds[m.bank] === 'edit';
+const isBench = () => kinds[m.bank] === 'bench';
+const isPascal = () => kinds[m.bank] === 'pascal';
+const isFlex = () => kinds[m.bank] === 'flex';
+const isUnix = () => kinds[m.bank] === 'unix';
+const isOs8 = () => kinds[m.bank] === 'os8';
+const isChip = () => kinds[m.bank] === 'chip8';
+const isReversi = () => kinds[m.bank] === 'reversi';
+const isChess = () => kinds[m.bank] === 'chess';
+function chooseRom(kind) {                      // go to that language's ROM bank. A ROM the person put in stays
+  if (names[m.bank] && (kinds[m.bank] === kind || !kinds[m.bank] || (kind === 'basic' && isBasic()))) return;
+  const i = kinds.indexOf(kind);
+  if (i >= 0) { m.bank = i; showBank(); restart(false); term.reset(); }       // (always with a reset: another ROM in the middle of a program would run wild)
+}
+function* loading(name, bytes, info, from) {
+  const b8s = takesText(name);
+  yield* quiet(30, from);                       // reset, and the prompt has come
+  if (b8s) { m.send([18]); m.send(bytes); m.send([26]); }       // Ctrl-R, the text, Ctrl-Z
+  else m.send(bytes);                           // another ROM: as if it were typed
+  from = yield* sending(name, info);
+  if (b8s) { yield* quiet(30, from); m.send([7]); }             // Ctrl-G
+}
+function load(name, bytes, info) {
+  const end = bytes.indexOf(26);                // CP/M's end of a text file
+  if (end >= 0) bytes = bytes.slice(0, end);
+  if (bytes.length > 60000) { say(`${name} is too big: the machine has room for about 60,000 characters.`); return; }
+  if (!takesText(name)) {
+    let text = String.fromCharCode.apply(null, bytes).replace(/\r\n?|\n/g, '\r');
+    if (isBasic()) text = text.replace(/\r*$/, '\rRUN\r');
+    bytes = ascii(text);
+  }
+  restart(false); term.reset();
+  running = name; job = loading(name, bytes, info || `${name} is running.`, m.steps);
+  focusKeys();
+}
+function* savingLisp(from) {                    // Lisp saves what is defined on the card, and the file is taken from there
+  const name = (running || 'PROGRAM.LSP').replace(/\.[^.]*$/, '').slice(0, 8).toUpperCase() + '.LSP';
+  yield* quiet(30, from);
+  if (!card.in || !card.ours()) { say('Lisp saves on the card: put it in, and format it if it is not ours.'); return; }
+  from = m.steps; keep = []; m.send(ascii(`(save "${name}")\r`));
+  say('The machine is saving what is defined…');
+  const back = () => String.fromCharCode.apply(null, keep.slice(-8));
+  while (!/\r\n(t|\?.*)\r\n> $/.test(String.fromCharCode.apply(null, keep.slice(-40))) && m.steps < from + 60 * CLOCK) yield;    // its answer, and the prompt
+  const done = back().endsWith('t\r\n> ');
+  keep = null;
+  if (!done || !card.files().some(f => f.name === name)) { say('Lisp did not save: is it at its prompt, and is the card in?'); return; }
+  cardChanged(); give(name, chars(card.read(name)));
+}
+// Prolog reads a program from the card: [family]. So a program goes on the card first, and the page types that. The machine
+// need not start afresh, which takes it nine seconds: a file that is read again takes the place of what it said before. But the names
+// of all those programs stay in its memory, and after eight or so it is full. Then it does start afresh, with halt, and reads the file again
+function* atProlog(what) {                      // Ctrl-C and wait for its prompt, if it is not there already
+  if (/\?-\s*$/.test([...document.querySelectorAll('#screen div')].map(d => d.textContent).join('\n')) && m.steps > sentAt + CLOCK / 10) { m.send(ascii(what)); return; }
+  keep = []; m.send([3]);
+  const from = m.steps;
+  while (!/\?- $/.test(String.fromCharCode.apply(null, keep.slice(-3))) && m.steps < from + 20 * CLOCK) yield;
+  keep = null; m.send(ascii(what));
+}
+function* readingProlog(name, info, again) {
+  const text = () => String.fromCharCode.apply(null, keep);
+  const answered = function* () { const from = m.steps; while (!/\?- $/.test(text()) && m.steps < from + 60 * CLOCK) yield; };
+  yield* atProlog(`[${name.toLowerCase().replace('.pl', '')}].\r`);
+  keep = [];
+  yield* sending(name, info); yield* answered();
+  const full = /memory is full/.test(text());
+  if (full && !again) {
+    say('Its memory is full of the programs before this one. It starts afresh, which takes nine seconds, and reads this one again.');
+    keep = []; m.send(ascii('halt.\r')); yield* answered();
+    keep = null; yield* readingProlog(name, info, true);
+  }
+  keep = null;
+}
+function toProlog(file, bytes, info) {
+  const name = (realName(file).replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9_]/g, '').replace(/^[^A-Za-z]+/, '').slice(0, 8) || 'PROGRAM').toUpperCase() + '.PL';
+  const bad = !card.in ? 'Put the card in first.' : !card.ours() ? 'Format the card first.' : card.write(name, new Uint8Array(bytes));
+  cardChanged();
+  if (bad) { say(`${file} did not go on the card. ${bad}`); return; }
+  running = name; job = readingProlog(name, info || `${name} is on the card, and Prolog has read it. Now ask it something.`);
+  focusKeys();
+}
+function* savingProlog() {                      // save writes all that was read or typed, in letters
+  const name = 'SAVED.PL', back = () => String.fromCharCode.apply(null, keep.slice(-40));
+  if (!card.in || !card.ours()) { say('Prolog saves on the card: put it in, and format it if it is not ours.'); return; }
+  if (card.files().some(f => f.name === name)) card.remove(name);
+  yield* atProlog("save('SAVED.PL').\r");
+  const from = m.steps; keep = [];
+  say('The machine is saving what it knows…');
+  while (!/\?- $/.test(back()) && m.steps < from + 60 * CLOCK) yield;
+  const done = /true\.\s+\?- $/.test(back());
+  keep = null; cardChanged();
+  if (!done || !card.files().some(f => f.name === name)) { say('Prolog did not save: is the card in?'); return; }
+  give(running || 'PROGRAM.PL', chars(card.read(name)));
+}
+function* saving(from) {
+  yield* quiet(30, from);
+  from = m.steps; keep = [];
+  const list = 'LIST\r\n', ok = 'OK\r\n';     // BASIC lists it, and says these before and after
+  m.send(isBasic() ? ascii('LIST\r') : [23]);  // Ctrl-W: B8Script sends it back as text
+  say('The machine is sending its program back…');
+  yield* quiet(100, from);
+  let text = String.fromCharCode.apply(null, keep);
+  text = isBasic() ? text.slice(list.length, -ok.length) : text.slice(2, -1);   // B8Script's: a line end, and its prompt
+  keep = null;
+  if (!text) { say('There is no program in the machine to save.'); return; }
+  give(running || (isBasic() ? 'PROGRAM.BAS' : 'PROGRAM.B8S'), text);
+}
+$('save').onclick = () => {
+  if (!names[m.bank]) { say('This ROM bank is empty.'); return; }
+  // B8Script keeps its program through a reset. BASIC does not, so there Ctrl-C stops the program
+  if (isBasic()) { m.send([3]); job = saving(m.steps); return; }
+  if (isLisp()) { m.send([3]); job = savingLisp(m.steps); return; }      // (so does Lisp)
+  if (isProlog()) { job = savingProlog(); return; }
+  restart(false); job = saving(m.steps);
+};
+let downloads = null;
+if (window.claude && claude.use) claude.use('downloads').then(d => { downloads = d; }, () => {});
+async function give(filename, text) {         // text, or bytes for a file that is not text
+  const bytes = typeof text !== 'string';
+  const data = new Blob([bytes ? text : Uint8Array.from(ascii(text))], { type: bytes ? 'application/octet-stream' : 'text/plain' });
+  try {
+    if (downloads) {                            // on claude.ai, which saves no .B8S files
+      // It saves only some kinds of file, and .IMG is not one: that goes out as CARD.IMG.txt
+      filename = bytes ? filename + '.txt' : filename.replace(/\.[^.]*$/, '') + '.txt';
+      await downloads.save({ filename, data });
+    }
+    else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(data); a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    say(bytes ? `${filename}: ${text.length.toLocaleString('en')} bytes.${downloads ? ' Take the .txt off its name to use it elsewhere. This page opens it as it is.' : ''}` : `${filename}: ${text.length.toLocaleString('en')} characters came back.`);
+  } catch (e) { say(`${filename} was not saved.`); }
+}
+
+// The menu lists the programs of the language in this ROM bank. For a ROM that the person
+// put in, it lists them all: only they know what it runs.
+const GROUPS = JSON.parse($('progs').textContent), byId = {};
+for (const g of GROUPS) for (const it of g.items) byId[it.id] = it;
+// The programs that this page types in, or puts on the card when they are picked, are on its card from the start too: so an image of
+// the card is all that a real machine needs. Each says how the machine's own commands get it off the card
+const LOADS = [[/\.B8S$/, n => `<code>${n}</code> and Ctrl-O loads it off the card, and Ctrl-G runs it.`], [/\.BAS$/, n => `<code>LOAD "${n}"</code> and <code>RUN</code> get it off the card.`],
+  [/\.LSP$/, (n, it) => `<code>(load "${n}")</code> gets it off the card${it.start ? `, and then <code>${it.start}</code> starts it` : ''}.`], [/\.PL$/, n => `<code>[${n.toLowerCase()}].</code> reads it off the card.`]];
+const TYPED = [];                               // [{file, src}]: B8Script's, BASIC's, Lisp's and Prolog's programs
+for (const it of Object.values(byId)) {
+  const way = it.src && it.file && LOADS.find(([ending]) => ending.test(it.file));
+  if (!way || TYPED.some(t => t.file === it.file)) continue;
+  it.info = `${it.info} ${way[1](it.file.replace(/\.[^.]*$/, ''), it)}`;
+  TYPED.push({ file: it.file, src: it.start ? it.src.slice(0, -it.start.length - 1) : it.src });
+}
+TYPED.sort((a, b) => a.file < b.file ? -1 : 1);
+// Zork's list is the stories on the card: ours, and any that a person has put there
+const STORIES = JSON.parse($('stories').textContent), byFile = {};      // [{file, name, info, data}]
+for (const st of STORIES) byFile[st.file] = st;
+const stories = () => card.in && card.ours() ? card.files().filter(f => /\.z.$/i.test(f.name)) : [];   // (what the ROM takes for a story: .Z and one character at the end of its name. NAME.Z8B is a part of NAME.Z8)
+
+// A person's own files. simulator/start.cmd puts what is in the folder VMH11-files, beside the repository's folder, into
+// MY_FILES: [{path, data}], with data in base64. A folder says which ROM its files are for, and for a file that is in none
+// its name does. What the page has already is left out
+const FOLDERS = { b8script: 'b8s', basic: 'basic', lisp: 'lisp', prolog: 'prolog', forth: 'forth', pascal: 'pascal', cpm: 'cpm', z80: 'cpm', flex: 'flex', 6809: 'flex', unix: 'unix', pdp11: 'unix', os8: 'os8', pdp8: 'os8', zork: 'zork', apple1: 'apple', kim1: 'kim', chip8: 'chip8' };
+const ENDINGS = [[/\.b8s$/i, 'b8s'], [/\.bas$/i, 'basic'], [/\.lsp$/i, 'lisp'], [/\.pl$/i, 'prolog'], [/\.(fth|4th|fs|fb)$/i, 'forth'], [/\.(pas|text|code|vol)$/i, 'pascal'], [/\.com$/i, 'cpm'], [/\.(dsk|cmd)$/i, 'flex'],
+  [/\.rk(05)?(\.gz)?$/i, 'unix'], [/\.(z[1-8]|zblorb|zlb|blb|blorb)$/i, 'zork'], [/\.a1$/i, 'apple'], [/\.ptp$/i, 'kim'], [/\.ch8$/i, 'chip8']];
+const unpack = data => Uint8Array.from(atob(data), ch => ch.charCodeAt(0));
+const isRk = name => /^tape\d|\.(bin|rk|rk05|dsk|img)(\.gz)?$/i.test(name);     // a disk of the PDP-11's or the PDP-8's, by its name: Unix's come as tape1.bin.gz
+const ofRk = f => f.kind === 'unix' || f.kind === 'os8';
+const MINE = (window.MY_FILES || []).map(({ path, data }) => {
+  const name = path.split('/').pop(), folder = path.split('/').slice(0, -1).map(part => FOLDERS[part.toLowerCase()]).find(kind => kind);
+  return { path, name, data, kind: folder || (ENDINGS.find(([ending]) => ending.test(name)) || [])[1] };
+}).filter(f => f.kind && !/^read.?me/i.test(f.name) && !(ofRk(f) && !isRk(f.name)) && !(f.kind === 'zork' && byFile[f.name.toUpperCase()] && byFile[f.name.toUpperCase()].data === f.data)
+  && !GROUPS.some(g => g.items.some(it => it.src && !it.apple && it.file === f.name && it.src.replace(/\r/g, '') === atob(f.data).replace(/\r/g, ''))));
+const isDisk = f => f.kind === 'flex' && /\.dsk$/i.test(f.name);
+function myFiles() {                            // a part of the menu's list, or nothing
+  const found = MINE.map((f, i) => [f, i]).filter(([f]) => f.kind === kinds[m.bank] || (f.kind === 'basic' && isBasic()));     // both BASICs take .BAS
+  if (!found.length) return [];
+  const og = document.createElement('optgroup'); og.label = 'My files';
+  og.append(...found.sort(([a], [b]) => a.path < b.path ? -1 : 1).map(([f, i]) => new Option(isDisk(f) || ofRk(f) ? `${f.name}, a disk` : f.name, 'mine:' + i)));
+  return [og];
+}
+// One is picked. It goes where a file goes that is opened from the PC: into the machine, or on to the card
+async function pickMine(f) {
+  const file = new File([unpack(f.data)], f.name);
+  if (ofRk(f)) mountRk(f, rkFor(f.kind));
+  else if (isDisk(f)) mountMine(f, onFlex() && flexDrive() ? flexDrive() : 1);
+  else if (isFlex()) await toFlex(file, onFlex() ? flexDrive() : 1);
+  else if (isZork()) await openStory(file);
+  else if (isCpm()) await toDrive(file, onDrive() ? drive() : 0);
+  else if (isPascal() && /\.vol$/i.test(f.name)) {
+    if (!card.in) { say('Put the card in first.'); return; }
+    card.open(unpack(f.data), ...PARTS[11]); $('cardwhere').value = '11'; cardChanged();
+    say(card.volThere(11) ? `${f.name} is unit 11: ${card.vol(11).name}, ${card.vol(11).files.length} files.` + behindPascal() : `${f.name} is on unit 11, but it is no volume of the p-System.`);
+  }
+  else if (isPascal()) await toUnit(file, onUnit() ? drive() : 9);
+  else if (isApple() || isKim() || isChip() || isProlog() || isForth()) await openFile(file);
+  else { pads([[], []]); load(f.name, [...unpack(f.data)]); }
+}
+let fault = '';                                 // the one of machine.js's FAULTS that the board has now
+function fillMenu() {
+  if (isTest()) {                               // the test ROM's list is what can be wrong with the board
+    $('prog').replaceChildren(new Option('Break the board…', ''), ...FAULTS.map((f, i) => new Option(`Fault ${i + 1}`, 'fault:' + f.id)), new Option('Mend it', 'fault:'));
+    return;
+  }
+  if (isZork()) {
+    const found = stories();
+    $('prog').replaceChildren(new Option(found.length ? 'Zork: pick a story…' : 'No story on the card', ''),
+      ...found.map(f => new Option(byFile[f.name] ? `${byFile[f.name].name} (${f.name})` : f.name, 'story:' + f.name)), ...myFiles());
+    return;
+  }
+  if (isChip()) {
+    const found = chipGames();
+    $('prog').replaceChildren(new Option(found.length ? 'CHIP-8: pick a game…' : 'No games on the card', ''), ...found.map((g, i) => new Option(g.title, 'chip:' + i)), ...myFiles());
+    return;
+  }
+  const kind = kinds[m.bank], empty = !names[m.bank];
+  if (isReversi() || isChess()) { $('prog').replaceChildren(new Option(`${names[m.bank]}: nothing to load`, ''), ...myFiles()); return; }
+  const of = g => g.items[0].os8 ? 'os8' : g.items[0].unix ? 'unix' : g.items[0].kim ? 'kim' : g.items[0].bench ? 'bench' : g.items[0].flex ? 'flex' : g.items[0].pascal ? 'pascal' : g.items[0].forth ? 'forth' : g.items[0].apple ? 'apple' : g.items[0].cmd ? 'cpm' : g.items[0].fbasic ? 'fbasic' : g.items[0].basic ? 'basic' : g.items[0].lisp ? 'lisp' : g.items[0].prolog ? 'prolog' : 'b8s';
+  const shown = empty ? [] : GROUPS.filter(g => kind ? (of(g) === kind || (kind === 'fbasic' && of(g) === 'basic')) && (!g.items[0].z80 || isZ80()) : !['cpm', 'forth', 'apple', 'kim', 'pascal', 'flex', 'unix', 'os8', 'bench'].includes(of(g)));
+  $('prog').replaceChildren(
+    new Option(empty ? 'This ROM bank is empty' : isBench() ? 'Pick a benchmark…' : kind ? `${names[m.bank]} programs…` : 'Load a program…', ''),
+    ...shown.map(g => {
+      const og = document.createElement('optgroup'); og.label = g.group;
+      og.append(...g.items.map(it => new Option(forZ80(it.name), it.id)));
+      return og;
+    }), ...myFiles());
+}
+// CP/M's programs are on its drive A: already, so picking one only types its command. If CP/M is
+// not at its prompt, it is started again first. The keys are typed as the machine asks for them:
+// a command may be several lines, and TREK.BAS is a whole listing for Tiny BASIC to take in.
+// On the Z80 a B8Script program is run by the build for a Z80, B8SZ.
+const forZ80 = text => isZ80() ? text.replace(/\bB8S (?=\w+\.B8S)/, 'B8SZ ') : text;
+const atPrompt = () => m.waits() && /^[A-P]>$/.test(String.fromCharCode(...term.rows[term.r].slice(0, term.c).map(cell => cell[0])));
+// The p-System's prompt is the screen's first line, and one key is a command
+const atCommand = () => m.waits() && /^Command: /.test(String.fromCharCode(...term.rows[0].slice(0, 9).map(cell => cell[0])));
+// FLEX's is +++, and as it starts it asks for the date: the page gives it today's
+const atFlex = () => m.waits() && String.fromCharCode(...term.rows[term.r].slice(0, term.c).map(cell => cell[0])) === '+++';
+const flexDate = () => { const t = new Date(); return `${t.getMonth() + 1},${t.getDate()},${t.getFullYear() % 100}\r`; };
+// Unix is started from any place on the way to its #: the ROM's @, and login:. But it is never started again by itself. What it has
+// not yet written on its disk would be lost, so if some program is running, a person has to end that first
+let unixAsked = -Infinity;
+const unixLine = () => String.fromCharCode(...term.rows[term.r].slice(0, term.c).map(cell => cell[0]));
+function* toUnix(keys) {
+  const answers = [[/@$/, 'rkmx\r'], [/(login|Name): $/, 'root\r'], ...keys.split('\n').map(part => [/^# $/, part])];       // (a \n in what is typed: wait for the next #)
+  for (let from = m.steps, n = 0; n < answers.length;) {
+    const at = answers.findIndex(([line], i) => i >= n && line.test(unixLine()));
+    if (at >= 0 && (!answers[at][1] || m.steps > sentAt + CLOCK / 2)) {      // half a second after the prompt: what is typed as login: is being written, login throws away
+      m.type(ascii(answers[at][1])); n = at + 1; from = m.steps;
+    }
+    if (m.steps > from + 90 * CLOCK) { say('Unix has not come to its prompt, #. Press Reset, and pick it again.'); return; }
+    yield;
+  }
+}
+// OS/8 is at its dot, or it is started again: what a program writes on the PDP-8's disk is there at once, but a file that it has not
+// closed is lost. Then the page waits for the dot, and what is typed goes in as the machine asks for it
+function* toOs8(keys) {
+  const from = m.steps;
+  while (unixLine() !== '.' || !m.waits()) {
+    if (m.steps > from + 20 * CLOCK) { say('OS/8 has not come to its dot. Press Reset, and pick it again.'); return; }
+    yield;
+  }
+  m.type(ascii(keys));
+}
+function command(it) {
+  if (it.os8) {
+    if (!rkThere('e0')) { say(); return; }
+    if (unixLine() !== '.') { restart(false); term.reset(); }
+    running = ''; m.stopSending(); job = toOs8(it.cmd); say(it.info); focusKeys();
+    return;
+  }
+  if (it.unix) {
+    if (!rkThere('r0')) { say(); return; }
+    const line = unixLine();
+    if (!job && m.steps > started + 3 * CLOCK && line !== '# ' && line !== '@' && !line.endsWith('login: ')) {
+      if (m.steps > unixAsked + 10 * CLOCK) {   // asked for once: say what it means. Twice in ten seconds: do it
+        unixAsked = m.steps;
+        say('Unix is not at its prompt, #. End the program that is running: Ctrl-D, or the Stop button, which sends Delete. Or pick it once more, and Unix is started again: what it has not yet written on its disk is lost.');
+        return;
+      }
+      restart(false); term.reset();
+    }
+    running = ''; m.stopSending(); job = toUnix(it.cmd); say(it.info); focusKeys();
+    return;
+  }
+  job = keep = null;
+  if (it.flex) {
+    if (!atFlex()) { restart(false); term.reset(); m.type(ascii(flexDate())); } else m.stopSending();
+    running = ''; m.type(ascii(it.cmd)); say(it.info); focusKeys();
+    return;
+  }
+  if (!(it.pascal ? atCommand() : atPrompt())) { restart(false); term.reset(); } else m.stopSending();
+  const elsewhere = atPrompt() && term.rows[term.r][0][0] !== 65;       // at another drive's prompt: the commands are for A>
+  running = ''; m.type(ascii((elsewhere ? 'A:\r' : '') + forZ80(it.cmd))); say(it.info);
+  focusKeys();
+}
+// The Apple 1 is started again, and what a person would type at its monitor is typed for it
+function* atMonitor(keys, from) {
+  yield* quiet(60, from);
+  m.type(ascii(keys));
+}
+// A benchmark: its key is pressed for you, and the page counts the machine's own time until the prompt is back
+function* timing(it) {
+  if (!m.waits()) restart(false);
+  while (!m.waits()) yield;
+  const from = m.steps;
+  m.type(ascii(it.cmd));
+  while (m.steps < from + CLOCK / 50 || !m.waits()) yield;
+  if (isBench()) say(`${it.name}: ${((m.steps - from) / CLOCK).toFixed(2)} seconds of the machine's time, from the key to DONE.`);
+}
+// Forth takes a program from the card. It is started afresh, INCLUDE is typed for it, and then the word that starts the program
+function onForth(file, start, info) {
+  const mine = FILES.find(f => f.file === file);
+  if (!card.in || !card.ours()) { say(card.in ? 'Format the card first: the program goes there.' : 'Put the card in first: the program is on it.'); return; }
+  if (mine && !card.files().some(f => f.name === file)) { card.write(file, unpack(mine.data)); cardChanged(); }       // somebody has deleted it
+  restart(false); term.reset(); running = '';
+  m.type(ascii(`COLD\rINCLUDE ${file}\r${start}`)); say(info); focusKeys();
+}
+function onApple(it) {
+  restart(false); term.reset();
+  running = ''; job = atMonitor(it.src ? it.cmd + it.src.replace(/\r\n?|\n/g, '\r') + '\x1a' : it.cmd, m.steps); say(it.info);
+  focusKeys();
+}
+// ---------------------------------------------------------------- the KIM-1's panel
+// It is drawn from the numbers of docs/panel.svg: three pictures, side by side, which a phone held upright puts one below the
+// other. The caps are 77.15 apart. A name in small letters is what a KIM-1 calls that key
+const CAPS = [['RS', 'N16AD', 'V17DA', '−23', '+18'], ['C12', 'D13', 'E14', 'F15', 'R22SST'], ['8', '9', 'A10', 'B11', 'S21ST'], ['4', '5', '6', '7', 'P20PC'], ['0', '1', '2', '3', 'G19GO']];
+const PANEL_KEYS = { n: 16, v: 17, '+': 18, '=': 18, ' ': 18, Enter: 18, g: 19, p: 20, s: 21, r: 22, '-': 23 };      // and 0 to 9 and a to f
+const caps = {}, segments = [];
+{
+  const NS = 'http://www.w3.org/2000/svg';
+  const make = (tag, of, more = {}, text = '') => { const e = document.createElementNS(NS, tag); for (const k in more) e.setAttribute(k, more[k]); e.textContent = text; of.append(e); return e; };
+  const picture = (id, box) => make('svg', $('board'), { id, viewBox: box });
+  const digits = picture('digits', '0 0 259 135'), rest = picture('rest', '0 135 259 334'), pad = picture('caps', '259 0 406 469');
+  for (const [x, w, word] of [[15, 119.9, 'Address'], [136.5, 59.1, 'Data'], [197.2, 57, 'Extra']]) {
+    make('rect', digits, { x, y: 58.7, width: w, height: 56.7, rx: 3, fill: '#120a0a', stroke: '#59658f' });
+    make('text', digits, { x: x + w / 2, y: 128 }, word);
+  }
+  // The segments a to g are lines between six corners and the two ends of the middle one, and the eighth is the point
+  for (let d = 0; d < 8; d++) {
+    const x = 29 + 30.4 * d, y = 87, at = (a, b, c, e) => make('line', digits, { class: 'seg', x1: x + a, y1: y + b, x2: x + c, y2: y + e });
+    segments.push([at(-5, -17, 7, -17), at(9, -15, 8, -2), at(7.5, 2, 6.5, 15), at(-7, 17, 5, 17), at(-9, 15, -8, 2), at(-7.5, -2, -6.5, -15), at(-6, 0, 6, 0),
+      make('circle', digits, { class: 'seg', cx: x + 11, cy: y + 18, r: 2 })]);
+  }
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 8; x++) make('circle', rest, { cx: 29.5 + 29.97 * x, cy: 172.1 + 29.17 * y, r: 6.1, fill: '#3a1a1a', stroke: '#6b3030' });
+  ['16', '8', '4', '2', '1', 'PC'].forEach((word, i) => {
+    const x = 29.5 + 30.8 * i;
+    make('circle', rest, { cx: x, cy: 358.4, r: 11.7, fill: '#8c93a6', stroke: '#c9d0e6' });
+    make('rect', rest, { id: 'lever' + word, x: x - 3.6, y: 332.1, width: 7.3, height: 26.3, rx: 3, fill: '#dfe4f5', stroke: '#5e5e5e' });
+    make('text', rest, { x, y: 392 }, word);
+  });
+  make('text', rest, { x: 91, y: 413 }, 'ROM bank');
+  make('circle', rest, { cx: 230.8, cy: 354.3, r: 20.2, fill: '#8c93a6', stroke: '#c9d0e6' });
+  make('line', rest, { x1: 230.8, y1: 354.3, x2: 230.8, y2: 336.5, stroke: '#222', 'stroke-width': 2 }); make('text', rest, { x: 230.8, y: 392 }, 'Speed');
+  CAPS.forEach((row, r) => row.forEach((cap, c) => {
+    const x = 268.5 + 77.15 * c, y = 44.9 + 77.15 * r, [, letter, number, word] = /^(.)(\d*)(.*)$/.exec(cap);
+    if (cap === 'RS') {
+      const g = make('g', pad, { class: 'cap', role: 'button', 'aria-label': 'Reset, the KIM-1\'s RS' });
+      make('circle', g, { cx: x + 35.3, cy: y + 35.4, r: 17 }); make('text', pad, { x: x + 35.3, y: y + 63.3 }, 'Reset');
+      g.addEventListener('pointerdown', e => { e.preventDefault(); $('reset').click(); });
+      return;
+    }
+    const n = number ? +number : +letter, g = make('g', pad, { class: n > 15 ? 'cap cmd' : 'cap', role: 'button', 'aria-label': 'Key ' + (word ? `${letter}, the KIM-1's ${word}` : letter) });
+    make('rect', g, { x, y, width: 70.7, height: 70.7, rx: 6 });
+    make('text', g, { x: x + 35.3, y: y + (word ? 29 : 35.4) }, letter); if (word) make('text', g, { x: x + 35.3, y: y + 54, class: 'word' }, word);
+    caps[n] = g; g.dataset.key = n;
+    g.addEventListener('pointerdown', e => { e.preventDefault(); if (typingFor()) return; m.finger(n); try { g.setPointerCapture(e.pointerId); } catch (x) {} });
+    for (const up of ['pointerup', 'pointercancel']) g.addEventListener(up, () => { if (!typingFor()) m.finger(-1); });
+  }));
+}
+$('front').onclick = e => { e.stopPropagation(); focusKeys(); };        // (a tap on the terminal opens a phone's keyboard, and one on the panel does not)
+const typingFor = () => job && kimPressing;     // the page is pressing the keys itself
+let started = 0;                                // when the machine started: its first words on the terminal are only who it is
+let kimPressing = false, plugged = true, facing = true, shownDigits = '', shownKeys = -1;     // plugged: the panel is on J4. facing: we look at it, and not at the terminal
+const onPanel = () => isKim() && plugged && facing;
+function kimShows() {                           // after every change of the ROM bank, the plug or the view
+  m.panel.there = isKim() && plugged || isChip();       // (CHIP-8 has the panel too: see CHIP8_KEYS)
+  document.body.classList.toggle('kim', isKim()); document.body.classList.toggle('chip', isChip()); document.body.classList.toggle('front', onPanel());
+  $('view').textContent = facing ? 'Show the terminal' : 'Show the panel'; $('view').hidden = !plugged; $('view').classList.remove('new');
+  $('plug').textContent = plugged ? 'Unplug the panel' : 'Plug the panel in';
+  for (const b of [16, 8, 4, 2, 1]) $('lever' + b).setAttribute('y', m.bank & b ? 332.1 : 358.4);
+}
+// Upright on a phone the pictures lose their margins, so that the keys are as big as they can be
+function kimFits() {
+  const tall = document.body.classList.contains('tall');
+  $('digits').setAttribute('viewBox', tall ? '8 48 250 90' : '0 0 259 135'); $('caps').setAttribute('viewBox', tall ? '262 38 394 392' : '259 0 406 469');
+}
+$('view').onclick = () => { facing = !facing; kimShows(); };
+// The ROM looks for the panel when it starts. So the power goes off for this, as it had better on the board
+$('plug').onclick = () => { plugged = !plugged; facing = true; kimShows(); restart(true); say(); };
+function showDigits(out) {
+  if (onPanel() && m.steps > started + CLOCK && out.some(c => c > 32)) $('view').classList.add('new');        // something was printed, and nobody sees it
+  const lit = m.panel.digits(), now = lit.join();
+  if (now !== shownDigits) { shownDigits = now; segments.forEach((of, d) => of.forEach((s, i) => s.classList.toggle('on', (lit[d] >> i & 1) > 0))); }
+  if (m.panel.keys !== shownKeys) { shownKeys = m.panel.keys; for (const n in caps) caps[n].classList.toggle('down', (shownKeys >> n & 1) > 0); }
+}
+// The keys of this computer, for the panel's: a key that is held is held there. Returns whether it was one of them
+const panelKey = key => { const k = key.length === 1 ? key.toLowerCase() : key; return /^[0-9a-f]$/.test(k) ? parseInt(k, 16) : k in PANEL_KEYS ? PANEL_KEYS[k] : -1; };
+function pressPanel(key) { const n = panelKey(key); if (n >= 0 && !typingFor()) { m.finger(n); m.finger(-1); } }
+// What is picked from the list is pressed for you, key by key, as docs/kim1.md says it. '?' waits until the tape is in: then the
+// address in the digits, which the monitor keeps at $FA and $FB, is 0000. If the tape was not read it is FFFF
+function* atKeypad(it, from) {
+  kimPressing = true;
+  while (m.steps < from + CLOCK / 2) yield;
+  for (const c of it.cmd) {
+    if (c === '?') {
+      const at = () => m.ram[0xFB] << 8 | m.ram[0xFA];
+      while (at() !== 0 && at() !== 0xFFFF && m.steps < from + 60 * CLOCK) yield;
+      if (at() !== 0) { say(`The digits say FFFF: ${it.file} was not read. Is the card in, and is that file on it?`); return; }
+      for (const end = m.steps + CLOCK / 4; m.steps < end;) yield;
+    } else if (plugged) { m.finger(panelKey(c)); m.finger(-1); while (m.panel.fingers.length || m.panel.keys) yield; }
+    else { m.send(ascii(c)); for (const end = m.steps + CLOCK * 0.27; m.steps < end;) yield; }      // (as long as the ROM holds down a key that is typed)
+  }
+  kimPressing = false;
+  if (it.prints) { facing = false; kimShows(); }
+}
+function onKim(it) {
+  facing = true; kimShows(); restart(false); term.reset(); kimPressing = false;
+  running = ''; job = atKeypad(it, m.steps); say(it.info); focusKeys();
+}
+// ---------------------------------------------------------------- CHIP-8
+// A terminal cannot say that a key was let go, and this page can: so it has the panel plugged in, and the keys of this computer hold
+// down the panel's. The 16 are where every CHIP-8 has them: 1234 QWER ASDF ZXCV are 123C 456D 789E A0BF. They go by where they are and not
+// by their letter, so a French keyboard has them in the same places. The arrows are W, A, S and D. All others are typed at the terminal,
+// and so are these while the list is on the screen: in a game the ROM puts the cursor out
+const CHIP8_KEYS = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 12, KeyQ: 4, KeyW: 5, KeyE: 6, KeyR: 13, KeyA: 7, KeyS: 8, KeyD: 9, KeyF: 14, KeyZ: 10, KeyX: 0, KeyC: 11, KeyV: 15,
+  ArrowUp: 5, ArrowLeft: 7, ArrowDown: 8, ArrowRight: 9 };
+const chipHeld = new Map();                     // what holds a key down -> {n: the key, from: since when, up: it was let go}
+const inGame = () => isChip() && !term.show;
+function chipDown(what, n) { if (!chipHeld.has(what)) chipHeld.set(what, { n, from: m.steps, up: false }); }
+function chipUp(what) { if (chipHeld.has(what)) chipHeld.get(what).up = true; }
+function chipTick() {
+  let keys = 0;
+  for (const [what, k] of chipHeld) {           // the ROM looks 60 times a second, so a key is down for three looks at least
+    if (k.up && m.steps - k.from > CLOCK / 20) chipHeld.delete(what); else keys |= 1 << k.n;
+  }
+  m.panel.keys = keys;
+  const near = inGame() && document.body.classList.contains('tall');
+  if (near !== zoomed) { zoomed = near; fit(); }
+}
+// On a phone: the 16 keys, named by the letters that the games' lines name, and beside them what the ROM itself takes
+function chipPads() {
+  pads([[], []]);
+  const grid = (columns, ...of) => { const d = document.createElement('div'); d.className = 'pad'; d.style.gridTemplateColumns = `repeat(${columns},auto)`; d.append(...of); return d; };
+  const game = label => {
+    const b = document.createElement('button'), n = CHIP8_KEYS[/\d/.test(label) ? 'Digit' + label : 'Key' + label], hold = {};
+    b.className = 'game'; b.textContent = label;
+    b.onpointerdown = e => { e.preventDefault(); chipDown(hold, n); b.classList.add('down'); try { b.setPointerCapture(e.pointerId); } catch (x) {} };
+    b.onpointerup = b.onpointercancel = () => { chipUp(hold); b.classList.remove('down'); };
+    b.oncontextmenu = e => e.preventDefault();
+    return b;
+  };
+  const rows = ['1234', 'QWER', 'ASDF', 'ZXCV'], part = (a, b) => rows.flatMap(row => [...row.slice(a, b)].map(game));
+  const own = () => [key('Games', [27]), key('Again', [13]), key('Pause', [112]), key('Dots', [9]), key('−', [45]), key('+', [43])];
+  $('pl').style.gridTemplateColumns = 'repeat(4,auto)'; $('pl').replaceChildren(...part(0, 4));
+  $('pr').style.gridTemplateColumns = 'repeat(2,auto)'; $('pr').replaceChildren(...own());
+  $('touch').classList.add('has');
+  $('left').replaceChildren(key('Menu', menu), grid(2, ...part(0, 2)), key('↑', NAMED.ArrowUp, 1), key('↓', NAMED.ArrowDown, 1));
+  $('right').replaceChildren(key('Games', [27]), grid(2, ...part(2, 4)), key('⏎', [13]), key('Pause', [112]));
+}
+// The games in the ROM's order: the lines of CHIP8.TXT on the card, and then every other .CH8
+function chipGames() {
+  if (!card.in || !card.ours()) return [];
+  const files = card.files(), list = files.find(f => f.name === 'CHIP8.TXT');
+  if (!list) return [];                         // (then it is the ROM's own five that it lists, and the arrows are the way to choose)
+  const games = chars(card.read('CHIP8.TXT')).split('\n').map(line => line.replace(/\r$/, '')).filter(line => line && line[0] !== ';').map(line => {
+    const [file, speed, , title = file, author = '', keys = ''] = line.split('|'); return { file, speed, title, author, keys };
+  });
+  for (const f of files) if (/\.CH8$/.test(f.name) && !games.some(g => g.file === f.name)) games.push({ file: f.name, speed: 15, title: f.name, author: '', keys: '' });
+  return games;
+}
+function* pickingChip(n, from) {                // the ROM's list takes one key in a frame: a page on for every 19 games, and then down
+  const listed = () => String.fromCharCode(...term.rows[ROWS - 1].map(cell => cell[0])).includes('Arrows choose');      // the last line that it writes but two
+  while (!listed() && m.steps < from + 10 * CLOCK) yield;       // (it reads the card first, for most of a second)
+  yield* quiet(30, from);
+  for (const k of [...Array(Math.floor(n / 19)).fill('\x1b[C'), ...Array(n % 19).fill('\x1b[B'), '\r']) {
+    m.send(ascii(k));
+    for (const end = m.steps + CLOCK / (k === '\x1b[C' ? 4 : 20); m.steps < end;) yield;       // (a new page takes 0.13 s to write, and of the keys that came meanwhile the ROM takes the last)
+  }
+}
+function playChip(n) {
+  const g = chipGames()[n]; if (!g) return;
+  restart(false); term.reset(); running = g.file; job = pickingChip(n, m.steps);
+  say(`${g.title}${g.author ? `, by ${g.author}` : ''}. ${g.keys ? g.keys.replace(/[^.?!]$/, '$&.') : 'The list does not know this game: CHIP8.TXT on the card is where to write a line for it.'} Esc is the list, Enter starts it again, P stops the time.`);
+  focusKeys();
+}
+async function openChip(f) {                    // a game from the PC goes on the card, and starts
+  const data = new Uint8Array(await f.arrayBuffer()), name = realName(f.name).replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9_-]/g, '').toUpperCase().slice(0, 8) + '.CH8';
+  if (!/\.(ch8|c8|rom|bin)(\.txt)?$/i.test(f.name)) { say(`${f.name} is no game for CHIP-8: those are files that end in .ch8.`); return; }
+  if (!data.length || data.length > 3584) { say(`${f.name} has ${data.length.toLocaleString('en')} bytes, and a CHIP-8 has room for 3,584. The longer ones are for its successors, SUPER-CHIP and XO-CHIP.`); return; }
+  const wrong = !card.in ? 'Put the card in first.' : !card.ours() ? 'Format the card first.' : card.write(name, data);
+  if (wrong) { say(`${f.name} did not go on the card. ${wrong}`); return; }
+  chooseRom('chip8'); cardChanged();
+  const n = chipGames().findIndex(g => g.file === name);
+  if (n >= 0) playChip(n); else { restart(false); say(`${name} is on the card.`); }
+}
+// A story is started as a person would start it: the ROM lists the stories on the card and asks
+// which, and the page presses that one's number. With one story on the card the ROM asks nothing.
+const ZORK_KEYS = [['. n .', 'w . e', '. s .'], ['u d', 'l i', 'y Ret']];
+function* picking(name, from) {
+  yield* quiet(60, from);
+  while (!m.waits() && m.steps < from + 10 * CLOCK) yield;
+  const row = String.fromCharCode(...term.rows[term.r].slice(0, term.c).map(cell => cell[0]));
+  const n = stories().findIndex(f => f.name === name) + 1;
+  if (row === 'Which? ') m.type([48 + n]);
+  else if (/^(No |Not |Too )/.test(row)) say(`The machine says "${row}".`);
+}
+function playStory(name) {
+  chooseRom('zork');
+  const n = stories().findIndex(f => f.name === name) + 1;
+  if (!n) { say(`${name} is not on the card.`); return; }
+  if (n > 9) { say(`${name} is story ${n} on the card, and the ROM lists the first nine: take another story off the card.`); return; }
+  restart(false); term.reset(); pads(ZORK_KEYS);
+  running = name; job = picking(name, m.steps);
+  say(byFile[name] ? byFile[name].info : `${name} is starting. ${HELLO_ZORK}`);
+  focusKeys();
+}
+// A story file from the PC: a .zblorb (or .zlb, .blb, .blorb) is an IFF file, FORM and IFRS, and then chunks of
+// an id of 4 letters, a length of 4 bytes, high byte first, and the chunk, made even with a byte if it is odd. The
+// story is its chunk ZCOD. Returns the story's bytes, or what is wrong. A file that does not start with FORM is
+// taken as it is: some files named .zblorb are the story itself
+function storyOf(b) {
+  const id = at => String.fromCharCode(...b.slice(at, at + 4));
+  if (id(0) !== 'FORM') return b;
+  if (id(8) !== 'IFRS') return 'it starts as a Blorb file does, but it is not one: it has no IFRS.';
+  for (let at = 12; at + 8 <= b.length; ) {
+    const length = (b[at + 4] << 24 | b[at + 5] << 16 | b[at + 6] << 8 | b[at + 7]) >>> 0;
+    if (id(at) === 'ZCOD') return b.slice(at + 8, at + 8 + length);
+    at += 8 + length + (length & 1);
+  }
+  return 'it is a Blorb file with no story in it: it has no chunk ZCOD.';
+}
+// Is it a story that this ROM can play? Returns what is wrong, or ''. The ROM checks these too, and says so
+// in plain words; this is so that the page can say it before the story goes on the card
+const MOST = {3: 128, 5: 256, 8: 512};            // how long a story of each version may be, in K
+const ROOM = {3: 203, 5: 195, 8: 195};            // how many pages of 256 its dynamic memory may be (zork.asm, LOAD)
+function notStory(b) {
+  if (b.length < 64) return 'it is too short to be a story file.';
+  const v = b[0];
+  if (!MOST[v]) return v >= 1 && v <= 8 ? `it is a version ${v} story, and this ROM plays versions 3, 5 and 8. (Zork I, II and III are version 3, and almost every story written with Inform is 5 or 8.)`
+    : 'it does not start as a story file does: its first byte should be its version, 3, 5 or 8.';
+  if (b.length > MOST[v] * 1024) return `a version ${v} story is ${MOST[v]}K at the most.`;
+  const fixed = b[14] << 8 | b[15], start = b[6] << 8 | b[7], length = (b[26] << 8 | b[27]) * {3: 2, 5: 4, 8: 8}[v];
+  if (fixed < 64 || fixed > b.length || start < 64 || start >= b.length) return 'its header does not make sense: it says its parts are where the file is not.';
+  if (length > b.length) return `it is cut short: its header says it is ${length.toLocaleString()} bytes, and the file is ${b.length.toLocaleString()}.`;
+  if ((b[14] | 1) + 1 > ROOM[v]) return `it changes ${Math.ceil(fixed / 1024)}K of its memory as it runs, and the machine has room for ${ROOM[v] >> 2}K of that.`;
+  return '';
+}
+// A story goes on the card in parts of 128K: NAME.Z5, then NAME.Z5B, and so on to D. The name is the file's own,
+// 8 letters and digits at the most, in capitals, and .Z and the version. tools/card.py names them the same way
+async function openStory(f) {
+  const got = storyOf(new Uint8Array(await f.arrayBuffer())), wrong = typeof got === 'string' ? got : notStory(got);
+  if (wrong) { say(`${f.name} is not a story that Zork's ROM can play: ${wrong}`); return; }
+  if (!card.in || !card.ours()) { say(`${f.name} is a story, and it goes on the card: ${card.in ? 'format the card first' : 'put the card in first'}.`); return; }
+  const base = realName(f.name).replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9_-]/g, '').toUpperCase().slice(0, 8) || 'STORY';
+  const name = base + '.Z' + got[0];
+  for (let i = 0; i * 131072 < got.length; i++) {
+    const bad = card.write(name + (i ? 'ABCD'[i] : ''), got.slice(i * 131072, (i + 1) * 131072));
+    if (bad) { say(`${f.name} did not go on the card. ${bad}`); cardChanged(); return; }
+  }
+  for (let i = Math.ceil(got.length / 131072); i < 4; i++)      // and no parts are left from a longer story of that name
+    if (card.files().some(e => e.name === name + 'ABCD'[i])) card.remove(name + 'ABCD'[i]);
+  chooseRom('zork'); cardChanged();
+  playStory(name);
+}
+$('prog').onchange = () => {
+  if ($('prog').value.startsWith('fault:')) { breakBoard($('prog').value.slice(6)); $('prog').value = ''; focusKeys(); return; }
+  if ($('prog').value.startsWith('mine:')) { const f = MINE[$('prog').value.slice(5)]; $('prog').value = ''; pickMine(f); focusKeys(); return; }
+  if ($('prog').value.startsWith('story:')) { const name = $('prog').value.slice(6); $('prog').value = ''; playStory(name); return; }
+  if ($('prog').value.startsWith('chip:')) { const n = +$('prog').value.slice(5); $('prog').value = ''; playChip(n); return; }
+  const it = byId[$('prog').value]; if (!it) return;
+  pads(it.keys);
+  if (it.bench) { running = ''; job = timing(it); say(it.info); focusKeys(); } else if (it.apple) onApple(it); else if (it.kim) onKim(it); else if (it.forth) onForth(it.file, it.cmd, it.info); else if (it.unix || it.os8 || it.cmd) command(it); else if (it.prolog) toProlog(it.file, ascii(it.src), it.info); else load(it.file, ascii(it.src), it.info);
+  $('prog').value = '';                         // so that the same one can be picked again
+};
+async function openFile(f) {
+  const was = m.bank;
+  if (/\.a1(\.txt)?$/i.test(f.name)) chooseRom('apple');
+  if (/\.ptp(\.txt)?$/i.test(f.name)) chooseRom('kim');
+  if (/\.ch8(\.txt)?$/i.test(f.name) || isChip()) { await openChip(f); return; }
+  if (/\.pl(\.txt)?$/i.test(f.name)) chooseRom('prolog');
+  if (isProlog() && !/\.(com|bas|b8s|lsp)(\.txt)?$/i.test(f.name)) { pads([[], []]); toProlog(f.name, [...new Uint8Array(await f.arrayBuffer())]); return; }
+  if (isKim()) {                                // a paper tape goes on the card. Its name starts with its number, two hex digits: it gets the next free one if it has none
+    if (!card.in || !card.ours()) { say(card.in ? 'Format the card first.' : 'Put the card in first.'); return; }
+    const plain = realName(f.name).toUpperCase().replace(/\.[^.]*$/, '').replace(/[^A-Z0-9_-]/g, ''), taken = card.files().map(e => e.name.slice(0, 2));
+    let number = plain.slice(0, 2);
+    if (!/^[0-9A-F]{2}$/.test(number) || number === '00' || number === 'FF') for (let n = 0x10; n < 0xFF; n++) if (!taken.includes(number = n.toString(16).toUpperCase())) break;
+    const name = (plain.startsWith(number) ? plain : number + plain).slice(0, 8) + '.PTP', wrong = card.write(name, new Uint8Array(await f.arrayBuffer()));
+    cardChanged();
+    say(wrong ? `${f.name} did not go on the card. ${wrong}` : `${name} is on the card, as number ${number}. AD 17F9 DA ${number} AD 1873 GO loads it, and the digits say 0000. Then AD, the address where it starts, and GO.`);
+    return;
+  }
+  if (isApple() || isFiles() || isEdit()) {     // these have no program of their own to load: a file goes on the card
+    const name = realName(f.name).toUpperCase(), wrong = !card.in ? 'Put the card in first.' : !card.ours() ? 'Format the card first.' : card.write(name, new Uint8Array(await f.arrayBuffer()));
+    cardChanged();
+    say(wrong ? `${f.name} did not go on the card. ${wrong}` : `${name} is on the card.` + (isApple() ? ` Type C100R, and at the * ${name.replace(/\.A1$/, '')}.` : isEdit() ? ' Ctrl-O lists it.' : ''));
+    return;
+  }
+  if (/\.(fth|4th|fs|fb)(\.txt)?$/i.test(f.name)) chooseRom('forth');
+  if (isForth() && !/\.(com|bas|b8s|lsp)(\.txt)?$/i.test(f.name)) {       // on to the card, and if it is text it is run
+    const [, first, end] = /^(.*?)(\.[^.]*)?$/.exec(realName(f.name).toUpperCase().replace(/[^A-Z0-9_.-]/g, ''));
+    const name = first.replace(/\./g, '').slice(0, 8) + (end || '.FTH').slice(0, 4), wrong = !card.in ? 'Put the card in first.' : !card.ours() ? 'Format the card first.' : card.write(name, new Uint8Array(await f.arrayBuffer()));
+    cardChanged(); pads([[], []]);
+    if (wrong) say(`${f.name} did not go on the card. ${wrong}`);
+    else if (/\.(FTH|4TH|FS|F|TXT)$/.test(name)) onForth(name, '', `${name} is on the card, and INCLUDE ${name} has been typed.`);
+    else say(`${name} is on the card.` + (/\.FB$/.test(name) ? ` USE ${name} makes it the file for BLOCK, LIST and LOAD.` : ''));
+    return;
+  }
+  // a story file by its name, or any file at all while Zork's ROM is chosen: it says plainly if it is not one
+  if (/\.(z[1-8]|zblorb|zlb|blb|blorb)(\.txt)?$/i.test(f.name) || (isZork() && !/\.(com|bas|b8s|lsp)(\.txt)?$/i.test(f.name))) { openStory(f); return; }
+  if ((isUnix() || isOs8()) && isRk(realName(f.name)) || /^tape\d.*\.bin|\.rk(05)?(\.gz)?(\.txt)?$/i.test(f.name)) { const kind = isOs8() ? 'os8' : 'unix'; chooseRom(kind); await rkImage(f, rkFor(kind)); return; }
+  if (/\.dsk(\.txt)?$/i.test(f.name)) { chooseRom('flex'); await flexImage(f, 1); return; }
+  if (isFlex() && !/\.(com|bas|b8s|lsp)(\.txt)?$/i.test(f.name)) { await toFlex(f, onFlex() ? flexDrive() : 1); return; }
+  if (/\.(pas|text|code)(\.txt)?$/i.test(f.name)) chooseRom('pascal');
+  if (isPascal() && !/\.(com|bas|b8s|lsp)(\.txt)?$/i.test(f.name)) { await toUnit(f, onUnit() ? drive() : 9, m.bank !== was); return; }
+  if (/\.com(\.txt)?$/i.test(f.name)) chooseRom('cpm');
+  if (isCpm()) {                                // under CP/M a file goes on a drive: A: if none is picked
+    await toDrive(f, +$('cardwhere').value || 0, m.bank !== was);
+    if (m.bank !== was) { restart(false); term.reset(); }
+    return;
+  }
+  if (/\.(bas|b8s|lsp)$/i.test(f.name)) chooseRom(/\.bas$/i.test(f.name) ? 'basic' : /\.lsp$/i.test(f.name) ? 'lisp' : 'b8s');
+  pads([[], []]);
+  load(f.name, [...new Uint8Array(await f.arrayBuffer())]);
+}
+$('open').onclick = () => $('file').click();
+$('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); };
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); });
+addEventListener('dragleave', () => document.body.classList.remove('drop'));
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); if (e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]); });
+
+const HELLO = '<b><a href="https://github.com/robbbates/B8Script" target="_blank" rel="noopener">B8Script</a> is ready.</b> Type <code>12 text</code> to put in line 12, <code>12</code> to delete it, and anything else to run it at once. Put a space first if that starts with a digit. A name and then Ctrl-S saves the program on the card, Ctrl-O loads it, and Ctrl-D lists the card. '
+  + '<span class="mouse">Your browser keeps Ctrl-W and Ctrl-N for itself: Alt with a letter is Ctrl here too. You can also paste text, or drop a file on the screen.</span>';
+const HELLO_CPM = '<b>CP/M 2.2 is ready.</b> Try <code>DIR</code>, <code>STAT</code>, or <code>B8S SUPERTRK.B8S</code>. The list above has what is on drive A:, and picking one types its command. '
+  + 'Open a file, or drop one on the screen, and it goes on to drive A:. The buttons by the card take files off again. Ctrl-C at the prompt starts CP/M afresh.';
+const HELLO_Z80 = '<b>CP/M 2.2 again, on a Z80,</b> with the same card as ROM bank 8. Try <code>BBCBASIC</code>, or <code>B8SZ SUPERTRK.B8S</code>. Games by other people are on drive B:, a C compiler and more on C:, and B8Script Lite with its games on D:. The list above types the commands for you. '
+  + 'A file that you open or drop on the screen goes on to drive A:, so your own Z80 programs run here.';
+const HELLO_BASIC = '<b>BASIC is ready.</b> A line with a number is stored, and one without is run at once: try <code>PRINT 2+2</code>. <code>SAVE "NAME"</code>, <code>LOAD "NAME"</code> and <code>FILES</code> use the card. '
+  + 'Power, reset and the toggles all clear its program. <span class="mouse">You can also paste a listing, or drop a .BAS file on the screen.</span>';
+const HELLO_LISP = '<b>Lisp is ready.</b> Type an expression and it says what it comes to: try <code>(+ 2 2)</code>, or <code>(define (sq x) (* x x))</code> and then <code>(sq 12)</code>. '
+  + '<code>(pp sq)</code> shows a definition again, and <code>(save "NAME")</code>, <code>(load "NAME")</code> and <code>(files)</code> use the card. Power, reset and the toggles all clear what is defined. '
+  + '<span class="mouse">You can also paste text, or drop a .LSP file on the screen.</span>';
+const HELLO_PROLOG = '<b>Prolog</b> takes nine seconds to start, for it reads its own library first. Then its prompt is <code>?-</code>, and it answers questions. Each ends with a full stop: try <code>member(X, [1,2,3]).</code>, and <code>;</code> for the next answer. '
+  + '<code>[user].</code> takes facts and rules that you type, until Ctrl-D. The list above puts a program on the card and reads it, as <code>[family].</code> does. '
+  + '<span class="mouse">You can also drop a .PL file on the screen.</span>';
+const HELLO_FORTH = '<b>Forth is ready.</b> Numbers wait in a pile, and a word takes what it needs from the top: try <code>2 3 + .</code> with a blank between all of them, or <code>: SQUARED DUP * ;</code> and then <code>12 SQUARED .</code> <code>WORDS</code> lists what there is, and <code>SEE SPACES</code> shows how a word is made. '
+  + '<code>INCLUDE NAME.FTH</code> runs a file on the card, and the list above types it for you. Reset keeps your words; the power button and <code>COLD</code> do not. <span class="mouse">A .FTH or .FS file that you drop on the screen goes on the card and runs.</span>';
+const HELLO_ZORK = '<b>Zork</b>: the list above has the stories on the card, and picking one starts it. Type what you want to do, and Enter. <code>save</code> and <code>restore</code> ask for a name and keep the game on the card, as a file ending in .SAV. '
+  + '"Open a file" takes a story file of version 3, 5 or 8, and a .zblorb. <span class="mouse">You can also drop one on the screen.</span>';
+const HELLO_APPLE = '<b>An Apple 1.</b> <code>\\</code> is its monitor, and it waits for you. <code>FF00.FF0F</code> shows memory. <code>C100R</code> is the card: at its <code>*</code>, Enter alone lists the files, and <code>BASIC</code> loads Microsoft BASIC. '
+  + 'The list above types all of that for you. <span class="mouse">Paste an old listing as it is, or drop an .A1 file on the screen: it goes on the card.</span>';
+const HELLO_KIM = '<b>A KIM-1,</b> with the panel that VMH11 is to have. Click its keys, or type: <code>N</code> is AD, <code>V</code> DA, <code>G</code> GO, <code>S</code> ST, and <code>+</code>, the space bar or Enter the next address. '
+  + '<code>N 0200 V</code> and then the bytes of a program, with <code>+</code> after each: that is how it was done. The list above presses the keys for you. Two of the panel\'s parts are only drawn: the 32 lights and the knob. '
+  + '<span class="mouse">A paper tape, .PTP, that you drop on the screen goes on the card.</span>';
+const HELLO_KIM_T = '<b>A KIM-1 without its panel:</b> the terminal shows the digits, and its keys are the keypad. The names of the keys are on the screen. <code>Tab</code> makes it a teletype.';
+const HELLO_BENCH = '<b>Benchmarks</b> in the machine\'s own instructions. Press <code>S</code> for BYTE\'s sieve, <code>M</code> for the Mandelbrot set, <code>P</code> for pi, or <code>1</code> to <code>7</code> for Rugg and Feldman\'s. '
+  + 'Or pick one from the list above, and the page times it. <code>docs/benchmarks.md</code> has what the machines of the time took.';
+const HELLO_CHIP = '<b>CHIP-8,</b> a processor of 1977 that never was one, and 50 games for it. The arrows choose one, and Enter plays it; or pick it from the list above. The line about each names its keys: '
+  + '<code>1234</code> <code>QWER</code> <code>ASDF</code> <code>ZXCV</code> are the 16 that a CHIP-8 has. <code>Esc</code> is the list again, <code>P</code> a pause, <code>+</code> and <code>-</code> the speed. '
+  + '<span class="mouse">A .ch8 file that you drop on the screen goes on the card and starts.</span>';
+const HELLO_REVERSI = '<b>Reversi.</b> Type a square, <code>d3</code>, and Enter: the dots are where you may go. You are X, and start. <code>1</code> to <code>4</code> is how long it thinks, <code>T</code> takes back, <code>S</code> changes sides, <code>N</code> is a new game. '
+  + 'It thinks while you think: the line under the board says how deep it has come. <code>Esc</code> makes it play at once.';
+const HELLO_CHESS = '<b>Chess.</b> Type a move as from and to, <code>e2e4</code>, and Enter. You are White, with the capital letters on light squares of their own. <code>N</code> is a knight. A king castles with his own move, <code>e1g1</code>, and <code>e7e8n</code> makes a knight of a pawn. '
+  + '<code>1</code> to <code>4</code> is how long it thinks, <code>T</code> takes back, <code>S</code> changes sides, <code>N</code> alone is a new game. It thinks while you think: the line under the board says how deep it has come. <code>Esc</code> makes it play at once.';
+const HELLO_FILES = '<b>The file manager.</b> <code>L</code> lists the card, and <code>D NAME</code> deletes a file. <code>R</code> and <code>S</code> are for the real machine, with a program at the other end that speaks XMODEM or YMODEM. '
+  + 'This page does not: here the buttons by the card put files on it and take them off.';
+const HELLO_EDIT = '<b>The text editor,</b> for files on the card. The arrows choose one, and Enter opens it. Then just type: <code>Ctrl-S</code> saves, <code>Ctrl-O</code> opens another, <code>Ctrl-F</code> finds, <code>Ctrl-Z</code> takes back. '
+  + '<code>Ctrl-X</code> cuts this line and <code>Ctrl-C</code> copies it, several if pressed again, and <code>Alt-V</code> puts them in: your browser has Ctrl-V, which pastes what your computer holds. To run a program, save it as NAME.B8S or NAME.BAS, and set the toggles to its language.';
+const HELLO_PASCAL = '<b>The UCSD p-System.</b> Its first line says which keys it takes, and one key is a command: <code>E</code> edits, <code>R</code> compiles and runs, <code>F</code> files. The list above runs a program that is on unit 10. '
+  + 'In the editor <code>I</code> inserts and Ctrl-C ends that, and <code>Q</code> <code>U</code> leaves it. Your own files are on unit 9, and a .PAS file that you open goes there. '
+  + '© 1979 The Regents of the University of California, for education, research and non-profit use only: the terms are UCSD.TEXT and MILLER.TEXT on unit 10.';
+const HELLO_FLEX = '<b>FLEX 9.1, on a 6809.</b> It asks for the date first: <code>12,29,26</code>, and Enter. At its <code>+++</code> try <code>CAT</code>, <code>CAT 1</code> or <code>COPY 0 1</code>; the list above types those for you. '
+  + 'Drive 0 has FLEX and its commands, and drive 1 an empty disk. A .DSK image that you open or drop on the screen is drive 1, and any other file goes on to drive 1\'s disk. The buttons by the card take them off again.';
+const HELLO_UNIX = '<b>A PDP-11/40, with Unix on drive 0.</b> At its <code>@</code> type <code>rkmx</code>, and at <code>login:</code>, which takes 25 seconds, <code>root</code>. The list above does that for you. In this Unix of 1975 <code>#</code> takes back a character and <code>@</code> the line; '
+  + 'the Delete key, or Stop, ends a program, and Ctrl-D ends what you type to one. <b>Type <code>sync</code> before you close the page:</b> what is written on the disk is kept in this browser.';
+const HELLO_UNIX_NOT = '<b>A PDP-11/40, and no disk to start from.</b> Unix is not on this page, for its terms are not clear enough. Fetch <code>tape1.bin.gz</code> from <a href="https://www.tuhs.org/Archive/Distributions/USDL/Mini-Unix/" target="_blank" rel="noopener">the archive of the Unix Heritage Society</a>. '
+  + 'Then open it here with "Open a file", or put it in the folder <code>VMH11-files\\unix</code> and start the page with <code>start.cmd</code>. <code>docs/unix.md</code> says more.';
+const HELLO_OS8 = "<b>A PDP-8 with 32K words, and DEC's OS/8.</b> At its dot try <code>DIR</code>, <code>EXE HELLO.FT</code> or <code>R BASIC</code>: the list above types those for you. The Backspace key takes back a character, and Ctrl-C comes back to the dot. "
+  + "What is written on the disk is kept in this browser. OS/8 is here by DEC's licence, for non-commercial use only. <code>docs/pdp8.md</code> explains it all.";
+const HELLO_OS8_NOT = "<b>A PDP-8, and no disk on drive 0.</b> Pick \"The PDP-8's drive 0\" by the card, and press Format: that puts OS/8 there.";
+const HELLO_TEST = '<b>The test ROM,</b> for a new board: <code>docs/power-up.md</code> says how it is used. It goes through the machine by itself, and this is what a good one shows. '
+  + 'Then a key from its list runs one test. The list above breaks the board in one of nine ways, so that you can practise finding out how.';
+const HELLO_FREE = '<b>The free runs,</b> for the first five chips of a new board. ROM banks 31, 30 and 29 have no use for RAM or the UART, so PC goes round for ever and '
+  + 'nothing is sent: <b>it is right that nothing new comes on the screen.</b> On the board, a scope on <code>PC0</code> shows 1.8432 MHz in ROM bank 31, and each line after it half of the one before, down to 225 Hz on <code>PC13</code>. In ROM bank 30 it is all twice as fast, and the data lines move too. ROM bank 29 is for when <code>MARL</code> and <code>MARH</code> are in as well: it jumps to and fro, and moves every line of the seven chips.';
+const INFO = new Set([...Object.values(byId).map(it => it.info), ...STORIES.map(st => st.info)]);
+function helloTest() {
+  const i = FAULTS.findIndex(f => f.id === fault);
+  return i < 0 ? HELLO_TEST : `<b>Fault ${i + 1}: something on this board is broken.</b> What does it say, and what would you look at? If it says nothing: a probe on <code>PC8</code> to <code>PC13</code> reads <code id="probe"></code>. `
+    + `<details><summary>What it is</summary>${FAULTS[i].what}</details>`;
+}
+function say(text) {                            // only this page's own texts hold markup. File names do not
+  const el = $('say');
+  if (!text || INFO.has(text)) el.innerHTML = text || (isBasic() ? HELLO_BASIC : isZ80() ? HELLO_Z80 : isCpm() ? HELLO_CPM : isLisp() ? HELLO_LISP : isProlog() ? HELLO_PROLOG : isForth() ? HELLO_FORTH : isZork() ? HELLO_ZORK : isTest() ? helloTest() : isApple() ? HELLO_APPLE : isKim() ? (plugged ? HELLO_KIM : HELLO_KIM_T) : isChip() ? HELLO_CHIP : isReversi() ? HELLO_REVERSI : isChess() ? HELLO_CHESS : isFiles() ? HELLO_FILES : isEdit() ? HELLO_EDIT : isBench() ? HELLO_BENCH : isPascal() ? HELLO_PASCAL : isFlex() ? HELLO_FLEX : isUnix() ? (rkThere('r0') ? HELLO_UNIX : HELLO_UNIX_NOT) : isOs8() ? (rkThere('e0') ? HELLO_OS8 : HELLO_OS8_NOT) : kinds[m.bank] === 'free' ? HELLO_FREE : HELLO); else el.textContent = text;
+}
+
+// ---------------------------------------------------------------- the SD card
+// It is on J3, and the ROM's own commands use it: in B8Script a name and Ctrl-S, Ctrl-O or
+// Ctrl-K, and Ctrl-D for the list; in BASIC SAVE, LOAD, KILL and FILES; in Lisp (save "N"),
+// (load "N"), (delete "N") and (files). CP/M has its four
+// drives on the same card, 32 MB in, and the p-System its six volumes, 64 MB in. The buttons here are a PC's side of it: files on and off
+// a part of the card, and that part as an image. The part is picked in the list beside them:
+// our own files, one of CP/M's drives, one of the p-System's units, or the whole card.
+const card = m.card;
+const FILES = JSON.parse($('files').textContent);               // [{file, data}]: BASIC and B8Script for the Apple 1, and the KIM-1's tapes
+// Each of them as bytes: a program is text, whose lines end with CR LF, the last one too
+const onCard = st => st.data ? Uint8Array.from(atob(st.data), ch => ch.charCodeAt(0)) : Uint8Array.from(ascii(st.src.replace(/\x1a[^]*$/, '').replace(/\r\n?|\n/g, '\n').replace(/[^\n]$/, '$&\n').replace(/\n/g, '\r\n')));
+// The card as the page comes: our own part with all of its files, and CP/M's part from the page
+// itself, with CP/M and its programs on drive A:. Only the sectors that hold something are kept,
+// here and in the machine: the whole card would be 113 MB.
+const BUILT = new Map();
+{
+  const built = JSON.parse($('cpmcard').textContent);
+  for (const [first, count, byte] of built.fill || []) for (let i = 0; i < count; i++) BUILT.set(first + i, new Uint8Array(512).fill(byte));
+  for (const [first, data] of built.packed || []) {     // CP/M with its files, and the p-System's volumes
+    const bytes = inflate(Uint8Array.from(atob(data), ch => ch.charCodeAt(0)));
+    for (let i = 0; i * 512 < bytes.length; i++) { const s = bytes.slice(i * 512, i * 512 + 512); if (s.some(x => x)) BUILT.set(first + i, s); }
+  }
+  BUILT.set(0, new Uint8Array(512)); BUILT.get(0).set([0x42, 0x31]);      // our mark: "B1"
+  // The files' numbers. Those that the page has had for longest come first: the Zorks, the Apple 1's and the KIM-1's. The others are far behind
+  // them, for where they are not, a person's own files may already be. 17 to 80 are free
+  const shelves = [[/\.FTH$/, 81], [/\.B8S$/, 100], [/\.BAS$/, 162], [/\.LSP$/, 173], [/^CHIP8\.TXT$|\.CH8$/, 181], [/\.PL$/, 233], [/./, 1]], next = shelves.map(s => s[1]), taken = new Set();
+  [...STORIES, ...FILES, ...TYPED].forEach(st => {
+    const shelf = st.src || !/\.B8S$/.test(st.file) ? shelves.findIndex(s => s[0].test(st.file)) : shelves.length - 1, n = next[shelf]++, bytes = onCard(st);
+    if (n > 255 || taken.has(n)) throw new Error(`no place on the card for ${st.file}`);          // (tools/test_page.js would see that)
+    taken.add(n);
+    for (let k = 0; k * 512 <= bytes.length; k++) { const s = new Uint8Array(512); s.set(bytes.subarray(k * 512, k * 512 + 512)); BUILT.set(n * 256 + k, s); }
+    const entry = n >> 4;                       // the directory's sector, 16 files in each
+    if (!BUILT.has(entry)) BUILT.set(entry, new Uint8Array(512));
+    BUILT.get(entry).set(ascii(st.file), n % 16 * 16);
+    BUILT.get(entry).set([bytes.length & 255, bytes.length >> 8 & 255, bytes.length >> 16], n % 16 * 16 + 13);
+  });
+}
+// FLEX's drives 1, 2 and 3 can have a disk of the person's own. Then that is what the drive is made of, in place of the page's: so
+// only the sectors that change have to be kept between visits. Which disk it is, is kept by its name
+const PAGES = new Map(BUILT);                   // as the page itself has it
+function flexBase(d, bytes) {                   // drive d is made of these bytes, or of the page's own disk if there are none
+  const first = card.flexAt(d);
+  for (const n of [...BUILT.keys()]) if (n >= first && n < first + FLEX_SECTORS) BUILT.delete(n);
+  if (!bytes) { for (const [n, s] of PAGES) if (n >= first && n < first + FLEX_SECTORS) BUILT.set(n, s); return; }
+  for (let i = 0; i * 512 < bytes.length; i++) { const s = new Uint8Array(512); s.set(bytes.subarray(i * 512, i * 512 + 512)); if (s.some(x => x)) BUILT.set(first + i, s); }
+}
+// The PDP-11's drives and the PDP-8's are done in the same way. Here a drive is called what PARTS calls it, r0 to r3 and e0 and e1 (e for eight). The page
+// has nothing of its own for the PDP-11: a drive is made of a disk from the person's folder, or it is empty. The disks there go on the drives in
+// the order of their names, so tape1 is what Unix starts from; and if one was picked for a drive, that is remembered. The PDP-8's drive 0 has
+// the page's OS/8, unless there is a disk in the folder os8
+const rkThere = p => card.in && card.imageSize(...PARTS[p]) > 0;
+const RKKINDS = { r: { kind: 'unix', of: "PDP-11", key: 'rk' }, e: { kind: 'os8', of: "PDP-8", key: 'os8' } };
+const rkKind = p => RKKINDS[p[0]], rkKey = p => rkKind(p).key + p[1], rkName = p => `the ${rkKind(p).of}'s drive ${p[1]}`;
+const rkFor = kind => onRk() && rkKind(where()).kind === kind ? where() : kind === 'os8' ? 'e0' : 'r0';        // the drive that is picked by the card, or 0
+function rkBytes(bytes, p) {                     // a disk's bytes, out of a .gz too. Or it says what is wrong
+  if (bytes[0] === 0x1F && bytes[1] === 0x8B) { // RFC 1952: ten bytes, and then what the fourth byte says is there
+    let at = 10;
+    if (bytes[3] & 4) at += 2 + (bytes[at] | bytes[at + 1] << 8);
+    for (const bit of [8, 16]) if (bytes[3] & bit) { while (bytes[at]) at++; at++; }
+    bytes = inflate(bytes.subarray(at + (bytes[3] & 2)));
+  }
+  const most = PARTS[p][1] * 512;
+  if (bytes.length > most) throw new Error(`it has ${bytes.length.toLocaleString('en')} bytes, and an RK05 only ${most.toLocaleString('en')}`);
+  if (!bytes.length) throw new Error('it is empty');
+  return bytes;
+}
+function rkBase(p, bytes) {                     // the drive is made of these bytes, or of what the page has for it
+  const [first, count] = PARTS[p];
+  for (let n = first; n < first + count; n++) { BUILT.delete(n); if (!bytes && PAGES.has(n)) BUILT.set(n, PAGES.get(n)); }
+  for (let i = 0; bytes && i * 512 < bytes.length; i++) { const s = new Uint8Array(512); s.set(bytes.subarray(i * 512, i * 512 + 512)); if (s.some(x => x)) BUILT.set(first + i, s); }
+}
+const RKS = {}, rkMine = {};                    // the disks in the person's folder, for each of the two; and which of them each drive is made of
+for (const k in RKKINDS) RKS[k] = MINE.filter(f => f.kind === RKKINDS[k].kind).sort((a, b) => a.path < b.path ? -1 : 1);
+function rkAgain(p) {                           // the machine that uses the drive has to be told, if it is running
+  if (kinds[m.bank] !== rkKind(p).kind) return '';
+  if (p[1] === '0') { restart(false); term.reset(); return ` The ${rkKind(p).of} starts from it.`; }
+  return isUnix() ? ' If Unix has that drive mounted, it does not know yet.' : '';
+}
+function mountRk(f, p) {
+  let bytes;
+  try { bytes = rkBytes(unpack(f.data), p); } catch (e) { say(`${f.name} is no disk for a ${rkKind(p).of}: ${e.message}.`); return; }
+  if (!card.in) { say('Put the card in first.'); return; }
+  rkBase(p, bytes); rkMine[p] = f; fresh(...PARTS[p]);
+  remember('mine' + rkKey(p), f.path); remember(rkKey(p), markOf(p));
+  $('cardwhere').value = p; cardChanged();
+  say(`${f.name} is the disk on ${rkName(p)}, as it is in your folder.` + rkAgain(p) + ' What is written on it stays in this browser: your own file is not changed.');
+}
+async function rkImage(f, p) {                  // a disk that is opened from this computer or phone, and is not in the folder
+  let bytes;
+  try { bytes = rkBytes(new Uint8Array(await f.arrayBuffer()), p); } catch (e) { say(`${f.name} is no disk for a ${rkKind(p).of}: ${e.message}.`); return; }
+  if (!card.in) { say('Put the card in first.'); return; }
+  rkBase(p, null); rkMine[p] = null; remember('mine' + rkKey(p), ''); remember(rkKey(p), markOf(p));
+  card.open(bytes, ...PARTS[p]); $('cardwhere').value = p; cardChanged();
+  say(`${f.name} is the disk on ${rkName(p)}.` + rkAgain(p));
+}
+function markOf(part) {                         // a number for what that part of the card is made of
+  const [first, count] = PARTS[part]; let mark = 0;
+  for (const [n, bytes] of BUILT) if (n >= first && n < first + count) for (const b of bytes) mark = Math.imul(mark, 31) + b + n | 0;
+  return mark;
+}
+const remember = (key, value) => { try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch (e) {} };
+function mountMine(f, d) {                      // a disk of the person's own, on FLEX's drive d
+  let disk;
+  try { disk = new FlexDisk(unpack(f.data)); } catch (e) { say(`${f.name} is not a FLEX disk: ${e.message}`); return; }
+  if (disk.tracks * disk.sectors > FLEX_SECTORS * 2) { say(`${f.name} is bigger than a drive here, which is 16 MB.`); return; }
+  if (!card.in) { say('Put the card in first.'); return; }
+  flexBase(d, disk.plain()); fresh(...PARTS['f' + d]);
+  remember('mine' + d, f.path); remember('flex' + d, markOf('f' + d));
+  $('cardwhere').value = 'f' + d; cardChanged();
+  say(`${f.name} is the disk on FLEX's drive ${d}. Type CAT ${d} for its files, and ${d}.NAME to run NAME. `
+    + 'For another drive, pick that drive by the card first. What the machine writes on the disk stays in this browser: your own file is not changed.');
+}
+function fresh(first, count) {                  // that part of the card as the page comes
+  for (const n of [...card.sectors.keys()]) if (n >= first && n < first + count) card.sectors.delete(n);
+  for (const [n, d] of BUILT) if (n >= first && n < first + count) card.sectors.set(n, d.slice());
+  card.power();
+}
+const same = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+let full = false;                               // the browser would not keep the card, and the person has been told
+function keepCard() {                           // between visits, where the browser lets it: the sectors that are not as the page has them
+  try {
+    const kept = {};
+    for (const [n, d] of card.sectors) {
+      const b = BUILT.get(n);
+      if (b ? !same(d, b) : d.some(x => x)) kept[n] = btoa(String.fromCharCode.apply(null, d));
+    }
+    for (const n of BUILT.keys()) if (!card.sectors.has(n)) kept[n] = '';
+    localStorage.setItem('card2', JSON.stringify(kept)); full = false;
+  } catch (e) {                                 // it keeps about 5 million characters for a page, and that is 7,500 sectors
+    if (e.name !== 'QuotaExceededError' || full) return;
+    full = true; say('The card now holds more than this browser keeps for a page. All goes on working, but what is written from now on is gone when the page is closed: save the image of the drive that matters. '
+      + "(A disk in your own folder counts only for what was changed on it.)");
+  }
+}
+const PARTS = { ours: [0, CPM_FIRST], all: [0, 1 << 20] };
+for (let d = 0; d < 4; d++) PARTS[d] = [CPM_FIRST + d * DRIVE_SECTORS, DRIVE_SECTORS];
+for (const u of UNITS) PARTS[u] = [card.volAt(u), VOL_SECTORS];
+for (let d = 0; d < 4; d++) PARTS['f' + d] = [card.flexAt(d), FLEX_SECTORS];
+for (let d = 0; d < 4; d++) PARTS['r' + d] = [card.rkAt(d), RK_SECTORS];
+for (let d = 0; d < 2; d++) PARTS['e' + d] = [card.os8At(d), OS8_SECTORS];
+const onRk = () => where()[0] in RKKINDS;                      // (no other part of the card may begin with r or e)
+const where = () => $('cardwhere').value, drive = () => +where(), onDrive = () => +where() < 4, onUnit = () => +where() >= 4;
+const onFlex = () => where()[0] === 'f', flexDrive = () => +where()[1];
+const letter = () => 'ABCD'[drive()];
+const kb = n => n < 1 << 20 ? `${Math.ceil(n / 1024).toLocaleString('en')}K` : `${(n / (1 << 20)).toFixed(n < 10 << 20 ? 1 : 0)} MB`;
+function showCard() {
+  let files = [], head;
+  if (!card.in) head = 'No card';
+  else if (where() === 'all') head = `The whole card: ${kb(card.imageSize())} as an image`;
+  else if (onDrive()) {
+    if (!card.hasCpm()) head = 'No CP/M on the card: Format puts it back';
+    else if (!card.cpmFormatted(drive())) head = `Drive ${letter()}: has no directory: Format makes one`;
+    else {
+      files = card.cpmFiles(drive());
+      head = `${letter()}: ${files.length} file${files.length === 1 ? '' : 's'}, ${(card.cpmFree(drive()).blocks * 4).toLocaleString('en')}K free…`;
+    }
+  } else if (onFlex()) {
+    const disk = card.flexDisk(flexDrive());
+    if (!disk) head = `FLEX's drive ${flexDrive()} has no disk: Format makes one`;
+    else {
+      files = disk.files();
+      head = `${disk.name || 'A disk'} #${disk.number}: ${files.length} file${files.length === 1 ? '' : 's'}, ${(disk.free / 4).toLocaleString('en')}K free…`;
+    }
+  } else if (onRk()) {                          // (only Unix knows what is on its disks, and OS/8 on its own)
+    const p = where();
+    head = rkThere(p) ? `${rkMine[p] ? rkMine[p].name : p === 'e0' ? "DEC's disk" : 'A disk'}: its files are ${p[0] === 'e' ? "OS/8's" : "Unix's"}` : rkName(p).replace('the', 'The') + ' has no disk';
+  } else if (onUnit()) {
+    if (!card.volThere(drive())) head = `Unit ${where()} has no volume: Format makes one`;
+    else {
+      const v = card.vol(drive());
+      files = v.files; head = `${v.name}: ${files.length} file${files.length === 1 ? '' : 's'}, ${Math.floor(v.free / 2).toLocaleString('en')}K free…`;
+    }
+  } else {
+    files = card.ours() ? card.files() : [];
+    head = !card.ours() ? 'A card that is not formatted' : files.length ? `${files.length} file${files.length > 1 ? 's' : ''} on the card…` : 'No files of ours on the card';
+  }
+  if (isZork() || isChip()) fillMenu();         // its list is the card's stories, or games
+  $('cardfiles').replaceChildren(new Option(head, ''), ...files.map(f => new Option(`${f.name}  ${f.length.toLocaleString('en')}`, f.name)));
+  $('cardin').setAttribute('aria-checked', card.in);
+}
+let later = 0;
+function cardChanged() { clearTimeout(later); later = 0; card.changed = false; showCard(); keepCard(); }
+// A drive was changed from outside, as if the card had been in a PC. CP/M keeps a checksum of
+// each directory, and will not write to a drive whose directory is not as it left it, until it
+// is started again. So Ctrl-C is typed for it, if it is at its prompt. Returns what to say if not
+function behindCpm() {
+  if (!isCpm()) return '';
+  if (atPrompt()) { m.type([3]); return ''; }
+  return ' CP/M has not seen that yet: press Ctrl-C at its prompt, or it will call the drive R/O.';
+}
+// The p-System keeps the directory that it read last. At its command line I(nitialize makes it read again
+function behindPascal() {
+  if (!isPascal()) return '';
+  if (atCommand()) { m.type([73]); return ''; }
+  return ' The p-System may not have seen that yet: press I at its command line before it writes to that unit.';
+}
+const behind = () => behindCpm() + behindPascal();
+function cardSoon() { card.changed = false; clearTimeout(later); later = setTimeout(cardChanged, 500); }     // the machine writes many sectors in a row
+let newDrive = '', newUnit = '', newFlex = false, newDisk = '', moved = false;     // the drives, the p-System's units, FLEX's drive 0 and its others, that are the page's again. And: what is kept is no longer right
+let goneDisk = '';                              // a disk of the person's own that was on a drive and is not in the folder any more
+for (const d of [1, 2, 3]) {
+  let path = null; try { path = localStorage.getItem('mine' + d); } catch (e) {}
+  if (!path) continue;
+  const f = MINE.find(it => it.path === path);
+  if (f) try { flexBase(d, new FlexDisk(unpack(f.data)).plain()); continue; } catch (e) {}
+  goneDisk += (goneDisk && ' and ') + path.split('/').pop(); remember('mine' + d, null);
+}
+let newRk = '';
+for (const p of ['r0', 'r1', 'r2', 'r3', 'e0', 'e1']) {
+  let path = null; try { path = localStorage.getItem('mine' + rkKey(p)); } catch (e) {}
+  const f = path === null ? RKS[p[0]][p[1]] : RKS[p[0]].find(it => it.path === path);           // (null: nobody picked, and '' is one that was opened by hand)
+  if (path && !f) remember('mine' + rkKey(p), null);
+  if (f) try { rkBase(p, rkBytes(unpack(f.data), p)); rkMine[p] = f; } catch (e) {}
+}
+fresh(...PARTS.all);
+try {
+  const old = JSON.parse(localStorage.getItem('card') || 'null');       // as the page kept it before CP/M: only our own part
+  const kept = JSON.parse(localStorage.getItem('card2') || 'null') || old || {};
+  // What is kept is only the sectors that differ from the page's own. If the page has come with another drive A: or D: since, those would
+  // no longer fit round the new files: a directory of the old drive with the blocks of the new one. So then that drive is the page's.
+  // And so are the p-System's units 4, 5 and 10. What somebody files is on unit 9, and that comes empty. But the workfile is on unit 4:
+  // files there with a name that the page's volume has not got are put on the new one
+  // But drive D: was empty before the page had Lite on it: files that were kept on that one stay, and Format brings Lite
+  for (const [d, key] of [[0, 'driveA'], [3, 'driveD'], [4, 'unit4'], [5, 'unit5'], [10, 'unit10'], ['f0', 'flex0'], ['f1', 'flex1'], ['f2', 'flex2'], ['f3', 'flex3'], ['r0', 'rk0'], ['r1', 'rk1'], ['r2', 'rk2'], ['r3', 'rk3'], ['e0', 'os80'], ['e1', 'os81']]) {
+    const [first, count] = PARTS[d], on = n => +n >= first && +n < first + count;
+    const mark = markOf(d);
+    const before = localStorage.getItem(key), theirs = Object.keys(kept).filter(on);
+    localStorage.setItem(key, mark);
+    if (before === String(mark) || !theirs.length) continue;
+    if (before === null && d === 3) {
+      for (const n of [...card.sectors.keys()]) if (on(n)) card.sectors.delete(n);
+      card.cpmFormat(3); moved = true;
+    } else if (before === null && d === 'f2') {  // and FLEX's drive 2 was empty before the page had the free programs: a disk that was kept there stays whole
+      for (const n of [...card.sectors.keys()]) if (on(n)) card.sectors.delete(n);
+      moved = true;
+    } else if (before !== null) {
+      const was = new Card();
+      for (const n of theirs) { if (kept[n]) was.sectors.set(+n, Uint8Array.from(atob(kept[n]), ch => ch.charCodeAt(0))); delete kept[n]; }
+      if (d === 'f0') newFlex = true;
+      else if (d[0] in RKKINDS) newRk += (newRk && ' and ') + rkName(d);
+      else if (d[0] === 'f') { if (!goneDisk) newDisk += (newDisk && ' and ') + d[1]; }
+      else if (d < 4) newDrive += (newDrive && ' and ') + 'ABCD'[d] + ':';
+      else {
+        newUnit += (newUnit && ' and ') + d;
+        const has = card.vol(d).files.map(f => f.name);
+        if (was.volThere(d)) for (const f of was.vol(d).files) if (!has.includes(f.name)) card.volWrite(d, f.name, was.bytes(was.volAt(d) + f.from, f.to - f.from).subarray(0, f.length));
+      }
+      moved = true;
+    }
+  }
+  for (const n in kept) {
+    if (kept[n]) card.sectors.set(+n, Uint8Array.from(atob(kept[n]), ch => ch.charCodeAt(0))); else card.sectors.delete(+n);
+  }
+  // A card that was kept before the page had Zork, or the Apple 1, has none of their files on it: they are put on, once
+  for (const [once, them] of [['zork', STORIES], ['apple', FILES], ['chess', FILES], ['kim', FILES], ['chip8', FILES], ['forth', FILES], ['typed', TYPED]]) if (!localStorage.getItem(once)) {
+    for (const st of them) if (card.ours() && !card.files().some(f => f.name === st.file)) card.write(st.file, onCard(st));
+    localStorage.setItem(once, '1');
+  }
+  if (moved) keepCard();
+} catch (e) { fresh(...PARTS.all); }
+$('cardwhere').onchange = () => { calm(); showCard(); };
+const picked = () => onRk() ? (say(where()[0] === 'e' ? "The files on that disk are OS/8's, and this page cannot read them. OS/8 can: TYPE shows one. Or save the image of the drive: tools/os8.py reads it." : "The files on that disk are Unix's, and this page cannot read them. Unix can: cat shows one. Or save the image of the drive: tools/rk05.py reads it."), '') : $('cardfiles').value || (say('Pick a file in the list of the card first.'), '');
+const isText = name => /\.(b8s|bas|lsp|fth|4th|fs|txt)$/i.test(name);
+// claude.ai saves a file that is not text with .txt after its name: PIP.COM.txt. It comes back as PIP.COM
+const realName = name => name.replace(/(\.[^.]{1,3})\.txt$/i, '$1');
+$('cardin').onclick = () => { card.put(!card.in); showCard(); say(card.in ? 'The card is in.' : 'The card is out.'); };
+$('cardadd').onclick = () => $('cardfile').click();
+async function toDrive(f, d, starting) {        // a file from this computer or phone, on to one of CP/M's drives
+  const name = realName(f.name).toUpperCase(), on = `${'ABCD'[d]}:`;
+  if (!card.hasCpm() || !card.cpmFormatted(d)) { say(`Drive ${on} is not ready: pick it by the card, and press Format.`); return; }
+  const wrong = card.cpmAdd(d, name, new Uint8Array(await f.arrayBuffer()));
+  cardChanged();
+  say(wrong ? `${f.name} did not go on to ${on} ${wrong}` : `${name} is on drive ${on}` + (/\.COM$/.test(name) ? ` Type ${d ? on : ''}${name.slice(0, -4)} to run it.` : '') + (starting ? '' : behindCpm()));
+}
+async function toUnit(f, u, starting) {         // and on to one of the p-System's units
+  if (!card.in) { say('Put the card in first.'); return; }
+  if (!card.volThere(u)) { say(`Unit ${u} has no volume: pick it by the card, and press Format.`); return; }
+  const name = Card.volName(realName(f.name)), wrong = card.volAdd(u, name, new Uint8Array(await f.arrayBuffer()));
+  cardChanged();
+  say(wrong ? `${f.name} did not go on to unit ${u}. ${wrong}` : `${name} is on unit ${u}.` + (/\.TEXT$/.test(name) ? ` F, G and #${u}:${name.slice(0, -5)} make it your workfile. Then Q, and R compiles and runs it.` : '') + (starting ? '' : behindPascal()));
+}
+async function toFlex(f, d) {                  // a file on to the disk on FLEX's drive d
+  const disk = card.in && card.flexDisk(d);
+  if (!disk) { say(card.in ? `FLEX's drive ${d} has no disk: pick it by the card, and press Format.` : 'Put the card in first.'); return; }
+  const name = realName(f.name).toUpperCase(), wrong = disk.add(name, new Uint8Array(await f.arrayBuffer()));
+  if (!wrong) card.flexPut(d, disk.d);
+  cardChanged();
+  say(wrong ? `${f.name} did not go on to drive ${d}. ${wrong}` : `${name} is on drive ${d}.` + (/\.CMD$/.test(name) ? ` Type ${d}.${name.slice(0, -4)} to run it.` : ''));
+}
+// Drive d is made of the page's own disk again, and not of one from the person's folder
+function ownDisk(d) { if (d) { flexBase(d, null); remember('mine' + d, null); remember('flex' + d, markOf('f' + d)); } }
+async function flexImage(f, d) {                // a disk's image as the disk on FLEX's drive d
+  let disk;
+  try { disk = new FlexDisk(new Uint8Array(await f.arrayBuffer())); } catch (e) { say(`${f.name} is not a FLEX disk: ${e.message}`); return; }
+  if (disk.tracks * disk.sectors > FLEX_SECTORS * 2) { say(`${f.name} is bigger than a drive here, which is 16 MB.`); return; }
+  ownDisk(d); card.flexPut(d, disk.plain()); cardChanged();
+  say(`${f.name} is the disk on FLEX's drive ${d}: ${disk.name || 'no name'}, ${disk.files().length} files.`
+    + (disk.track0 < disk.sectors ? ` Its track 0 has ${disk.track0} sectors and the others ${disk.sectors}, so on the card track 0 is filled out with zeros to their length.` : ''));
+}
+$('cardfile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (where() === 'all') { say('Pick our own files, a drive or a unit first: that is where the file will go.'); return; }
+  if (onUnit()) { toUnit(f, drive()); return; }
+  if (onDrive()) { toDrive(f, drive()); return; }
+  if (onFlex()) { toFlex(f, flexDrive()); return; }
+  if (onRk()) { await rkImage(f, where()); return; }
+  if (!card.ours()) { say('Format the card first.'); return; }
+  let data = new Uint8Array(await f.arrayBuffer());
+  if (isText(f.name)) {                         // text is stored with CR LF at the end of every line, the last one too
+    const text = String.fromCharCode.apply(null, data).replace(/\r\n?|\n/g, '\n').replace(/[^\n]$/, '$&\n').replace(/\n/g, '\r\n');
+    data = Uint8Array.from(ascii(text));
+  }
+  const wrong = card.write(f.name, data);
+  cardChanged(); say(wrong ? `${f.name} did not go on the card. ${wrong}` : `${f.name} is on the card.`);
+};
+const chars = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); return s; };
+$('cardget').onclick = () => {
+  const name = picked(); if (!name) return;
+  if (onUnit()) { const data = card.volTake(drive(), name); give(name.replace(/\.TEXT$/, '.PAS'), /\.TEXT$/.test(name) ? chars(data) : data); return; }
+  if (onFlex()) { const data = card.flexDisk(flexDrive()).takeOff(name); give(name, FlexDisk.text(name) ? chars(data) : data); return; }
+  if (!onDrive()) { give(name, isText(name) ? chars(card.read(name)) : card.read(name)); return; }
+  const data = card.cpmTake(drive(), name);
+  give(name, Card.cpmText(name, data) ? chars(data) : data);
+};
+$('carddel').onclick = () => {
+  const name = picked(); if (!name) return;
+  if (onFlex()) { const disk = card.flexDisk(flexDrive()); disk.remove(name); card.flexPut(flexDrive(), disk.d); cardChanged(); say(`${name} is off drive ${flexDrive()}.`); return; }
+  if (onDrive()) card.cpmRemove(drive(), name); else if (onUnit()) card.volRemove(drive(), name); else card.remove(name);
+  if (!onDrive() && !onUnit() && /\.z.$/i.test(name))                  // a story's other parts go with it
+    for (const letter of 'BCD') if (card.files().some(e => e.name === name + letter)) card.remove(name + letter);
+  cardChanged(); say(`${name} is off ${onDrive() ? 'drive ' + letter() + ':.' + behindCpm() : onUnit() ? `unit ${where()}.` + behindPascal() : 'the card.'}`);
+};
+// Press it twice: claude.ai shows no pop-up questions, so the button asks by itself
+let sure = 0, sureOf = null;
+const calm = () => { clearTimeout(sure); sure = 0; if (sureOf) sureOf.textContent = sureOf.dataset.was; sureOf = null; };
+function twice(button, ask, text) {             // true the second time
+  if (sureOf === button) { calm(); return true; }
+  calm(); sureOf = button; button.dataset.was = button.textContent; button.textContent = ask;
+  sure = setTimeout(calm, 5000); say(text);
+  return false;
+}
+$('cardfmt').onclick = () => {
+  const w = where(), what = w === 'ours' ? 'Every program, story and saved game of ours on the card, but for what came with it,' : w === 'all' ? 'Everything on the card' : onFlex() ? `Every file on FLEX's drive ${flexDrive()}` : onRk() ? `Everything that was written on ${rkName(w)}` : onUnit() ? `Every file on unit ${w}` : `Every file on drive ${letter()}:`;
+  if (onFlex()) {
+    if (!twice($('cardfmt'), 'Erase it all?', `${what} will be lost.${w === 'f0' ? ' It will have FLEX and its commands again, as at the start.' : ''} Press the button again to do it.`)) return;
+    ownDisk(flexDrive()); fresh(...PARTS[w]);
+    if (!card.flexDisk(flexDrive())) card.flexPut(flexDrive(), FlexDisk.fresh(80, 72, 'DISK' + flexDrive()).d);
+    cardChanged(); say(w === 'f0' ? "FLEX's drive 0 is as it was at the start: FLEX, and its commands." : w === 'f2' ? "FLEX's drive 2 is as it was at the start: the free programs." : `FLEX's drive ${flexDrive()} has an empty disk: ${card.flexDisk(flexDrive()).name}, 80 tracks of 72 sectors.`);
+    return;
+  }
+  const after = onRk() ? (rkMine[w] ? ' It will be as it is in your folder again.' : w === 'e0' ? ' It will be as it was at the start.' : ' It will be empty.') : w === '4' || w === '5' || w === '10' ? ' It will be as it was at the start.' : w === 'ours' ? '' : w === '0' || w === 'all' ? ' Drive A: will have CP/M and its programs again, as at the start.' : w === '3' ? ' It will have B8Script Lite and its programs again.' : '';
+  if (!twice($('cardfmt'), 'Erase it all?', `${what} will be lost.${after} Press the button again to do it.`)) return;
+  if (w === 'all') for (const d of [1, 2, 3]) ownDisk(d);
+  if (onRk()) {                                 // (rkMine's sectors are in BUILT: fresh put them back)
+    fresh(...PARTS[w]); cardChanged();
+    say((rkName(w).replace('the', 'The') + (rkMine[w] ? ` is as it is in your folder: ${rkMine[w].name}.` : w === 'e0' ? ' is as it was at the start: OS/8.' : ' is empty.')) + rkAgain(w));
+    return;
+  }
+  fresh(...PARTS[w]);
+  if ((w === '11' || w === '12') && !card.volThere(+w)) card.volFormat(+w, 'DISK' + w);
+  cardChanged();
+  say(w === 'ours' ? 'Our own part of the card is as it was at the start: the three Zorks, the games of CHIP-8, the tapes of the KIM-1, and BASIC and B8Script for the Apple 1.' : (w === 'all' ? 'The card is as it was at the start.'
+    : onUnit() ? `Unit ${w} is ${w === '9' || w === '11' || w === '12' ? 'an empty volume' : 'as it was at the start'}: ${card.vol(+w).name}:.`
+    : w === '0' ? 'Drive A: is as it was at the start: CP/M, and its programs.' : w === '3' ? 'Drive D: is as it was at the start: B8Script Lite, and its programs.' : `Drive ${letter()}: is empty.`) + behind());
+};
+$('cardsave').onclick = () => {
+  if (onFlex()) {
+    const disk = card.flexDisk(flexDrive());
+    if (disk) give(`DRIVE${flexDrive()}.DSK`, disk.d); else say(`FLEX's drive ${flexDrive()} has no disk.`);
+    return;
+  }
+  const w = where(), [first, count] = PARTS[w], size = card.imageSize(first, count);
+  if (onRk()) {
+    if (size) give(w[0] === 'e' ? `OS8-${w[1]}.RK05` : `DRIVE${w[1]}.RK`, card.image(first, count)); else say(rkName(w).replace('the', 'The') + ' has no disk.');
+    return;
+  }
+  if (size > 8 << 20 && !twice($('cardsave'), `Save ${kb(size)}?`, `That image is ${kb(size)}, nearly all of it zeros: CP/M's drives start 32 MB into the card, the p-System's units 64 MB, FLEX's 160 MB, the PDP-11's 224 MB, and the PDP-8's 240 MB. `
+    + 'Press the button again to save it all the same. Or pick a drive, a unit, or our own files, and save that part: it is small.')) return;
+  // (our own part: the whole directory at least, so that nothing an old card had there is left)
+  const image = card.image(first, count), whole = new Uint8Array(Math.max(image.length, w === 'ours' ? 16 * 512 : 0));
+  whole.set(image); give(w === 'ours' || w === 'all' ? 'CARD.IMG' : onUnit() ? `UNIT${w}.VOL` : `DRIVE-${letter()}.IMG`, whole);
+};
+$('cardopen').onclick = () => $('cardimg').click();
+$('cardimg').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (onFlex()) { await flexImage(f, flexDrive()); return; }
+  if (onRk()) { await rkImage(f, where()); return; }
+  const w = where(), [first, count] = PARTS[w], most = w === 'all' ? card.os8At(2) * 512 : count * 512;
+  if (f.size > most) {
+    say(`${f.name} is more than ${kb(most)}, which is all that ${w === 'all' ? 'a card' : w === 'ours' ? 'our own part of the card' : onUnit() ? 'a unit' : 'a drive'} holds here.`
+      + (w === 'ours' ? ' If it is a whole card, with CP/M\'s drives, pick "The whole card" first.' : ''));
+    return;
+  }
+  card.open(new Uint8Array(await f.arrayBuffer()), first, count);
+  cardChanged();
+  say(onUnit() ? `${f.name} is unit ${w} now.` + (card.volThere(drive()) ? '' : ' It is no volume of the p-System.') + behindPascal()
+    : onDrive() ? `${f.name} is drive ${letter()}: now.` + (card.cpmFormatted(drive()) ? '' : ' It has no directory that CP/M can read.') + behindCpm()
+    : card.ours() ? `${f.name} is ${w === 'all' ? 'the card' : 'our own part of the card'} now: ${card.files().length} files.`
+      : `${f.name} is ${w === 'all' ? 'the card' : 'our own part of the card'} now. It is not one of ours, and B8Script, BASIC and Lisp will not use it until it is formatted: the Format button, or FORMAT.BAS.`);
+};
+
+// ---------------------------------------------------------------- the keyboard
+let ctrl = false;
+function setCtrl(v) { ctrl = v; for (const b of document.querySelectorAll('.ctrl')) b.classList.toggle('on', v); }
+function press(codes, held) {
+  if (onPanel()) { if (!held) for (const c of codes) pressPanel(c === 13 ? 'Enter' : String.fromCharCode(c)); return; }
+  if (job && (isUnix() || isOs8())) { job = null; m.stopSending(); }         // someone types what the page was going to: then the page leaves it to them
+  if (job) { if (codes[0] === 3) { restart(false); say('Stopped.'); } return; }
+  if (m.feed.length) { if (codes[0] !== 3) return; m.stopSending(); }      // Ctrl-C ends what was being typed for you
+  if (held && (m.unsent() || m.came.length)) return;            // a held key does not pile up
+  if (ctrl) { setCtrl(false); if (codes.length === 1 && codes[0] >= 64) codes = [codes[0] & 31]; }
+  m.send(codes);
+}
+const NAMED = { Enter: [13], Backspace: [8], Tab: [9], Escape: [27], Delete: [127],
+  ArrowUp: ascii('\x1b[A'), ArrowDown: ascii('\x1b[B'), ArrowRight: ascii('\x1b[C'), ArrowLeft: ascii('\x1b[D') };
+// The text editor knows more keys, by the codes that Picoterm sends for them. The other ROMs do not
+const EDIT_NAMED = { Delete: ascii('\x1b[3~'), Home: ascii('\x1b[1~'), End: ascii('\x1b[4~'), PageUp: ascii('\x1b[5~'), PageDown: ascii('\x1b[6~') };
+addEventListener('keydown', e => {
+  if (e.metaKey || e.isComposing || e.target.tagName === 'SELECT') return;
+  if (e.target.tagName === 'BUTTON' && ['Enter', ' ', 'Tab'].includes(e.key)) return;
+  if (e.key === 'Tab' && e.shiftKey) return;                    // the way out, for the keyboard
+  if (onPanel() && !e.ctrlKey && !e.altKey) {
+    const n = panelKey(e.key); if (n < 0) return;
+    e.preventDefault(); if (!e.repeat && !typingFor()) { holding = e.code; m.finger(n); }
+    return;
+  }
+  if (inGame() && !e.ctrlKey && !e.altKey && e.code in CHIP8_KEYS) {
+    e.preventDefault(); if (!e.repeat && !job) chipDown(e.code, CHIP8_KEYS[e.code]);
+    return;
+  }
+  let codes = null;
+  if (e.ctrlKey !== e.altKey) {
+    if (e.ctrlKey && e.key === 'c' && !getSelection().isCollapsed) return;      // copy
+    const k = /^Key[A-Z]$/.test(e.code) ? e.code.charCodeAt(3) : e.key.length === 1 ? e.key.toUpperCase().charCodeAt(0) : 0;
+    if (k >= 64 && k < 96 && !(e.ctrlKey && k === 86)) codes = [k & 31];        // but Ctrl-V pastes
+  } else if (isEdit() && EDIT_NAMED[e.key]) codes = EDIT_NAMED[e.key];
+  else if (NAMED[e.key]) codes = NAMED[e.key];
+  else if (e.key.length === 1 && e.key.charCodeAt(0) < 256) codes = [e.key.charCodeAt(0)];
+  if (!codes) return;
+  e.preventDefault(); press(codes, e.repeat);
+});
+let holding = '';                               // the key of this computer that holds one of the panel's down
+addEventListener('keyup', e => { if (e.code === holding) { holding = ''; m.finger(-1); } chipUp(e.code); });
+addEventListener('blur', () => { if (holding) { holding = ''; m.finger(-1); } for (const what of chipHeld.keys()) chipUp(what); });
+addEventListener('paste', e => {
+  const t = e.clipboardData.getData('text');
+  e.preventDefault();
+  if (t && onPanel()) { for (const c of t) pressPanel(c); return; }     // a program as hex: the panel's keys are pressed one after the other
+  if (t && !job) (isCpm() || isUnix() || isOs8() ? m.type : m.send).call(m, ascii(t.replace(/\r\n?|\n/g, '\r')));   // (under CP/M, Unix and OS/8, as the machine asks for them)
+});
+
+// A phone's keyboard sends text, not keys: what the hidden box holds is compared with what
+// it held before, and the difference is typed.
+const kbd = $('kbd'), HELD = '  ';
+let was = HELD;
+function empty() { kbd.value = was = HELD; try { kbd.setSelectionRange(2, 2); } catch (e) {} }
+kbd.addEventListener('input', e => {
+  const v = kbd.value; let p = 0;
+  while (p < v.length && v[p] === was[p]) p++;
+  const codes = [...new Array(was.length - p).fill(8), ...ascii(v.slice(p)).map(c => c === 10 ? 13 : c)];
+  was = v;
+  for (const c of codes) press([c]);
+  if (!e.isComposing) empty();
+});
+kbd.addEventListener('compositionend', empty);
+empty();
+// The page keeps the height that it had before a phone's keyboard opened, so the keyboard
+// covers the bottom of it and nothing moves. The hidden box is at the top of the screen, so
+// the browser has no reason to scroll to it.
+const small = Math.min(screen.width, screen.height);
+let width = 0, height = 0, covered = false;
+function layout() {
+  if (!touch) return;
+  const typing = document.activeElement === kbd && innerWidth === width;
+  const seen = Math.min(innerHeight, window.visualViewport ? visualViewport.height : innerHeight);
+  if (typing) {
+    if (seen < height - 100) covered = true;
+    else if (covered) kbd.blur();               // it was closed. Android would open it again at the next tap
+  } else {
+    width = innerWidth; height = innerHeight; covered = false;
+    const phone = small < 600;
+    document.body.classList.toggle('wide', phone && width > small * 1.2);
+    document.body.classList.toggle('tall', phone && width <= small * 1.2);
+    document.body.style.height = height + 'px'; kimFits();
+  }
+  scrollTo(0, 0);
+}
+addEventListener('resize', layout);
+if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.addEventListener(e, layout);
+kbd.addEventListener('blur', () => setTimeout(layout, 400));    // once it has slid away
+layout();
+function focusKeys() { if (!touch) kbd.focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
+$('glass').addEventListener('click', () => { if (getSelection().isCollapsed) kbd.focus({ preventScroll: true }); });
+document.addEventListener('click', e => { if (!touch && e.target.closest('button') && e.detail) focusKeys(); });
+// These buttons press B8Script's keys. In BASIC they type its commands
+const WORDS = { 7: 'RUN\r', 12: 'LIST\r', 14: 'NEW\r' };
+for (const b of document.querySelectorAll('[data-ctl]')) b.onclick = () => {
+  const n = +b.dataset.ctl; press(isBasic() && WORDS[n] ? ascii(WORDS[n]) : isUnix() && n === 3 ? [127] : [n]);     // (what stops a program in this Unix is Delete)
+};
+
+// Keys on the screen, for a phone. Each program brings the ones it uses.
+let rep = 0;
+const letGo = () => { clearTimeout(rep); clearInterval(rep); };
+function key(label, codes, again) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onpointerdown = e => {
+    e.preventDefault(); letGo();
+    if (typeof codes === 'function') { codes(); return; }
+    press(codes);
+    if (again) rep = setTimeout(() => { rep = setInterval(() => press(codes, true), 70); }, 350);
+  };
+  b.onpointerup = b.onpointercancel = b.onpointerleave = letGo;
+  return b;
+}
+const LABELS = { Spc: [32, 'Space'], Ret: [13, '⏎'], Bs: [8, '⌫'], Tab: [9, '⇥'], Esc: [27, 'Esc'], Dot: [46, '.'],
+  Home: [EDIT_NAMED.Home, 'Home'], End: [EDIT_NAMED.End, 'End'], PgUp: [EDIT_NAMED.PageUp, 'PgUp'], PgDn: [EDIT_NAMED.PageDown, 'PgDn'], Del: [EDIT_NAMED.Delete, 'Del'],
+  New: [78, 'New'], Back: [84, 'Back'], Side: [83, 'Side'], Now: [27, 'Now!'],
+  Save: [19, 'Save'], Open: [15, 'Open'], Find: [6, 'Find'], Undo: [26, 'Undo'], Cut: [24, 'Cut'], Copy: [3, 'Copy'], Put: [22, 'Put in'] };
+const EDIT_PADS = [['Home PgUp', 'End PgDn', 'Del Undo'], ['Save Open', 'Cut Copy', 'Find Put']];
+const REVERSI_PADS = [['a b c d', 'e f g h', '1 2 3 4', '5 6 7 8'], ['Bs Ret', 'New Back', 'Side Now']];
+const CHESS_PADS = [['a b c d', 'e f g h', '1 2 3 4', '5 6 7 8'], ['Bs Ret', 'New Back', 'Side Now', 'n b r']];
+function ctrlKey() { const b = key('Ctrl', () => setCtrl(!ctrl)); b.className = 'ctrl'; return b; }
+const openKeys = () => key('Keyboard', () => kbd.focus({ preventScroll: true }));
+const menu = () => document.body.classList.toggle('menu');
+$('shut').onclick = menu;
+$('keys').append(openKeys(), key('Menu', menu), key('Esc', [27]), ctrlKey(), key('⇥', [9]), key('←', NAMED.ArrowLeft, 1), key('↑', NAMED.ArrowUp, 1),
+  key('↓', NAMED.ArrowDown, 1), key('→', NAMED.ArrowRight, 1), key('⌫', [8], 1), key('⏎', [13]));
+function pads(keys) {
+  const fill = (el, rows) => {
+    const n = Math.max(0, ...rows.map(r => r.split(' ').length));
+    el.style.gridTemplateColumns = `repeat(${n},auto)`;
+    el.replaceChildren(...rows.flatMap(r => Array.from({ length: n }, (_, i) => {
+      const t = r.split(' ')[i];
+      if (!t || t === '.') return document.createElement('span');
+      const [code, label] = LABELS[t] || [t.charCodeAt(0), t];
+      return key(label, [].concat(code), 'wasdijkl,'.includes(t) || t === 'Dot');
+    })));
+  };
+  const grid = rows => { const d = document.createElement('div'); d.className = 'pad'; fill(d, rows); return d; };
+  fill($('pl'), keys[0]); fill($('pr'), keys[1]);
+  $('touch').classList.toggle('has', keys[0].length + keys[1].length > 0);
+  // held sideways, the keys go beside the screen
+  if (keys === EDIT_PADS) {                     // the text editor needs the arrows there too, and Escape. Ctrl-C is no Stop in it: it copies
+    const pair = (...two) => { const d = document.createElement('div'); d.className = 'pad'; d.style.gridTemplateColumns = 'auto auto'; d.append(...two); return d; };
+    $('left').replaceChildren(pair(key('Menu', menu), key('⌫', [8], 1)), grid(keys[0]), pair(key('←', ascii('\x1b[D'), 1), key('→', ascii('\x1b[C'), 1)));
+    $('right').replaceChildren(pair(key('Esc', [27]), key('⏎', [13])), grid(keys[1]), pair(key('↑', ascii('\x1b[A'), 1), key('↓', ascii('\x1b[B'), 1)), openKeys());
+    return;
+  }
+  $('left').replaceChildren(key('Menu', menu), grid(keys[0]), key('⌫', [8], 1));
+  $('right').replaceChildren(key('Stop', [3]), grid(keys[1]), key('⏎', [13]), openKeys());
+}
+
+pads([[], []]);
+showBank(); showCard(); restart(true); if (newDrive || newUnit || newFlex || newDisk || goneDisk || newRk) say((newDrive && `This page has new programs on CP/M's drive ${newDrive}, so that is as the page brings it, and files that you had put there are gone. `)
+  + (newFlex ? "This page has a new FLEX on FLEX's drive 0, so that is as the page brings it, and files that you had put there are gone. " : '')
+  + (newRk && `There is another disk for ${newRk} now, or none, so what the machine had written on the old one is gone. `)
+  + (newDisk && `The disk on FLEX's drive ${newDisk} is another one now, so what the machine had written on it is gone. `)
+  + (goneDisk && `Not in your folder any more: ${goneDisk}. So the FLEX drive that had it is as the page brings it. `)
+  + (newUnit && `This page has new files on Pascal's unit ${newUnit}, so that is as the page brings it, with your own files there, but not what you had changed in the page's. `) + 'The rest of the card is as you left it.'); else say(); focusKeys();
+requestAnimationFrame(tick);
+}
+</script>
+</body></html>

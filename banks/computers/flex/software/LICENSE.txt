@@ -1,0 +1,25 @@
+FLEX may be passed on: its owner said so, to the FLEX User Group.
+
+The words below are from the FLEX User Group Newsletter, Volume 1, Number 4, of 28 May 1997,
+under "Copyright Clearances". The newsletter of 15 November 1998 (Volume 1, Number 5) has them
+again. Technical Systems Consultants (TSC) wrote FLEX.
+
+	http://www.flexusergroup.com/flexusergroup/flxv1n04.htm
+
+
+From Dave Shirk (ex TSC):
+
+"As the copyright holder to FLEX - I am giving you permission to do what you please - which
+includes making some bucks - if possible. It was a fun time of the computer era which few will
+never know - so if you can share some of that love for 4KB, 8 byte computers - more power to
+you! Just one requirement. I get notified or a copy of anything you do. You have my full
+support!"
+
+And the newsletter's editor answered: "You bet Dave! you will be kept informed on all our
+progress."
+
+
+What this does and does not say:
+
+  - It was said to the FLEX User Group, and it asks one thing: to be told, or sent a copy.
+  - It names FLEX. TSC's other programs (its editor, assembler and BASICs) are not named.

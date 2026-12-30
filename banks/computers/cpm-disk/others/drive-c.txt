@@ -1,0 +1,13 @@
+DRIVE C: TOOLS BY OTHER PEOPLE. HI-TECH C and TE are for the Z80 (ROM bank 9).
+
+C -V HELLO.C   HI-TECH C 3.09: makes HELLO.COM. Copyright HI-TECH Software,
+               free for any use, as it is. Kept up by Tony Nicholson
+F83            Forth-83. Henry Laxen and Mike Perry, public domain
+ALGOLM LUNAR   ALGOL-M compiles LUNAR.ALG, and RUNALG LUNAR runs it.
+               Naval Postgraduate School. The manual is USRMAN.TXT
+TE NAME        A screen editor. Miguel Garcia, GPL 2
+RUN EL-E       Antennas, coils, filters, power supplies. Joe Schrabal,
+               WA2USS: free for use without profit. EBASIC is its BASIC
+
+The licences, and the sources of those under the GPL:
+github.com/robbbates/VMH11, banks/computers/cpm-disk/others

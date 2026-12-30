@@ -1,0 +1,17 @@
+! A story with alphabets of its own: the first two rows swapped about, and accented letters in the third.
+Zcharacter "zyxwvutsrqponmlkjihgfedcba" "ZYXWVUTSRQPONMLKJIHGFEDCBA" "0123456789.,!?_#'@'e/-:()";
+Array buf -> 82;
+Array parse --> 21;
+[ Main w;
+  print "Hello, World! The quick brown fox jumps over the lazy dog.^";
+  print "THE QUICK BROWN FOX: 0123456789 (yes) caf@'e a@@64b^";
+  buf->0 = 80; parse->0 = 10;
+  print "Type a word: ";
+  @aread buf parse -> w;
+  w = parse-->1;
+  if (w == 'lantern') print "That is the lantern.^";
+  else if (w == 'quick') print "That is quick.^";
+  else if (w == 0) print "Not in the dictionary.^";
+  else print "Some other word.^";
+  print "Bye.^";
+];
