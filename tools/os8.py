@@ -285,10 +285,13 @@ def make(dist):
 
 
 def more(disk):
-    """Our own files, and two programs whose authors let them be passed on."""
+    """Our own files, two programs by others, and the games of 1973: the readmes beside them say whose they are."""
     for name, file in OURS.items():
         disk.add('RKB:' + name, open(os.path.join(places.programs('pdp8'), file)).read())
     disk.add_bytes('RKB:CLASH.BN', open(os.path.join(SOFTWARE, 'clash', 'CLASH.BN'), 'rb').read())        # Chris Peters's chess
+    games = os.path.join(SOFTWARE, 'games')
+    for file in sorted(f for f in os.listdir(games) if f.endswith('.BA')):
+        disk.add('RKB:' + file, open(os.path.join(games, file)).read())
     editor = open(os.path.join(SOFTWARE, 'e8', 'E8.SV'), 'rb').read()                                     # Bill Silver's editor
     disk.add_words('RKA:E8.SV', list(struct.unpack(f'<{len(editor) // 2}H', editor)))
 

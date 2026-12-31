@@ -1,6 +1,6 @@
 # OS/8, as it goes on the card
 
-`os8.rk05.gz` is one RK05 disk: OS/8 with BASIC, FORTRAN IV and FORTRAN II, the assemblers PAL8, SABR, RALF and MACREL, `EDIT` and `TECO`. And two programs that are not DEC's: Clash and E8. It goes on the PDP-8's drive 0:
+`os8.rk05.gz` is one RK05 disk: OS/8 with BASIC, FORTRAN IV and FORTRAN II, the assemblers PAL8, SABR, RALF and MACREL, `EDIT` and `TECO`. And two programs that are not DEC's, Clash and E8, and fifteen games in BASIC. It goes on the PDP-8's drive 0:
 
     python3 tools/card.py add CARD.IMG OS8-0: banks/computers/pdp8/software/os8.rk05.gz
 
@@ -22,7 +22,9 @@ The three `HELLO` files and `INIT.CM`, `INIT.TX` are ours, in [`programs/`](../p
 | `CLASH.BN` | Chess | Copyright 2026 Chris Peters. "This binary may be run, copied and redistributed freely, unmodified, with this notice": [`clash/LICENSE.txt`](clash/LICENSE.txt). [What it draws on](clash/PROVENANCE.md) | [dream-build-create/pdp8-chess](https://github.com/dream-build-create/pdp8-chess), release v1.00. Not a byte is changed |
 | `E8.SV` on `SYS:` | A screen editor | Copyright 2020 Bill Silver and others: [`e8/COPYING.md`](e8/COPYING.md), the licence of SIMH | [The PiDP-8/I project](https://github.com/tangentsoft/pidp8i) made it from [the source in `e8`](e8), for a screen of 80 by 24 |
 
-`python3 tools/os8.py more` puts them on the disk.
+**And fifteen games in BASIC,** from DEC's book of 1973: [`games`](games) says whose they are.
+
+`python3 tools/os8.py more` puts all of that on the disk.
 
 ## How it was made
 
@@ -42,7 +44,7 @@ Then there are two disks in `bin/`. `ock-dist.rk05` is OS/8 as DEC gave it out, 
 | `make` | |
 |---|---|
 | takes off what is not DEC's | `OCOMP.SV` and `OCOMP.HL`, by D. McGhie and J. Crapuchettes. `LCSYS.BI`, `UCSYS.BI`, `LCBAS.BI`, `UCBAS.BI` and the greeting, by the project |
-| puts more on | Our five files, and the two programs that are not DEC's |
+| puts more on | Our five files, the two programs that are not DEC's, and the games |
 | wipes the free blocks | Files that had been deleted were still there to read |
 
 The other, `ock.rk05`, has the project's many more programs too: FOCAL, games in BASIC, chess, Adventure, a C compiler. It is not here, for I found no words of their authors that let them be passed on. For yourself, put it in `VMH11-files\os8` for the page,

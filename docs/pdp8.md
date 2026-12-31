@@ -9,7 +9,7 @@ people had used DEC's systems: `DIR`, a name with an ending, and a device with a
 The source is [`pdp8.asm`](../banks/computers/pdp8/pdp8.asm), 7,486 bytes. **None of this has been near the board or a real card.** It runs in `tools/model.c` and on
 [the simulator page](../simulator/index.html).
 
-- [Start it](#start-it), [the dot](#the-dot), [BASIC](#basic), [FORTRAN](#fortran), [the PDP-8's own language](#the-pdp-8s-own-language), [the editor](#the-editor), [E8, a screen editor](#e8-an-editor-that-shows-what-you-do), [TECO](#teco)
+- [Start it](#start-it), [the dot](#the-dot), [BASIC](#basic) and [its games](#games-of-1973), [FORTRAN](#fortran), [the PDP-8's own language](#the-pdp-8s-own-language), [the editor](#the-editor), [E8, a screen editor](#e8-an-editor-that-shows-what-you-do), [TECO](#teco)
 - [Chess](#chess)
 - [A second drive, and other disks](#a-second-drive-and-other-disks), [how fast it is](#how-fast-it-is)
 - [DEC's words](#decs-words), [how it works inside](#how-it-works-inside), and [one instruction from its fetch to the next](#one-instruction-from-its-fetch-to-the-next)
@@ -89,6 +89,11 @@ RUN
 "missing end": its complaints are two letters each. It has decimal numbers of six digits, strings and functions. `EXE SUM.BA` runs one from the dot.
 
 BASIC compiles at `RUN`: it is not an interpreter, as most later ones were.
+
+### Games of 1973
+
+*101 BASIC Computer Games* was DEC's own book, and fifteen of its games are on the disk in OS/8's BASIC. `EXE SPACWR.BA` is Star Trek, `EXE KING.BA` an island to rule, `EXE ROCKET.BA` a landing on the Moon. [All fifteen, and whose they are](../banks/computers/pdp8/software/games/README.md).
+A game takes 5 to 20 seconds to start, for BASIC compiles it first, and Star Trek 29. Star Trek always begins in the same galaxy: command `8` makes another one. They were made for paper, so some leave many empty lines. Ctrl-C ends one.
 
 ## FORTRAN
 

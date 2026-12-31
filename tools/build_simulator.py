@@ -311,6 +311,26 @@ OS8 = [('DIR\r', 'DIR — the files on DSK:', '<b>DIR</b> lists a directory. DSK
        ('SET TTY WIDTH=80\r', 'SET TTY WIDTH=80', 'OS/8 breaks a line at 72 characters, as a Teletype did. This lets it use the whole screen, and it stays so on the disk.')]
 
 
+# Fifteen games of 101 BASIC Computer Games, on the PDP-8's disk: banks/computers/pdp8/software/games
+OS8_GAMES = [
+    ('SPACWR', 'Star Trek, the first one', 'It takes half a minute to start. Commands are numbers: <code>1</code> looks around, <code>2</code> further, <code>0</code> sets a course from 1 to 9 and a speed, <code>3</code> fires phasers, <code>4</code> torpedoes, <code>5</code> is for the shields. <code>8</code> is a new galaxy, and <code>9</code> lists them all. By Mike Mayfield.'),
+    ('KING', 'rule an island for eight years', 'Sell land, feed your countrymen, plant, and fight pollution. They will not stand for much. By James A. Storer.'),
+    ('ROCKET', 'land on the Moon', 'Every 10 seconds, how much fuel to burn: 0, or 8 to 200 pounds a second. By Jim Storer, who was at high school then.'),
+    ('ROCKT1', 'the last 500 feet to the Moon', 'A burn for each second, and a plot of how you fall. By Eric Peters of DEC.'),
+    ('BLKJAC', 'blackjack, by the rules of Las Vegas', '<code>0</code> is no card, <code>1</code> a card, <code>2</code> doubles the bet, <code>3</code> splits a pair.'),
+    ('POKER', 'poker against the computer', 'A bet of <code>0</code> gives up, and <code>.5</code> passes. By A. Christopher Hall.'),
+    ('CHECKR', 'checkers, and it begins', 'You are O. A place is two numbers, <code>1,1</code> at the bottom left: first from where, and then to where. By Alan J. Segal.'),
+    ('WAR', 'the card game', 'You turn a card and it turns one. Answer <code>YES</code> to go on.'),
+    ('WAR2', 'an army, a navy and an air force', 'Share out 72,000 men with commas: <code>40000,20000,12000</code>. Then attack. By Bob Dores.'),
+    ('FOOTBL', 'American football against the computer', 'Answer <code>1</code> to the first question for its rules.'),
+    ('FOTBAL', 'American football for two', 'Each gets a list of 20 plays in an order of his own. By Raymond W. Miseyka.'),
+    ('HOCKEY', 'ice hockey against Cornell', 'Three shots: <code>1</code> slap, <code>2</code> flick, <code>3</code> wrist. By Charles Buttrey.'),
+    ('LIFE2', "Conway's Life for two", 'Each puts three pieces on a board of 5 by 5, such as <code>2,3</code>, and one more after each turn. By Brian Wyvill.'),
+    ('BINGO', 'bingo', 'It plays your card as well as its own.'),
+    ('WEKDAY', 'what day were you born on?', 'Dates with commas: <code>12,30,2026</code>. And it knows how long you have slept since. By Tom Kloos.'),
+]
+
+
 # What is typed at Unix's prompt, in the same three parts. A \n in it: the page waits for the next prompt there. Only what we type is here: nothing of Unix is on the page
 UNIX = [('', 'Start Unix, and log in', '<b>Unix starts,</b> and the page types <code>rkmx</code> and <code>root</code> for you. It takes half a minute. <b>Before you close the page type <code>sync</code>.</b>'),
         ('ls -l /bin\r', 'ls -l /bin — its commands', '<b>ls</b> lists a directory, and <code>-l</code> says all about each file. <code>chdir</code> goes to another: it was not <code>cd</code> yet.'),
@@ -442,6 +462,8 @@ def main():
                                                                                    for i, (cmd, name, info) in enumerate(UNIX)]})
     groups.append({'group': "Typed at OS/8's dot", 'items': [{'id': f'os8/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []], 'os8': True}
                                                             for i, (cmd, name, info) in enumerate(OS8)]})
+    groups.append({'group': 'Games from 101 BASIC Computer Games, 1973', 'items': [
+        {'id': f'os8/{name}', 'name': f'{name} — {what}', 'cmd': f'EXE {name}.BA\r', 'info': f'<b>{name}:</b> {what}. {how} Ctrl-C ends it.', 'keys': [[], NUMBERS], 'os8': True} for name, what, how in OS8_GAMES]})
     # an image without the $FF that fills it up, for the page starts with an erased flash
     image = lambda name: base64.b64encode(open(places.rom(name + '.bin'), 'rb').read().rstrip(b'\xFF')).decode()
     roms = [dict(name=NAMES[name][0], kind=NAMES[name][1], data=image(name)) if name else dict(name='', kind='', data='') for name in banks()]

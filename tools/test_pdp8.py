@@ -207,7 +207,10 @@ def more():
     for want in ('B> e7e5', 'MADE WITH E8'):
         assert want in text, f'{want}\n{text[-3000:]}'
     assert os8.Disk(drive(out, 0)).text('RKB:E.BA').startswith('10 PRINT')
-    say('more', 'chess answers a move, and a program written with E8 is saved and runs')
+    text, _, _ = run('games', 'EXE SPACWR.BA\n1\n^C\\n\n~2\nEXE KING.BA\nNO\n100\n40000\n800\n10\n^C\\n\n', ours())
+    for want in ('YOU MUST DESTROY', 'QUADRANT', 'RALLODS IN THE TREASURY', 'YOU HARVESTED'):
+        assert want in text, f'{want}\n{text[-3000:]}'
+    say('more', 'chess answers a move, a program written with E8 is saved and runs, and so do Star Trek and King')
 
 
 def halves():
