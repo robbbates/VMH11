@@ -132,6 +132,16 @@ FORTH = {
     'EDIT': ('an editor for blocks', 'A block is 16 lines of 64 characters on the card. The arrows move, and what you type is written there. Ctrl-Y takes a line out, Ctrl-O puts one in, and Esc ends and writes it to the card. Then <code>1 LOAD</code> runs block 1.', '1 EDIT\r', [[], []]),
 }
 LISP = {
+    'INSIDE': ('a small adventure', 'You are inside a VMH11, and it has stopped. Two things are missing. Say one or two words: <code>north</code>, <code>take lamp</code>, <code>look</code>, <code>have</code>, <code>drop lamp</code>. <code>quit</code> ends it.',
+               '(inside)', [['n s', 'e w'], ['Ret']]),
+    'ANIMAL': ('guesses your animal, and learns', 'Answer <code>yes</code> or <code>no</code>. If it is wrong it asks for a question: write it in brackets, <code>(does it have stripes)</code>. <code>(pp knows)</code> shows all that it knows.',
+               '(animal)', [['y n', '( )'], ['Spc Ret']]),
+    'GPS': ('the General Problem Solver', 'Tell it how things are and how you want them, and it finds out what to do. A hungry monkey, and then a maze. Try <code>(solve maze \'(5) \'(16))</code>. An idea of 1957, after Peter Norvig\'s program.',
+            '(demo)', [['( )', 'Spc Ret'], NUMBERS]),
+    'GRAMMAR': ('English by chance', 'It makes sentences from a grammar. <code>(speak 5)</code> makes five more, and <code>(tree)</code> shows how one is put together. After Peter Norvig\'s program.',
+                '(speak 5)', [['( )', 'Spc Ret'], NUMBERS]),
+    'PROLOG': ('a small Prolog, in Lisp', 'What you do not know has a <code>\'</code> in front of it. Ask <code>(?- (grandparent tom \'who))</code> or <code>(?- (join \'a \'b (1 2 3)))</code>, and say more with <code>(&lt;- (likes ada tea))</code>. After Peter Norvig\'s program.',
+               "(?- (likes ada 'what))", [['( )', 'Spc Ret'], NUMBERS]),
     'EVAL': ('Lisp, written in Lisp', 'At its own prompt, <code>lisp&gt;</code>, type <code>(define fact (lambda (n) (if (= n 0) 1 (* n (fact (- n 1))))))</code> '
              'and then <code>(fact 5)</code>. Ctrl-C leaves. <code>(pp ev)</code> shows its heart.', '(lisp)', [['( )', 'Spc Ret'], NUMBERS]),
     'HANOI': ('the Towers of Hanoi', 'It moves three discs. Try <code>(hanoi 5)</code>, or <code>(pp move)</code> to see how.', '(hanoi 3)', [['( )', 'Spc Ret'], NUMBERS]),
@@ -435,7 +445,7 @@ def main():
         page = page.replace(f'/*{mark}*/', text)
     # the MIT licence wants its text to go along with every copy, and the page holds copies
     theirs = ''.join(f'\n\n{what}\n\n{read(*where)}' for what, where in (('Zork I, II and III', (places.ZORK, 'LICENSE.txt')), ('Microchess', (places.APPLE1, 'chess', 'LICENSE')),
-                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md'))))
+                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('Three of the Lisp programs', (places.programs('lisp'), 'NORVIG.TXT')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md'))))
     assert '</script' not in theirs and page.count('</body></html>') == 1
     page = page.replace('</body></html>', f'<script type="text/plain" id="licences">{theirs}\n</script>\n</body></html>')
     with open(os.path.join(ROOT, 'simulator', 'index.html'), 'w', encoding='utf-8') as f:

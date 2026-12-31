@@ -259,6 +259,8 @@ hello
 Lisp, in about a page. [`EVAL.LSP`](../banks/languages/lisp/programs/EVAL.LSP) is that page: read it
 next. Then `(save "MINE")` keeps what you have defined on the card, and `(load "MINE")` brings it back.
 
+**What next?** Eleven programs to read and run are in [`programs`](../banks/languages/lisp/programs/README.md): a small adventure, a game that learns, a problem solver of 1957, and a Prolog.
+
 ## Every name
 
 ### What you type
