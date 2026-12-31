@@ -114,8 +114,8 @@ Two pairs of lines mean something of their own when both are on. That saves two 
 
 **Why page `$FE`.** A ROM bank that runs another machine's programs wants that machine's memory where its programs expect it: CP/M keeps its own things
 in page 0, and so does a 6502, which also has its vectors in page `$FF`. So the cells and the
-UART are in the page between, and pages 0 and `$FF` are plain RAM. ROM bank 8 is such a ROM: an 8080 that runs [CP/M 2.2](cpm.md), with the
-8080's memory the same as the RAM, address for address.
+UART are in the page between, and pages 0 and `$FF` are plain RAM. ROM bank 9 is such a ROM: a Z80 that runs [CP/M 2.2](cpm.md), with the
+Z80's memory the same as the RAM, address for address.
 
 ## Registers
 

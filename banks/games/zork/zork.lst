@@ -2613,7 +2613,7 @@
                          ;      asked something: command 58, "what are you?"
                          ;
                          ;      A sector is written by sd.asm's SDIO. It is read here, with the eight bits of a
-                         ;      byte written out and nothing sent: 20 steps a bit in place of 36. cpm.asm reads the same way.
+                         ;      byte written out and nothing sent: 20 steps a bit in place of 36. z80.asm reads the same way.
                                  MACRO BITIN
                                  LDA MSR                 ; the card's bit, upside down, is bit 7,
                                  ADD A                   ;   and now it is in the carry,
@@ -2625,7 +2625,7 @@
                                  STA MCR
                                  ENDM
                          ; ---- Send command A. Four bytes are fetched and dropped first, for the gap that a card wants. (SDCMD's own
-                         ;      way in fetches 40, which only a card that is being started needs. So does cpm.asm)
+                         ;      way in fetches 40, which only a card that is being started needs. So does z80.asm)
                                  MACRO COMMAND
                                  STA C0
                                  LDM SDP

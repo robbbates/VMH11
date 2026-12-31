@@ -11,7 +11,7 @@ BANKS = os.path.join(ROOT, 'banks')
 FOLDERS = {                                             # the ROM's name -> its folder in banks/
     'b8script': 'languages/b8script', 'basic': 'languages/basic', 'lisp': 'languages/lisp',
     'pascal': 'languages/pascal', 'prolog': 'languages/prolog', 'forth': 'languages/forth', 'smalltalk': 'languages/smalltalk',
-    'cpm': 'computers/cpm-8080', 'z80': 'computers/cpm-z80', '6809': 'computers/flex', 'apple1': 'computers/apple1', 'kim1': 'computers/kim1',
+    'z80': 'computers/cpm-z80', '6809': 'computers/flex', 'apple1': 'computers/apple1', 'kim1': 'computers/kim1',
     'pdp11': 'computers/pdp11', 'pdp8': 'computers/pdp8', 'zx81': 'computers/zx81',
     'zork': 'games/zork', 'chip8': 'games/chip8', 'chess': 'games/chess', 'reversi': 'games/reversi',
     'files': 'workshop/files', 'edit': 'workshop/editor', 'bench': 'workshop/benchmarks', 'test': 'workshop/test',
@@ -39,7 +39,7 @@ def programs(name):
 
 
 # What others wrote, each with a readme that says where it came from
-CPM = os.path.join(BANKS, 'computers', 'cpm-disk')      # CP/M itself and its programs, for the 8080 and the Z80 alike
+CPM = os.path.join(BANKS, 'computers', 'cpm-disk')      # CP/M itself and its programs
 FLEX = os.path.join(folder('6809'), 'software')
 APPLE1 = os.path.join(folder('apple1'), 'software')
 KIM1 = os.path.join(folder('kim1'), 'software')

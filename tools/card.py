@@ -110,7 +110,7 @@ TEXT = ('.B8S', '.BAS', '.TXT', '.LSP')
 HERE = os.path.dirname(os.path.abspath(__file__))
 CPM = places.CPM
 
-# ---- CP/M's part of the card, and where CP/M is in the 8080's memory. cpm.asm and
+# ---- CP/M's part of the card, and where CP/M is in the Z80's memory. z80.asm and
 #      bios.asm have these numbers too: tools/test_cpm.py holds the three together
 CPM_FIRST = 8 << 16             # the card's sector where drive A: starts: 256 MB into it
 DRIVES = 16

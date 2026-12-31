@@ -1,12 +1,9 @@
-/* The test bench for CP/M in ROM bank 8 (cpm.asm). tools/test_cpm.py drives it.
-
-   Compiled with -DZ80 it is the bench for CP/M on a Z80, in ROM bank 9 (z80.asm), and tools/test_z80.py drives it.
-   The reference is then tools/z80_ref.h. What is said below of the 8080 goes for the Z80 too.
+/* The test bench for CP/M in ROM bank 9 (z80.asm). tools/test_z80.py drives it.
 
    It holds three things:
 
    1. The machine: tools/model.c, with its steps, its UART and its strict SD card.
-   2. A reference 8080 in plain C, with the clock periods that Intel gives for each instruction.
+   2. A reference Z80 in plain C, tools/z80_ref.h, with the clock periods that Zilog gives for each instruction.
       It knows nothing of the ROM.
    3. A runner that types a session at CP/M and keeps count.
 
@@ -16,7 +13,7 @@
        cpm_bench rom ROM.bin CFG [STATS.json] < keys     the ROM in the machine, checked against the reference
        cpm_bench ref CFG [STATS.json] < keys             the reference alone, with the BIOS's calls done in C
 
-       cpm_bench fuzz ROM.bin CFG SEED COUNT             (Z80 only) COUNT instructions, each made up with
+       cpm_bench fuzz ROM.bin CFG SEED COUNT             COUNT instructions, each made up with
                                                          numbers made up for it, on the ROM and on the reference
 
    They take the card from MODEL_CARD and write it back to MODEL_CARD_OUT, as tools/model.c does.
@@ -25,10 +22,10 @@
    With MODEL_WATCH the model also watches what tools/asm.py worked out by itself: see tools/model.c.
 
    How the ROM is checked. Each time the ROM is about to go to an instruction's handler (the
-   second half of a DISP that jumps, which the ROM uses for nothing else), the 8080's registers,
+   second half of a DISP that jumps, which the ROM uses for nothing else), the Z80's registers,
    flags, PC and SP are read out of the ROM's cells and held against the reference, which then
    does that one instruction itself, in its own 64K. The bytes it stored are looked for in the
-   machine's RAM at the next instruction, and all of the 8080's memory is compared every
+   machine's RAM at the next instruction, and all of the Z80's memory is compared every
    million instructions. A BIOS call is done by the ROM alone, and the reference takes over
    the machine's state after it. So every instruction of a whole session is checked, CP/M's
    own code as much as the program's.
@@ -81,172 +78,9 @@ static void read_cfg(const char *path) {
     fclose(f);
 }
 
-/* ---------------------------------------------------------------- the reference 8080 */
-#ifdef Z80
+/* ---------------------------------------------------------------- the reference Z80 */
 #include "z80_ref.h"
 #define OPS 1024                        /* the statistics: 256 codes each for no prefix, $CB, $ED, and $DD or $FD */
-#else
-#define OPS 256
-static uint8_t rmem[65536];
-static struct { uint8_t a, b, c, d, e, h, l, f; uint16_t pc, sp; } R;
-static struct { uint16_t at; uint8_t v; } wrote[4];
-static int nwrote;
-#define FS 0x80
-#define FZ 0x40
-#define FA 0x10
-#define FP 0x04
-#define FC 0x01
-
-static const uint8_t cycles[256] = {
-    4, 10, 7,  5,  5,  5,  7,  4,  4, 10, 7,  5,  5,  5,  7, 4,
-    4, 10, 7,  5,  5,  5,  7,  4,  4, 10, 7,  5,  5,  5,  7, 4,
-    4, 10, 16, 5,  5,  5,  7,  4,  4, 10, 16, 5,  5,  5,  7, 4,
-    4, 10, 13, 5,  10, 10, 10, 4,  4, 10, 13, 5,  5,  5,  7, 4,
-    5, 5,  5,  5,  5,  5,  7,  5,  5, 5,  5,  5,  5,  5,  7, 5,
-    5, 5,  5,  5,  5,  5,  7,  5,  5, 5,  5,  5,  5,  5,  7, 5,
-    5, 5,  5,  5,  5,  5,  7,  5,  5, 5,  5,  5,  5,  5,  7, 5,
-    7, 7,  7,  7,  7,  7,  7,  7,  5, 5,  5,  5,  5,  5,  7, 5,
-    4, 4,  4,  4,  4,  4,  7,  4,  4, 4,  4,  4,  4,  4,  7, 4,
-    4, 4,  4,  4,  4,  4,  7,  4,  4, 4,  4,  4,  4,  4,  7, 4,
-    4, 4,  4,  4,  4,  4,  7,  4,  4, 4,  4,  4,  4,  4,  7, 4,
-    4, 4,  4,  4,  4,  4,  7,  4,  4, 4,  4,  4,  4,  4,  7, 4,
-    5, 10, 10, 10, 11, 11, 7,  11, 5, 10, 10, 10, 11, 17, 7, 11,
-    5, 10, 10, 10, 11, 11, 7,  11, 5, 10, 10, 10, 11, 17, 7, 11,
-    5, 10, 10, 18, 11, 11, 7,  11, 5, 5,  10, 4,  11, 17, 7, 11,
-    5, 10, 10, 4,  11, 11, 7,  11, 5, 5,  10, 4,  11, 17, 7, 11 };
-
-static int parity(unsigned v) { v ^= v >> 4; v ^= v >> 2; v ^= v >> 1; return !(v & 1); }
-static uint8_t rd(uint16_t at) { return rmem[at]; }
-static void wr(uint16_t at, uint8_t v) {
-    rmem[at] = v;
-    if (nwrote < 4) { wrote[nwrote].at = at; wrote[nwrote++].v = v; }
-}
-static uint8_t zsp(uint8_t v) { return (v & FS) | (v ? 0 : FZ) | (parity(v) ? FP : 0) | 2; }
-static uint8_t *reg(int n) {
-    static uint8_t *const r[8] = { &R.b, &R.c, &R.d, &R.e, &R.h, &R.l, 0, &R.a };
-    return r[n];
-}
-static uint16_t HL(void) { return R.h << 8 | R.l; }
-static uint8_t get(int n) { return n == 6 ? rd(HL()) : *reg(n); }
-static void set(int n, uint8_t v) { if (n == 6) wr(HL(), v); else *reg(n) = v; }
-static uint16_t getrp(int n) {
-    switch (n) { case 0: return R.b << 8 | R.c; case 1: return R.d << 8 | R.e; case 2: return HL(); default: return R.sp; }
-}
-static void setrp(int n, uint16_t v) {
-    switch (n) {
-    case 0: R.b = v >> 8; R.c = v; break;
-    case 1: R.d = v >> 8; R.e = v; break;
-    case 2: R.h = v >> 8; R.l = v; break;
-    default: R.sp = v;
-    }
-}
-static void push(uint16_t v) { R.sp -= 2; wr(R.sp + 1, v >> 8); wr(R.sp, v); }
-static uint16_t pop(void) { uint16_t v = rd(R.sp) | rd(R.sp + 1) << 8; R.sp += 2; return v; }
-static uint8_t add(uint8_t x, uint8_t y, int cin) {            /* a subtract is an add of the other's complement */
-    unsigned t = x + y + cin;
-    R.f = zsp(t) | ((x ^ y ^ t) & FA) | (t >> 8 & 1);
-    return t;
-}
-static uint8_t sub(uint8_t x, uint8_t y, int bin) {
-    uint8_t t = add(x, ~y, !bin);
-    R.f ^= FC;
-    return t;
-}
-static void alu(int k, uint8_t v) {
-    switch (k) {
-    case 0: R.a = add(R.a, v, 0); break;
-    case 1: R.a = add(R.a, v, R.f & FC); break;
-    case 2: R.a = sub(R.a, v, 0); break;
-    case 3: R.a = sub(R.a, v, R.f & FC); break;
-    case 4: { uint8_t t = R.a & v; R.f = zsp(t) | (((R.a | v) & 8) ? FA : 0); R.a = t; break; }
-    case 5: R.a ^= v; R.f = zsp(R.a); break;
-    case 6: R.a |= v; R.f = zsp(R.a); break;
-    default: sub(R.a, v, 0);
-    }
-}
-static int cond(int n) {
-    switch (n) {
-    case 0: return !(R.f & FZ); case 1: return R.f & FZ;
-    case 2: return !(R.f & FC); case 3: return R.f & FC;
-    case 4: return !(R.f & FP); case 5: return R.f & FP;
-    case 6: return !(R.f & FS); default: return R.f & FS;
-    }
-}
-
-/* One instruction. Returns its clock periods. */
-static int ref_step(void) {
-    uint8_t op = rd(R.pc++);
-    int cyc = cycles[op], x = op >> 3 & 7, y = op & 7;
-    uint16_t w, t;
-    nwrote = 0;
-#define IMM8 rd(R.pc++)
-#define IMM16 (R.pc += 2, rd(R.pc - 2) | rd(R.pc - 1) << 8)
-    if (op >= 0x40 && op < 0x80) {
-        if (op == 0x76) { R.pc--; return cyc; }                /* HLT: it stays here */
-        set(x, get(y));
-    } else if (op >= 0x80 && op < 0xC0) {
-        alu(x, get(y));
-    } else switch (op) {
-    case 0x01: case 0x11: case 0x21: case 0x31: w = IMM16; setrp(op >> 4, w); break;
-    case 0x02: case 0x12: wr(getrp(op >> 4), R.a); break;
-    case 0x0A: case 0x1A: R.a = rd(getrp(op >> 4)); break;
-    case 0x03: case 0x13: case 0x23: case 0x33: setrp(op >> 4, getrp(op >> 4) + 1); break;
-    case 0x0B: case 0x1B: case 0x2B: case 0x3B: setrp(op >> 4 & 3, getrp(op >> 4 & 3) - 1); break;
-    case 0x09: case 0x19: case 0x29: case 0x39: {
-        unsigned s = HL() + getrp(op >> 4 & 3);
-        setrp(2, s); R.f = (R.f & ~FC) | (s >> 16 & 1); break; }
-    case 0x04: case 0x0C: case 0x14: case 0x1C: case 0x24: case 0x2C: case 0x34: case 0x3C: {
-        uint8_t v = get(x) + 1;
-        R.f = (R.f & FC) | zsp(v) | ((v & 15) == 0 ? FA : 0); set(x, v); break; }
-    case 0x05: case 0x0D: case 0x15: case 0x1D: case 0x25: case 0x2D: case 0x35: case 0x3D: {
-        uint8_t v = get(x) - 1;
-        R.f = (R.f & FC) | zsp(v) | ((v & 15) != 15 ? FA : 0); set(x, v); break; }
-    case 0x06: case 0x0E: case 0x16: case 0x1E: case 0x26: case 0x2E: case 0x36: case 0x3E: set(x, IMM8); break;
-    case 0x07: R.a = R.a << 1 | R.a >> 7; R.f = (R.f & ~FC) | (R.a & 1); break;
-    case 0x0F: R.f = (R.f & ~FC) | (R.a & 1); R.a = R.a >> 1 | R.a << 7; break;
-    case 0x17: t = R.a >> 7; R.a = R.a << 1 | (R.f & FC); R.f = (R.f & ~FC) | t; break;
-    case 0x1F: t = R.a & 1; R.a = R.a >> 1 | (R.f & FC) << 7; R.f = (R.f & ~FC) | t; break;
-    case 0x22: w = IMM16; wr(w, R.l); wr(w + 1, R.h); break;
-    case 0x2A: w = IMM16; R.l = rd(w); R.h = rd(w + 1); break;
-    case 0x32: w = IMM16; wr(w, R.a); break;
-    case 0x3A: w = IMM16; R.a = rd(w); break;
-    case 0x27: {
-        int cy = R.f & FC, fix = 0, lo = R.a & 15, hi = R.a >> 4;
-        if ((R.f & FA) || lo > 9) fix = 6;
-        if (cy || hi > 9 || (hi >= 9 && lo > 9)) { fix += 0x60; cy = 1; }
-        R.a = add(R.a, fix, 0);
-        R.f = (R.f & ~FC) | cy; break; }
-    case 0x2F: R.a = ~R.a; break;
-    case 0x37: R.f |= FC; break;
-    case 0x3F: R.f ^= FC; break;
-    case 0xC3: case 0xCB: R.pc = IMM16; break;                 /* (the codes an 8080 has no name for do what it does) */
-    case 0xC2: case 0xCA: case 0xD2: case 0xDA: case 0xE2: case 0xEA: case 0xF2: case 0xFA:
-        w = IMM16; if (cond(x)) R.pc = w; break;
-    case 0xCD: case 0xDD: case 0xED: case 0xFD: w = IMM16; push(R.pc); R.pc = w; break;
-    case 0xC4: case 0xCC: case 0xD4: case 0xDC: case 0xE4: case 0xEC: case 0xF4: case 0xFC:
-        w = IMM16; if (cond(x)) { push(R.pc); R.pc = w; cyc += 6; } break;
-    case 0xC9: case 0xD9: R.pc = pop(); break;
-    case 0xC0: case 0xC8: case 0xD0: case 0xD8: case 0xE0: case 0xE8: case 0xF0: case 0xF8:
-        if (cond(x)) { R.pc = pop(); cyc += 6; } break;
-    case 0xC7: case 0xCF: case 0xD7: case 0xDF: case 0xE7: case 0xEF: case 0xF7: case 0xFF:
-        push(R.pc); R.pc = op & 0x38; break;
-    case 0xC5: case 0xD5: case 0xE5: push(getrp(op >> 4 & 3)); break;
-    case 0xF5: push(R.a << 8 | R.f); break;
-    case 0xC1: case 0xD1: case 0xE1: setrp(op >> 4 & 3, pop()); break;
-    case 0xF1: w = pop(); R.a = w >> 8; R.f = (w & 0xD5) | 2; break;
-    case 0xC6: case 0xCE: case 0xD6: case 0xDE: case 0xE6: case 0xEE: case 0xF6: case 0xFE: alu(x, IMM8); break;
-    case 0xE9: R.pc = HL(); break;
-    case 0xF9: R.sp = HL(); break;
-    case 0xEB: t = R.d; R.d = R.h; R.h = t; t = R.e; R.e = R.l; R.l = t; break;
-    case 0xE3: w = rd(R.sp) | rd(R.sp + 1) << 8; wr(R.sp, R.l); wr(R.sp + 1, R.h); setrp(2, w); break;
-    case 0xDB: (void)IMM8; R.a = 0xFF; break;               /* no ports: an input reads $FF */
-    case 0xD3: (void)IMM8; break;
-    default: break;                                         /* NOP, DI, EI, and the codes that an 8080 takes for NOP */
-    }
-    (void)y;
-    return cyc;
-}
-#endif
 
 /* ---------------------------------------------------------------- the keys, and what is kept count of */
 static uint8_t *keys;
@@ -314,32 +148,23 @@ static void write_stats(const char *ended) {
     fclose(stats);
 }
 
-/* The BIOS's calls: codes that the 8080 leaves out. cpm.asm and bios.asm have the same numbers. */
+/* The BIOS's calls: codes that an 8080 leaves out. bios.asm and tools/build_cpm.py have the same numbers. */
 static int is_trap(unsigned op) { return op == 0x08 || op == 0x10 || op == 0x18 || op == 0x20 || op == 0x28 || op == 0x30; }
 /* Which call is at pc? 0 if it is none. The Z80's ROM has them at $ED $80 to $ED $89: here they go by the 8080's codes, and
    $11 is a key with all of its eight bits, $19 a character out and INC HL, and $09 and $1A are $08 and $18 with no RET. And which instruction is it, for the statistics? */
 static unsigned trap_at(const uint8_t *m, uint16_t at) {
-#ifdef Z80
     static const uint8_t is[10] = { 0x08, 0x10, 0x18, 0x20, 0x28, 0x30, 0x11, 0x19, 0x09, 0x1A };
     unsigned second = m[(uint16_t)(at + 1)];
     return m[at] == 0xED && second >= 0x80 && second < 0x8A ? is[second - 0x80] : 0;
-#else
-    return is_trap(m[at]) ? m[at] : 0;
-#endif
 }
 static unsigned op_index(const uint8_t *m, uint16_t at) {
-#ifdef Z80
     unsigned op = m[at], group = op == 0xCB ? 1 : op == 0xED ? 2 : op == 0xDD || op == 0xFD ? 3 : 0;
     return group ? group << 8 | m[(uint16_t)(at + 1)] : op;
-#else
-    return m[at];
-#endif
 }
 
 /* ---------------------------------------------------------------- the ROM, checked */
 #define cell(name) ((unsigned)ram[0xFE00 | NUMBER(name)])      /* the cells are in page $FE */
 
-#ifdef Z80
 static uint8_t flags_of(unsigned zr, unsigned note, unsigned hx, unsigned cf) {
     /* The flags, from the ROM's notes: z80.asm says at MK what they mean */
     unsigned mk = note & ~0x20, f;
@@ -390,27 +215,6 @@ static int wrong_state(typeof(R) *m) {
     R.f = m->f;                         /* what the manual says nothing of goes on as the ROM has it */
     return 0;
 }
-#else
-static void model_state(typeof(R) *m) {
-    m->pc = cell("PCL") | cell("PCH") << 8;
-    m->sp = cell("SPL") | cell("SPH") << 8;
-    m->a = cell("AA"); m->b = cell("BB"); m->c = cell("CC"); m->d = cell("DD");
-    m->e = cell("EE"); m->h = cell("HH"); m->l = cell("LL");
-    /* The flags, as cpm.asm notes them down (see THE FLAGS and HALF there): ZR is the answer, MK says what was
-       done and HX with which number. MK = 0 is what POP PSW leaves for flags that no answer has: they are in HX */
-    unsigned zr = cell("ZR"), mk = cell("MK"), hx = cell("HX"), sp = mk ? zr : hx, half;
-    if (!mk) half = hx & FA;
-    else if (mk & 0x80) half = (zr & 15) < ((hx ^ mk) & 15) + (mk >> 6 & 1) ? FA : 0;
-    else half = (zr & 15) < (mk & 31) ? FA : 0;
-    m->f = (sp & FS) | (zr ? 0 : FZ) | half | (mk ? parity(zr) ? FP : 0 : hx & FP) | 2 | (cell("CF") ? FC : 0);
-}
-
-static void say_state(const char *who, typeof(R) *m) {
-    fprintf(stderr, "  %-9s PC=%04X SP=%04X A=%02X F=%02X B=%02X C=%02X D=%02X E=%02X H=%02X L=%02X\n",
-            who, m->pc, m->sp, m->a, m->f, m->b, m->c, m->d, m->e, m->h, m->l);
-}
-static int wrong_state(typeof(R) *m) { return memcmp(m, &R, sizeof *m) != 0; }
-#endif
 
 static int pending = 1;                 /* the reference takes its state from the machine at the next instruction */
 static unsigned prev_op = 256, prev_pc, prev_ix, prev_trap;
@@ -584,7 +388,6 @@ static uint8_t *card_sector(unsigned long n, int make) {
 static void ref_load(void) {            /* CP/M from the card: what the ROM does at power-on and at a warm start */
     unsigned at = C("CCP");
     for (int i = 0; i < C("SYSSECS"); i++) memcpy(rmem + at + 512 * i, card_sector((8 << 16) + i, 0), 512);
-#ifdef Z80
     /* The Z80's ROM puts its own calls over the BIOS's: which jump of the BIOS leads there, how far on, the old code, the new one */
     static const uint8_t calls[7][4] = { { 0, 12, 0x18, 0x87 }, { 1, 0, 0x31, 0x85 }, { 2, 0, 0x08, 0x80 }, { 3, 0, 0x10, 0x81 },
                                          { 4, 0, 0x18, 0x82 }, { 13, 3, 0x20, 0x83 }, { 14, 3, 0x28, 0x84 } };
@@ -593,7 +396,6 @@ static void ref_load(void) {            /* CP/M from the card: what the ROM does
         if (rmem[to] != calls[i][2]) { fprintf(stderr, "the BIOS on the card is one that the Z80's ROM does not know\n"); exit(1); }
         rmem[to] = 0xED; rmem[to + 1] = calls[i][3];
     }
-#endif
 }
 
 static int run_ref(int argc, char **argv) {
@@ -616,15 +418,11 @@ static int run_ref(int argc, char **argv) {
         if (!op) {
             int c = ref_step();
             clocks += c; opclocks[ix] += c; where_clocks[w] += c;
-#ifdef Z80
             if (from_r) read_r(R.r7 | (instr & 0x7F));
-#endif
             continue;
         }
         R.pc++;
-#ifdef Z80
         R.pc++;
-#endif
         int give = key_for_asking(op);
         if (starved) { ended = "asking"; break; }
         if (op == 0x08 || op == 0x09) R.a = give ? 0xFF : 0;                  /* console status: nothing is typed ahead */
@@ -643,9 +441,7 @@ static int run_ref(int argc, char **argv) {
                 }
                 event("key", k);
                 R.a = k;
-#ifdef Z80
                 if (op == 0x10) R.a &= 0x7F;
-#endif
                 marks();
                 break;
             }
@@ -658,11 +454,9 @@ static int run_ref(int argc, char **argv) {
             else { for (int i = 0; i < 128; i++) card_sector(sec, 1)[q + i] = rmem[(dma + i) & 0xFFFF]; card.writes++; }
             R.a = 0;
         }
-#ifdef Z80                              /* the ROM's calls do the RET that they stand on, and the warm start its LD SP */
         if (op == 0x08 || op == 0x18 || op == 0x20 || op == 0x28) R.pc = pop();
         if (op == 0x19) setrp(2, HL() + 1);
         if (op == 0x30) { R.sp = 0x100; R.pc += 2; }
-#endif
     }
 done:
     fwrite(out, 1, out_len, stdout);
@@ -672,7 +466,6 @@ done:
     return 0;
 }
 
-#ifdef Z80
 /* ---------------------------------------------------------------- instructions made up at random
    Each test is one instruction with registers of its own. The reference does it first. If it wants memory that the ROM keeps for
    itself, or stores into its own four bytes, it is taken back and another is made up. Then the ROM's cells are set, the ROM starts
@@ -787,13 +580,10 @@ static int run_fuzz(int argc, char **argv) {
     printf("%llu instructions, %d codes met, the longest took %llu steps\n", done, met, longest);
     return wrongs != 0;
 }
-#endif
 
 int main(int argc, char **argv) {
     static uint8_t buf[1 << 20];
-#ifdef Z80
     if (argc >= 6 && !strcmp(argv[1], "fuzz")) return run_fuzz(argc, argv);
-#endif
     nkeys = fread(buf, 1, sizeof buf, stdin);
     keys = buf;
     if (getenv("CPM_GAP")) gap = atoi(getenv("CPM_GAP"));

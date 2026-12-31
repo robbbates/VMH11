@@ -5456,7 +5456,7 @@ DISKNEG:
 
 ; ---- One byte each way. A = the byte to send. A = the byte that came.
 ;      CALL SDX/SDRCV sends $FF, which is how a byte is fetched. CALL SDX/SDOFF lets go of the card first, and so
-;      gives it eight clocks that it does nothing with. This and what follows is cpm.asm's: see there
+;      gives it eight clocks that it does nothing with. This and what follows is z80.asm's (banks/computers/cpm-z80): see there
         MACRO BITOUT            ; the carry goes to the card
         LDA SDSEL               ; $2F: flow control, select low, clock low, data low.
         SBB #0                  ;   A 1 to send takes one off: data high

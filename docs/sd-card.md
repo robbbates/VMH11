@@ -4,7 +4,7 @@
 on the board changes: no GAL, no wire and no chip. It is still 11 chips.
 
 The same card holds CP/M's sixteen drives, 256 MB into it: [`cpm.md`](cpm.md#the-drives) has
-those, and ROM bank 8's own way with the card. ROM bank 9, [the Z80](z80.md), has the same routines and the same drives.
+those, and [`z80.md`](z80.md#the-card) has CP/M's own way with the card.
 From 64 MB on the card holds [the UCSD p-System's six volumes](#the-p-systems-volumes), for ROM bank 3. Zork's ROM, in bank 16, keeps its stories
 and its saved games in a folder of its own: [`zork.md`](zork.md#putting-a-story-on-a-card). CHIP-8's games are [`.CH8` files, with a list](chip8.md#a-game-of-your-own). The ZX81's are [`.P` files](zx81.md#starting-it), and its own ROM lies beside them. The KIM-1's are [paper tapes with a number](kim1.md#the-card-is-the-tape). The Apple 1 in ROM bank 11 has [its own files](apple1.md#the-card) there,
 and ROM bank 24 is [a file manager](files.md) that takes files from a PC over the serial line. This page is
@@ -337,8 +337,8 @@ card with the three Zorks on it.
 ## What goes over the wires
 
 The source is [`sd.asm`](../banks/shared/sd.asm), which B8Script, BASIC, Lisp, Zork and the file manager include. This is all of it,
-from the bottom up. ROM bank 8 has the same routines written again, with the eight bits of
-a byte one after another and no loop: [`cpm.md`](cpm.md#the-card) says why. Zork's ROM, in bank 16,
+from the bottom up. ROM bank 9 has the same routines written again, with the eight bits of
+a byte one after another and no loop: [`z80.md`](z80.md#the-card) says why. Zork's ROM, in bank 16,
 reads a story's sectors by a loop of its own that is written
 out in the same way: [`zork.md`](zork.md#a-story-of-512k-in-a-machine-that-sees-64k).
 
@@ -500,7 +500,7 @@ python3 tools/test_card.py driver       # every error, a slow card, a card pulle
 python3 tools/test_card.py b8s basic    # save and load, byte for byte
 python3 tools/test_card.py both keys    # one card in both, a full directory, a camera's card, typing ahead
 python3 tools/test_simulator.py         # and the page's card against the model's
-python3 tools/test_cpm.py               # CP/M's drives on the same card: see cpm.md
+python3 tools/test_z80.py               # CP/M's drives on the same card: see cpm.md
 python3 tools/test_zork.py              # Zork's stories and saved games on the same card: see zork.md
 ```
 
@@ -540,7 +540,7 @@ ROM, whose `c` shows every answer that a card gives. In the order I would check 
 1. **The pins at rest.** After reset, J3's pins 4, 5 and 6 are all high, and pin 3 is high
    with a card in.
 2. **The clock on a scope:** 205 kHz, low for 0.7 millionths of a second in each 4.9. In ROM
-   bank 8 it is 321 kHz, and 369 while a sector is read. In ROM bank 16 it is 369
+   bank 9 it is 321 kHz, and 369 while a sector is read. In ROM bank 16 it is 369
    while a sector of a story is read.
 3. **`No card` with the slot empty.** If it says `Card failed` or `Old card`, the module's
    data line is floating: the board's 10k to +5V on `/DCD` should hold it high, unless the

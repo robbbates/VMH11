@@ -41,7 +41,7 @@ The tools are plain Python 3, with nothing to install. Run them from the reposit
 
 Run `sh tools/build_roms.sh` once first: the tests need files that it makes and git does not keep.
 
-Nearly every ROM is held against a second version of the same thing, written apart from it: another 8080, another Z-machine, another BASIC. The two are compared as they run.
+Nearly every ROM is held against a second version of the same thing, written apart from it: another Z80, another Z-machine, another BASIC. The two are compared as they run.
 
 | ROM | Tests | Speed |
 |---|---|---|
@@ -51,8 +51,7 @@ Nearly every ROM is held against a second version of the same thing, written apa
 | Prolog | `python3 tools/test_prolog.py`, against GNU Prolog (`apt-get install gprolog`). `--random 150` makes up more. `python3 tools/test_prolog_dialogue.py`: programs, files, trace, memory running full, and the manual's dialogues | `tools/prolog_trace.py 'X = f(1).'` shows it at work |
 | Forth | `python3 tools/test_forth.py` (C, 1 minute). `suite`, `ours`, `leaks`, `programs`, `paste` or `times` for a part. After a change in `kernel.fs`: `python3 tools/forth_rows.py` first | `tools/forth_words.py 'DUP DROP'`, and `INCLUDE SIEVE.FTH` |
 | UCSD Pascal | `python3 tools/test_pascal.py` (C) | `tools/test_pascal.py speed` |
-| CP/M, 8080 | `python3 tools/test_cpm.py` (C, B, F). `exm` is all of 8080EXM, half an hour | `tools/test_cpm.py speed` |
-| CP/M, Z80 | `python3 tools/test_z80.py` (C, B, F). `zexdoc` is ten minutes on four processors | `tools/test_z80.py speed` |
+| CP/M | `python3 tools/test_z80.py` (C, B, F, 2 minutes). `zexdoc` is ten minutes on four processors | `tools/test_z80.py speed` |
 | FLEX, 6809 | `python3 tools/test_6809.py` (C, B, F, 15 minutes) | `tools/test_6809.py speed` |
 | Apple 1 | `python3 tools/test_apple1.py` (C, B, F) | `tools/test_apple1.py speed` |
 | KIM-1 | `python3 tools/test_kim1.py` (C), and `tools/test_kim1_games.py` | `tools/test_kim1.py speed` |

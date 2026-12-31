@@ -387,7 +387,7 @@ sends one more command, "what are you?", which a card that is gone cannot answer
 `Card?`, waits for a key, starts the card, and reads the sector again. The tests pull the card
 at 24 moments of a Zork and 12 of The Dreamhold to see that.
 
-**A store goes through a page of RAM,** as [in CP/M's ROM](cpm.md#a-store-goes-through-a-page-of-ram):
+**A store goes through a page of RAM,** as [in CP/M's ROM](z80.md#a-store-goes-through-a-page-of-ram):
 to store A in the story's memory, MAR needs a RAM page and a low half while A is busy holding
 the byte, and MAR's high half can only come from A, from the ROM, or from the RAM byte it
 points at. So the RAM page is first put in the page `SCR`, at the place that the low half

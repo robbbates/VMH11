@@ -4,9 +4,8 @@
     python3 tools/build_cpm.py --clone ../B8Script [CARD.IMG]
 
 The card is one of ours, empty, so B8Script and BASIC can save on it at once. CP/M's part has
-CP/M itself (banks/computers/cpm-disk/: see tools/card.py), sixteen drives, on drive A: CP/M's own programs, and on drive D: B8Script with its programs. One card serves
-both of the ROMs that run CP/M: the 8080 of ROM bank 8 and the Z80 of ROM bank 9. What only a Z80 can run is on it too:
-a few files more on drives A: and D:, games by other people on B:, a C compiler and more on C:, and B8Script Lite with its programs in user area 1 of drive D:.
+CP/M itself (banks/computers/cpm-disk/: see tools/card.py), sixteen drives, on drive A: CP/M's own programs, and on drive D: B8Script with its programs. ROM bank 9's Z80
+runs it. Games by other people are on B:, a C compiler and more on C:, and B8Script Lite with its programs in user area 1 of drive D:.
 Whose the programs on B: and C: are, and what allows them to be here, is in banks/computers/cpm-disk/others/README.md.
 
 Turbo Pascal is Borland's and not kept here. If its three files are in banks/computers/cpm-disk/ext/turbo/ (TURBO.COM, TURBO.MSG, TURBO.OVR), they go on
@@ -36,7 +35,7 @@ CPM = [('ASM.COM', 'the assembler: ASM HELLO'), ('LOAD.COM', 'makes a .COM of a 
        ('DUMP.COM', 'a file in hex: DUMP HELLO.COM'), ('SUBMIT.COM', 'runs the commands in a .SUB file'),
        ('XSUB.COM', 'lets SUBMIT type at a program too'), ('HELLO.ASM', 'a first program to assemble'),
        ('XM.COM', 'files from a PC and back, by XMODEM and YMODEM: XM says how'), ('XM.ASM', 'its source')]
-B8S = [('B8S:B8Script-interpreters/8080/base/B8S.COM', 'B8Script 1.0 for the 8080: B8S NAME.B8S'),
+B8S = [('B8S:B8Script-interpreters/8080/base/B8S.COM', 'B8Script 1.0 as it is for an 8080, which a Z80 runs too: B8S NAME.B8S'),
        ('B8S:B8Script-interpreters/8080/fast/B8SF.COM', 'the same, built for speed: B8SF NAME.B8S')]
 PROGRAMS = ['programs/TINYBAS', 'programs/PI', 'programs/SIEVE', 'programs/MANDEL', 'programs/MON', 'programs/B8SCALC',
             'programs/cpm/HEXDUMP', 'programs/cpm/LEDIT',

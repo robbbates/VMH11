@@ -4,8 +4,7 @@
                          ;  This ROM is a Z80. The Z80 itself is in banks/shared/z80.asm, because ROM bank 15, the ZX81, is made
                          ;  from the same text: it reads a Z80 program out of RAM, an instruction at a time, and does what each one says. The top
                          ;  of that file says what holds it up. Here is what makes a CP/M computer of it: the BIOS's calls, the card and
-                         ;  the start. They began as cpm.asm, for the 8080 of ROM bank 8, and what is the same is told there and in docs/cpm.md.
-                         ;  docs/z80.md says how to use it, and follows one instruction with a prefix from its fetch to the next.
+                         ;  the start. docs/cpm.md says how to use it, and docs/z80.md how it works: it follows two instructions from their fetch to the next.
                          ;
                          ;  Nothing interrupts. There are no ports: IN reads $FF.
                          ; ============================================================
@@ -77,7 +76,7 @@
                          ;  (ROM bank 15). This file reads a Z80 program out of RAM, an instruction at a time, and does what each one says.
                          ;  docs/z80.md follows one instruction with a prefix from its fetch to the next.
                          ;
-                         ;  Three things hold it up, as they do the 8080 in ROM bank 8 (docs/cpm.md):
+                         ;  Three things hold it up:
                          ;     1. The Z80's memory is the machine's RAM, address for address
                          ;     2. An instruction's code is its handler's address, by DISP: PLACE $41 is the code $41
                          ;     3. A byte is stored through the page SCR: the macros PLANT and ATPLANT
@@ -96,7 +95,7 @@
                          ;     puts the address of the right pair of cells into XP, and LML XP points MAR at the pair's low byte.
                          ;     That takes no more steps than to name the cell would
                          ;
-                         ;  6. THE FLAGS are noted down and not worked out, as in ROM bank 8, and with the same four cells: ZR, the answer. HX, the
+                         ;  6. THE FLAGS are noted down and not worked out, in four cells: ZR, the answer. HX, the
                          ;     number that was added or taken away. MK, what was done. CF, the carry. A Z80 has two flags that an 8080 has not:
                          ;     N, "it was a subtract", which MK knows, and in place of the parity, after a sum, the overflow. That
                          ;     can be told afterwards too. The number before the sum is the answer less HX, or plus it, and an overflow is a
@@ -9979,7 +9978,7 @@
                          ; ============================================================
                          ;  The BIOS's calls. In bios.asm each is one byte, a code that an 8080 has no
                          ;  instruction for. A Z80 has instructions for them all: $10 is DJNZ. So here the calls are $ED $80 to $ED $89,
-                         ;  which even a Z80 has nothing for. The card stays as it is, and the two ROMs share it: when CP/M has come from the card,
+                         ;  which even a Z80 has nothing for. The card stays as it is, for the 8080 that ran it first: when CP/M has come from the card,
                          ;  this ROM changes the one-byte calls in RAM to its own. See LOADSYS. They are two bytes, so most of them
                          ;  cover the RET after the old one, and end with a RET of their own.
                          ; ============================================================

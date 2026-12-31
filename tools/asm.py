@@ -116,7 +116,7 @@ The ROM's program can jump to those by itself: it stores a page and a low byte i
         OTHERS $CB,$80,$9F,NONE ; every code after $CB from $80 to $9F that has no PLACE of its own gets
                                 ;   one, and a JMP NONE in it
 
-cpm.asm is such a source: every one of its 256 places is the handler of an 8080 code. First
+z80.asm is such a source: every one of the first 256 places is the handler of a Z80's code. First
 each PLACE's piece goes to its place, as much of it as fits. Then what did not fit, and the
 LOOSE pieces, go in, the longest first: whole into the place that it fills best (for the rest of a cut piece: in the
 same page if it can be, so that the jump to it is short), or, if no place has room for all of it,
@@ -1651,7 +1651,7 @@ class Assembler:
         """What this program worked out by itself, for the model to hold it to while the ROM runs
         (tools/model.c, MODEL_WATCH). A line for each LDA, STA and XOR that it made a register's: 'form' and
         its address. A line for each CALL and RET: 'call' or 'ret', its address, and the routine's number.
-        (Not for a RET that no CALL belongs to: there the program itself stores where to go, as cpm.asm does with
+        (Not for a RET that no CALL belongs to: there the program itself stores where to go, as z80.asm does with
         R_FAIL.)"""
         at = {key: address for key, (address, _, _, _) in zip(self.owner, self.unsorted)}
         names = {}

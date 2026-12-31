@@ -6,8 +6,8 @@
     python3 tools/test_z80.py NAME ...        some of the tests: their names are at the end of this file
     --clone ../B8Script                       where a clone of github.com/robbbates/B8Script is
 
-Most of it is tools/test_cpm.py itself, with this ROM in place of ROM bank 8's: the same sessions, typed at the same
-card, and checked in the same three ways. The reference is another: a Z80 in plain C, tools/z80_ref.h. What is only here:
+CP/M's own sessions, typed at its card and checked in three ways, are in tools/test_cpm.py: their names work here too.
+The reference is a Z80 in plain C, tools/z80_ref.h. What is here:
 
     fuzz      instructions made up at random, over all the codes, with numbers that are hard on the flags
     prelim    a short test of a Z80 by Frank Cringle, and zexdoc his long one, which has the answers of a real chip.
@@ -23,10 +23,6 @@ import places                                             # noqa: E402
 import test_cpm as T                                    # noqa: E402
 from test_cpm import at_once, both, say                 # noqa: E402
 
-T.B = os.path.join(places.CPM, 'build', 'z80')
-T.ROM = places.rom('z80.bin')
-T.FLAGS = ['-DZ80']
-T.NAMES += ' GO IXL IXH IYL IYH XONE XTWO AONE ATWO XWHICH AWHICH II RTOP N1 N3 M1 M3'
 
 
 def fetched(*path):
@@ -238,35 +234,6 @@ def others():
     say('others', f'the {len(todo)} programs by other people on drives B: and C:, {files} files, all do what they are for')
 
 
-def across():
-    """One card in both machines: what each ROM writes, the other reads."""
-    first = T.image('across0.img', own_card())
-    keys = {8: b'SAVE 40 FROMZ80.BIN\rPIP B:=A:PIP.COM\rASM HELLO\rREN Z.HEX=HELLO.HEX\r', 2: b'SAVE 40 FROM8080.BIN\rPIP B:=A:STAT.COM\rASM HELLO\rREN I.HEX=HELLO.HEX\r'}
-    check = b'DIR FROM*.*\rTYPE %s.HEX\rDIR B:\rB:STAT DSK:\r'
-    zfirst, _, a = T.run('across1', keys[8], card=first)
-    i8080 = on_8080('across2', keys[2] + check % b'Z', a)
-    T.image('across3.img', i8080[1])
-    out, _, last = T.run('across4', check % b'I', card='across3.img')
-    for said in (i8080[0], out):
-        assert 'FROMZ80  BIN' in said and 'FROM8080 BIN' in said and ':10010000' in said, said
-    f, was = last.drive('A').files(), own_card().drive('A').files()
-    assert f['I.HEX'] == f['Z.HEX'] and len(f['FROMZ80.BIN']) == len(f['FROM8080.BIN']) == 40 * 256
-    assert last.drive('B').files() == {**own_card().drive('B').files(), **{n: was[n] for n in ('PIP.COM', 'STAT.COM')}}
-    out, stats, _ = T.run('across5', b'LITE\r\x03', card=first)
-    say('across', 'one card in both machines: files that each ROM wrote are read by the other, and run')
-
-
-def on_8080(name, keys, card):
-    """The same bench as tools/test_cpm.py's, on ROM bank 8, in a process of its own."""
-    path, after = os.path.join(T.B, name + '.start.img'), os.path.join(T.B, name + '.end.img')
-    card.save(path)
-    code = ('import sys; sys.path.insert(0, %r); import test_cpm as T; T.CLONE = %r; T.setup()\n'
-            'out, _, card = T.run(%r, %r, card=%r); card.save(%r); sys.stdout.write(out)') % (HERE, T.CLONE, name, keys, path, after)
-    done = subprocess.run([sys.executable, '-c', code], capture_output=True)
-    assert done.returncode == 0, done.stderr.decode()
-    return done.stdout.decode('latin1'), T.cardfile.Card.load(after)
-
-
 # ---------------------------------------------------------------- the numbers in docs/z80.md
 WORKPAS = """program Work;
 { What a program of the day does: whole numbers, real ones, an array, a record on the heap, and strings }
@@ -385,15 +352,15 @@ def codes():
 
 LONGEST = ()
 OWN = dict(fuzz=fuzz, prelim=prelim, zexref=zexref, zexdoc=zexdoc, turbo=turbo, turboset=turboset, bbc=bbc, b8sz=b8sz, lite=lite,
-           litegames=litegames, others=others, across=across, speed=speed, codes=codes)
+           litegames=litegames, others=others, speed=speed, codes=codes)
 
 if __name__ == '__main__':
     args = sys.argv[1:]
     if '--clone' in args:
         T.CLONE = args.pop(args.index('--clone') + 1)
         args.remove('--clone')
-    todo = args or ['tinybas', 'paste', 'b8s', 'fulldrive', 'games', 'asm', 'drives', 'fuzz', 'turbo', 'litegames', 'others', 'across',      # (the longest first)
-                    'prelim', 'turboset', 'bbc', 'b8sz', 'lite', 'ccp', 'pip', 'power', 'reset', 'nocard', 'pulled', 'own', 'ed', 'ddt', 'submit', 'stat', 'fulldir', 'swap', 'lost', 'slow']
+    todo = args or ['tinybas', 'paste', 'b8s', 'fulldrive', 'games', 'asm', 'drives', 'fuzz', 'turbo', 'litegames', 'others',      # (the longest first)
+                    'prelim', 'turboset', 'bbc', 'b8sz', 'lite', 'ccp', 'pip', 'power', 'reset', 'nocard', 'pulled', 'own', 'ed', 'ddt', 'submit', 'stat', 'path', 'kinds', 'listing', 'fulldir', 'swap', 'lost', 'slow']
     T.START = T.setup()
     at_once(lambda name: OWN.get(name, getattr(T, name, None))(), todo)
     print(f'{len(T.PASSED)} passed')

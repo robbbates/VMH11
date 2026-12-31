@@ -142,8 +142,8 @@ So whatever DISP is to reach has to start at a place. In the assembler:
 | `STI #@NAME` | Stores the byte that DISP jumps to NAME by: its low byte. The assembler stops if NAME is not at a place |
 | `LOOSE` | The piece of code from here to its first jump away or `RET` may stand anywhere, for it is only ever jumped to or called. The assembler puts such pieces into the bytes that a `PLACE` would leave unused, wherever they fill them best. In the listing a piece stands where it was put, and the `LOOSE` line, which stays, has that address beside it |
 
-**When every place is taken.** The ROM that runs CP/M jumps by the 8080's own code, so each
-of its 256 places is the handler of one code, and which place is not for the assembler to
+**When every place is taken.** The ROM that runs CP/M jumps by the Z80's own code, so each
+of the first 256 places is the handler of one code, and which place is not for the assembler to
 choose. Such a source names them:
 
 | Written | Does |
@@ -184,8 +184,7 @@ is there. The 6809's ROM uses it once, and says so where it does.
 The listing of such a source is in the order of the source, not of the ROM. Each line has
 the address it was put at, the jumps that were put in are shown with a `+`, and after the
 last line that stands in a place comes the number of that place's bytes that are not used.
-[`cpm.md`](cpm.md#how-the-rom-is-laid-out) has what that looks like, and the numbers: 7 cuts,
-and 11,457 bytes free.
+[`z80.md`](z80.md#how-the-rom-is-laid-out) has what that looks like.
 
 ## Calls
 

@@ -1,8 +1,8 @@
 ; The BIOS's half in 8080 code. It comes from the card with CP/M, as the sector after the BDOS.
 ;
-; The ROM (cpm.asm) does only what 8080 code cannot: a character in or out, and a record
+; The ROM (z80.asm) does only what 8080 code cannot: a character in or out, and a record
 ; of 128 bytes to or from a sector of the card. Each of those is one byte here: a code that the
-; 8080 has no instruction for, and that the ROM's 8080 takes as a call to itself.
+; 8080 has no instruction for. (A Z80 has one for each, so the ROM changes them once they are in RAM: see LOADSYS.)
 ; Everything else a BIOS does is here: which drive, track and sector, the tables that describe a
 ; drive, and getting CP/M going. So the shape of the drives can change with no change to the ROM.
 ;

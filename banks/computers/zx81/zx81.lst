@@ -217,7 +217,7 @@
                          ;  (ROM bank 15). This file reads a Z80 program out of RAM, an instruction at a time, and does what each one says.
                          ;  docs/z80.md follows one instruction with a prefix from its fetch to the next.
                          ;
-                         ;  Three things hold it up, as they do the 8080 in ROM bank 8 (docs/cpm.md):
+                         ;  Three things hold it up:
                          ;     1. The Z80's memory is the machine's RAM, address for address
                          ;     2. An instruction's code is its handler's address, by DISP: PLACE $41 is the code $41
                          ;     3. A byte is stored through the page SCR: the macros PLANT and ATPLANT
@@ -236,7 +236,7 @@
                          ;     puts the address of the right pair of cells into XP, and LML XP points MAR at the pair's low byte.
                          ;     That takes no more steps than to name the cell would
                          ;
-                         ;  6. THE FLAGS are noted down and not worked out, as in ROM bank 8, and with the same four cells: ZR, the answer. HX, the
+                         ;  6. THE FLAGS are noted down and not worked out, in four cells: ZR, the answer. HX, the
                          ;     number that was added or taken away. MK, what was done. CF, the carry. A Z80 has two flags that an 8080 has not:
                          ;     N, "it was a subtract", which MK knows, and in place of the parity, after a sum, the overflow. That
                          ;     can be told afterwards too. The number before the sum is the answer less HX, or plus it, and an overflow is a

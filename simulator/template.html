@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VMH11 simulator</title>
-<meta name="claude:search" content="A working simulator of a homebrew 8-bit computer built from 11 chips, at its real speed of 7.3728 MHz, with an 80 by 24 ANSI terminal on a 115,200 baud serial line. You pick a B8Script, BASIC or Lisp program, or open a .B8S, .BAS or .LSP file, and it is sent to the machine and run by its real ROM. A third ROM is an 8080 that runs CP/M 2.2 from an SD card, with its own programs on drive A:, another is a Z80 that runs the same CP/M and BBC BASIC, and a fourth is a Lisp. A fifth is a Z-machine that plays Zork I, II and III, and any other story file of version 3, 5 or 8, from the card. A front panel below the screen has reset, power and the ROM bank toggles. Also known as an emulator.">
+<meta name="claude:search" content="A working simulator of a homebrew 8-bit computer built from 11 chips, at its real speed of 7.3728 MHz, with an 80 by 24 ANSI terminal on a 115,200 baud serial line. You pick a B8Script, BASIC or Lisp program, or open a .B8S, .BAS or .LSP file, and it is sent to the machine and run by its real ROM. Another ROM is a Z80 that runs CP/M 2.2 from an SD card, with its own programs on drive A:, another is a Z80 that runs the same CP/M and BBC BASIC, and a fourth is a Lisp. A fifth is a Z-machine that plays Zork I, II and III, and any other story file of version 3, 5 or 8, from the card. A front panel below the screen has reset, power and the ROM bank toggles. Also known as an emulator.">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#dfe4f5,#0a0d18);--ink:light-dark(#10131c,#eef1fb);--mute:light-dark(#4d5468,#a9b2cc);--panel:light-dark(#fff,#141a2e);--line:light-dark(#a9b3d4,#46517a);--blue:light-dark(#1240e0,#7d9bff);--onblue:light-dark(#fff,#0a0d18);--hot:light-dark(#d94400,#ff9158)}
@@ -577,7 +577,6 @@ function* sending(name, info) {
 const takesText = name => kinds[m.bank] === 'b8s' || (!kinds[m.bank] && /\.b8s$/i.test(name));
 const isBasic = () => kinds[m.bank] === 'basic';
 const isCpm = () => kinds[m.bank] === 'cpm';
-const isZ80 = () => isCpm() && /Z80/.test(names[m.bank]);      // CP/M is in two ROM banks, on an 8080 and on a Z80, with the same card
 const isLisp = () => kinds[m.bank] === 'lisp';
 const isProlog = () => kinds[m.bank] === 'prolog';
 const isForth = () => kinds[m.bank] === 'forth';
@@ -807,21 +806,19 @@ function fillMenu() {
   const kind = kinds[m.bank], empty = !names[m.bank];
   if (isReversi() || isChess()) { $('prog').replaceChildren(new Option(`${names[m.bank]}: nothing to load`, ''), ...myFiles()); return; }
   const of = g => g.items[0].os8 ? 'os8' : g.items[0].unix ? 'unix' : g.items[0].kim ? 'kim' : g.items[0].bench ? 'bench' : g.items[0].flex ? 'flex' : g.items[0].pascal ? 'pascal' : g.items[0].forth ? 'forth' : g.items[0].apple ? 'apple' : g.items[0].cmd ? 'cpm' : g.items[0].basic ? 'basic' : g.items[0].lisp ? 'lisp' : g.items[0].prolog ? 'prolog' : 'b8s';
-  const shown = empty ? [] : GROUPS.filter(g => kind ? of(g) === kind && (!g.items[0].z80 || isZ80()) : !['cpm', 'forth', 'apple', 'kim', 'pascal', 'flex', 'unix', 'os8', 'bench'].includes(of(g)));
+  const shown = empty ? [] : GROUPS.filter(g => kind ? of(g) === kind : !['cpm', 'forth', 'apple', 'kim', 'pascal', 'flex', 'unix', 'os8', 'bench'].includes(of(g)));
   $('prog').replaceChildren(
     new Option(empty ? 'This ROM bank is empty' : isBench() ? 'Pick a benchmark…' : kind ? `${names[m.bank]} programs…` : 'Load a program…', ''),
     ...shown.map(g => {
       const og = document.createElement('optgroup'); og.label = g.group;
-      og.append(...g.items.map(it => new Option(forZ80(it.name), it.id)));
+      og.append(...g.items.map(it => new Option(it.name, it.id)));
       return og;
     }), ...myFiles());
 }
 // CP/M's programs are on its drive A: already, so picking one only types its command. If CP/M is
 // not at its prompt, it is started again first. The keys are typed as the machine asks for them:
 // a command may be several lines.
-// On the Z80 a B8Script program is run by the build for a Z80, B8SZ.
 const USRCODE = /*USRCODE*/;                    // where CP/M keeps the user area that one is in
-const forZ80 = text => isZ80() ? text.replace(/\bB8S (?=\w+\.B8S)/, 'B8SZ ') : text;
 const atPrompt = () => m.waits() && /^[A-P]>$/.test(String.fromCharCode(...term.rows[term.r].slice(0, term.c).map(cell => cell[0])));
 // The p-System's prompt is the screen's first line, and one key is a command
 const atCommand = () => m.waits() && /^Command: /.test(String.fromCharCode(...term.rows[0].slice(0, 9).map(cell => cell[0])));
@@ -890,7 +887,7 @@ function command(it) {
   if (!(it.pascal ? atCommand() : atPrompt())) { restart(false); term.reset(); } else m.stopSending();
   const elsewhere = atPrompt() && term.rows[term.r][0][0] !== 65;       // at another drive's prompt: the commands are for A>
   const area = atPrompt() && m.ram[USRCODE];     // and for user area 0. A command that wants another drive or area goes there itself
-  running = ''; m.type(ascii((area ? 'USER 0\r' : '') + (elsewhere ? 'A:\r' : '') + forZ80(it.cmd))); say(it.info);
+  running = ''; m.type(ascii((area ? 'USER 0\r' : '') + (elsewhere ? 'A:\r' : '') + it.cmd)); say(it.info);
   focusKeys();
 }
 // The Apple 1 is started again, and what a person would type at its monitor is typed for it
@@ -1306,10 +1303,8 @@ addEventListener('drop', e => { e.preventDefault(); document.body.classList.remo
 
 const HELLO = '<b><a href="https://github.com/robbbates/B8Script" target="_blank" rel="noopener">B8Script</a> is ready.</b> Type <code>12 text</code> to put in line 12, <code>12</code> to delete it, and anything else to run it at once. Put a space first if that starts with a digit. A name and then Ctrl-S saves the program on the card, Ctrl-O loads it, and Ctrl-D lists the card. '
   + '<span class="mouse">Your browser keeps Ctrl-W and Ctrl-N for itself: Alt with a letter is Ctrl here too. You can also paste text, or drop a file on the screen.</span>';
-const HELLO_CPM = '<b>CP/M 2.2 is ready.</b> Try <code>DIR</code> or <code>STAT</code>, or <code>D:</code> and then <code>B8S SUPERTRK.B8S</code>. The list above has the programs, and picking one types its command. '
-  + 'Open a file, or drop one on the screen, and it goes on to drive A:. The buttons by the card take files off again. Ctrl-C at the prompt starts CP/M afresh.';
-const HELLO_Z80 = '<b>CP/M 2.2 again, on a Z80,</b> with the same card as ROM bank 8. Try <code>BBCBASIC</code>, or <code>D:</code> and then <code>B8SZ SUPERTRK.B8S</code>. Games by other people are on drive B:, a C compiler and more on C:, and B8Script on D:, with B8Script Lite in its <code>USER 1</code>. The list above types the commands for you. '
-  + 'A file that you open or drop on the screen goes on to drive A:, so your own Z80 programs run here.';
+const HELLO_CPM = '<b>CP/M 2.2 is ready,</b> on a Z80. Try <code>DIR</code>, <code>BBCBASIC</code>, or <code>D:</code> and then <code>B8SZ SUPERTRK.B8S</code>. Games by other people are on drive B:, a C compiler and more on C:, and B8Script on D:, with B8Script Lite in its <code>USER 1</code>. The list above types the commands for you. '
+  + 'Open a file, or drop one on the screen, and it goes on to drive A:, so your own programs run here. The buttons by the card take files off again. Ctrl-C at the prompt starts CP/M afresh.';
 const HELLO_EMPTY = '<b>This ROM bank is empty.</b> Choose another with the toggles, or "Put a ROM here" for one of your own.';
 const HELLO_BASIC = '<b>BASIC is ready.</b> A line with a number is stored, and one without is run at once: try <code>PRINT 10/4</code>. <code>SAVE "NAME"</code>, <code>LOAD "NAME"</code> and <code>FILES</code> use the card. '
   + 'Power, reset and the toggles all clear its program. <span class="mouse">You can also paste a listing, or drop a .BAS file on the screen.</span>';
@@ -1370,7 +1365,7 @@ function helloTest() {
 }
 function say(text) {                            // only this page's own texts hold markup. File names do not
   const el = $('say');
-  if (!text || INFO.has(text)) el.innerHTML = text || (!names[m.bank] ? HELLO_EMPTY : isBasic() ? HELLO_BASIC : isZ80() ? HELLO_Z80 + helloMine() : isCpm() ? HELLO_CPM + helloMine() : isLisp() ? HELLO_LISP : isProlog() ? HELLO_PROLOG : isForth() ? HELLO_FORTH : isZork() ? HELLO_ZORK : isTest() ? helloTest() : isApple() ? HELLO_APPLE : isKim() ? (plugged ? HELLO_KIM : HELLO_KIM_T) : isChip() ? HELLO_CHIP : isZx() ? HELLO_ZX : isReversi() ? HELLO_REVERSI : isChess() ? HELLO_CHESS : isFiles() ? HELLO_FILES : isEdit() ? HELLO_EDIT : isBench() ? HELLO_BENCH : isPascal() ? HELLO_PASCAL : isFlex() ? HELLO_FLEX : isUnix() ? (rkThere('r0') ? HELLO_UNIX : HELLO_UNIX_NOT) : isOs8() ? (rkThere('e0') ? HELLO_OS8 : HELLO_OS8_NOT) : kinds[m.bank] === 'free' ? HELLO_FREE : HELLO); else el.textContent = text;
+  if (!text || INFO.has(text)) el.innerHTML = text || (!names[m.bank] ? HELLO_EMPTY : isBasic() ? HELLO_BASIC : isCpm() ? HELLO_CPM + helloMine() : isLisp() ? HELLO_LISP : isProlog() ? HELLO_PROLOG : isForth() ? HELLO_FORTH : isZork() ? HELLO_ZORK : isTest() ? helloTest() : isApple() ? HELLO_APPLE : isKim() ? (plugged ? HELLO_KIM : HELLO_KIM_T) : isChip() ? HELLO_CHIP : isZx() ? HELLO_ZX : isReversi() ? HELLO_REVERSI : isChess() ? HELLO_CHESS : isFiles() ? HELLO_FILES : isEdit() ? HELLO_EDIT : isBench() ? HELLO_BENCH : isPascal() ? HELLO_PASCAL : isFlex() ? HELLO_FLEX : isUnix() ? (rkThere('r0') ? HELLO_UNIX : HELLO_UNIX_NOT) : isOs8() ? (rkThere('e0') ? HELLO_OS8 : HELLO_OS8_NOT) : kinds[m.bank] === 'free' ? HELLO_FREE : HELLO); else el.textContent = text;
   $('about').classList.remove('all'); measureSay();
 }
 const measureSay = () => { if (!$('about').classList.contains('all')) $('about').classList.toggle('long', $('say').scrollHeight > $('about').clientHeight + 4); };     // is it more than the strip shows?

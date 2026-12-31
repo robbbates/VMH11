@@ -1075,7 +1075,7 @@ def reset(args):
         wrong += 1
     # the toggles set to another ROM bank and back. If the text is offered it must be the same one, and FILES leaves it alone
     kept = []
-    for other in ('files', 'b8script', 'basic', 'lisp', 'zork', 'cpm', 'pascal', '6809', 'apple1', 'kim1', 'bench', 'test'):
+    for other in ('files', 'b8script', 'basic', 'lisp', 'zork', 'z80', 'pascal', '6809', 'apple1', 'kim1', 'bench', 'test'):
         m, ref = opened((some_text(rng, 3000) * 16)[:45000] + b'.', seed=5)
         m.type(b'x')
         text = m.text()

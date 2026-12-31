@@ -225,7 +225,7 @@ How can one byte be an address of 14 bits? It can't name every address. But it c
 
 **That one instruction is why this machine is quick at being other computers.** Reading the next command and getting to its code takes 24 steps in B8Script. To add two numbers takes 20 more. (That is with its checks for mistakes. Without them it is 16 and 14.) Then the same again for the next character, for ever.
 
-**The ROMs that are other computers are the same loop.** A real 8080 processor reads a byte and does what it says. So an interpreter whose "language" is the 8080's own instructions *is* an 8080, as far as any program can tell. Put CP/M on the card, and it starts. The same goes for the Z80, the 6502 of an Apple 1, and the 6809.
+**The ROMs that are other computers are the same loop.** A real Z80 processor reads a byte and does what it says. So an interpreter whose "language" is the Z80's own instructions *is* a Z80, as far as any program can tell. Put CP/M on the card, and it starts. The same goes for the 6502 of an Apple 1, and the 6809.
 
 **Question:** the ROM can't be read as data, for only PC points into it, and what PC points at is taken for instructions. RAM is full of junk when the power comes on. So how does the table get into the RAM?
 

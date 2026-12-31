@@ -1,7 +1,7 @@
 # CP/M 2.2, as it goes on the card
 
-What is needed to put CP/M on an SD card, for ROM bank 8, which is an 8080, and ROM bank 9, which is a Z80. [`docs/cpm.md`](../../../docs/cpm.md) says
-how to use it and how it works, and [`docs/z80.md`](../../../docs/z80.md) what the Z80 adds. One card does for both.
+What is needed to put CP/M on an SD card, for ROM bank 9. [`docs/cpm.md`](../../../docs/cpm.md) says
+how to use it, and [`docs/z80.md`](../../../docs/z80.md) what the Z80 runs and how it works.
 
 ```
 python3 tools/build_cpm.py --clone ../B8Script CARD.IMG     a card with CP/M and a ready drive A:
@@ -20,8 +20,7 @@ words, as the Unofficial CP/M Web Site published them. `tools/card.py` writes th
 every image it puts CP/M on.
 
 **What is here is what that permission covers, our own files, and BBC BASIC, which has a licence of its own** ([`bbcbasic/BBCBASIC.TXT`](bbcbasic/BBCBASIC.TXT)). Not Microsoft's BASIC. Not
-the tests of an 8080 (`TST8080`, `8080PRE`, `CPUTEST`, `8080EXM`), whose terms are not
-clear: `tools/test_cpm.py` fetches those into `banks/computers/cpm-disk/ext/`, which is not kept. [B8Script](https://github.com/robbbates/B8Script)'s CP/M
+ZEXDOC, the test of a Z80: `tools/test_z80.py` fetches it into `banks/computers/cpm-disk/ext/`, which is not kept. [B8Script](https://github.com/robbbates/B8Script)'s CP/M
 interpreter and its programs are Robb's own, and stay in
 [their repository](https://github.com/robbbates/B8Script): `tools/build_cpm.py` takes them
 from a clone. **Turbo Pascal is Borland's,** and is not here either: `banks/computers/cpm-disk/ext/turbo/` is the place
@@ -92,7 +91,7 @@ for your own copy, and git leaves that folder alone.
 
 If `banks/computers/cpm-disk/ext/turbo/` has `TURBO.COM`, `TURBO.MSG` and `TURBO.OVR`, those three go on too, set up already.
 
-**Drive D: is B8Script's.** Go there with `D:`, and run a program with `B8S NAME.B8S`:
+**Drive D: is B8Script's.** Go there with `D:`, and run a program with `B8SZ NAME.B8S`:
 
 | | |
 |---|---|

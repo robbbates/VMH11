@@ -86,7 +86,6 @@ the machine runs, so they add nothing to the timing.
 | 0 | 0 | 1 | 0 | 0 | 4: Lisp | `$10000` |
 | 0 | 0 | 1 | 0 | 1 | 5: Forth | `$14000` |
 | 0 | 0 | 1 | 1 | 0 | 6: Prolog | `$18000` |
-| 0 | 1 | 0 | 0 | 0 | 8: CP/M on an 8080 | `$20000` |
 | 0 | 1 | 0 | 0 | 1 | 9: CP/M on a Z80 | `$24000` |
 | 0 | 1 | 0 | 1 | 0 | 10: FLEX on a 6809 | `$28000` |
 | 0 | 1 | 0 | 1 | 1 | 11: an Apple 1 | `$2C000` |

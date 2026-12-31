@@ -1,21 +1,14 @@
 #!/usr/bin/env python3
-"""CP/M in ROM bank 8: cpm.bin in the machine's model, with its strict card.
+"""CP/M's sessions: what a person types at it, its card, and what can go wrong. tools/test_z80.py runs them.
 
-    python3 tools/test_cpm.py                 everything but 8080EXM: a minute or two
-    python3 tools/test_cpm.py exm             8080EXM, all of it: 2.9 billion instructions (half an hour)
-    python3 tools/test_cpm.py NAME ...        some of the tests: their names are at the end of this file. They run
-                                              side by side, as many as there are processors
-    python3 tools/test_cpm.py speed where use bytes     the numbers in docs/cpm.md
-    --clone ../B8Script                       where a clone of github.com/robbbates/B8Script is
+Not run by itself: python3 tools/test_z80.py NAME runs one of these too, and python3 tools/test_z80.py use gives the
+times in docs/cpm.md.
 
-It needs a C compiler, and a clone of B8Script beside this repository. The tests of an 8080
-(TST8080, 8080PRE, CPUTEST and 8080EXM) are not kept here, because their terms are not clear:
-they are fetched from github.com/superzazu/8080 into banks/computers/cpm-disk/ext/ the first time.
+It needs a C compiler, and a clone of B8Script beside this repository.
 
-Every run is checked three ways. The ROM's 8080 is held against a reference 8080 at every
-instruction (tools/cpm_bench.c says how). What CP/M printed must be what the same keys give on
-the reference alone, where the BIOS is a few lines of C. And the card afterwards is taken
-apart with tools/card.py, and its files looked at.
+Every run is checked three ways. The ROM's Z80 is held against a reference at every instruction (tools/cpm_bench.c says
+how). What CP/M printed must be what the same keys give on the reference alone, where the BIOS is a few lines of C. And
+the card afterwards is taken apart with tools/card.py, and its files looked at.
 """
 import json
 import os
@@ -32,24 +25,14 @@ from asm80 import assemble                              # noqa: E402
 import places                                             # noqa: E402
 import steps                                            # noqa: E402
 
-B = os.path.join(places.CPM, 'build')
+B = os.path.join(places.CPM, 'build', 'z80')
 EXT = os.path.join(places.CPM, 'ext')
-ROM = places.rom('cpm.bin')
+ROM = places.rom('z80.bin')
 STEP = 1 / 7372800              # seconds
 CLONE = os.path.join(ROOT, '..', 'B8Script')
 PASSED = []
-# tools/test_z80.py runs most of this file for ROM bank 9. These are what it changes, and B and ROM above:
-FLAGS = []                      # for the C compiler
-NAMES = 'KEYWAIT BOOTKEY HALT PCL PCH SPL SPH AA BB CC DD EE HH LL ZR MK CF HX'
-
-
-def fetched(*path):
-    """A file of the 8080 tests, which are fetched and not kept."""
-    there = os.path.join(EXT, '8080')
-    if not os.path.isdir(there):
-        os.makedirs(EXT, exist_ok=True)
-        subprocess.run(['git', 'clone', '--depth', '1', 'https://github.com/superzazu/8080', there], check=True)
-    return open(os.path.join(there, *path), 'rb').read()
+NAMES = ('KEYWAIT BOOTKEY HALT PCL PCH SPL SPH AA BB CC DD EE HH LL ZR MK CF HX GO IXL IXH IYL IYH XONE XTWO AONE ATWO '
+         'XWHICH AWHICH II RTOP N1 N3 M1 M3')     # what the bench has to know of the ROM's cells
 
 
 # A program of our own for the tests: it makes a file, and then for every key writes one record
@@ -79,7 +62,7 @@ fcb:    db      0,"WRTEST  DAT",0,0,0,0
 
 def test_files():
     """What the tests put on drive A:, beside what a ready card has."""
-    out = [(n, fetched('cpu_tests', n)) for n in ('TST8080.COM', '8080PRE.COM', 'CPUTEST.COM', '8080EXM.COM')]
+    out = []
     out += [('T16K.COM', b'\xC9' + bytes(16383))]       # a program of 16K that returns at once: to time a load
     out += [('WRTEST.COM', assemble(WRTEST)[0])]
     out += [('BIG.ASM', big_source())]
@@ -140,7 +123,7 @@ def setup():
     bench, source = os.path.join(B, 'bench'), os.path.join(HERE, 'cpm_bench.c')
     header = steps.write_header()
     if not os.path.exists(bench) or os.path.getmtime(bench) < max(map(os.path.getmtime, (source, os.path.join(HERE, 'z80_ref.h'), os.path.join(HERE, 'model.c'), header))):
-        subprocess.run(['cc', '-O3', '-w', *FLAGS, '-o', bench, source], check=True)
+        subprocess.run(['cc', '-O3', '-w', '-o', bench, source], check=True)
     open(os.path.join(B, 'rom.cfg'), 'w').write(''.join(f'{k}={v}\n' for k, v in cfg().items()))
     open(os.path.join(B, 'classes.bin'), 'wb').write(classes())
     open(os.path.join(B, 'rom.watch'), 'w').write(''.join(line + '\n' for line in json.load(open(ROM[:-4] + '.json'))['watch']))
@@ -244,38 +227,6 @@ def path():
     say('path', 'from area 3 of drives A: and B:, STAT and DUMP run off A:, area 0, and see the files that are where you are. C:NAME finds one in area 0 of C:. What is nowhere is said')
 
 
-def tests():
-    """Three tests of an 8080."""
-    for name, wants in (('TST8080', 'CPU IS OPERATIONAL'), ('8080PRE', '8080 Preliminary tests complete'), ('CPUTEST', 'CPU TESTS OK')):
-        out, stats, _ = both(name.lower(), name.encode() + b'\r', budget=4e9)
-        assert wants in out and out.rstrip().endswith('A>'), out
-        say(name.lower(), f'{wants}: {stats["instr"]:,} instructions, {seconds(stats, 1):.1f} s, '
-            f'{speed(stats, "program"):.2f} of an 8080 at 2 MHz')
-
-
-def exm():
-    """8080EXM, all of it. Its 25 parts have nothing to do with each other: it goes through a table of them. So each
-    runs as a program of its own, which is 8080EXM with that one part in the table, as many at a time as there are processors."""
-    whole, table = fetched('cpu_tests', '8080EXM.COM'), 0x13A - 0x100
-    parts = [whole[i:i + 2] for i in range(table, table + 50, 2)]
-    assert whole[table + 50:table + 52] == bytes(2) and bytes(2) not in parts, 'it is another 8080EXM'
-    card = build_cpm.card(CLONE)
-    for i, part in enumerate(parts):
-        card.drive('B').add(f'EXM{i}.COM', whole[:table] + part + bytes(2) + whole[table + 4:])
-    image('exm0.img', card)
-
-    def one(i):
-        out, stats, _ = run(f'exm{i}', b'B:EXM%d\r' % i, card='exm0.img', budget=400e9)
-        said = [line for line in out.splitlines() if 'crc' in line]
-        print(*said, flush=True)                        # (each as it is done, for the longest takes half an hour)
-        assert len(said) == 1 and 'PASS!' in said[0] and 'ERROR' not in out and 'Tests complete' in out, out
-        return stats['where']['program']
-    longest = 2                                         # sums with a register: five sixths of it all. So it starts first
-    ran = at_once(one, sorted(range(25), key=lambda i: i != longest))
-    n, steps, clocks = (sum(counts[k] for counts in ran) for k in range(3))
-    say('8080exm', f'all 25 parts: {n:,} instructions, {steps * STEP / 3600:.2f} hours on the machine, {clocks / 2e6 / (steps * STEP):.2f} of an 8080 at 2 MHz')
-
-
 PI = '3.14159265358979323846264338327'
 
 
@@ -285,11 +236,11 @@ def b8s():
     digits = ''.join(c for c in out.split('30\r')[-1] if c.isdigit())
     assert digits.startswith(PI.replace('.', '')[:30]), out
     say('b8s pi', f'30 digits of pi, right: {stats["where"]["program"][0]:,} instructions, {seconds(stats, -3):.1f} s, '
-        f'{speed(stats, "program"):.2f} of an 8080 at 2 MHz')
+        f'{speed(stats, "program"):.2f} of a Z80 at 2 MHz')
     out, stats, _ = both('sieve', b'D:\rB8S SIEVE.B8S\r\xfc1\r\xfc', budget=20e9)
     assert '1899 primes' in out, out
     say('b8s sieve', f'1 pass, 1899 primes: {stats["where"]["program"][0]:,} instructions, {seconds(stats, -3):.1f} s, '
-        f'{speed(stats, "program"):.2f} of an 8080 at 2 MHz')
+        f'{speed(stats, "program"):.2f} of a Z80 at 2 MHz')
 
 
 def pip():
@@ -352,7 +303,7 @@ def own():
     ours = lambda card: {n: s for n, s in card.sectors.items() if n >> 16 in cardfile.FOLDERS.values() and any(s)}
     before = cardfile.Card.load(os.path.join(B, 'card.img'))
     out, stats, card = run('own', b'PIP B:=A:*.COM\rERA D:*.B8S\r')
-    assert before.ours() and ours(before) == ours(card) and len(before.files()) == 6
+    assert before.ours() and ours(before) == ours(card) and len(before.files()) == len(os.listdir(places.programs('basic')))
     say('own', f'the card has BASIC\'s {len(before.files())} files in our own folders, and they are as they were after CP/M copied to B: and erased on D:')
 
 
@@ -568,84 +519,10 @@ def games():
 
 
 # ---------------------------------------------------------------- the numbers in docs/cpm.md
-WORK = [('pi', 'B8Script, `PI`, 30 digits', b'D:\rB8S PI.B8S\r\xfc30\r\xfc', 4e9),
-        ('sieve', 'B8Script, `SIEVE`, 1 pass', b'D:\rB8S SIEVE.B8S\r\xfc1\r\xfc', 20e9),
-        ('cputest', '`CPUTEST`', b'CPUTEST\r', 4e9),
-        ('asm', f'`ASM BIG`, {len(big_source()):,} bytes of source', b'ASM BIG\r', 40e9),
-        ('pip', '`PIP`, a copy of 7,424 bytes', b'PIP COPY.COM=PIP.COM\r', 4e9),
-        ('ccp', "The CCP's commands", b'DIR\rTYPE HELLO.ASM\rREN NEW.ASM=HELLO.ASM\rERA NEW.ASM\rSAVE 3 MEM.BIN\rDIR\r', 4e9)]
-
-
 def at_once(do, what):
     """Do each of these, as many at a time as there are processors. What each gives, in the same order."""
     with ThreadPoolExecutor(os.cpu_count()) as pool:
         return list(pool.map(do, what))
-
-
-def all_runs(names=None):
-    todo = [w for w in WORK if not names or w[0] in names]
-    return dict(zip([w[0] for w in todo], at_once(lambda w: (w[1], run('m_' + w[0], w[2], budget=w[3])[1]), todo)))
-
-
-def speed_table():
-    """Whole programs: instructions, seconds, against an 8080 at 2 MHz. The card's time is not in them."""
-    print('| Program | 8080 instructions | Steps for one | Here | A 2 MHz 8080 | Speed |\n|---|---|---|---|---|---|')
-    per, fast = [], []
-    for name, (what, s) in all_runs().items():
-        n = sum(w[0] for k, w in s['where'].items() if k != 'biosrom')
-        steps = sum(w[1] for k, w in s['where'].items() if k != 'biosrom')
-        clocks = sum(w[2] for w in s['where'].values())
-        print(f'| {what} | {n / 1e6:.1f} million | {steps / n:.1f} | {steps * STEP:.1f} s | {clocks / 2e6:.1f} s | {speed(s):.2f} |')
-        per.append(steps / n)
-        fast.append(speed(s))
-    print(f'over the six, each weighing the same: {sum(per) / len(per):.1f} steps for an instruction, {sum(fast) / len(fast):.2f} of an 8080 at 2 MHz')
-
-
-GROUPS = [('MOV r,r', lambda o: 0x40 <= o < 0x80 and o & 7 != 6 and o >> 3 & 7 != 6),
-          ('MOV r,M', lambda o: 0x40 <= o < 0x80 and o & 7 == 6 and o != 0x76),
-          ('MOV M,r', lambda o: 0x70 <= o < 0x78 and o != 0x76),
-          ('MVI', lambda o: o & 0xC7 == 0x06),
-          ('LXI', lambda o: o & 0xCF == 0x01),
-          ('INX, DCX', lambda o: o & 0xC7 == 0x03),
-          ('INR, DCR', lambda o: o & 0xC6 == 0x04),
-          ('DAD', lambda o: o & 0xCF == 0x09),
-          ('ADD to CMP, with a register', lambda o: 0x80 <= o < 0xC0 and o & 7 != 6),
-          ('ADD to CMP, with memory', lambda o: 0x80 <= o < 0xC0 and o & 7 == 6),
-          ('ADI to CPI', lambda o: o & 0xC7 == 0xC6),
-          ('The rotates, CMA, STC, CMC, DAA', lambda o: o < 0x40 and o & 7 == 7),
-          ('LDA, LHLD', lambda o: o in (0x2A, 0x3A)),
-          ('STA, SHLD', lambda o: o in (0x22, 0x32)),
-          ('LDAX, STAX', lambda o: o in (0x02, 0x12, 0x0A, 0x1A)),
-          ('JMP', lambda o: o == 0xC3),
-          ('Jump on a flag', lambda o: o & 0xC7 == 0xC2),
-          ('CALL, and on a flag', lambda o: o == 0xCD or o & 0xC7 == 0xC4),
-          ('RET, and on a flag', lambda o: o == 0xC9 or o & 0xC7 == 0xC0),
-          ('PUSH', lambda o: o & 0xCF == 0xC5),
-          ('POP', lambda o: o & 0xCF == 0xC1),
-          ('XCHG, XTHL, PCHL, SPHL', lambda o: o in (0xEB, 0xE3, 0xE9, 0xF9))]
-TRAPS = (0x08, 0x10, 0x18, 0x20, 0x28, 0x30)
-
-
-def where():
-    """Where the steps go: by kind of instruction, and by part of the ROM."""
-    runs = {k: s for k, (_, s) in all_runs(('pi', 'sieve', 'cputest', 'asm')).items()}
-    ops = [[sum(s['ops'][o][k] / s['instr'] for s in runs.values()) / len(runs) for k in range(3)] for o in range(256)]
-    print('| Instructions | Of all | Steps each | 8080 clocks | Against 2 MHz |\n|---|---|---|---|---|')
-    left, rows = set(range(256)) - set(TRAPS), []
-    for name, has in GROUPS:
-        which = [o for o in left if has(o)]
-        left -= set(which)
-        n, st, cl = (sum(ops[o][k] for o in which) for k in range(3))
-        if n:
-            rows.append((n, name, st / n, cl / n))
-    n, st, cl = (sum(ops[o][k] for o in left) for k in range(3))
-    rows.append((n, 'The rest', st / n if n else 0, cl / n if n else 0))
-    for n, name, st, cl in sorted(rows, reverse=True):
-        print(f'| {name} | {100 * n:.1f}% | {st:.0f} | {cl:.1f} | {(cl / 2e6) / (st * STEP):.2f} |')
-    print()
-    for name, s in runs.items():
-        total = sum(s['class'])
-        print(f'{name}: ' + ', '.join(f'{100 * c / total:.0f}% {what}' for c, what in zip(s['class'], CLASSES) if c))
 
 
 def use():
@@ -683,37 +560,3 @@ def use():
     one = run('u_sec', b'DIR\r', hits=True)[1]
     reads = one['events'][-1]['reads']
     print(f'a sector read: {one["class"][3] * STEP / reads * 1000:.1f} ms, near enough ({reads} of them, and starting the card)')
-
-
-def bytes_table():
-    """Where the ROM's bytes go."""
-    listing = json.load(open(ROM[:-4] + '.json'))['listing']
-    kinds, unused, cuts = classes(), 0, 0
-    used = bytearray(16384)
-    for at, code, text, kind in listing:
-        if kind == 'pad':
-            unused += len(code)
-        elif code:
-            used[at:at + len(code)] = b'\x01' * len(code)
-            cuts += kind == 'made' and text.startswith('JMP ON')
-    print('| Bytes | |\n|---|---|')
-    for c, what in enumerate(CLASSES):
-        print(f'| {sum(1 for i in range(16384) if used[i] and kinds[i] == c):,} | {what} |')
-    print(f'| **{sum(used):,}** | {unused} are free. {cuts} jumps were put in, from one piece of a routine to the next: {3 * cuts} of the bytes |')
-
-
-if __name__ == '__main__':
-    args = sys.argv[1:]
-    if '--clone' in args:
-        CLONE = args.pop(args.index('--clone') + 1)
-        args.remove('--clone')
-    todo = args or ['tinybas', 'tests', 'paste', 'b8s', 'fulldrive', 'games', 'listing', 'asm', 'drives',      # (the longest first)
-                    'ccp', 'path', 'pip', 'power', 'reset', 'nocard', 'pulled', 'own', 'ed', 'ddt', 'submit', 'stat', 'kinds', 'fulldir', 'swap', 'lost', 'slow']
-    START = setup()
-    tables = dict(speed=speed_table, where=where, use=use, bytes=bytes_table)
-    at_once(lambda name: globals()[name](), [name for name in todo if name not in tables])     # (no two use the same files)
-    for name in todo:
-        if name in tables:
-            tables[name]()
-    if PASSED:
-        print(f'{len(PASSED)} passed')

@@ -20,9 +20,8 @@ python3 ../tools/prolog_strip.py languages/prolog > /dev/null                   
 asm languages/prolog/prolog.asm --dice 3 &                                                                  # 6: Prolog
 { python3 ../tools/forth_rows.py && asm languages/forth/forth.asm --set SDKEYS; } &                          # 5: Forth. forth_rows.py makes rows of bytes of the words that are written in Forth
 
-# Computers: 8 to 15
-asm computers/cpm-8080/cpm.asm &                                                                             # 8
-asm computers/cpm-z80/z80.asm &                                                                              # 9
+# Computers: 8 to 15. ROM bank 8 is free
+asm computers/cpm-z80/z80.asm &                                                                              # 9: a Z80, for CP/M
 asm computers/flex/6809.asm &                                                                                # 10
 { python3 ../tools/build_apple1.py rom && asm computers/apple1/apple1.asm; } &                               # 11: the 65C02, with the 6502 code that it puts into RAM
 { python3 ../tools/build_kim1.py rom && asm computers/kim1/kim1.asm; } &                                   # 12: the same 65C02 with digits, keys and timers, and the monitor
@@ -47,7 +46,7 @@ asm workshop/test/freerun.asm &                                                 
 wait
 python3 ../tools/make_flash.py \
     b8script.bin basic.bin - pascal.bin lisp.bin forth.bin prolog.bin - \
-    cpm.bin z80.bin 6809.bin apple1.bin kim1.bin pdp8.bin pdp11.bin zx81.bin \
+    - z80.bin 6809.bin apple1.bin kim1.bin pdp8.bin pdp11.bin zx81.bin \
     zork.bin chip8.bin chess.bin reversi.bin - - - - \
     files.bin bench.bin edit.bin - test.bin freerun3.bin freerun2.bin freerun.bin > /dev/null
 # A name that Windows does not take would stop every clone there

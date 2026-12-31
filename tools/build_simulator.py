@@ -49,7 +49,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 #           zx81: the programs are files on the card, and picking one types LOAD and its name
 #           reversi, chess: there is nothing to pick, and they have keys of their own on a phone
 #           test: the list is ways to break the board. free: there is nothing to load
-NAMES = {'b8script': ('B8Script', 'b8s'), 'basic': ('BASIC', 'basic'), 'cpm': ('CP/M on an 8080', 'cpm'), 'z80': ('CP/M on a Z80', 'cpm'), 'test': ('Test ROM', 'test'), 'lisp': ('Lisp', 'lisp'), 'prolog': ('Prolog', 'prolog'), 'forth': ('Forth', 'forth'),
+NAMES = {'b8script': ('B8Script', 'b8s'), 'basic': ('BASIC', 'basic'), 'z80': ('CP/M on a Z80', 'cpm'), 'test': ('Test ROM', 'test'), 'lisp': ('Lisp', 'lisp'), 'prolog': ('Prolog', 'prolog'), 'forth': ('Forth', 'forth'),
          'zork': ('Zork and others', 'zork'), 'apple1': ('Apple 1', 'apple'), 'files': ('Files', 'files'), 'edit': ('Text editor', 'edit'), 'bench': ('Benchmarks', 'bench'), 'pascal': ('UCSD Pascal', 'pascal'),
          '6809': ('FLEX on a 6809', 'flex'), 'pdp11': ('PDP-11/40', 'unix'), 'pdp8': ('OS/8 on a PDP-8', 'os8'),
          'kim1': ('KIM-1', 'kim'), 'chip8': ('CHIP-8', 'chip8'), 'zx81': ('ZX81', 'zx81'), 'reversi': ('Reversi', 'reversi'), 'chess': ('Chess', 'chess'),
@@ -436,24 +436,24 @@ def main():
     prolog = [{'id': f'prolog/{name}.PL', 'name': f'{name} — {tag}', 'file': f'{name}.PL', 'prolog': True,
                'info': f'<b>{name}</b>, in Prolog: {tag}. {how}', 'src': read(places.programs('prolog'), name + '.PL'), 'keys': [['( )', '[ ]', '; ,'], ['. Ret']]}
               for name, (tag, how) in PROLOG.items()]
-    ours = [{'id': f'cpm/{n}', 'name': f'{word} (D:B8S {os.path.basename(n)}.B8S)', 'keys': b8s[os.path.basename(n) + '.B8S']['keys'] if os.path.basename(n) + '.B8S' in b8s else [[], []],
-             'cmd': f'D:\rB8S {os.path.basename(n)}.B8S\r', 'info': info}
+    ours = [{'id': f'cpm/{n}', 'name': f'{word} (D:B8SZ {os.path.basename(n)}.B8S)', 'keys': b8s[os.path.basename(n) + '.B8S']['keys'] if os.path.basename(n) + '.B8S' in b8s else [[], []],
+             'cmd': f'D:\rB8SZ {os.path.basename(n)}.B8S\r', 'info': info}
             for n in build_cpm.PROGRAMS for word, info in [under_cpm(b8s, os.path.basename(n), args.clone)]]
     for name, word, info in (('LANDER', 'a moon landing', LANDER), ('TREK', 'a small Star Trek', TREK)):
-        ours.append({'id': f'cpm/{name}', 'name': f'{name} — {word}, in Tiny BASIC (D:B8S BASIC.B8S {name}.BAS)', 'keys': [[], NUMBERS], 'cmd': f'D:\rB8S BASIC.B8S {name}.BAS\r', 'info': info})
+        ours.append({'id': f'cpm/{name}', 'name': f'{name} — {word}, in Tiny BASIC (D:B8SZ BASIC.B8S {name}.BAS)', 'keys': [[], NUMBERS], 'cmd': f'D:\rB8SZ BASIC.B8S {name}.BAS\r', 'info': info})
     groups.append({'group': "CP/M's own programs", 'items': [{'id': f'cpm/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []]}
                                                             for i, (cmd, name, info) in enumerate(CPM)]})
     groups.append({'group': 'B8Script programs and games, on drive D:', 'items': ours})
-    z80 = [{'id': f'z80/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []], 'z80': True} for i, (cmd, name, info) in enumerate(Z80)]
-    groups.append({'group': 'For the Z80 only', 'items': z80})
-    groups.append({'group': 'By other people, on drives B: and C:', 'items': [{'id': f'others/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []], 'z80': True}
+    z80 = [{'id': f'z80/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []]} for i, (cmd, name, info) in enumerate(Z80)]
+    groups.append({'group': 'BBC BASIC and more', 'items': z80})
+    groups.append({'group': 'By other people, on drives B: and C:', 'items': [{'id': f'others/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []]}
                                                                               for i, (cmd, name, info) in enumerate(OTHERS)]})
     lite = []
     for where in build_cpm.LITE:
         name = os.path.basename(where)
         word, info = under_cpm(b8s, name, args.clone)
         lite.append({'id': f'lite/{name}', 'name': f'{word} (D1:LITE {name}.B8S)', 'cmd': f'D:\rUSER 1\rLITE {name}.B8S\rG\r', 'info': info.replace(' Needs a checked build.', ''),
-                     'keys': b8s[name + '.B8S']['keys'] if name + '.B8S' in b8s else [[], []], 'z80': True})
+                     'keys': b8s[name + '.B8S']['keys'] if name + '.B8S' in b8s else [[], []]})
     groups.append({'group': 'B8Script Lite programs and games, on drive D:, user area 1', 'items': lite})
     groups.append({'group': 'Lisp programs', 'items': lisp})
     groups.append({'group': 'Prolog programs', 'items': prolog})
@@ -486,7 +486,7 @@ def main():
     groups.append({'group': 'Games from 101 BASIC Computer Games, 1973', 'items': [
         {'id': f'os8/{name}', 'name': f'{name} — {what}', 'cmd': f'EXE {name}.BA\r', 'info': f'<b>{name}:</b> {what}. {how} Ctrl-C ends it.', 'keys': [[], NUMBERS], 'os8': True} for name, what, how in OS8_GAMES]})
     # each ROM bank's own programs come first, and B8Script's last: they have ROM bank 0 to themselves, where they run at full speed
-    groups.sort(key=lambda g: 2 if 'B8Script' in g['group'] else 1 if g['group'] == 'For the Z80 only' else 0)      # (the rest stays in its order)
+    groups.sort(key=lambda g: 'B8Script' in g['group'])      # (the rest stays in its order)
     # an image without the $FF that fills it up, for the page starts with an erased flash
     image = lambda name: base64.b64encode(open(places.rom(name + '.bin'), 'rb').read().rstrip(b'\xFF')).decode()
     roms = [dict(name=NAMES[name][0], kind=NAMES[name][1], data=image(name)) if name else dict(name='', kind='', data='') for name in banks()]

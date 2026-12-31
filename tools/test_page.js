@@ -41,7 +41,7 @@
    11. The Apple 1 from its menu: the monitor, BASIC, a B8Script program. The file manager lists the card, and the
       +16 toggle reaches the upper half of the flash.
    12. The Z80 in ROM bank 9, alone with --z80: BBC BASIC, B8SZ and Lite from its menu, and drive A: again after Lite's drive D:.
-      The card is the one that ROM bank 8 has. With your own Turbo Pascal in banks/computers/cpm-disk/ext/turbo/: its files are opened one by one, set up and started.
+      With your own Turbo Pascal in banks/computers/cpm-disk/ext/turbo/: its files are opened one by one, set up and started.
    13. The p-System: the +2 and +1 toggles choose it. A program is typed in the editor, run and filed, and is there after
       the page is opened again. A program from the menu is compiled and run. A .PAS file from the PC goes on to unit 9 and
       runs, and comes off again. Unit 9's image comes off and goes back on.
@@ -128,7 +128,7 @@ const wrong = what => { throw new Error(what); };
     for (let i = 0; i < 5; i++) if ((now ^ n) >> i & 1) await p[p === page ? 'click' : 'tap'](`#sw${i + 2}`);
     if (await p.textContent('#bank') !== `ROM bank ${n}: ${name}`) wrong(`the toggles were set for ROM bank ${n}, ${name}, and the page says ${await p.textContent('#bank')}`);
   };
-  const cpm = async () => { await toggles(8, 'CP/M on an 8080'); return until('A>', s => s.endsWith('A>')); };
+  const cpm = async () => { await toggles(9, 'CP/M on a Z80'); return until('A>', s => s.endsWith('A>')); };
 
   // 22. Prolog
   const untilIn = until;
@@ -203,7 +203,8 @@ const wrong = what => { throw new Error(what); };
     }
     console.log('nothing moves from one ROM bank to another, and the table chooses one, on a phone too');
   };
-  if (!['--kim1', '--unix', '--chip8', '--zx81', '--prolog', '--games'].some(part => process.argv.includes(part))) await still();       // (a minute, and --still does it alone)
+  const everyPart = !process.argv.some(word => word.startsWith('--'));       // with a part's name, as in --z80, only that part
+  if (everyPart || process.argv.includes('--still')) await still();       // (a minute)
   if (process.argv.includes('--still')) { await browser.close(); return; }
 
   await page.goto(PAGE);
@@ -379,7 +380,7 @@ const wrong = what => { throw new Error(what); };
     const onE = more => fs.writeFileSync(path.join(folder, 'files.js'), 'window.MY_FILES = ' + JSON.stringify(Object.entries({ 'cpm/E/PACK/HI.SUB': 'DIR\n', 'cpm/E/TWO.TXT': 'two\n', 'cpm/E3/THREE.TXT': 'three\n', 'cpm/LOOSE.COM': 'x', ...more }).map(([path, text]) => ({ path, data: Buffer.from(text).toString('base64') }))));
     const drive = async want => { await page.selectOption('#cardwhere', 'd4'); const got = (await listed()).slice(1).map(f => f.split(' ')[0]).join(); if (got !== want) wrong(`drive E: has ${got}, not ${want}`); };
     onE({}); await open(); await drive('HI.SUB,TWO.TXT,3:THREE.TXT');
-    await toggles(8, 'CP/M on an 8080'); await same('LOOSE.COM'); await shows('A>');
+    await toggles(9, 'CP/M on a Z80'); await same('LOOSE.COM'); await shows('A>');
     const prompt = letter => until(letter + '>', s => s.endsWith(letter + '>'));
     await type('PIP E:MADE.TXT=E:TWO.TXT'); await shows('MADE.TXT=E:TWO.TXT'); await prompt('A'); await type('ERA E:HI.SUB'); await shows('ERA E:HI.SUB'); await prompt('A');
     await type('E:'); await prompt('E'); await type('USER 3'); await shows('USER 3'); await prompt('E'); await type('TYPE THREE.TXT'); await shows('\nthree'); await prompt('E');
@@ -863,13 +864,13 @@ const wrong = what => { throw new Error(what); };
   if (process.argv.includes('--chip8')) { await chip8(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (process.argv.length < 3 && has('chip8')) await chip8();
   if (process.argv.includes('--os8')) { await os8(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
-  if (!process.argv.includes('--test') && !process.argv.includes('--unix') && !process.argv.includes('--kim1') && has('os8')) await os8();
+  if (everyPart && has('os8')) await os8();
   if (process.argv.includes('--unix')) { await unix(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
-  if (!process.argv.includes('--test') && !process.argv.includes('--kim1') && has('unix')) await unix();
+  if (everyPart && has('unix')) await unix();
   if (process.argv.includes('--kim1')) { await kim1(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
-  if (!process.argv.includes('--test') && has('kim')) await kim1();
+  if (everyPart && has('kim')) await kim1();
   if (process.argv.includes('--basic')) { await basic(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
-  if (!process.argv.includes('--test') && has('basic')) await basic();
+  if (everyPart && has('basic')) await basic();
   if (process.argv.length < 3 && has('forth')) await forth();
   // 18
   const edit = async () => {
@@ -937,14 +938,14 @@ const wrong = what => { throw new Error(what); };
     }
     console.log('the text editor: its list, a program written, saved, and run by B8Script, RESET brings a text back, a file from the PC opens, and a phone shows it all, upright and sideways');
   };
-  if (!process.argv.includes('--test') && has('prolog')) await prolog();
+  if (everyPart && has('prolog')) await prolog();
   if (process.argv.includes('--edit')) { await edit(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
-  if (!process.argv.includes('--test') && has('edit')) await edit();
+  if (everyPart && has('edit')) await edit();
   if (process.argv.includes('--mine')) { await mine(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
-  if (!process.argv.includes('--test') && has('flex')) await mine();
+  if (everyPart && has('flex')) await mine();
   if (process.argv.includes('--flex')) { await flex(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
-  if (!process.argv.includes('--test') && has('flex')) await flex();
-  if (!process.argv.includes('--test') && has('pascal')) await pascal();
+  if (everyPart && has('flex')) await flex();
+  if ((everyPart || process.argv.includes('--pascal')) && has('pascal')) await pascal();
   if (process.argv.includes('--pascal')) { await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (has('test')) await testRom();
   if (process.argv.includes('--test')) { await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
@@ -959,7 +960,7 @@ const wrong = what => { throw new Error(what); };
       return label;
     };
     await toggles(9, 'CP/M on a Z80'); await until('A>', s => s.endsWith('A>'));
-    if (!(await said()).startsWith('CP/M 2.2 again, on a Z80')) wrong('the line under the screen is ' + await said());
+    if (!(await said()).startsWith('CP/M 2.2 is ready, on a Z80')) wrong('the line under the screen is ' + await said());
     await pick('BBC BASIC'); await shows('(C) Copyright R.T.Russell');
     await type('PRINT SQR(2)'); await shows('1.41421356'); await type('*BYE'); await prompt();
     if (!(await pick('SIEVE')).includes('(D:B8SZ SIEVE.B8S)')) wrong('the menu does not run B8Script programs with B8SZ');
@@ -981,11 +982,7 @@ const wrong = what => { throw new Error(what); };
       await type('TURBO'); await shows('Include error messages'); await page.keyboard.type('y');
       await until("Turbo's menu", s => s.includes('Logged drive: A') && s.endsWith('>'));
     } else console.log('(no Turbo Pascal in banks/computers/cpm-disk/ext/turbo/: left out)');
-    await cpm();
-    const there = await options();
-    if (there.some(t => /B8SZ|LITE|BBC/.test(t)) || !there.some(t => t.includes('(D:B8S SIEVE.B8S)'))) wrong('ROM bank 8 has the Z80\'s menu: ' + there);
-    await type('TYPE BBCBASIC.TXT'); await until('the same card', s => s.includes('warranty') || s.includes('WARRANTY'));
-    console.log('the Z80: BBC BASIC, B8SZ and Lite from the menu, and ROM bank 8 has the same card and its own menu');
+    console.log('the Z80: BBC BASIC, B8SZ and Lite from the menu');
   };
   if (process.argv.includes('--z80')) { await z80(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   await z80();
@@ -1040,7 +1037,7 @@ const wrong = what => { throw new Error(what); };
   await toggles(1, 'BASIC'); await page.waitForTimeout(1500);
   if (await page.inputValue('#cardwhere') !== 'BAS') wrong('in BASIC the list by the card is not of its folder');
   await type('10 PRINT "KEPT"'); await type('SAVE "T"'); await page.waitForTimeout(2500);
-  await toggles(8, 'CP/M on an 8080');
+  await toggles(9, 'CP/M on a Z80');
   await until('CP/M again', s => /CP\/M 2\.2 on VMH11\n\nA>$/.test(s));
   await type('DIR NEW.*'); await shows('A: NEW      TXT');
   await toggles(1, 'BASIC'); await page.waitForTimeout(1500);
@@ -1081,7 +1078,7 @@ const wrong = what => { throw new Error(what); };
   if (process.argv.includes('--trek')) {
     await toggles(0, 'B8Script'); await cpm();
     const from = Date.now();
-    await page.selectOption('#prog', { label: 'TREK — a small Star Trek, in Tiny BASIC (D:B8S BASIC.B8S TREK.BAS)' });
+    await page.selectOption('#prog', { label: 'TREK — a small Star Trek, in Tiny BASIC (D:B8SZ BASIC.B8S TREK.BAS)' });
     await until('the game', s => /MAKING A GALAXY\n(.*\n)+1 WARP {2}2 PHASERS {2}3 MAP\n\?$/.test(s), 600000);
     console.log(`TREK.BAS is read into Tiny BASIC from the menu and runs: ${Math.round((Date.now() - from) / 1000)} s`);
   }
@@ -1180,7 +1177,7 @@ const wrong = what => { throw new Error(what); };
     if (before[1] < header[3] || before[0] < 0 || before[2] > wide || before.join() !== after.join() || await phone.evaluate(() => scrollY) !== 0)
       wrong(`a phone held ${how}: the title bar ends at ${header[3]}, and the screen is at ${before} and then ${after}`);
     await phone.evaluate(() => document.body.classList.add('menu'));
-    await toggles(8, 'CP/M on an 8080', phone); await phone.waitForTimeout(300);
+    await toggles(9, 'CP/M on a Z80', phone); await phone.waitForTimeout(300);
     if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) wrong(`a phone held ${how}: the menu is wider than the phone`);
     if (!there.includes('zork')) { await phone.context().close(); continue; }
     await toggles(16, 'Zork and others', phone);

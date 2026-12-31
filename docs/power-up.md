@@ -781,5 +781,5 @@ things that real chips do untidily are done tidily there, twice each:
 | ☐ | `c`, a card | | | `0: 01`, tries: | |
 | ☐ | `w`, on a card of ours | | | `Written, read back, and the same` | |
 | ☐ | **Every toggle off** | | None | `>`: B8Script | |
-| ☐ | The other ROM banks: 1, 2, 3, 8, 9, 10, 11, 16, 24 | | +1, +2, +2 +1, +8, +8 +1, +8 +2, +8 +2 +1, +16, +16 +8 | Each starts | |
+| ☐ | The other ROM banks: 1, 2, 3, 9, 10, 11, 16, 24 | | +1, +2, +2 +1, +8 +1, +8 +2, +8 +2 +1, +16, +16 +8 | Each starts | |
 | ☐ | **7** `a` and `h`, with a board on J4 | + J4 | +16 +8 +4 | `All good`, no faults | |

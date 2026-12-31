@@ -2,7 +2,6 @@
 """XM.COM, XM.ASM: files to and from CP/M's drives, by the programs that others use.
 
     python3 tools/test_xm.py                all of it: some two minutes
-    python3 tools/test_xm.py --z80          the same on ROM bank 9's Z80
     python3 tools/test_xm.py -v             and show what the terminal shows
 
 As tools/test_files.py does for the ROM bank FILES: the fast model runs CP/M, and lrzsz's own sx, sb,
@@ -24,7 +23,7 @@ XM = build_cpm.assemble(ASM)[0]
 
 
 class CPM(test_files.Machine):
-    rom, prompt = 'z80' if '--z80' in sys.argv else 'cpm', b'A>'
+    rom, prompt = 'z80', b'A>'
 
     def card(self, files):
         c = card.Card()

@@ -229,7 +229,7 @@ def zork(path, machine):
 
 def cpm(path, machine, clone):
     """CP/M on the page's machine and on the model, and the page's way with CP/M's drives."""
-    rom = places.rom('cpm.bin')
+    rom = places.rom('z80.bin')
     ready = build_cpm.card(clone)
     ready.save(path('cpm.img'))
     open(path('cpm.js'), 'w').write(IMAGES + CPM)

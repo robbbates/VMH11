@@ -69,7 +69,6 @@ Here another processor's instructions are done one at a time by this machine's. 
 
 | ROM bank | Processor | How fast |
 |---|---|---|
-| 8 | 8080, for CP/M | 1.14 of a 2 MHz one, over six programs |
 | 9 | Z80, for CP/M | About a 2 MHz one: 0.61 to 1.10 |
 | 10 | 6809, for FLEX | 0.69 to 0.77 of a 1 MHz one, and 1.04 while TSC's assembler works, since the ROM does part of its work with files |
 | 11 | 65C02, the Apple 1 | 0.86 to 0.89 of a real Apple 1 |

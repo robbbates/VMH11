@@ -30,7 +30,7 @@ Set the toggles, press reset, and it is another machine. Files live on an SD car
 | 4 | **Lisp** | Small enough to understand all of it. [More](docs/lisp.md) |
 | 5 | **Forth** | The standard of 2012: a language that you build out of your own words. With Tetris. [More](docs/forth.md) |
 | 6 | **Prolog** | You say what is true, and ask. With grammars, `setof`, `trace`, and 21 programs, from a family to the zebra's owner. [More](docs/prolog.md) |
-| 8, 9 | **CP/M 2.2** | On an 8080, or on a Z80 that runs Turbo Pascal and BBC BASIC. [8080](docs/cpm.md), [Z80](docs/z80.md) |
+| 9 | **CP/M 2.2** | On a Z80, with sixteen drives. It runs Turbo Pascal, BBC BASIC, a C compiler and games. [CP/M](docs/cpm.md), [the Z80](docs/z80.md) |
 | 10 | **FLEX** | On a 6809. [More](docs/6809.md) |
 | 11 | **An Apple 1** | A 65C02, with Microsoft BASIC and Microchess. [More](docs/apple1.md) |
 | 12 | **A KIM-1** | The same 65C02 with six digits and a keypad, on [the panel](docs/panel.md) or on the terminal, and eight games of *The First Book of KIM*. [More](docs/kim1.md) |
@@ -46,7 +46,7 @@ Set the toggles, press reset, and it is another machine. Files live on an SD car
 | 26 | **A text editor** | The whole screen, for programs in any of these languages, or a letter. [More](docs/editor.md) |
 | 28 to 31 | **Tests** | For the first time a new board is switched on. [More](docs/power-up.md) |
 
-The other 7 are free.
+The other 8 are free.
 
 ## How can 11 chips do that?
 
@@ -58,7 +58,7 @@ Three ideas:
 
 The name says it twice: a **V**irtual **M**achine **H**ybrid on **11** chips, and **V**on Neumann, **M**ove, **H**arvard.
 
-It moves a byte in nearly every tick, some 7 million in a second. By the count of its steps, that is enough to be an 8080 slightly faster than a real one at 2 MHz, or nearly nine tenths of an Apple 1. [`benchmarks.md`](docs/benchmarks.md) has the comparisons.
+It moves a byte in nearly every tick, some 7 million in a second. By the count of its steps, that is enough to be a Z80 at about 2 MHz, or nearly nine tenths of an Apple 1. [`benchmarks.md`](docs/benchmarks.md) has the comparisons.
 
 | | |
 |---|---|

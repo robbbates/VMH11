@@ -1,5 +1,4 @@
-/* A reference Z80 in plain C, written from Zilog's manual and not from z80.asm. tools/cpm_bench.c takes it
-   in place of its 8080 when it is compiled with -DZ80.
+/* A reference Z80 in plain C, written from Zilog's manual and not from z80.asm. tools/cpm_bench.c takes it in.
 
    What the manual leaves out and programs use all the same is here too: the halves of IX and IY, SLL, the copies of
    NEG, RETN and IM, and that $DD CB leaves its answer in a register as well. Three things are as this machine has them:
