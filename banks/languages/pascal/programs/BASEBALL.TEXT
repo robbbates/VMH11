@@ -1,0 +1,435 @@
+(*$G+*)  (* the compiler takes GOTO *)
+(* From tega 0.0.9, https://sourceforge.net/projects/tega: baseball.pas
+
+   Copyright 2025 Poya Lo. Licensed under the Apache License,
+   Version 2.0, which is in TEGA.TXT beside this file.
+
+   Changed for UCSD Pascal and VMH11 in 2026:
+   it plays on the screen only, and keeps no copy of the game in a file.
+   Each kind of play is a procedure: a long one does not fit here. *)
+
+program Baseball;
+
+label
+  0, 1000, 1100, 4000, 5000, 5100, 5200, 6000;
+
+type
+  uint8 = integer;
+  int16 = integer;
+  str79 = string[79];
+
+  stat =
+  record
+    au8R: array[0..9] of uint8; { Run }
+    u8R: uint8; { Run }
+    u8H: uint8; { Hit }
+    u8E: uint8; { Error }
+    u8K: uint8; { K }
+    u8W: uint8; { Walk }
+  end;
+
+var
+  i16RandSeed: int16;
+  gau8P: array[0..15] of uint8;
+  gai16A: array[0..15] of int16;
+  gi16T: int16;
+  garStat: array[0..1] of stat;
+  gu8I: uint8;  { Inn }
+  gu8T: uint8;  { T/B }
+  gu8O: uint8;  { Out }
+  gu8B: uint8;  { On base }
+  gu8R: uint8;  { Run }
+  gu8H: uint8;  { Hit }
+  gu8E: uint8;  { Error }
+  gu8K: uint8;  { K }
+  gu8W: uint8;  { Walk }
+  gu8O0: uint8;
+  gu8H0: uint8;
+  gi16A: int16;
+  gu8A: uint8;
+
+{ Random number }
+function Rand: int16;
+begin
+  i16RandSeed := i16RandSeed*5 + 1;
+  if i16RandSeed < 0 then i16RandSeed := i16RandSeed + 32767 + 1;
+  Rand := i16RandSeed
+end;
+
+{ Write a line }
+procedure Write2(s: str79);
+begin
+  WriteLn(s)
+end;
+
+{ Init P }
+procedure InitP;
+var
+  u8: uint8;
+begin
+  gau8P[ 0] := 1; { K }
+  gau8P[ 1] := 1; { KD }
+  gau8P[ 2] := 3; { G0 }
+  gau8P[ 3] := 1; { G1 }
+  gau8P[ 4] := 4; { GD }
+  gau8P[ 5] := 3; { F }
+  gau8P[ 6] := 1; { FD }
+  gau8P[ 7] := 1; { W }
+  gau8P[ 8] := 4; { H }
+  gau8P[ 9] := 1; { H3 }
+  gau8P[10] := 2; { HR }
+  gau8P[11] := 2; { E }
+  gau8P[12] := 1; { B }
+  gau8P[13] := 1; { HO }
+  gau8P[14] := 0;
+
+  gai16A[0] := 0;
+  gi16T := 0;
+  u8 := 0;
+  while gau8P[u8] <> 0 do
+  begin
+    gi16T := gi16T + gau8P[u8];
+    u8 := u8 + 1;
+    gai16A[u8] := gi16T
+  end
+end;
+
+{ Find position }
+function CalP(i16: int16): uint8;
+var
+  u8: uint8;
+begin
+  u8 := 1;
+  while gai16A[u8] <= i16 do u8 := u8 + 1;
+  CalP := u8 - 1
+end;
+
+{ Init stat }
+procedure InitStat;
+var
+  u8: uint8;
+begin
+  for u8 := 0 to 1 do
+  begin
+    garStat[u8].u8R := 0;
+    garStat[u8].u8H := 0;
+    garStat[u8].u8E := 0;
+    garStat[u8].u8K := 0;
+    garStat[u8].u8W := 0
+  end
+end;
+
+{ Print score }
+procedure PrintScore;
+var
+  u8: uint8;
+begin
+  Write2('');
+  Write(' ');
+  for u8 := 1 to 9 do
+  begin
+    Write(u8:3);
+  end;
+  Write2('  R  H  E  K  W');
+  Write('V');
+  for u8 := 1 to 9 do
+  begin
+    if u8 <= gu8I then
+    begin
+      Write(garStat[0].au8R[u8-1]:3);
+    end
+    else
+    begin
+      Write(' ':3);
+    end
+  end;
+  WriteLn(garStat[0].u8R:3, garStat[0].u8H:3, garStat[0].u8E:3,
+    garStat[0].u8K:3, garStat[0].u8W:3);
+  Write('H');
+  for u8 := 1 to 9 do
+  begin
+    if (u8 < gu8I) or (u8 = gu8I) and (gu8T = 1) then
+    begin
+      Write(garStat[1].au8R[u8-1]:3);
+    end
+    else
+    begin
+      Write(' ':3);
+    end
+  end;
+  WriteLn(garStat[1].u8R:3, garStat[1].u8H:3, garStat[1].u8E:3,
+    garStat[1].u8K:3, garStat[1].u8W:3);
+end;
+
+{ A strikeout }
+procedure Strike;
+label
+  2000, 1;
+begin
+  if (gu8B <> 1) or (gu8O = 2) then goto 2000;
+  Write2('A swing and a miss.....with the runner going');
+  Write2('The throw by the catcher.....in time, he gets him');
+  Write2('A strikeout double play');
+  gu8K := gu8K + 1;
+  gu8O0 := 2;
+  goto 1;
+
+2000:
+  Write2('Out on call strike three');
+  gu8K := gu8K + 1;
+  gu8O0 := 1;
+
+1:
+end;
+
+{ A ball on the ground }
+procedure Grounder;
+label
+  2200, 2400, 1;
+begin
+  if gu8A = 2 then goto 2200;
+  if gu8A = 4 then goto 2400;
+  if gu8B <> 1 then goto 2200;
+  Write2('A grounder to third.....over to second for the force out');
+  gu8O0 := 1;
+  goto 1;
+
+2400:
+  if (gu8B = 0) or (gu8O = 2) then goto 2200;
+  case gi16A mod 2 of
+  0:
+  begin
+    Write2('A grounder to the shortstop.....');
+    Write2('He steps on second.....throws to first');
+    Write2('.....double play')
+  end;
+  1:
+  begin
+    Write2('A grounder back to the pitcher');
+    Write2('The throw to second.....over to first');
+    Write2('.....double play')
+  end
+  end;
+  gu8O0 := 2;
+  goto 1;
+
+2200:
+  case gi16A mod 4 of
+  0: Write2('A grounder to short.....over to first in time');
+  1: Write2('A grounder to second.....over to first in time');
+  2: Write2('A slow roller to third.....the throw.....in time');
+  3:
+  begin
+    Write2('A grounder to the first baseman.....');
+    Write2('He steps on the bag for the out')
+  end
+  end;
+  gu8O0 := 1;
+
+1:
+end;
+
+{ A ball in the air }
+procedure FlyBall;
+label
+  2500, 3300, 1;
+begin
+  if gu8A = 5 then goto 2500;
+  if gu8A = 13 then goto 3300;
+  if (gu8B <> 3) or (gu8O = 2) then goto 2500;
+  Write2('The runner on third is tagging up');
+  Write2('The throw from the outfield.....');
+  Write2('The slide...out!.....a beautiful throw');
+  gu8O0 := 2;
+  goto 1;
+
+3300:
+  if gu8B <> 0 then goto 2500;
+  Write2('A fly ball down the rightfield line.....it drops in');
+  Write2('The runner is trying for second.....');
+  Write2('The throw into second.....gets him.....out!');
+  gu8H := gu8H + 1;
+  gu8O0 := 1;
+  goto 1;
+
+2500:
+  case gi16A mod 3 of
+  0: Write2('A fly ball to left.....taken for the out');
+  1: Write2('A foul popup behind the plate.....the catcher has it');
+  2: Write2('A fly ball to center.....taken for the out')
+  end;
+  gu8O0 := 1;
+
+1:
+end;
+
+{ On first base: a walk, a hit, an error or a bunt }
+procedure OnFirst;
+begin
+  case gu8A of
+  7:
+    begin
+      Write2('A walk.....just as good as a hit');
+      gu8W := gu8W + 1;
+      gu8H0 := 0
+    end;
+  8:
+    begin
+      case gi16A mod 4 of
+      0: Write2('A grounder through the hole...a basehit');
+      1: Write2('A line drive into left for a basehit');
+      2: Write2('A grounder up the middle for a hit');
+      3: Write2('A line drive into centerfield for a basehit')
+      end;
+      gu8H0 := 1
+    end;
+  11:
+    begin
+      case gi16A mod 2 of
+      0:
+      begin
+        Write2('A grounder to short.....the throw is in the dirt...');
+        Write2('The runner is safe.....an error on the shortstop')
+      end;
+      1:
+      begin
+        Write2('A grounder to the third baseman.....');
+        Write2('He bobbles the ball.....an error')
+      end
+      end;
+      gu8E := gu8E + 1;
+      gu8H0 := 0
+    end;
+  12:
+    begin
+      Write2('A bunt.....the runner beats it out');
+      gu8H0 := 1
+    end
+  end
+end;
+
+{ A long one: three bases or four }
+procedure LongHit;
+begin
+  if gu8A = 9 then
+  begin
+    Write2('A long drive to deep left.....it''s off the wall');
+    Write2('The runner goes into third standing up...a three base hit');
+    gu8H0 := 3
+  end
+  else
+  begin
+    case gi16A mod 2 of
+    0: Write2('A long drive to deep leftcenter.....it''s gone for a homer');
+    1: Write2('A long drive to right.....bye bye baby')
+    end;
+    if gu8B = 3 then Write2('.....a grand slammer.....');
+    gu8H0 := 4
+  end
+end;
+
+begin
+  WriteLn('This program plays baseball, computer style');
+0:
+  Write('Enter a number (0 - 999) ? ');
+  ReadLn(i16RandSeed);
+  if (i16RandSeed < 0) or (i16RandSeed > 999) then goto 0;
+  InitP;
+  InitStat;
+  gu8I := 1;
+  gu8T := 0;
+1000:
+  gu8O := 0;
+  gu8B := 0;
+  gu8R := 0;
+  gu8H := 0;
+  gu8E := 0;
+  gu8K := 0;
+  gu8W := 0;
+  Write2('');
+  WriteLn('........ Inn ', gu8I, ', ', gu8T, ' ........');
+1100:
+  Write2('');
+  gi16A := Rand mod gi16T;
+  gu8A := CalP(gi16A);
+  case gu8A of
+  0, 1:
+    Strike;
+  2, 3, 4:
+    Grounder;
+  5, 6, 13:
+    FlyBall;
+  7, 8, 11, 12:
+    begin
+      OnFirst;
+      goto 5000
+    end;
+  9, 10:
+    begin
+      LongHit;
+      goto 5100
+    end
+  end;
+
+4000:
+  gu8O := gu8O + gu8O0;
+  gu8B := gu8B - (gu8O0 - 1);
+  WriteLn(gu8O, ' away');
+  if gu8O < 3 then goto 1100;
+  goto 6000;
+
+5000:
+  gu8H := gu8H + gu8H0;
+  gu8B := gu8B + 1;
+  if gu8B = 1 then goto 1100;
+  if gu8B <= 3 then
+  begin
+    Write2('');
+    WriteLn('There are ', gu8B, ' men on base');
+    goto 1100
+  end;
+  gu8B := 3;
+  gu8R := gu8R + 1;
+  goto 5200;
+
+5100:
+  gu8H := gu8H + 1;
+  gu8R := gu8R + gu8B + (gu8H0 - 3);
+  gu8B := 4 - gu8H0;
+5200:
+  if (gu8I >= 9) and (gu8T = 1) and (garStat[1].u8R+gu8R > garStat[0].u8R)
+  then goto 6000;
+  if gu8R > 1 then
+  begin
+    Write2('');
+    WriteLn(gu8R, ' runs are in so far this inning')
+  end;
+  goto 1100;
+
+6000:
+  Write2('');
+  WriteLn(gu8R, ' runs ** ', gu8H, ' hits ** ', gu8E, ' errors');
+  garStat[gu8T].u8R := garStat[gu8T].u8R + gu8R;
+  garStat[gu8T].u8H := garStat[gu8T].u8H + gu8H;
+  garStat[1-gu8T].u8E := garStat[1-gu8T].u8E + gu8E;
+  garStat[gu8T].u8K := garStat[gu8T].u8K + gu8K;
+  garStat[gu8T].u8W := garStat[gu8T].u8W + gu8W;
+  if gu8I <= 9 then garStat[gu8T].au8R[gu8I-1] := gu8R;
+  PrintScore;
+  if gu8I < 9 then
+  begin
+    if gu8T = 0 then
+      gu8T := 1
+    else
+    begin
+      gu8I := gu8I + 1;
+      gu8T := 0
+    end;
+    goto 1000
+  end;
+  if (gu8T = 0) and (garStat[1].u8R <= garStat[0].u8R) then
+  begin
+    gu8T := 1;
+    goto 1000
+  end
+end.

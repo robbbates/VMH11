@@ -43,6 +43,7 @@ BENCH = os.path.join(B, 'pascal_bench')
 CLOCK = 7372800
 PROGRAMS = 'NUMBERS SETS BIGSETS STRINGS PACK REALS CALLS HEAP FILES SEGMENTS ERRORS'.split()
 OURS = 'SIEVE QUEENS WORDS LIFE BENCH'.split()
+TEGA = 'ACEYDUCEY AMAZING ANKA BAA BASEBALL BAT BLACKJACK'.split()      # Poya Lo's games
 CELLS = 'EP IPL IPH ML MH GL GH SPL SPH NPL NPH SGL SGH JTL JTH QIN QOUT FUNON E0 CONIN2 NOCARD3 SOON1'.split()
 COMMAND = 'Command: E(dit, R(un, F(ile, C(omp, L(ink, X(ecute, A(ssem, D(ebug,? [II.0]'
 ETX, ESC, UP, DOWN, RIGHT, LEFT = '\x03', '\x1b', '\x1b[A', '\x1b[B', '\x1b[C', '\x1b[D'
@@ -239,15 +240,19 @@ def test_program(name):
 
 def test_programs():
     """The programs in banks/languages/pascal/programs."""
-    files = [(n + '.TEXT', open(os.path.join(places.programs('pascal'), n + '.TEXT'), 'rb').read()) for n in OURS]
-    c = Run('programs-c', new_card(files=files), 'FP#9:\rQ' + ''.join(f'C{n}\r{n}\r' for n in OURS)).ok()
-    r = Run('programs-r', c.card, 'FP#9:\rQXQUEENS\rXWORDS\rWORDS.TEXT\rXLIFE\r3\rXSIEVE\rXBENCH\r').ok()
-    for want in ('\n92 WAYS', '79 lines, 256 words, 90 different', 'LIFE  TURN 3', '\n1899 PRIMES', 'THIS IS LINE 100\n'):
+    all_ = OURS + TEGA
+    files = [(n + '.TEXT', open(os.path.join(places.programs('pascal'), n + '.TEXT'), 'rb').read()) for n in all_]
+    c = Run('programs-c', new_card(files=files), 'FP#9:\rQ' + ''.join(f'C{n}\r{n}\r' for n in all_)).ok()
+    r = Run('programs-r', c.card, 'FP#9:\rQXQUEENS\rXWORDS\rWORDS.TEXT\rXLIFE\r3\rXSIEVE\rXBENCH\r'
+            'XACEYDUCEY\r77\r50\r-1\rXAMAZING\r5\r20 20\rXANKA\r3\r\r1\r4\r0\r0\rXBAA\r5\r123\r456\r\rXBASEBALL\r123\r'
+            'XBAT\r9\r1\r\rXBLACKJACK\r2\r42\r10\r20\rS\rS\r\r').ok()
+    for want in ('\n92 WAYS', '79 lines, 256 words, 90 different', 'LIFE  TURN 3', '\n1899 PRIMES', 'THIS IS LINE 100\n', 'Sorry, you lose.', 'I  I     I        I        I        I           I        I  I',
+                 '#### P2,T1 .. > 5', '0A 2B', 'H  1  2  0  0  0  1  0  0  2  6 14  2  2  0', '21 objects\nI take 1\n', 'Dealer\'s total = -30'):
         if want not in r.text:
             fail(f'programs: {want!r} did not come: {r.text[-1500:]!r}')
     # what the compiler made of them is kept beside them, for the simulator page's card
     changed = []
-    for n in OURS:
+    for n in all_:
         kept, made = os.path.join(places.programs('pascal'), n + '.CODE'), c.card.unit(9).read(n + '.CODE')
         if not os.path.exists(kept) or open(kept, 'rb').read() != made:
             open(kept, 'wb').write(made)

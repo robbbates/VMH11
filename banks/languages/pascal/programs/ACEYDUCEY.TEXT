@@ -1,0 +1,163 @@
+(*$G+*)  (* the compiler takes GOTO *)
+(* From tega 0.0.9, https://sourceforge.net/projects/tega: aceyducy.pas
+
+   Copyright 2021 Poya Lo. Licensed under the Apache License,
+   Version 2.0, which is in TEGA.TXT beside this file.
+
+   Changed for UCSD Pascal and VMH11 in 2026:
+   it asks for a number to start its random numbers, and
+   the opening is a procedure: a long one does not fit here. *)
+
+program AceyDucey;
+
+label
+  1000, 1100, 1200, 1300, 9000;
+
+const
+  { Configuration }
+  INIT_DOLLARS  = 100;
+  MAX_DOLLARS  = 1000;
+
+type
+  uint8 = integer;
+  int16 = integer;
+
+var
+  i16RandSeed: int16;
+  asCard: array[0..3] of string[5];
+  i16Dollars: int16;
+  i16Bet: int16;
+  u8Card1: uint8;
+  u8Card2: uint8;
+  u8Card3: uint8;
+  c: char;
+
+{ Random number }
+function Rand: int16;
+begin
+  i16RandSeed := i16RandSeed*5 + 1;
+  if i16RandSeed < 0 then i16RandSeed := i16RandSeed + 32767 + 1;
+  Rand := i16RandSeed
+end;
+
+{ Get a card }
+function GetCard: uint8;
+begin
+  GetCard := Rand mod 13
+end;
+
+{ Print card }
+procedure PrintCard(u8Card: uint8);
+begin
+  if u8Card < 9
+  then WriteLn(u8Card + 2)
+  else WriteLn(asCard[u8Card - 9])
+end;
+
+{ Introduction }
+procedure Intro;
+begin
+  WriteLn('Acey Ducey card game');
+  WriteLn('Acey-ducey is played in the following manner:');
+  WriteLn('The dealer (computer) deals two cards face up,');
+  WriteLn('you have an option to bet or not bet depending');
+  WriteLn('on whether or not you feel the card will have');
+  WriteLn('a value between the first two.');
+  WriteLn('If you do not want to bet, input a 0.');
+  WriteLn('Input a negative value to end game.');
+  WriteLn;
+
+  { Initialize card string }
+  asCard[0] := 'Jack';
+  asCard[1] := 'Queen';
+  asCard[2] := 'King';
+  asCard[3] := 'Ace'
+end;
+
+begin
+  Intro;
+  Write('A number to start with (0 - 9999) ? ');
+  ReadLn(i16RandSeed);
+
+{ New game }
+1000:
+  i16Dollars := INIT_DOLLARS;
+
+{ Continue }
+1100:
+  WriteLn('You now have ', i16Dollars, ' dollars.');
+  WriteLn;
+
+  WriteLn('Here are your next two cards:');
+{ Get card }
+1200:
+  u8Card1 := GetCard;
+  u8Card2 := GetCard;
+  if u8Card1 > u8Card2 then
+  begin
+  { Exchange u8Card1 and u8Card2 }
+    u8Card3 := u8Card1;
+    u8Card1 := u8Card2;
+    u8Card2 := u8Card3
+  end;
+  if u8Card2 - u8Card1 <= 1 then goto 1200;
+  PrintCard(u8Card1);
+  PrintCard(u8Card2);
+  WriteLn;
+
+{ Input }
+1300:
+  Write('What is your bet? ');
+  ReadLn(i16Bet);
+  WriteLn;
+
+  { End }
+  if i16Bet < 0 then goto 9000;
+
+  { Continue }
+  if i16Bet = 0 then goto 1100;
+
+  { Check bet }
+  if i16Bet > i16Dollars then
+  begin
+    WriteLn('Sorry, my friend, but you bet too much.');
+    WriteLn('You have only ', i16Dollars, ' dollars to bet.');
+    WriteLn;
+    goto 1300
+  end;
+
+  { Get card and check win }
+  u8Card3 := GetCard;
+  PrintCard(u8Card3);
+  if (u8Card3 > u8Card1) and (u8Card3 < u8Card2) then
+  begin
+    WriteLn('You win!!!');
+    i16Dollars := i16Dollars + i16Bet
+  end
+  else
+  begin
+    WriteLn('Sorry, you lose.');
+    i16Dollars := i16Dollars - i16Bet
+  end;
+  WriteLn;
+
+  { Check end }
+  if i16Dollars >= MAX_DOLLARS then
+    WriteLn('Great, you have ', i16Dollars, ' dollars.')
+  else if i16Dollars = 0 then
+    WriteLn('Sorry, friend, but you blew your wad.')
+  else
+    goto 1100;
+
+  { Play again? }
+  WriteLn;
+  Write('Play again (y/n)? ');
+  ReadLn(c);
+  WriteLn;
+
+  if (c = 'y') or (c = 'Y') then goto 1000;
+
+{ End }
+9000:
+  WriteLn('Hope you had fun!')
+end.

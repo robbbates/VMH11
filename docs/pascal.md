@@ -172,11 +172,11 @@ python3 tools/card.py add CARD.IMG 9: banks/languages/pascal/programs/LIFE.TEXT
 The last line works for any text from a PC (`.PAS`, `.TXT` or `.TEXT`). The volumes start 64 MB into the card, away from our own files and CP/M's drives, and touch neither:
 [`sd-card.md`](sd-card.md#the-p-systems-volumes) has the map, and the commands that take files off again. The image is a little over 96 MB, nearly all of it zeros.
 
-Five programs are in [`banks/languages/pascal/programs/`](../banks/languages/pascal/programs): `QUEENS`, `LIFE`, `WORDS` (which words are in a text, and how often: records, pointers and a file), and two that measure, `SIEVE` and `BENCH`.
+Twelve programs are in [`banks/languages/pascal/programs/`](../banks/languages/pascal/programs): seven games by Poya Lo (`BLACKJACK`, `BASEBALL`, the mancala game `ANKA`, and others), `QUEENS`, `LIFE`, `WORDS` (which words are in a text, and how often: records, pointers and a file), and two that measure, `SIEVE` and `BENCH`.
 
 ## On the simulator page
 
-[`simulator/index.html`](../simulator/index.html), +2 and +1. The list at the top runs one of the five programs, already compiled, from unit 10. A `.PAS` file that you open or drop goes on to unit 9.
+[`simulator/index.html`](../simulator/index.html), +2 and +1. The list at the top runs one of the twelve programs, already compiled, from unit 10. A `.PAS` file that you open or drop goes on to unit 9.
 The buttons by the card know all six units: files on and off, a volume as an image, and back. `Format` gives units 4, 5 and 10 back as they came, and makes 9, 11 and 12 empty.
 What you write is kept in the browser between visits. If the page comes with a newer unit 4, 5 or 10, files of yours on it stay, the workfile too, and the page's own files are the new ones.
 
@@ -451,7 +451,7 @@ Asked of the same run, where 393 million instructions took 2.65 steps each:
 ## Testing
 
 `python3 tools/test_pascal.py`, about a minute, needs only a C compiler. Beside the machine's model runs a second p-machine, [`tools/pmachine.c`](../tools/pmachine.c), written from the manual. **After every p-code the two must agree:** the program counter, the stack, the frames, every byte stored, all of RAM every 64 p-codes, what was printed,
-and the card at the end. It covers eleven programs that go through the language, the five in `banks/languages/pascal/programs`, programs with reals, with several files, with both and with neither, each through `R`, `X` and a power-off, sessions in the editor and the filer, keys typed ahead, a paste at full speed, slow cards, no card, a card that refuses, one that is pulled out at 40 moments, and a full volume. And the compiler compiles itself, through 9.7 million p-codes, and the
+and the card at the end. It covers eleven programs that go through the language, the twelve in `banks/languages/pascal/programs`, programs with reals, with several files, with both and with neither, each through `R`, `X` and a power-off, sessions in the editor and the filer, keys typed ahead, a paste at full speed, slow cards, no card, a card that refuses, one that is pulled out at 40 moments, and a full volume. And the compiler compiles itself, through 9.7 million p-codes, and the
 result is the same to the byte.
 
 What the programs print was also compared with Peter Miller's own p-machine for today's computers, a third one. Where the two differ, and which is right, is in [`docs/maintaining.md`](maintaining.md#the-p-machine).

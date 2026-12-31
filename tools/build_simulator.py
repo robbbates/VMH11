@@ -210,7 +210,16 @@ BASICS = 'in BASIC, for a Tiny BASIC that is itself a B8Script program, which CP
 LANDER = '<b>LANDER</b>, a moon landing ' + BASICS % 'a minute' + ' Touch down at a speed of 5 or less.'
 TREK = '<b>TREK</b>, a small Star Trek ' + BASICS % 'three minutes'
 # The Pascal programs in banks/languages/pascal/programs: a word for the list, how to use it, and its keys on a phone
+START = 'It asks for a number to start with: another number, another game.'
+TEGA = 'By Poya Lo, 2021.'
 PASCAL = {
+    'ACEYDUCEY': ('a card game', 'Two cards are dealt: bet that the next one falls between them. ' + START + ' A bet below 0 ends it. ' + TEGA, [[], NUMBERS]),
+    'AMAZING': ('draws a maze', 'It asks for rows and columns: <code>20 20</code> is the largest. ' + START + ' ' + TEGA, [[], NUMBERS]),
+    'ANKA': ('mancala, against the computer', 'Return starts the game with 6 pits a side. Yours is the lower row: answer with a pit, 1 to 6 from the left, and 0 gives up. ' + START + ' ' + TEGA, [[], NUMBERS]),
+    'BAA': ('guess three digits', 'A: right, and in the right place. B: right, but elsewhere. ' + START + ' Return alone ends it. ' + TEGA, [[], NUMBERS]),
+    'BASEBALL': ('nine innings, told play by play', 'It asks for a number, 0 to 999, and each one is another game. Then lean back: Ctrl-S holds the screen, and lets it go on. ' + TEGA.replace('2021', '2025'), [[], NUMBERS]),
+    'BAT': ('who takes the last one?', 'Take 1 to 3 objects. Who takes the last one wins. ' + START + ' Return alone ends it. ' + TEGA, [[], NUMBERS]),
+    'BLACKJACK': ('for one to seven players', 'H is another card, S stands, D doubles the bet, and P splits a pair. ' + START + ' Return alone for a bet ends it. ' + TEGA.replace('2021', '2023'), [['h s', 'd p'], NUMBERS]),
     'QUEENS': ('eight queens on a chessboard', 'It draws the first of the 92 ways and lists them all, in eight seconds. Ctrl-S holds the screen, and lets it go on.', [[], []]),
     'LIFE': ("Conway's Life", 'It asks how many turns: a number, and Return.', [[], NUMBERS]),
     'WORDS': ('counts the words of a text', 'It asks for a text file: <code>#10:WORDS.TEXT</code> is the program itself. The words are kept in a tree, with pointers.', [[], []]),
@@ -263,6 +272,7 @@ def volumes(clone):
             units[10].add(file, open(os.path.join(places.programs('pascal'), file), 'rb').read())
     for name in ('UCSD', 'MILLER'):                     # the terms go with every copy
         units[10].add(name + '.TEXT', open(os.path.join(places.PSYSTEM, f'LICENSE-{name}.txt'), 'rb').read())
+    units[10].add('TEGA.TEXT', open(os.path.join(places.programs('pascal'), 'TEGA.TXT'), 'rb').read())
     for volume in units.values():
         first = volume.first
         last = max(n for n, s in card.sectors.items() if first <= n < first + psystem.APART and any(s))
@@ -437,7 +447,7 @@ def main():
         page = page.replace(f'/*{mark}*/', text)
     # the MIT licence wants its text to go along with every copy, and the page holds copies
     theirs = ''.join(f'\n\n{what}\n\n{read(*where)}' for what, where in (('Zork I, II and III', (places.ZORK, 'LICENSE.txt')), ('Microchess', (places.APPLE1, 'chess', 'LICENSE')),
-                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('Three of the Lisp programs', (places.programs('lisp'), 'NORVIG.TXT')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md'))))
+                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('Seven of the Pascal programs', (places.programs('pascal'), 'TEGA.TXT')), ('Three of the Lisp programs', (places.programs('lisp'), 'NORVIG.TXT')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md'))))
     assert '</script' not in theirs and page.count('</body></html>') == 1
     page = page.replace('</body></html>', f'<script type="text/plain" id="licences">{theirs}\n</script>\n</body></html>')
     with open(os.path.join(ROOT, 'simulator', 'index.html'), 'w', encoding='utf-8') as f:
