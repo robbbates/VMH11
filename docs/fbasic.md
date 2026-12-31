@@ -201,7 +201,7 @@ numbers have fractions, `/` gives a fraction, and overflow is error `OV`. And:
 
 ## Old listings
 
-290 old listings were run on 29 December 2026, from three collections on the web. None of them is kept here.
+290 old listings were run on 29 December 2026, from three collections on the web. 98 of the first are here: [the games, and what each is](../banks/languages/float-basic/ahl/README.md).
 
 | Collection | Listings | What stops them |
 |---|---|---|
@@ -495,4 +495,4 @@ The instruction set was not changed. These are what cost the most:
 
 The programs of its own are in [`banks/languages/float-basic/programs`](../banks/languages/float-basic/programs): `TEMPS` (Fahrenheit and Celsius), `PI`
 (three old ways to π), `STATS` (a mean and a standard deviation), `LOAN` (a loan's payments). On the page they are
-under **Decimal BASIC programs**, with ROM bank 1's, which run here too.
+under **Decimal BASIC programs**, with ROM bank 1's, which run here too, and the 98 games of [`ahl`](../banks/languages/float-basic/ahl/README.md).

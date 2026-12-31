@@ -5,3 +5,5 @@
 *.CH8 binary
 # Programs by other people, as they came: Windows is not to change the ends of their lines
 banks/computers/cpm-disk/others/** -text
+# As the book has them: see its readme
+banks/languages/float-basic/ahl/*.BAS -text

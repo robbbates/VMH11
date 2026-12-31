@@ -47,3 +47,4 @@ PDP8 = os.path.join(folder('pdp8'), 'software')
 PSYSTEM = os.path.join(folder('pascal'), 'psystem')
 ZORK = os.path.join(folder('zork'), 'stories')
 CHIP8 = os.path.join(folder('chip8'), 'software')
+AHL = os.path.join(folder('fbasic'), 'ahl')              # the games of BASIC Computer Games

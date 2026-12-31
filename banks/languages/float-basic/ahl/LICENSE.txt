@@ -1,0 +1,11 @@
+The games in this folder are from David H. Ahl's book BASIC Computer Games, Microcomputer Edition
+(Creative Computing Press, 1978). Ahl edited it. Many of the games were written by others, and what a
+listing says about its author still stands in it.
+
+On 15 June 2022 Ahl put all that he had written or edited in the public domain, whoever's name the
+copyright was in: his own, Creative Computing's, or that of the others who published it. He asks that it
+be used "for educational and historical purposes and not for profit or personal gain of others".
+His notice: https://discourse.codinghorror.com/t/updating-101-basic-computer-games-for-2022-and-beyond/7927/126
+
+The listings were typed in for https://github.com/coding-horror/basic-computer-games, and that project is
+in the public domain too (the Unlicense).

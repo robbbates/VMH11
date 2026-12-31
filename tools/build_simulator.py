@@ -356,6 +356,13 @@ def main():
                 'info': f'<b>{name}</b>, in BASIC with decimals: {tag}. {how}', 'src': read(places.programs('fbasic'), name + '.BAS'), 'keys': keys}
                for name, (tag, how, keys) in FBASIC.items()]
     groups.insert(2, {'group': 'Decimal BASIC programs', 'items': decimal})
+    # Ahl's games. The table in their readme has a line for each: the file, what it is, and how it goes
+    games = re.findall(r'^\| `(\w+)\.BAS` \| (.*?) \| (.*?) \|$', read(places.AHL, 'README.md'), re.M)
+    assert {f'{name}.BAS' for name, _, _ in games} == {file for file in os.listdir(places.AHL) if file.endswith('.BAS')}
+    groups.insert(3, {'group': 'BASIC Computer Games, 1978', 'items': [
+        {'id': f'ahl/{name}.BAS', 'name': f'{name} — {tag}', 'file': f'{name}.BAS', 'basic': True, 'fbasic': True,
+         'info': f'<b>{name}</b>, {tag}. {how} <i>Answer in capitals.</i>', 'src': read(places.AHL, name + '.BAS'), 'keys': [['Y E S', 'N O', ', Dot -'], NUMBERS]}
+        for name, tag, how in games]})
     b8s = {item['file']: item for group in groups for item in group['items'] if 'basic' not in item}
     lisp = [{'id': f'lisp/{name}.LSP', 'name': f'{name} — {tag}', 'file': f'{name}.LSP', 'lisp': True,
              'info': f'<b>{name}</b>, in Lisp: {tag}. {how}', 'src': read(places.programs('lisp'), name + '.LSP') + start + '\n', 'start': start, 'keys': keys}
@@ -428,7 +435,7 @@ def main():
         page = page.replace(f'/*{mark}*/', text)
     # the MIT licence wants its text to go along with every copy, and the page holds copies
     theirs = ''.join(f'\n\n{what}\n\n{read(*where)}' for what, where in (('Zork I, II and III', (places.ZORK, 'LICENSE.txt')), ('Microchess', (places.APPLE1, 'chess', 'LICENSE')),
-                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md'))))
+                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md'))))
     assert '</script' not in theirs and page.count('</body></html>') == 1
     page = page.replace('</body></html>', f'<script type="text/plain" id="licences">{theirs}\n</script>\n</body></html>')
     with open(os.path.join(ROOT, 'simulator', 'index.html'), 'w', encoding='utf-8') as f:

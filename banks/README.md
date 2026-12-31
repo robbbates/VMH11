@@ -7,7 +7,7 @@ Five toggles choose one of 32 ROM banks of 16K. The top two choose a shelf, and 
 | | **[`languages/`](languages)** | | | |
 | 0 | [`b8script`](languages/b8script) | [`b8script.asm`](languages/b8script/b8script.asm) | `utilities/`: four small programs that are in the ROM | [`interpreter.md`](../docs/interpreter.md) |
 | 1 | [`basic`](languages/basic) | [`basic.asm`](languages/basic/basic.asm) | `programs/` | [`basic.md`](../docs/basic.md) |
-| 2 | [`float-basic`](languages/float-basic) | [`fbasic.asm`](languages/float-basic/fbasic.asm), [`fbmath.asm`](languages/float-basic/fbmath.asm) | `programs/` | [`fbasic.md`](../docs/fbasic.md) |
+| 2 | [`float-basic`](languages/float-basic) | [`fbasic.asm`](languages/float-basic/fbasic.asm), [`fbmath.asm`](languages/float-basic/fbmath.asm) | `programs/`, and [98 games](languages/float-basic/ahl) | [`fbasic.md`](../docs/fbasic.md) |
 | 3 | [`pascal`](languages/pascal) | [`pascal.asm`](languages/pascal/pascal.asm) | [`psystem/`](languages/pascal/psystem/README.md): the UCSD p-System's disks. `programs/` | [`pascal.md`](../docs/pascal.md) |
 | 4 | [`lisp`](languages/lisp) | [`lisp.asm`](languages/lisp/lisp.asm), [`lisp-core.asm`](languages/lisp/lisp-core.asm) | `PRELUDE.LSP`, the library that is written in Lisp. `programs/` | [`lisp.md`](../docs/lisp.md) |
 | 5 | [`forth`](languages/forth) | [`forth.asm`](languages/forth/forth.asm), and [`kernel.fs`](languages/forth/kernel.fs), the part that is written in Forth. `tools/forth_rows.py` makes `words.asm` of it | [`programs/`](languages/forth/programs/README.md): Tetris and eleven more. `library/`: more words, for the card. [`tests/`](languages/forth/tests/README.md): the Forth 2012 test suite | [`forth.md`](../docs/forth.md) |
