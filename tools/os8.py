@@ -6,6 +6,7 @@
     python3 tools/os8.py add DISK NAME FILE             a text to it
     python3 tools/os8.py del DISK NAME
     python3 tools/os8.py make OCK-DIST.RK05             banks/computers/pdp8/software/os8.rk05.gz: see the readme there
+    python3 tools/os8.py more                           what is not DEC's, and the greeting, on to that same disk again
 
 DISK is an image, .rk05 or .rk05.gz. An RK05 has 203 cylinders of 2 tracks of 16 sectors: 6,496 sectors of 256 words. A word of 12 bits is
 two bytes in the image, low one first, as SIMH has it. On the card a drive is just the same, from sector 491,520 + 8,192 d.
@@ -160,12 +161,19 @@ class Disk:
         return False
 
     def add(self, name, text):
-        """A text, in the first free place that is big enough. One of the same name goes first."""
-        codes = [ord(c) | 128 for c in text.replace('\r', '').replace('\n', '\r\n')] + [0o232]
+        self.add_bytes(name, [ord(c) | 128 for c in text.replace('\r', '').replace('\n', '\r\n')])
+
+    def add_bytes(self, name, codes):
+        """Bytes, as from a paper tape. Ctrl-Z comes after the last one, for that is how OS/8 knows where they end."""
+        codes = [*codes, 0o232]
         codes += [0] * (-len(codes) % 384)
         words = []
         for a, b, c in zip(codes[::3], codes[1::3], codes[2::3]):
             words += [a | c >> 4 << 8, b | (c & 15) << 8]
+        self.add_words(name, words)
+
+    def add_words(self, name, words):
+        """Whole blocks, in the first free place that is big enough. A file of the same name goes first."""
         self.delete(name)
         half, name = self.split(name)
         stem, _, end = name.partition('.')
@@ -272,8 +280,20 @@ def make(dist):
     for name in NOT_DECS:
         if not disk.delete(name):
             raise ValueError(f'{name} is not on {dist}: is it another one?')
+    more(disk)
+    keep(disk)
+
+
+def more(disk):
+    """Our own files, and two programs whose authors let them be passed on."""
     for name, file in OURS.items():
         disk.add('RKB:' + name, open(os.path.join(places.programs('pdp8'), file)).read())
+    disk.add_bytes('RKB:CLASH.BN', open(os.path.join(SOFTWARE, 'clash', 'CLASH.BN'), 'rb').read())        # Chris Peters's chess
+    editor = open(os.path.join(SOFTWARE, 'e8', 'E8.SV'), 'rb').read()                                     # Bill Silver's editor
+    disk.add_words('RKA:E8.SV', list(struct.unpack(f'<{len(editor) // 2}H', editor)))
+
+
+def keep(disk):
     disk.wipe()
     assert not disk.wrong(), disk.wrong()
     path = os.path.join(SOFTWARE, 'os8.rk05.gz')
@@ -284,6 +304,10 @@ def make(dist):
 def main(args):
     if args[:1] == ['make'] and len(args) == 2:
         return make(args[1])
+    if args == ['more']:
+        disk = Disk(load(os.path.join(SOFTWARE, 'os8.rk05.gz')))
+        more(disk)
+        return keep(disk)
     if len(args) < 2 or args[0] not in ('dir', 'take', 'add', 'del'):
         sys.exit(__doc__)
     disk = Disk(load(args[1]))

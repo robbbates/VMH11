@@ -1,0 +1,8 @@
+From LICENSES.txt of https://github.com/dream-build-create/pdp8-chess, release v1.00, word for word:
+
+  machine\CLASH.BN
+        The CLASH chess program itself. Copyright (c) 2026 Chris Peters.
+        All rights reserved, except that this binary may be run, copied and
+        redistributed freely, unmodified, with this notice. The source is
+        not published at this time; it may be released later, under terms
+        to be decided then.

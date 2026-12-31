@@ -837,7 +837,14 @@ function* toOs8(keys) {
     if (m.steps > from + 20 * CLOCK) { say('OS/8 has not come to its dot. Press Reset, and pick it again.'); return; }
     yield;
   }
-  m.type(ascii(keys));
+  // a \n in it: the rest is for a program that takes no keys before it has said W> or the like
+  const [first, ...rest] = keys.split('\n');
+  m.type(ascii(first));
+  for (const more of rest) {
+    const typed = m.steps;
+    do yield; while (!(m.waits() && /> ?$/.test(unixLine())) && m.steps < typed + 60 * CLOCK);
+    m.type(ascii(more));
+  }
 }
 function command(it) {
   if (it.os8) {

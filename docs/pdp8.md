@@ -1,7 +1,7 @@
 # ROM bank 13: a PDP-8, and OS/8
 
 The machine becomes a PDP-8 with all the memory that one could have: 32K words of 12 bits. It has DEC's extended arithmetic, a terminal, and two RK05 disk drives on the SD
-card. It starts **OS/8**, DEC's system of the 1970s, with BASIC, FORTRAN IV, an assembler and two editors. **OS/8 is in this repository, and on the page.**
+card. It starts **OS/8**, DEC's system of the 1970s, with BASIC, FORTRAN IV, an assembler and two editors, and with chess and a screen editor by others. **OS/8 is in this repository, and on the page.**
 
 The PDP-8 came in 1965 and was the first small computer that sold by the ten thousand. It has eight instructions and one register. CP/M and MS-DOS look the way they do because
 people had used DEC's systems: `DIR`, a name with an ending, and a device with a colon come from there.
@@ -9,7 +9,8 @@ people had used DEC's systems: `DIR`, a name with an ending, and a device with a
 The source is [`pdp8.asm`](../banks/computers/pdp8/pdp8.asm), 7,486 bytes. **None of this has been near the board or a real card.** It runs in `tools/model.c` and on
 [the simulator page](../simulator/index.html).
 
-- [Start it](#start-it), [the dot](#the-dot), [BASIC](#basic), [FORTRAN](#fortran), [the PDP-8's own language](#the-pdp-8s-own-language), [the editor](#the-editor), [TECO](#teco)
+- [Start it](#start-it), [the dot](#the-dot), [BASIC](#basic), [FORTRAN](#fortran), [the PDP-8's own language](#the-pdp-8s-own-language), [the editor](#the-editor), [E8, a screen editor](#e8-an-editor-that-shows-what-you-do), [TECO](#teco)
+- [Chess](#chess)
 - [A second drive, and other disks](#a-second-drive-and-other-disks), [how fast it is](#how-fast-it-is)
 - [DEC's words](#decs-words), [how it works inside](#how-it-works-inside), and [one instruction from its fetch to the next](#one-instruction-from-its-fetch-to-the-next)
 - [Testing it](#testing-it), and [what was not tested](#what-was-not-tested)
@@ -114,6 +115,36 @@ It was made for paper, so it shows nothing unless asked. `#` is its prompt. You 
 | `2I`, `2C`, `2D` | Insert before line 2, change it, delete it. After `I` and `C` text follows, up to Ctrl-L |
 | `E` | Write the file, and back to the dot. Ctrl-C leaves without writing |
 
+## E8, an editor that shows what you do
+
+`R E8`: a screen editor in the manner of EMACS, by Bill Silver, 2020. The arrow keys work, and what you type is written where the cursor is.
+
+| Key | |
+|---|---|
+| Ctrl-X Ctrl-F | Open a file: it asks for the name. A new one if there is none |
+| Ctrl-X Ctrl-S | Save |
+| Ctrl-X Ctrl-W | Save under another name |
+| Ctrl-K | Takes away the rest of the line |
+| Ctrl-@, Ctrl-W, Ctrl-Y | Mark one end, take away what is between it and the cursor, put it back |
+| Ctrl-S | Search, letter by letter. (Ctrl-S holds the output everywhere else) |
+| **Ctrl-Z** | Leave. If something is not saved it asks: `Y` or `N` |
+
+A text may have 24,576 characters. [All of its keys](https://tangentsoft.com/e8/doc/trunk/doc/manual.md) are in its manual. So: `R E8`, type a BASIC program, Ctrl-X Ctrl-S, `GAME.BA`, Ctrl-Z, `EXE GAME.BA`.
+
+## Chess
+
+`EXE CLASH.BN`: Clash, by Chris Peters, of September 2026. It uses what fifty years have taught about chess, on a machine of 1965, with 16K words.
+
+| Type | |
+|---|---|
+| `PB`, `PW` | Clash plays black, or white. `PN`: nobody |
+| `E2E4` | Your move. `E7E8Q` makes a queen |
+| `BM`, `TM` | Quick, or careful. At `BM` a move takes some 20 seconds here, and otherwise 2 to 3 minutes. The first moves come from a book, at once |
+| `KB` | Shows what it is thinking |
+| `PO` | It goes on thinking while you do, and this puts that off |
+| `BD`, `RE` | The board; start again |
+| Ctrl-C | Back to the dot |
+
 ## TECO
 
 The other editor, of 1962. In the 1970s people wrote so many macros for it that they were given a name, Editor MACroS, and that was EMACS. Each command is a letter or two, and Escape ends a text. **Two Escapes do what you have typed.** It
@@ -143,8 +174,8 @@ $EX$$                                I and a text puts it in. EX writes the file
 
 What the page writes stays in the browser, sector by sector, and your own file is never changed. "Format" gives back the disk as it was.
 
-A disk image has two bytes to a word, low byte first: SIMH's and the PiDP-8/I's are so. **The PiDP-8/I project's own disk, `ock.rk05`, has much more on it:** FOCAL, chess, Adventure, games in BASIC, a C compiler.
-They are by many people, and I found no words of theirs that let them be passed on. So they are not here. [The readme of the disk](../banks/computers/pdp8/software/README.md) says how to build it, in some five minutes. All these programs were
+A disk image has two bytes to a word, low byte first: SIMH's and the PiDP-8/I's are so. **The PiDP-8/I project's own disk, `ock.rk05`, has much more on it:** FOCAL, the chess of 1974, Adventure, games in BASIC, a C compiler.
+They are by many people, and I found no words of all of them that let the programs be passed on. So they are not here. [The readme of the disk](../banks/computers/pdp8/software/README.md) says how to build it, in some five minutes. All these programs were
 played on this ROM.
 
 ## How fast it is

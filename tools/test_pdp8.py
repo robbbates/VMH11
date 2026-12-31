@@ -201,6 +201,15 @@ def hello():
     say('hello', err.splitlines()[-1])
 
 
+def more():
+    """What is not DEC's on the disk: Clash opens and answers from its book, and goes back to the dot. E8 writes a program, and BASIC runs it."""
+    text, err, out = run('more', 'EXE CLASH.BN\nPB\nE2E4\n^C\\n\nR E8\n10 PRINT "MADE WITH E8"\n20 END\n^X^S\\n\nE.BA\n^Z\\n\nEXE E.BA\n', ours())
+    for want in ('B> e7e5', 'MADE WITH E8'):
+        assert want in text, f'{want}\n{text[-3000:]}'
+    assert os8.Disk(drive(out, 0)).text('RKB:E.BA').startswith('10 PRINT')
+    say('more', 'chess answers a move, and a program written with E8 is saved and runs')
+
+
 def halves():
     """The study's session as two, each from a fresh disk, so that they can run side by side: Adventure's first start is a third of it all."""
     text = open(SESSION).read()
@@ -339,7 +348,7 @@ def simh(folder):
     print('\n'.join(at_once(do, ways)))
 
 
-ALL = [session, fuzz, devices, hello, full, power, pulled, second, nodisk, halt]
+ALL = [session, fuzz, devices, hello, more, full, power, pulled, second, nodisk, halt]
 
 
 def main(args):
