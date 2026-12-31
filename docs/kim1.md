@@ -303,7 +303,7 @@ WANT SIN-COS-TAN-ATN? Y     N leaves more room
 | A 6502, whose first ones had no `ROR` | A 65C02. The undocumented codes of the 6502 are other instructions here, or stop with their address on show |
 | You had to type in the vectors for ST and BRK first, and 00 at `00F1` | Both are there after power on |
 | The monitor is in ROM | It is in RAM, and comes back at every reset |
-| 1 MHz | [0.54 to 0.73 of that](#how-fast-it-is). Pauses and the digits take as long as they did |
+| 1 MHz | [0.58 to 0.78 of that](#how-fast-it-is). Pauses and the digits take as long as they did |
 | Two timers | One. The second to be started stops the first. It takes 1.00 to 1.11 of its time |
 | A timer can interrupt, by a wire from PB7 | It can't. The book's clock needs that wire, and does not run |
 | The loudspeaker at port `$1700` | Nothing is on that port. What is stored there reads back |
@@ -338,7 +338,7 @@ A program that runs for any time at all has a loop, and a loop has a jump backwa
 | Let the UART send, and see when it is done | Little | It would fill the terminal with junk |
 | Only the reset button stops a program | Nothing | No timers, and where it was is lost |
 
-Where the waiting is all that matters, it is counted in steps: `SCANDS` takes 3,085 microseconds, and lighting one digit 505. A read of a timer counts as time too. So a pause takes 0.99 to 1.11 of what it should: 14 were tried.
+Where the waiting is all that matters, it is counted in steps: `SCANDS` takes 3,085 microseconds, and lighting one digit 505. A read of a timer counts as time too. So a pause takes 0.96 to 1.06 of what it should: 14 were tried.
 
 ### One store to `$1742`, step by step
 
@@ -350,18 +350,18 @@ The program is `LDA #$3F`, `STA $1740`, `STX $1742`, with X = 9: a 0 in the firs
 
 | Steps | Where | What happens |
 |---|---|---|
-| 1 to 5 | [the 6502's fetch](apple1.md#one-instruction-from-its-fetch-to-the-next) | The code is `$8E`. `LMPD` jumps to `$0E8E`, where `STX` is |
-| 6 to 22 | `ABSA` | The two bytes after it go to `TL` = `$42` and `TH` = `$17` |
-| 23 to 29 | | X goes to `VV`, and on to `STOIO` |
-| 30 to 36 | `STOIO` | Is `TH` the page `$17`? **Every such store asks this,** and with a no it costs nothing more than the Apple 1's: that one asks for its own page here |
-| 37 to 45 | `STOIOS` | Yes. Is it a timer? `$42` AND `$B4` is 0, and a timer has 4. No |
-| 46 to 54 | | Is it one of `$1740` to `$1743`? Yes |
-| 55 to 60 | | `CALL EVENT` |
-| 61 to 77 | `EVENT` | `T` and `CLK` are the time. Are they as at the last store? **Yes: the `STA $1740` was only just now.** Nobody saw what the port held between the two. Nothing to do |
-| 78 to 84 | | Back |
-| 85 to 96 | `STO3S` | The 9 goes into the RAM byte at `$1742`, so that the port reads back, and on to the next instruction |
+| 1 to 3 | [the 6502's fetch](apple1.md#one-instruction-from-its-fetch-to-the-next) | The code is `$8E`. The end of the `STA` before jumps to `$0E8E`, where `STX` is |
+| 4 to 19 | `ABSA` | `NXA` fetches each of the two bytes after it: they go to `TL` = `$42` and `TH` = `$17`. PC is on the last one now |
+| 20 to 26 | | X goes to `VV`, and on to `STOIO` |
+| 27 to 33 | `STOIO` | Is `TH` the page `$17`? **Every such store asks this,** and with a no it costs nothing more than the Apple 1's: that one asks for its own page here |
+| 34 to 42 | `STOIOS` | Yes. Is it a timer? `$42` AND `$B4` is 0, and a timer has 4. No |
+| 43 to 51 | | Is it one of `$1740` to `$1743`? Yes |
+| 52 to 57 | | `CALL EVENT` |
+| 58 to 74 | `EVENT` | `T` and `CLK` are the time. Are they as at the last store? **Yes: the `STA $1740` was only just now.** Nobody saw what the port held between the two. Nothing to do |
+| 75 to 81 | | Back |
+| 82 to 91 | `STO3S` | The 9 goes into the RAM byte at `$1742`, so that the port reads back, and `NXD` goes on to the next instruction |
 
-**96 steps,** 13 microseconds. A store to other RAM takes 64.
+**91 steps,** 12 microseconds. A store to other RAM takes 59.
 
 Then the program waits, and its loops move `T`. At the next store to the port `EVENT` finds that the time is another one. Now it looks at what the port held all that while: `$3F` in digit 9. The digits are 9, 11, 13 and so on, so that is the first. Three things can be:
 
@@ -387,17 +387,17 @@ A KIM-1 ran at 1 MHz. A step is 1/7.3728 of a microsecond.
 
 | The 65C02's test programs | Share of a KIM-1's speed | Steps, against the Apple 1's ROM |
 |---|---|---|
-| Every instruction | 0.56 | + 0.6% |
-| What only the 65C02 has | 0.66 | + 0.5% |
-| Decimal | 0.75 | + 0.6% |
+| Every instruction | 0.58 | + 0.6% |
+| What only the 65C02 has | 0.69 | + 0.6% |
+| Decimal | 0.78 | + 0.6% |
 
 That last column is all that the ports, the timers and `S` cost. Instruction by instruction:
 
 | | Apple 1 | KIM-1 |
 |---|---|---|
-| `JMP nn` | 26 steps | 34, and a tick now and then |
+| `JMP nn` | 24 steps | 31, and a tick now and then |
 | A branch that is taken, backwards | | 10 more |
-| `BRA`, `BBR` and `BBS`, taken forwards | 14, 32, 33 | 1 more |
+| `BRA`, `BBR` and `BBS`, taken forwards | 13, 31, 32 | 1 more |
 | All others | | The same |
 
 | What touches the KIM-1's own | Steps |
@@ -408,9 +408,9 @@ That last column is all that the ports, the timers and `S` cost. Instruction by 
 | `STA $1707`: start a timer | 393 |
 | `LDA $1707`: is it over? | 119 |
 | `LDA $1740`: a row of keys | 166 |
-| `LDA` of an address whose low half could be a port's: `$00` to `$07`, `$40` to `$47` | 74, where another takes 28 |
+| `LDA` of an address whose low half could be a port's: `$00` to `$07`, `$40` to `$47` | 74, where another takes 27 |
 
-This last table is from before the instructions `LMPA` and `LMPD`. Each of these takes a few steps less now.
+This last table is from before the instructions `LMPA`, `LMPD`, `NXA` and `NXD`. Each of these takes up to 10 steps less now.
 
 `python3 tools/test_kim1.py speed` prints every instruction.
 
@@ -425,7 +425,7 @@ python3 tools/test_simulator.py kim1              the page's machine and its TM1
 NODE_PATH=$(npm root -g) node tools/test_page.js --kim1
 ```
 
-The ROM is 11,277 bytes of 16,384. The monitor is 1,523 bytes of its 2,048, and 328 more are at `$1400`.
+The ROM is 11,011 bytes of 16,384. The monitor is 1,523 bytes of its 2,048, and 328 more are at `$1400`.
 
 [`simulator/index.html`](../simulator/index.html) has it all, with the panel: click its keys, or type. "Unplug the panel" shows it as it is with the terminal alone. The list presses the keys for you. The panel's 32 lights and its knob are only drawn there.
 

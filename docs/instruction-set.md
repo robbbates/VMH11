@@ -24,7 +24,7 @@ So the names that a program uses most go into the first 16 cells. The assembler 
 |---|---|
 | All 16 | `LDA r`, `STA r`, `INC r`, `ADDS r`, `LML r,#p` |
 | 0 to 7, for values | `STC v,#n`, `XOR v`, `ADCS v` |
-| 8 to 15, for pointers | `LML i`, `POP i`, `STA (i)` |
+| 8 to 15, for pointers | `NXA i`, `NXD i`, `LML i`, `POP i`, `STA (i)` |
 
 For anything else, name them as cells: it works the same, and takes a byte and a step more. So a stack's pointer goes into 8 to 15, and a number that is
 added to or compared into 0 to 7.
@@ -34,9 +34,11 @@ added to or compared into 0 to 7.
 | Code | What it holds |
 |---|---|
 | `$80` to `$FF` | The first digit is the instruction, and the second is the register: `$93` is `STA 3`. With `$D`, `$E` and `$F` it matters if the register is below 8: `$E3` is `XOR 3`, and `$EB` is `POP 11` |
-| `$00` to `$47` | The last three bits are the function, or the condition of a jump: `$1C` is `$18` + 4, `ADD cell` |
-| `$48` to `$64` | One instruction each, but for `$5E`, which is free |
-| `$65` to `$7F` | Free: with `$5E` it is 28 codes. What they do is not defined, and the assembler never writes them |
+| `$70` to `$7F` | `NXA` and `NXD`. The last three bits are the register, from 8 on: `$72` is `NXA 10` |
+| `$00` to `$17`, `$20` to `$3F`, `$60` to `$6F` | The last three bits are the function, or the condition of a jump: `$6C` is `$68` + 4, `ADD cell` |
+| `$18` to `$1F`, `$40` to `$5F` | One instruction each, and 12 of them are free. What a free one does is not defined, and the assembler never writes it |
+
+The codes stand in no order that would help a reader: they were chosen so that the machine needs few gates for them. [The cheat sheet](cheat-sheet.md#from-a-code-to-its-instruction) goes from a code to its instruction.
 
 ## The functions
 
@@ -95,24 +97,42 @@ Instructions that touch no RAM leave it alone.
 | A fixed address | `LML #n,#p` | 3 | 3 |
 | Where a pointer of two registers points, low half first | `LDA X`, `LMP` | 2 | 5 |
 | The same, and take the byte there | `LDA X`, `LMPA` | 2 | 6 |
-| The same, and jump by the byte there | `LDA X`, `LMPD` | 2 | 7 |
-| The byte after that, moving the pointer on | `INC X`, `LMP` | 2 | 6 |
+| The same, and jump by the byte there | `LDA X`, `LMPD` | 2 | 6 |
+| **The byte after that, moving the pointer on, and take it** | **`NXA X`** | **1** | **6** |
+| **The same, and jump by it** | **`NXD X`** | **1** | **6** |
+| The same three, by hand, for a pointer that is not in 8 to 15 | `INC X`, `LMP` and what follows | 2 | 6 to 7 |
 
 The fewer bytes and steps are for a register. **`LMP`** takes the high half from the RAM byte at MAR and the low half from A. After `LDA X` or `INC X`, A is the pointer's low half and MAR is on
-its high half, so everything is in place. That pair is how an interpreter goes to its program's next byte. Once in 256 times the low half comes round to 0, and
-the high half has to move on too: `JZ` finds that, for A is 0 then.
+its high half, so everything is in place.
 
-**`LMPA` is `LMP` and `LDA M+` in one, and `LMPD` is `LMP` and [`DISP`](#jumps) in one.** Each is a byte and a step less than the two. `LMPD` takes `JNZ` or `JNC` as `DISP` does: `INC X`, `LMPD JNZ` goes to the
-next instruction of an interpreter, and falls through when the low half has come round to 0. When it falls through, MAR has moved on past the byte, just as after `LMP`, `DISP JNZ`.
+**`NXA i` goes to the next byte.** It adds 1 to the pointer in registers i and i + 1, all sixteen bits of it, points MAR there and takes the byte. MAR is behind that byte afterwards, and the carry
+is as it was. This is what an interpreter does all day, with the program that it reads.
 
-| Two | One |
+**`NXD i` goes to the next byte and jumps by it,** as [`DISP`](#jumps) does. **Once in 256 bytes it does not jump.** The pointer has come to a new page then, and there was no step left to do both. So `NXD` does what `NXA` does, with the
+byte in A, and the program goes on behind it. There has to be what ends the job:
+
+```
+        NXD PTR         ; to the next byte's handler
+        LDA PTR         ;   (once in 256 times it comes by here: the pointer has moved, and only the jump is wanted)
+        LMPD
+```
+
+An interpreter needs those two lines once, and each of its handlers ends with `NXD PTR` and a short jump to them, or has them behind it.
+
+**`LMPA` is `LMP` and `LDA M+` in one, and `LMPD` is `LMP` and `DISP` in one.** Each is a byte and a step less than the two. They are for a pointer that is to stay where it is, or that a program has set anew.
+`LMPD` takes `JNZ` or `JNC`: `INC X`, `LMPD JNZ` goes to the next instruction of an interpreter, and falls through when the low half has come round to 0. It is [the one jump that listens](#jumps) if somebody asks.
+When it falls through because the condition is false, MAR has moved on past the byte, just as after `LMP`, `DISP JNZ`.
+
+| By hand | One |
 |---|---|
+| `INC i`, a jump for the new page, `LMPA` | `NXA i` |
+| `INC i`, `LMPD JNZ` | `NXD i` |
 | `LMP`, `LDA M+` | `LMPA` |
 | `LMP`, `DISP` | `LMPD` |
 | `LMP`, `DISP JNZ` | `LMPD JNZ` |
 | `LMP`, `DISP JNC` | `LMPD JNC` |
 
-The two are still right where a program jumps to the second of them. `tools/asm.py --pairs` lists where they stand in a source.
+What stands on the left is still right where a program jumps into the middle of it. `tools/asm.py --pairs` lists where they stand in a source.
 
 ## Stacks
 
@@ -139,10 +159,11 @@ That is with SP in an index register. In any other cell each instruction takes a
 byte of the page that its own second byte is in. A source says `JZ X`, and the assembler writes the short one where it can.
 
 **`DISP`** jumps by one byte of RAM, the one at MAR. The page is its low five bits, and the low byte is all of it: the byte `$A5` is a jump to `$05A5`. It takes a condition,
-and MAR moves on whether it jumps or not. This is how a program in RAM picks what the ROM does next. `LMPD` points MAR there first.
+and MAR moves on whether it jumps or not. This is how a program in RAM picks what the ROM does next. It takes 2 steps, one of them to read the byte. `LMPD` points MAR there first, and `NXD` moves a pointer on to it.
 
-**A `DISP` that would go may stay, if somebody asks.** With `JNZ`, `JNC`, `JCZ` or `JNN` it looks at `/IRQ` and the UART's interrupt line. If either asks, it does not jump, and the program goes on behind it. MAR
-has not moved then: it is still on the byte, where it would be one further if the condition had been false. Nothing asks today, so no ROM looks which of the two it was.
+**An `LMPD JNZ` or `LMPD JNC` that would go may stay, if somebody asks.** They look at `/IRQ` and the UART's interrupt line. If either asks, they do not jump, and the program goes on behind them. MAR
+has not moved then: it is still on the byte, where it would be one further if the condition had been false. Nothing asks today, so no ROM looks which of the two it was. **`LMPD`, `DISP` and `NXD` never listen.** So an interpreter that wants
+to be asked goes to its next instruction with `NXD` where the program runs straight on, and with `LMPD JNZ` after a jump: every loop has one.
 
 ### Places
 
@@ -210,10 +231,10 @@ CALL.
 
 | Written | Becomes | |
 |---|---|---|
-| `CALL X` | `62`, `R_X`, page back, low byte back, page of X, low byte of X | 6 bytes, 6 steps. A is left alone |
+| `CALL X` | `1D`, `R_X`, page back, low byte back, page of X, low byte of X | 6 bytes, 6 steps. A is left alone |
 | `CALL X,Y` | the same | X returns to Y instead of here |
 | `CALL X/Y` | the same | X is entered at Y, its other way in. The way back still goes in X's cells |
-| `RET X` | `63`, `R_X` | 2 bytes, 4 steps |
+| `RET X` | `1A`, `R_X` | 2 bytes, 4 steps |
 
 `R_X` is a pair of cells that belongs to X: page, then low byte. So a routine cannot call itself, even through another one. The assembler gives one pair to several routines if no
 two of them are ever under way at the same time.
@@ -226,9 +247,9 @@ ROM cannot be read as data. A table or a text is stored by the program, a byte a
 
 | | Code | Bytes for n |
 |---|---|---|
-| `STI #n` | `59 nn` | 2 n |
-| A block: bytes until the first 0, which is stored too | `5D ... 00` | n + 1 |
-| `STC`: one or two bytes to a cell, by its name | `60 cc nn`, `61 cc aa bb`, or `D0`+v `nn` | 3, 4, or 2 |
+| `STI #n` | `44 nn` | 2 n |
+| A block: bytes until the first 0, which is stored too | `42 ... 00` | n + 1 |
+| `STC`: one or two bytes to a cell, by its name | `54 cc nn`, `55 cc aa bb`, or `D0`+v `nn` | 3, 4, or 2 |
 
 ## The UART
 

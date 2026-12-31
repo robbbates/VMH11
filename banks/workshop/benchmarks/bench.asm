@@ -131,9 +131,10 @@ TIMES   = 256           ; a cell that is TIMES-n is 0 after n INCs
         STA LCR
         LDA #$22
         STA MCR
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         AT   TXT
 M_HI    = HERE
-        TEXT "\r\nVMH11 BENCH, in the machine's own code\r\n"
+        TEXT "VMH11 BENCH, in the machine's own code\r\n"
         TEXT "S sieve x 10  M Mandelbrot  P pi  1-7 Rugg and Feldman x 100\r\n\0"
 M_ASK   = HERE
         TEXT "\r\n> \0"

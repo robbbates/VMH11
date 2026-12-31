@@ -9,7 +9,8 @@ RAM, and the number of steps. In every step exactly one block may talk. The mode
 is the instruction set in plain Python, and knows nothing of steps or lines but how many steps an
 instruction takes. All of RAM is RAM here: the UART is left out.
 
-In three instructions of ten, /IRQ or the UART's INTR asks. That may change what a DISP or LMPD with F0 on does, and nothing else.
+In three instructions of ten, /IRQ or the UART's INTR asks. That may change what an LMPD with F0 on does, and nothing else.
+Half of the NXA and NXD are given a pointer to the last byte of a page, so that they have to carry.
 
 And while /RST is low, no number that S0-S5 can spell may write.
 """
@@ -84,6 +85,23 @@ def model(rom, ram, pc, a, cy, mar, asks=False):
     f = code & 7 if f is None else f
     what, count = c.written, c.steps
     jump = [1, cy or a == 0, a == 0, a != 0, cy, not cy, a >> 7, not a >> 7][f]
+    if what[:2] == 'NX':                            # NXA and NXD: add 1 to the pointer in register i, and read what it points at. It has 8 codes, for 8 to 15
+        mar = 0xFE08 | code & 7
+        a = ram[mar] + 1 & 255                      # the low half
+        store(a)
+        crossed = not a
+        if crossed:                                 # it was the last byte of a page: 1 for the high half too
+            a = ram[mar] + 1 & 255
+            ram[mar] = a
+            mar = a << 8
+        else:
+            mar = ram[mar] << 8 | a
+        byte = take()
+        if what == 'NXD i' and not crossed:
+            pc = (byte & 31) << 8 | byte            # NXD goes there, as LMPD does, and A is the low half
+        else:
+            a = byte                                # NXA, and an NXD that crossed: A = the byte
+        return pc, a, cy, mar, int(count)
     if code >= 0x80:                                # a register: MAR is on it, and the rest is an M+ instruction
         mar = 0xFE00 | code & 15
         what = {'LDA r': 'op M+', 'XOR v': 'op M+', 'STA r': 'STA M+', 'STC v,#n': 'STI #n', 'LML i': 'LML M+', 'LML r,#p': 'LML M+,#p',
@@ -120,7 +138,7 @@ def model(rom, ram, pc, a, cy, mar, asks=False):
     elif kind in ('DISP', 'LMPD'):
         if kind == 'LMPD':                          # LMP, and then DISP
             mar = ram[mar] << 8 | a
-        if not (asks and f & 1):                    # (if somebody asks, one with F0 on does nothing. MAR does not count either)
+        if not (asks and f & 1 and kind == 'LMPD'): # (if somebody asks, one with F0 on does nothing. MAR does not count either)
             byte = take()
             pc = (byte & 31) << 8 | byte if jump else pc
     elif kind == 'LMPA':                            # LMP, and then LDA M+
@@ -208,25 +226,29 @@ def main(count=20000, seed=1):
     print(f'{quiet_in_reset()} steps write, and none of them while /RST is low')
     random.seed(seed)
     looks = one_bit()
-    if looks != ['disp_page']:
+    if looks != [steps.KNOCK]:
         sys.exit(f'WRONG: SEQ looks at /IRQ and INTR in {looks}')
-    print('SEQ looks at /IRQ and INTR in disp_page only, and they change one bit')
+    print(f'SEQ looks at /IRQ and INTR in {steps.KNOCK} only, and they change one bit')
     for _ in range(300):
         Board()
     board, seen = Board(), collections.Counter()
     ram, used = list(board.ram), [i for i, c in enumerate(CODES) if c]
     others = [i for i in used if i < 128]
-    stayed = 0
+    walks = [i for i in used if CODES[i][0].written[:2] == 'NX']
+    stayed = crossed = 0
     for n in range(count):
         before = board.registers()
-        code = random.choice(random.choice((used, others)))
+        code = random.choice(random.choice((used, others, walks) if n % 4 == 0 else (used, others)))
         board.rom[before[0]] = code
         if random.random() < 0.3:                   # bytes where things happen: ends of pages, 0, the UART's addresses
             board.rom[before[0] + random.randrange(1, 4) & 16383] = random.choice((0, 1, 255, 254, 0xEF, 0xF0, 0xF7))
+        if code in walks and random.random() < 0.5:
+            ram[0xFE08 | code & 7] = board.ram[0xFE08 | code & 7] = 255
+        crossed += code in walks and ram[0xFE08 | code & 7] == 255
         irq, intr = random.choice(((False, False), (False, True), (True, True))) if random.random() < 0.3 else (True, False)
         board.net['IRQ'], board.net['INTR'] = irq, intr         # the pins' levels: /IRQ asks when it is low, INTR when it is high
         asks = not irq or intr
-        stayed += asks and CODES[code][0].step in ('disp_page', 'lmpd_marh') and (code & 7 if CODES[code][1] is None else CODES[code][1]) & 1
+        stayed += asks and CODES[code][0].step == 'lmpd_marh' and (code & 7 if CODES[code][1] is None else CODES[code][1]) & 1
         want, took = model(board.rom, ram, *before, asks), 0
         while True:
             board.step()
@@ -242,7 +264,7 @@ def main(count=20000, seed=1):
                      f'  RAM {"the same" if ram == board.ram else "differs"}, IO {board.net["IO"]}')
         seen[code] += 1
     print(f'{count:,} instructions, {board.steps:,} steps, 300 power-ups: all right. {len(seen)} of {len(used)} codes, each {min(seen.values())} times or more')
-    print(f'{stayed} times a DISP or LMPD with F0 on met a line that asked, and stayed')
+    print(f'{stayed} times an LMPD with F0 on met a line that asked, and stayed. {crossed} times NXA or NXD went over the end of a page')
 
 
 if __name__ == '__main__':

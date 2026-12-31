@@ -16,7 +16,7 @@ WIRES = {
     'ALUL': {f'Q{i}': f'D{i}' for i in range(4)},   # A's outputs are on the data bus
     'ALUH': {f'Q{i}': f'D{i}' for i in range(4, 8)},
 }
-INSIDE = {'P2', 'P3', 'P4', 'C1', 'C2', 'C3', 'C5', 'C6', 'C7'}     # used only inside a chip
+INSIDE = {'P0', 'P1', 'P2', 'P3', 'C1', 'C2', 'C3', 'C5', 'C6', 'C7'}     # used only inside a chip
 
 GAL_REFS = {'PCL': 'U1', 'PCH': 'U2', 'SEQ': 'U3', 'CTL': 'U4', 'ALUL': 'U5', 'ALUH': 'U6', 'MARL': 'U7', 'MARH': 'U8'}
 

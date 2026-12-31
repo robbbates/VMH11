@@ -8,3 +8,5 @@ ext/
 # builds that only the tests and the stepper want: tools/build_roms.sh makes them
 banks/languages/b8script/b8script-*
 banks/languages/lisp/lisp-stress.*
+# what the assembler makes on the way to files/SHEET.SYS
+banks/workshop/sheet/sheet.card

@@ -128,7 +128,7 @@ Peter Jennings's program of 1976, the first chess program that was sold for a mi
 So `C`, `P`, your move, `P`, your move, `P`. The three numbers under the board are the last move: the piece, from, and to. `FF FF FF` is the machine giving up.
 It does not take *en passant* or turn a pawn into a queen. It castles only out of its opening book, says the original manual: then it moves the king two squares, and you move its rook. And it does not mind what you do: a move of yours that is not allowed is made all the same. To castle, move the king and then the rook.
 
-**It thinks for about a minute a move,** and up to 107 seconds in the eight games that were timed: 0.90 of a real Apple 1's speed. The first moves are from its opening book and come at once. Two bytes make it faster, and it plays worse for it. Type them at the monitor, before `1000R`:
+**It thinks for about a minute a move,** and up to 107 seconds in the eight games that were timed: 0.90 of a real Apple 1's speed then, and some 3% more since the machine got `NXD`. The first moves are from its opening book and come at once. Two bytes make it faster, and it plays worse for it. Type them at the monitor, before `1000R`:
 
 | Level | Type | Two moves that took 94 s |
 |---|---|---|
@@ -240,17 +240,19 @@ Counted in steps, at 7.3728 MHz. A real Apple 1 ran at 1.0227 MHz and lost 4 clo
 | Power on or reset, no card, or `WOZMON.A1` on it: `\` | 0.10 s | |
 | The same with a formatted card that has no `WOZMON.A1` | up to 0.7 s: all of the directory is looked at | |
 | Load BASIC from the card | 1.1 s | |
-| BASIC: `FOR I=1 TO 1000:NEXT` | 1.08 s | 0.98 s |
-| 100 sines | 3.3 s | 2.9 s |
-| 100 square roots | 6.0 s | 5.3 s |
-| Rugg and Feldman's benchmark 7, from 1977 | 50 s | 47 s |
+| BASIC: 100 sines | 3.1 s | 2.9 s |
+| 100 square roots | 5.6 s | 5.3 s |
+| Rugg and Feldman's benchmark 7, from 1977 | 46.6 s | 47.0 s |
+| B8Script: `SIEVE`, one turn | 87 s | 87 s |
+| B8Script: `MANDEL` | 129 s | 128 s |
 | Paste 15,872 characters into the monitor | 3.8 s | |
 
 | All of a program | Steps for an instruction | Of a real Apple 1's speed |
 |---|---|---|
-| BASIC, 100 sines and 100 square roots | 29.6 | **0.88** |
-| B8Script: MANDEL | 26.5 | **0.95** |
-| Klaus Dormann's test, which is mostly `PHP`, `BVC` and `CMP` | 41.2 | 0.58 |
+| BASIC, 100 sines and 100 square roots | 28.0 | **0.93** |
+| BASIC, Rugg and Feldman's benchmark 7 | 24.9 | **1.01** |
+| B8Script: MANDEL, SIEVE and PI | 25.0 to 25.7 | **0.99** |
+| Klaus Dormann's test, which is mostly `PHP`, `BVC` and `CMP` | 39.7 | 0.61 |
 
 ## How a 6502 is made
 
@@ -278,12 +280,16 @@ Four ideas hold it up.
 | `05AA` | `97` | `STA NR` | 2 | and to the negative flag: that is this byte's top bit |
 | `05AB` | `08 02` | `LDA #2` | 2 | The instruction was two bytes long |
 | `05AD` | `B0` | `ADDS PCL` | 3 | A and PCL = PCL + 2 = `$02`. MAR is left on the next cell, which is PCH |
-| `05AE` | `55` | `LMPD JNC` | 5 | MAR's high half = the byte at MAR, PCH: `$03`. Its low half = A. MAR is `$0302`. And no carry: so jump to the place that the code at `$0302` names. MAR is `$0303` |
-| | | | **21** | A real one took 3 clocks, and 21 steps are 2.7 of those |
+| `05AE` | `45` | `LMPD JNC` | 4 | MAR's high half = the byte at MAR, PCH: `$03`. Its low half = A. MAR is `$0302`. And no carry: so jump to the place that the code at `$0302` names. MAR is `$0303` |
+| | | | **20** | A real one took 3 clocks, and 20 steps are 2.6 of those |
 
 Had the sum carried, the program would have gone into its next page. `LMPD JNC` then points MAR and does not jump, and the jump after it goes to put PCH right. So that test costs no steps.
 
-Half of it, 10 steps, is the way to the next instruction. An instruction of one byte has 8: `INC PCL` in place of the first two.
+Nearly half of it, 9 steps, is the way to the next instruction. An instruction of one byte has 6: `NXD PCL` adds one to PC, all 16 bits of it, points MAR there and jumps. Once in 256 bytes PC comes to a new page. `NXD` has no step left to jump
+then, so it goes on with the instruction behind it, which does.
+
+**Why not for `LDA $12` too?** `NXA` could fetch the `$12` and `NXD` end it: 6 steps and 6. `LDA M+`, which takes the byte that MAR is on anyway, and `LDA #2`, `ADDS PCL`, `LMPD JNC` are 2 and 9. **But an address of two bytes** has to be put away byte by byte, and each time MAR leaves the program. There `NXA`, `NXA`,
+`NXD` save 4 steps: `STA $1234`, `LDA $1234,X` and the like go that way. So does a branch that is taken, for PC has to go to the offset anyway: it saves 3.
 
 ### A store has to borrow
 
@@ -298,7 +304,7 @@ No page is the ROM's own but `$FE`, and there the cells are. So a byte of the 65
 4. store A;
 5. put the borrowed byte back.
 
-That is 37 steps of the 64. With a page of the ROM's own there is nothing to keep and put back. Page `$D1` stays with the programs all the same, for it gains little. Who wants to see: `python3 tools/asm.py banks/computers/apple1/apple1.asm --set OWNPAGE` makes a ROM that keeps page `$D1`:
+That is 37 steps of the 59. With a page of the ROM's own there is nothing to keep and put back. Page `$D1` stays with the programs all the same, for it gains little. Who wants to see: `python3 tools/asm.py banks/computers/apple1/apple1.asm --set OWNPAGE` makes a ROM that keeps page `$D1`:
 
 | | As it is | With a page of its own |
 |---|---|---|
@@ -309,6 +315,8 @@ That is 37 steps of the 64. With a page of the ROM's own there is nothing to kee
 | B8Script, MANDEL | 0.952 | 0.964 |
 | RAM that programs can't have | page `$FE` | pages `$FE` and `$D1` |
 
+(Measured before `NXA` and `NXD`. They take 5 to 10 steps off the first two rows in both columns, and one off the third.)
+
 ### The flags
 
 | | |
@@ -318,13 +326,13 @@ That is 37 steps of the 64. With a page of the ROM's own there is nothing to kee
 | Overflow | Three bytes: the number that was added, the sum, and the carry before it. `BVC`, `BVS` and `PHP` work the flag out from them. Programs almost never ask |
 | Decimal, interrupts | A cell each |
 
-`PHP` puts the byte together, in 76 to 91 steps. `SBC` is an `ADC` of the byte upside down, as it is on the chip.
+`PHP` puts the byte together, in 74 to 89 steps. `SBC` is an `ADC` of the byte upside down, as it is on the chip.
 
 **The 16 registers** are the cells whose instructions are a byte and a step shorter. They went to what programs use most: PC, the flags, the 6502's A, X, Y and S, the address being put together, and the store's two. The source lists them with the reasons.
 
 ### Sizes
 
-7,177 bytes of 16,384, with 9,207 free. The busy instructions stand whole in their places as before. What does not fit goes above `$2000`.
+6,911 bytes of 16,384, with 9,473 free. The busy instructions stand whole in their places as before. What does not fit goes above `$2000`.
 
 | | Bytes |
 |---|---|
@@ -349,7 +357,7 @@ That is 37 steps of the 64. With a page of the ROM's own there is nothing to kee
 
 1,329 bytes in RAM cost 1,708 in the ROM because ROM can't be read as data: each byte is stored by an instruction, in rows of 21.
 
-(The table is from before `LMPA` and `LMPD`. They took 225 bytes off, one here and one there, most of them in loads, stores and sums.)
+(The table is from before `LMPA` and `LMPD`. They took 225 bytes off, and `NXA` and `NXD` 205 more, one here and one there, most of them in loads, stores and sums.)
 
 ## The speed of each instruction
 
@@ -357,39 +365,39 @@ Steps, and beside them the speed against a real Apple 1, where 7.7 steps are one
 
 | | `#n` | zp | zp,X | nn | nn,X | (zp),Y | (zp,X) | (zp) |
 |---|---|---|---|---|---|---|---|---|
-| `LDA`, `LDX`, `LDY` | 18: 0.85 | 21: 1.10 | 26: 1.18 | 28: 1.10 | 43: 0.71 | 39: 0.98 | 43: 1.07 | 34: 1.13 |
-| `STA` |  | 21: 1.10 | 24: 1.28 | 64: 0.48 | 73: 0.53 | 77: 0.60 | 74: 0.62 | 71: 0.54 |
-| `STZ` |  | 15: 1.54 | 20: 1.54 | 73: 0.42 | 78: 0.49 |  |  |  |
-| `EOR`, `ORA` (`AND`: 1 more) | 20: 0.77 | 23: 1.00 | 28: 1.10 | 30: 1.02 | 45: 0.68 | 41: 0.94 | 45: 1.02 | 36: 1.07 |
-| `BIT` | 17: 0.90 | 27: 0.85 | 32: 0.96 | 34: 0.90 | 49: 0.63 |  |  |  |
-| `CMP` | 27: 0.57 | 30: 0.77 | 35: 0.88 | 37: 0.83 | 52: 0.59 | 48: 0.80 | 52: 0.89 | 43: 0.89 |
-| `ADC` | 42: 0.37 | 45: 0.51 | 54: 0.57 | 55: 0.56 | 71: 0.43 | 67: 0.57 | 71: 0.65 | 62: 0.62 |
-| `SBC` | 44: 0.35 | 47: 0.49 | 56: 0.55 | 57: 0.54 | 73: 0.42 | 69: 0.56 | 73: 0.63 | 64: 0.60 |
-| `INC`, `DEC` |  | 20: 1.92 | 25: 1.84 | 22: 2.10 | 44: 1.22 |  |  |  |
-| `ASL` |  | 35: 1.10 | 38: 1.21 | 93: 0.50 | 95: 0.57 |  |  |  |
-| `LSR` |  | 38: 1.01 | 41: 1.12 | 95: 0.49 | 97: 0.55 |  |  |  |
-| `ROL` |  | 39: 0.98 | 42: 1.10 | 97: 0.48 | 99: 0.54 |  |  |  |
-| `ROR` |  | 40: 0.96 | 43: 1.07 | 97: 0.48 | 99: 0.54 |  |  |  |
-| `TSB`, `TRB` |  | 32: 1.20, 38: 1.01 |  | 89: 0.52, 92: 0.50 |  |  |  |  |
-| `SMB`, `RMB` |  | 18: 2.13, 26: 1.48 |  |  |  |  |  |  |
+| `LDA`, `LDX`, `LDY` | 17: 0.90 | 20: 1.15 | 25: 1.23 | 27: 1.14 | 38: 0.81 | 38: 1.01 | 42: 1.10 | 33: 1.16 |
+| `STA` |  | 20: 1.15 | 23: 1.34 | 59: 0.52 | 63: 0.61 | 76: 0.61 | 73: 0.63 | 70: 0.55 |
+| `STZ` |  | 14: 1.65 | 19: 1.62 | 68: 0.45 | 73: 0.53 |  |  |  |
+| `EOR`, `ORA` (`AND`: 1 more) | 19: 0.81 | 22: 1.05 | 27: 1.14 | 29: 1.06 | 40: 0.77 | 40: 0.96 | 44: 1.05 | 35: 1.10 |
+| `BIT` | 16: 0.96 | 26: 0.89 | 31: 0.99 | 33: 0.93 | 44: 0.70 |  |  |  |
+| `CMP` | 26: 0.59 | 29: 0.79 | 34: 0.90 | 36: 0.85 | 47: 0.65 | 47: 0.82 | 51: 0.90 | 42: 0.91 |
+| `ADC` | 41: 0.37 | 44: 0.52 | 53: 0.58 | 54: 0.57 | 65: 0.47 | 66: 0.58 | 70: 0.66 | 61: 0.63 |
+| `SBC` | 43: 0.36 | 46: 0.50 | 55: 0.56 | 56: 0.55 | 68: 0.45 | 68: 0.56 | 72: 0.64 | 62: 0.62 |
+| `INC`, `DEC` |  | 19: 2.02 | 24: 1.92 | 21: 2.19 | 39: 1.38 |  |  |  |
+| `ASL` |  | 34: 1.13 | 37: 1.25 | 88: 0.52 | 90: 0.60 |  |  |  |
+| `LSR` |  | 37: 1.04 | 40: 1.15 | 90: 0.51 | 92: 0.58 |  |  |  |
+| `ROL` |  | 38: 1.01 | 41: 1.12 | 92: 0.50 | 94: 0.57 |  |  |  |
+| `ROR` |  | 39: 0.98 | 42: 1.10 | 92: 0.50 | 94: 0.57 |  |  |  |
+| `TSB`, `TRB` |  | 31: 1.24, 37: 1.04 |  | 84: 0.55, 87: 0.53 |  |  |  |  |
+| `SMB`, `RMB` |  | 17: 2.26, 25: 1.54 |  |  |  |  |  |  |
 
-`STX nn` and `STY nn` are 74. `LDA (zp),Y` that comes to the next page is 71: 0.65. An instruction that ends in the next page is about 10 more.
+`STX nn` and `STY nn` are 69. `LDA (zp),Y` that comes to the next page is 70: 0.66. An instruction that ends in the next page is about 10 more.
 One that names a whole address ending in `$00` to `$03` or `$10` to `$13` is a few more, because the ROM has to look whether it is the keyboard's.
 What the NMOS 6502 had too is held against that one's clocks, for a real Apple 1 had that one. What is new is held against the 65C02's.
 
 | | |
 |---|---|
-| `INX`, `INY`, `DEX`, `DEY`, `INC A`, `DEC A`, `TAX` and the like | 15 or 16: 1.02 or 0.96 |
-| `CLC`, `SEC`, `NOP` | 10: 1.54, and 8: 1.92 |
-| `ASL A`, `LSR A`, `ROL A`, `ROR A` | 23 to 28: 0.67 to 0.55 |
-| A branch that is not taken | 14: 1.10 |
-| A branch that is taken, and `BRA` | 25: 0.92, and 14: 1.65 |
-| `BBR`, `BBS` | 19 or 20 if not taken, 32 or 33 if taken: 1.4 to 2.0 |
-| `BVC`, `BVS` | 33 or 44 if there was no sum before, and about 60 if there was: 0.26 to 0.5. The flag has to be worked out |
-| `JMP`, `JSR`, `RTS` | 26: 0.89, 50: 0.92, 28: 1.65 |
-| `JMP (nn)`, `JMP (nn,X)` | 41: 0.94, 49: 0.94 |
-| `PHA`, `PLA`, and those of X and Y | 19: 1.21, 22: 1.40 |
-| `PHP`, `PLP` | 76 to 91: about 0.28, 63: 0.49 |
+| `INX`, `INY`, `DEX`, `DEY`, `INC A`, `DEC A`, `TAX` and the like | 13 or 14: 1.18 or 1.10 |
+| `CLC`, `SEC`, `NOP` | 8: 1.92, and 6: 2.56 |
+| `ASL A`, `LSR A`, `ROL A`, `ROR A` | 21 to 26: 0.73 to 0.59 |
+| A branch that is not taken | 13: 1.18 |
+| A branch that is taken, and `BRA` | 21: 1.10, and 13: 1.77 |
+| `BBR`, `BBS` | 18 or 19 if not taken, 31 or 32 if taken: 1.4 to 2.1 |
+| `BVC`, `BVS` | 32 or 40 if there was no sum before, and nearly 60 if there was: 0.27 to 0.6. The flag has to be worked out |
+| `JMP`, `JSR`, `RTS` | 24: 0.96 (33 to an address that ends in `$00`), 49: 0.94, 26: 1.77 |
+| `JMP (nn)`, `JMP (nn,X)` | 39: 0.98, 47: 0.98 |
+| `PHA`, `PLA`, and those of X and Y | 17: 1.36, 20: 1.54 |
+| `PHP`, `PLP` | 74 to 89: about 0.29, 61: 0.50 |
 | Decimal `ADC`, `SBC` | 84 to 90 more, and 41 to 51 more |
 
 ## What the instruction set lacked
@@ -398,16 +406,16 @@ Counted in four programs: BASIC, and B8Script's MANDEL, SIEVE and PI. An instruc
 
 | What is not there | How often it was wanted | What it costs now | It would save, of all steps |
 |---|---|---|---|
-| **The way to the next instruction in one:** PC = PC + n, MAR = PC, `DISP` | 77% to 79% of instructions | 8 or 10 steps, in two or three instructions, and it needs A | 9%, if it were 6 |
+| **The way to the next instruction in one:** PC = PC + n, MAR = PC, `DISP` | 77% to 79% of instructions | 8 or 10 steps, in two or three instructions, and it needs A | 9%, if it were 6 for all of them |
 | **An answer to two cells at once,** or a flag that keeps itself | 49% to 54%: whatever sets zero and negative | 2 steps | 3.5% |
 | **The carry to a cell and back** | 17% to 25% keep it, and as many ask for it | 4 steps to keep it | 2.5% to 3.5% |
 | **MAR = a pair of cells, with A left alone** | 0.6% to 2%: every store outside zero page and the stack | 37 steps in place of about 8 | 0.6% to 2% |
 | **A second pointer.** The first byte of an address has to be put away, and that moves MAR off the second | 1.3% to 7%: `LDA nn,X`, `STA nn` and the like | 9 steps to point MAR there again | 0.4% to 2% |
 | **Reading ROM as data** | once, at a reset | 379 bytes: 1,708 in place of 1,329 | |
 
-The first is the one that matters, and it is a wish and not a proposal: it asks for five or six things of a machine that does one at a time. (`LMPD` came of it: the last two of the three in one. When this was counted the way took 9 or 11 steps, and an instruction 28 to 30.)
+The first is the one that mattered, and it came in two pieces. `LMPD` was the last two of the three in one. `NXD` is all three, for n = 1. (When this was counted the way took 9 or 11 steps. It is 6 or 9 now.) **`NXA` is the fifth row,** without a second pointer: it goes back to the program by itself.
 
-What it had that carried this: `DISP`, `LMP`, `LMPD`, `LML x,#p`, `ADDS` that leaves MAR on the next cell, and `INC` that leaves the carry alone.
+What it had from the start that carried this: `DISP`, `LMP`, `LMPD`, `LML x,#p`, `ADDS` that leaves MAR on the next cell, and `INC` that leaves the carry alone.
 
 ## On the simulator page
 

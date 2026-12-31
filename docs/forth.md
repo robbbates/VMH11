@@ -7,7 +7,7 @@ This page teaches it [from nothing](#forth-from-nothing), says what to do [when 
 | | |
 |---|---|
 | Set the toggles | +4 and +1 on, the rest off, and reset |
-| It says | `VMH11 Forth  48686 bytes free` |
+| It says | `VMH11 Forth  48690 bytes free` |
 | You type | Words with blanks between them, and Enter. It does them, and says ` ok` |
 | Numbers | Whole, -32768 to 32767, or 0 to 65535. Sums wrap round. A number with a point at its end has 32 bits: `100000.` |
 | Large and small letters | Are the same in a name: `dup` is `DUP` |
@@ -232,7 +232,7 @@ Many Forths leave that out, for the sake of speed. Here it is 7 steps in each wo
 | `MANDEL` | 11.9 s | 12.3 s | 3% |
 | Reading Tetris from the card | 2.32 s | 2.41 s | 4% |
 
-(Both columns are from before [`LMPD`](instruction-set.md#pointing-mar-at-something), which made this ROM some 2% quicker: `QUEENS` is 2.70 s now, and `9 HANOI` 0.67.)
+(Both columns are from before [`LMPD`](instruction-set.md#pointing-mar-at-something), and from before `NXD`, which make this ROM some 7% quicker together: `QUEENS` is 2.47 s now, and `9 HANOI` 0.63.)
 
 A few words for files give -4 as their result, and no message, as they do with every other mistake.
 
@@ -549,27 +549,27 @@ The machine can run code only from the ROM, and a Forth makes words all the time
 This is `MEAN`, as `DUMP` shows it, and a word that uses it:
 
 ```
-: MEAN + 2/ ;          33CA:  6B EC 60
-: T MEAN . ;           33D2:  20 CA 33  20 4D 15  60
+: MEAN + 2/ ;          33C6:  4B CC 60
+: T MEAN . ;           33CE:  20 C6 33  20 4D 15  60
 ```
 
-`6B` is `+`, `EC` is `2/`, and `60` is `EXIT`, the byte that `;` puts at the end. In `T`, `20` is the call. `CA 33` is `$33CA`, where `MEAN` begins. `.` is in the ROM's own Forth, so it is a call too. (The bytes of the basic words are those of this ROM. Another build may have others, and that is why `RESTORE` asks which ROM made a file.)
+`4B` is `+`, `CC` is `2/`, and `60` is `EXIT`, the byte that `;` puts at the end. In `T`, `20` is the call. `C6 33` is `$33C6`, where `MEAN` begins. `.` is in the ROM's own Forth, so it is a call too. (The bytes of the basic words are those of this ROM. Another build may have others, and that is why `RESTORE` asks which ROM made a file.)
 
 ### From one word to the next
 
-The machine has an instruction made for this: `DISP`. It takes the byte in RAM that MAR points at, and jumps to the place in the ROM that the byte names: the byte is the low half of the address, and its low five bits are the high half. `6B` is `0110 1011`, the low five bits are `0B`, so the code of `+` is at `$0B6B`. That gives 256 places, 32 bytes apart. The assembler puts each basic word's code on one of them and fills the gaps with pieces that can stand anywhere.
+The machine has an instruction made for this: `DISP`. It takes the byte in RAM that MAR points at, and jumps to the place in the ROM that the byte names: the byte is the low half of the address, and its low five bits are the high half. `4B` is `0100 1011`, the low five bits are `0B`, so the code of `+` is at `$0B4B`. That gives 256 places, 32 bytes apart. The assembler puts each basic word's code on one of them and fills the gaps with pieces that can stand anywhere.
 
-A register pair, **IP**, holds where in RAM we are: at the byte that was read last. So every basic word ends with the same two instructions. In the source they are the macro `NEXT`:
+A register pair, **IP**, holds where in RAM we are: at the byte that was read last. So every basic word ends the same way. In the source it is the macro `NEXT`:
 
 ```
-        INC IPL         ; one further. The new value is in A, and MAR is on IPH, the cell after it
-        LMPD JNZ        ; MAR = IPH and A: the next byte of the row. Go where it says, unless IPL has just become 0
-        JMP NEXTC       ; then IPH has to go up too: once in 256 bytes
+        NXD IPL         ; one further. MAR = IPL and IPH: the next byte of the row. Go where it says
+        LDA IPL+        ; once in 256 bytes IP goes into its next page. Then NXD has no steps left for the jump,
+        LMPD            ;   and these two do it
 ```
 
-`LMPD` is `LMP`, which points MAR, and `DISP`, which jumps, in one.
+[`NXD`](instruction-set.md) moves IP on, points MAR, and does `DISP`'s jump, in one.
 
-Eight steps, a little over a microsecond. That is all that lies between one word and the next.
+Six steps, less than a microsecond. That is all that lies between one word and the next.
 
 ### One word followed
 
@@ -577,7 +577,7 @@ Eight steps, a little over a microsecond. That is all that lies between one word
 
 **The top of the stack is not in the stack.** It is in two registers, `TL` and `TH`, together called T. The others are in page `$FE`, growing up from `$20`. `DSP` is the next free byte there. So now T is 20, and at `$FE20` are the two bytes of what T was before, and then 0 and 10: the high byte first.
 
-`LMPD` has read `6B` at `$33CA` and jumped to `$0B6B`:
+`NXD` has read `4B` at `$33C6` and jumped to `$0B4B`:
 
 | | | Steps |
 |---|---|---|
@@ -588,16 +588,15 @@ Eight steps, a little over a microsecond. That is all that lies between one word
 | `ADDS TL` | A and TL = 10 + 20 = 30, and the carry is kept | 3 |
 | `POP DSP` | the high half: 0. `POP` leaves the carry alone, and this is why the high byte was stored first | 4 |
 | `ADCS TH` | A and TH = 0 + 0 + the carry | 3 |
-| `INC IPL` | IP is `$33CB`. MAR is on IPH | 3 |
-| `LMPD` | MAR = `$33CB`. The byte there is `EC`: `1110 1100`. Its low five bits are `0C`, and on it goes at `$0CEC` | 5 |
+| `NXD IPL` | IP is `$33C7`, and so is MAR. The byte there is `CC`: `1100 1100`. Its low five bits are `0C`, and on it goes at `$0CCC` | 6 |
 
-29 steps, 4 microseconds. T is 30, and the 10 is gone from the stack because DSP has moved.
+27 steps, 3.7 microseconds. T is 30, and the 10 is gone from the stack because DSP has moved.
 
-At `$0CEC`, `2/` looks for its one number, and shifts T a bit to the right. To keep the sign, it first doubles TH in A: that pushes the sign into the carry, and `SHR A` takes the carry in at the top. TH, then TL. T is 15. `NEXT`: 31 steps.
+At `$0CCC`, `2/` looks for its one number, and shifts T a bit to the right. To keep the sign, it first doubles TH in A: that pushes the sign into the carry, and `SHR A` takes the carry in at the top. TH, then TL. T is 15. `NEXT`: 29 steps.
 
-At `$33CC` is `60`, so on to `$0060`: `EXIT`. The *return stack* is in pages 1 and 2, the low halves in the one and the high halves in the other, so that one register, `RSP`, points at both. `EXIT` takes RSP down by one, takes the two halves into IP, and goes on there. 23 steps. If `T` had called, IP is now `$33D5`, at the `20` that calls `.`.
+At `$33C8` is `60`, so on to `$0060`: `EXIT`. The *return stack* is in pages 1 and 2, the low halves in the one and the high halves in the other, so that one register, `RSP`, points at both. `EXIT` takes RSP down by one, takes the two halves into IP, and goes on there. 21 steps. If `T` had called, IP is now `$33D1`, at the `20` that calls `.`.
 
-And the call before all this, in `T`: it takes the address of the row from the two bytes behind it, puts IP + 3 on the return stack, and sets IP to `$33CA`. That is about 53 steps, the dearest thing here. It is why the short words are basic words.
+And the call before all this, in `T`: it takes the address of the row from the two bytes behind it, puts IP + 3 on the return stack, and sets IP to `$33C6`. That is about 52 steps, the dearest thing here. It is why the short words are basic words.
 
 ### What else a row can hold
 
@@ -613,7 +612,7 @@ A number is `81` or its like and one byte, or another and two. `-1`, 0, 1 and 2 
 A name is in RAM in front of its row, the ROM's words as well:
 
 ```
-04  01  94 1A  4D 45 41 4E  | 6B EC 60
+04  01  94 1A  4D 45 41 4E  | 4B CC 60
 |   |   |      M  E  A  N     the row
 |   |   the word before it, in the same thread
 |   which list of words it is in
@@ -644,7 +643,7 @@ One time in 16 a call or a jump back looks at the return stack, and whether Ctrl
 | `$0800` | the 8 open files, 32 bytes each |
 | `$0900` to `$0CFF` | the line that was typed, the line of a file, two texts of `S"` |
 | `$0D00`, `$0E00` | where the ROM's own rows are |
-| `$1000` | the dictionary. The ROM's words end at `$33AC`, and yours go on up to `$F1EF` |
+| `$1000` | the dictionary. The ROM's words end at `$33A8`, and yours go on up to `$F1EF` |
 | `$F1FC` | two blocks |
 | `$FA00` | a sector of the card |
 | `$FE00` | the 16 registers, scratch, the data stack at `$20` to `$7F`, and the rest of the machine's cells. The serial port is at `$F8` |
@@ -661,10 +660,10 @@ BYTE's benchmark, ten times round, 1,899 primes: Jim Gilbreath, "A High-Level La
 | This machine | Seconds |
 |---|---|
 | Machine code | 0.82 |
-| **Forth** | **13.8** |
-| B8Script | 33.5 |
-| UCSD Pascal | 59.5 |
-| BASIC | 63 |
+| **Forth** | **13.0** |
+| B8Script | 28.2 |
+| UCSD Pascal | 49.8 |
+| BASIC | 63.3 |
 
 | Other Forths, from BYTE's two tables | Seconds |
 |---|---|
@@ -684,15 +683,15 @@ In steps, the way to the next word included. 7.4 of them are a microsecond. `pyt
 
 | | | | |
 |---|---|---|---|
-| `DUP DROP` | 61 | `V @ DROP` | 122 |
-| `SWAP` | 50 | `DUP V !` | 176 |
-| `OVER DROP` | 79 | `DUP C@ DROP` | 92 |
-| `ROT ROT ROT` | 252 | `2DUP < DROP` | 161 |
-| `>R R>` | 89 | `DUP IF THEN` | 75 |
-| `500 DROP` | 83 | `DUP 77 * DROP` | 355 |
-| `500 +` | 49 | `DUP 7 / DROP` | 434 |
-| `1+` | 20 | `2DUP 7 */ DROP` | 1,517 |
-| `DUP +` | 63 | A call of a word that does nothing | 84 |
+| `DUP DROP` | 57 | `V @ DROP` | 106 |
+| `SWAP` | 48 | `DUP V !` | 160 |
+| `OVER DROP` | 75 | `DUP C@ DROP` | 80 |
+| `ROT ROT ROT` | 240 | `2DUP < DROP` | 149 |
+| `>R R>` | 85 | `DUP IF THEN` | 72 |
+| `500 DROP` | 71 | `DUP 77 * DROP` | 350 |
+| `500 +` | 31 | `DUP 7 / DROP` | 420 |
+| `1+` | 18 | `2DUP 7 */ DROP` | 1,488 |
+| `DUP +` | 59 | A call of a word that does nothing | 78 |
 
 ### How many cells of the stack in registers
 
@@ -700,17 +699,17 @@ Each was written out in the best way found, for none, one and two, and the assem
 
 | | None | **One** | Two |
 |---|---|---|---|
-| `DUP` | 24 | **24** | 32 |
-| `DROP` | 12 | **20** | 28 |
-| `SWAP` | 58 | **43** | 32 |
-| `OVER` | 32 | **42** | 48 |
-| `+` | 31 | **22** | 30 |
-| `@` | 44 | **31** | 31 |
-| `!` | 58 | **56** | 64 |
-| a number | 28 | **36** | 44 |
-| `IF` | 25 | **28** | 36 |
-| `OVER +` | 63 | **64** | 78 |
-| `DUP @` | 68 | **55** | 63 |
+| `DUP` | 22 | **22** | 30 |
+| `DROP` | 10 | **18** | 26 |
+| `SWAP` | 56 | **41** | 30 |
+| `OVER` | 30 | **40** | 46 |
+| `+` | 29 | **20** | 28 |
+| `@` | 42 | **29** | 29 |
+| `!` | 56 | **54** | 62 |
+| a number | 28 | **32** | 40 |
+| `IF` | 24 | **27** | 35 |
+| `OVER +` | 59 | **60** | 74 |
+| `DUP @` | 64 | **51** | 59 |
 
 One wins. A second cell saves a fetch where a word uses it, but most words only push it out of the way, and that costs a move each time.
 
@@ -738,7 +737,7 @@ Left alone, for each brings less than 2%:
 ## What is not here
 
 - **`CODE` words, and an assembler.** Machine code runs only from the ROM: programs and data are apart in this machine, and a word made in RAM can only be data. `CODE` says so. Programs that have such words need them written again in Forth.
-- **Numbers with decimals.** There was not enough room left at the end: 476 bytes then, and 526 now. `*/` does what most programs need.
+- **Numbers with decimals.** There was not enough room left at the end: 476 bytes then, and 578 now. `*/` does what most programs need.
 - **`ASSEMBLER` and `EDITOR`,** the standard's old names for lists of words. The editor for blocks is `EDIT.FTH`.
 - **`TIME&DATE`.** The machine has no clock. `GFORTH.FTH` has one that gives the first of January 2027, so that programs that ask go on.
 - **Memory from `ALLOCATE`, local variables, and the "extended characters"** of Forth 2012.

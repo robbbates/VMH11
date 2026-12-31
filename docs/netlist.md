@@ -2,7 +2,7 @@
 
 <!-- tools/build_exports.py makes this page -->
 
-Every connection of the machine: 100 wires, and the pins that each one joins. For wiring a breadboard, or for following a line with a probe. [`wiring.md`](wiring.md) has the same by chip, and says why. KiCad's own form of it is [`vmh11.net`](../kicad/vmh11.net), and the drawing is [`vmh11-schematic.pdf`](../kicad/vmh11-schematic.pdf).
+Every connection of the machine: 99 wires, and the pins that each one joins. For wiring a breadboard, or for following a line with a probe. [`wiring.md`](wiring.md) has the same by chip, and says why. KiCad's own form of it is [`vmh11.net`](../kicad/vmh11.net), and the drawing is [`vmh11-schematic.pdf`](../kicad/vmh11-schematic.pdf).
 
 - **`U3 14 F0`** is pin 14 of chip U3, whose data sheet or `.pld` file calls it F0. A `/` in front of a name means that it is active when low.
 - **`U11 16 [14] /CS2`:** the UART has two numbers. 16 is its pin in the PLCC-44 that the board has, and **[14] in the DIP-40** that goes on a breadboard. Those are from the data sheet, and no DIP-40 has been tried: compare them with yours.
@@ -38,14 +38,14 @@ Every connection of the machine: 100 wires, and the pins that each one joins. Fo
 
 | Wire | Joins |
 |---|---|
-| `D0` | U1 11 D0 · U3 11 D0 · U5 8 D0 · U5 17 Q0 · U7 11 D0 · U8 10 D0 · U9 13 DQ0 · U10 13 DQ0 · U11 2 [1] D0 · J4 3 |
-| `D1` | U1 10 D1 · U3 10 D1 · U5 9 D1 · U5 16 Q1 · U7 10 D1 · U8 9 D1 · U9 14 DQ1 · U10 14 DQ1 · U11 3 [2] D1 · J4 5 |
+| `D0` | U1 11 D0 · U2 11 D0 · U3 11 D0 · U5 8 D0 · U5 17 Q0 · U7 11 D0 · U8 10 D0 · U9 13 DQ0 · U10 13 DQ0 · U11 2 [1] D0 · J4 3 |
+| `D1` | U1 10 D1 · U2 10 D1 · U3 10 D1 · U5 9 D1 · U5 16 Q1 · U7 10 D1 · U8 9 D1 · U9 14 DQ1 · U10 14 DQ1 · U11 3 [2] D1 · J4 5 |
 | `D2` | U1 9 D2 · U2 9 D2 · U3 9 D2 · U5 6 D2 · U5 20 Q2 · U7 9 D2 · U8 8 D2 · U9 15 DQ2 · U10 15 DQ2 · U11 4 [3] D2 · J4 7 |
 | `D3` | U1 8 D3 · U2 8 D3 · U3 8 D3 · U5 4 D3 · U5 21 Q3 · U7 8 D3 · U8 7 D3 · U9 17 DQ3 · U10 17 DQ3 · U11 5 [4] D3 · J4 9 |
 | `D4` | U1 7 D4 · U2 7 D4 · U3 7 D4 · U5 3 D4 · U6 9 D4 · U6 20 Q4 · U7 7 D4 · U8 6 D4 · U9 18 DQ4 · U10 18 DQ4 · U11 6 [5] D4 · J4 11 |
 | `D5` | U1 6 D5 · U3 6 D5 · U6 8 D5 · U6 17 Q5 · U7 6 D5 · U8 5 D5 · U9 19 DQ5 · U10 19 DQ5 · U11 7 [6] D5 · J4 13 |
 | `D6` | U1 5 D6 · U3 5 D6 · U6 5 D6 · U6 21 Q6 · U7 5 D6 · U8 4 D6 · U9 20 DQ6 · U10 20 DQ6 · U11 8 [7] D6 · J4 15 |
-| `D7` | U2 6 D7 · U3 4 D7 · U6 4 D7 · U6 16 Q7 · U7 4 D7 · U8 3 D7 · U9 21 DQ7 · U10 21 DQ7 · U11 9 [8] D7 · J4 17 |
+| `D7` | U1 4 D7 · U3 4 D7 · U6 4 D7 · U6 16 Q7 · U7 4 D7 · U8 3 D7 · U9 21 DQ7 · U10 21 DQ7 · U11 9 [8] D7 · J4 17 |
 
 ## The program counter, to the ROM
 
@@ -57,8 +57,8 @@ Every connection of the machine: 100 wires, and the pins that each one joins. Fo
 | `PC3` | U1 17 PC3 · U9 9 A3 |
 | `PC4` | U1 18 PC4 · U9 8 A4 |
 | `PC5` | U1 19 PC5 · U9 7 A5 |
-| `PC6` | U1 20 PC6 · U2 5 PC6 · U9 6 A6 |
-| `PC7` | U2 23 PC7 · U9 5 A7 |
+| `PC6` | U1 20 PC6 · U9 6 A6 |
+| `PC7` | U1 21 PC7 · U9 5 A7 |
 | `PC8` | U2 22 PC8 · U9 27 A8 |
 | `PC9` | U2 21 PC9 · U9 26 A9 |
 | `PC10` | U2 20 PC10 · U9 23 A10 |
@@ -76,8 +76,8 @@ Every connection of the machine: 100 wires, and the pins that each one joins. Fo
 | `A3` | U7 17 A3 · U10 9 A3 · U11 15 [13] CS1 · J4 10 |
 | `A4` | U7 18 A4 · U10 8 A4 · JP3 2 · J4 12 |
 | `A5` | U7 19 A5 · U10 7 A5 |
-| `A6` | U7 20 A6 · U10 6 A6 |
-| `A7` | U7 21 A7 · U10 5 A7 |
+| `A6` | U7 21 A6 · U10 6 A6 |
+| `A7` | U7 20 A7 · U10 5 A7 |
 | `A8` | U8 18 A8 · U10 27 A8 |
 | `A9` | U8 17 A9 · U10 26 A9 |
 | `A10` | U8 15 A10 · U10 23 A10 |
@@ -124,21 +124,20 @@ Every connection of the machine: 100 wires, and the pins that each one joins. Fo
 | `H5X` | U7 22 H5X · U8 2 H5X |
 | `INTR` | U3 2 INTR · U11 33 [30] INTR |
 | `IO` | U8 14 IO · U10 22 /CE · U11 14 [12] CS0 · J4 14 |
-| `MARH_LD` | U4 16 MARH_LD · U8 13 MARH_LD |
+| `MARH_LD` | U4 16 MARH_LD · U7 13 MARH_LD · U8 13 MARH_LD |
 | `MARL_LD` | U4 17 MARL_LD · U7 2 MARL_LD · U8 23 MARL_LD |
 | `MAR_CNT` | U4 18 MAR_CNT · U7 3 MAR_CNT |
-| `P0` | U1 22 P0 · U2 3 P0 |
-| `P1` | U1 23 P1 · U2 2 P1 |
-| `P5` | U2 11 P5 · U3 23 P5 |
-| `PCC` | U1 21 PCC · U2 4 PCC |
-| `PC_LD` | U1 2 PC_LD · U2 10 PC_LD · U4 23 PC_LD |
-| `/RD` | U1 3 /RD · U4 15 /RD · U10 24 /OE · U11 24 [21] /RD1 · J4 16 |
-| `/ROM_OE` | U1 4 /ROM_OE · U4 22 /ROM_OE · U9 24 /OE |
+| `P4` | U1 23 P4 · U2 2 P4 |
+| `P5` | U2 13 P5 · U3 23 P5 |
+| `PCC` | U1 22 PCC · U2 3 PCC |
+| `PC_LD` | U1 2 PC_LD · U2 4 PC_LD · U4 23 PC_LD |
+| `/RD` | U1 13 /RD · U2 6 /RD · U4 15 /RD · U10 24 /OE · U11 24 [21] /RD1 · J4 16 |
+| `/ROM_OE` | U1 3 /ROM_OE · U4 22 /ROM_OE · U9 24 /OE |
 | `S0` | U3 21 S0 · U4 2 S0 · U5 14 S0 · U6 10 S0 |
-| `S1` | U2 13 S1 · U3 20 S1 · U4 3 S1 |
-| `S2` | U3 19 S2 · U4 4 S2 |
-| `S3` | U3 18 S3 · U4 5 S3 |
-| `S4` | U3 17 S4 · U4 6 S4 |
+| `S1` | U2 5 S1 · U3 19 S1 · U4 3 S1 |
+| `S2` | U3 20 S2 · U4 4 S2 |
+| `S3` | U3 17 S3 · U4 5 S3 |
+| `S4` | U3 18 S4 · U4 6 S4 |
 | `S5` | U3 16 S5 · U4 7 S5 |
 | `T` | U4 11 T · U6 19 T |
 | `/WR` | U4 14 /WR · U10 29 /WE · U11 20 [18] /WR1 · J4 18 |

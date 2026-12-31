@@ -14,6 +14,8 @@ import re
 import sys
 from decimal import ROUND_HALF_UP, Context, Decimal, localcontext
 
+import ref_menus
+
 ROWS, COLS = 999, 26
 D = Decimal
 BIG = Context(prec=60)
@@ -213,6 +215,18 @@ def compare(w, v):
         if a[i] is None:
             a[i] = (1, '') if a[1 - i] and a[1 - i][0] else (0, D(0))
     return (a[0] > a[1]) - (a[0] < a[1])
+
+
+def like(t, what):
+    """Is the text t what the other one says? * is any letters, ? is one, and ~ before one of them, or before a ~, takes it as it is.
+    at: after so much of what, how much of t can be used up."""
+    t, at = upper(t), {0}
+    for p in re.findall(r'~[*?~]|[^\0]', upper(what)):
+        if p == '*':
+            at = set(range(min(at, default=len(t) + 1), len(t) + 1))
+        else:
+            at = {i + 1 for i in at if i < len(t) and (p == '?' or t[i] == p[-1])}
+    return len(t) in at
 
 
 class Parser:
@@ -562,6 +576,26 @@ class Sheet:
             raise Bad('#VALUE!')
         return num(i + 1)
 
+    def f_lower(self, x):
+        return V('t', ''.join(chr(ord(c) + 32) if 'A' <= c <= 'Z' else c for c in text(x)))
+
+    def f_trim(self, x):
+        return V('t', re.sub(' +', ' ', text(x)).strip(' '))
+
+    def f_substitute(self, x, old, new, which=None):
+        t, a, b = text(x), text(old), text(new)
+        parts = t.split(a) if a else [t]
+        if which is None:
+            t = b.join(parts)
+        else:
+            n = self.whole(which)
+            if not n:
+                raise Bad('#NUM!')
+            t = a.join(parts[:n]) + (b + a.join(parts[n:]) if len(parts) > n else '')
+        if len(t) > 255:
+            raise Bad('#VALUE!')
+        return V('t', t)
+
     def f_text(self, x, how):
         how, x = text(how), number(x)
         point = how.partition('.')
@@ -620,6 +654,8 @@ class Sheet:
                 hit = sign == '<>'
             elif v.kind != ('n' if what.kind == 'x' else what.kind):
                 hit = sign == '<>'
+            elif what.kind == 't' and sign in ('=', '<>'):
+                hit = like(v.val, what.val) == (sign == '=')
             else:
                 k = compare(v, what)
                 hit = {'=': k == 0, '<>': k != 0, '<': k < 0, '>': k > 0, '<=': k <= 0, '>=': k >= 0}[sign]
@@ -634,6 +670,8 @@ class Sheet:
             if v.kind != what.kind:
                 continue
             k = compare(v, what)
+            if not is_sorted and v.kind == 't':
+                k = 0 if like(v.val, what.val) else 1
             if k == 0:
                 best = r, c
                 if not is_sorted:
@@ -755,9 +793,21 @@ def as_put_in(t, n, at, by):
 
 
 # ---------------------------------------------------------------- the whole thing, with its keys and its screen
+# the menus: a letter, its words, the key that is shown, and the name of what it does
+MENUS = [('File', [('N', 'New sheet', '', 'new'), ('O', 'Open', '^O', 'open'), ('S', 'Save', '^S', 'save'), ('A', 'Save as', '^A', 'save_as'), ('F', 'FUNCTION.TXT again', '', 'functions')]),
+         ('Edit', [('U', 'Undo', '^Z', 'undo'), ('R', 'Redo', '^Y', 'redo'), ('X', 'Cut', '^X', 'cut'), ('C', 'Copy', '^C', 'copy'), ('V', 'Paste', '^V', 'paste'), ('K', 'Mark', '^K', 'mark'),
+                   ('E', 'Erase (Delete)', '', 'del')]),
+         ('Search', [('F', 'Find', '^F', 'find'), ('G', 'Go to cell', '^G', 'goto'), ('O', 'Only rows with ...', '', 'only'), ('T', 'Top', '^T', 'top'), ('B', 'Bottom', '^B', 'bottom')]),
+         ('Table', [('I', 'Insert a row', '', 'row_in'), ('D', 'Delete the row', '', 'row_out'), ('+', 'Insert a column', '', 'col_in'), ('-', 'Delete the column', '', 'col_out'),
+                    ('S', 'Sort A to Z', '', 'sort'), ('Z', 'Sort Z to A', '', 'sortz'), ('H', 'Heading stays in sight', '', 'heading')])]
+ASKS = {'new', 'open', 'save', 'save_as', 'functions', 'find', 'goto', 'only'}         # these ask something, or need the card
+LOG = 128                                                   # so many rows of changes can be undone
+
+
 class Editor:
     def __init__(self, sheet=None, name='', functions=''):
         self.functions = functions
+        self.menus = ref_menus.Menus(MENUS)
         self.open(sheet or Sheet(functions=functions), name)
         self.clip, self.cut, self.needle = None, False, ''
 
@@ -765,7 +815,9 @@ class Editor:
         self.sheet, self.name = sheet, name
         self.r = self.c = 1
         self.mark = None
-        self.old = None
+        self.ids, self.count = {}, 0                        # each row that is not empty has a number, and a new one when it is written anew: so it is seen what a change touches
+        self.touch(r for r, _ in sheet.cells)
+        self.past, self.future, self.fresh = [], [], False  # what can be undone: (cells, ids, how many rows of the log it takes). fresh: the last one is not in the log yet
         self.frozen, self.only, self.tab = False, '', 0
         self.changed = False
         self.typing = None                                  # [the text, where the cursor is in it, the arrows move in it]
@@ -773,8 +825,42 @@ class Editor:
         self.sheet.work_out()
 
     # ---- changes
-    def change(self, cells):
-        self.old = self.sheet.cells
+    def touch(self, rows):
+        """These rows are written anew."""
+        there = {r for r, _ in self.sheet.cells}
+        for r in set(rows):
+            self.ids.pop(r, None)
+            if r in there:
+                self.count += 1
+                self.ids[r] = self.count
+
+    def snap(self):
+        """The last change goes into the log. The oldest ones that have no place there go, and all of them if it is too large itself."""
+        if self.fresh:
+            self.fresh = False
+            while sum(n for _, _, n in self.past) > LOG:
+                self.past.pop(0)
+
+    def change(self, cells, rows, ids=None):
+        """rows: those that are written anew. ids: the others' numbers, if rows have moved."""
+        self.snap()
+        old, was = self.sheet.cells, self.ids
+        self.ids = dict(self.ids if ids is None else ids)
+        self.show_sheet(cells)
+        self.touch(rows)
+        n = sum(was.get(r) != self.ids.get(r) for r in was.keys() | self.ids.keys())
+        self.future = []
+        if n:                                               # (a change that changes nothing cannot be undone)
+            self.past.append((old, was, n))
+            self.fresh = True
+
+    def back(self, past, future):
+        cells, ids, n = past.pop()
+        future.append((self.sheet.cells, self.ids, n))
+        self.show_sheet(cells)
+        self.ids = ids
+
+    def show_sheet(self, cells):
         self.sheet = Sheet(cells)
         self.sheet.functions = self.functions_there()
         self.changed = True
@@ -805,6 +891,13 @@ class Editor:
     # ---- keys. k: a letter, or a key's name, or ('find', text) and the like
     def key(self, k):
         self.message = ''
+        if self.menus.open:
+            k = self.menus.key(k)
+            if k is None:
+                return
+            if k == 'esc':
+                self.mark = None
+                return
         if self.typing is not None:
             if self.type(k):
                 return
@@ -815,7 +908,7 @@ class Editor:
             cells.pop((self.r, self.c), None)
             if t:
                 cells[self.r, self.c] = typed(t)
-            self.change(cells)
+            self.change(cells, [self.r])
             if k == 'enter':
                 self.c = self.tab or self.c
                 k = 'down'
@@ -918,7 +1011,7 @@ class Editor:
         self.message = 'Marked'
 
     def k_esc(self):
-        self.mark = None
+        self.menus.begin()
 
     def k_copy(self, cut=False):
         a, b, c, d = self.corners()
@@ -933,7 +1026,7 @@ class Editor:
 
     def k_clear(self):
         a, b, c, d = self.corners()
-        self.change({(r, q): t for (r, q), t in self.sheet.cells.items() if not (a <= r <= c and b <= q <= d)})
+        self.change({(r, q): t for (r, q), t in self.sheet.cells.items() if not (a <= r <= c and b <= q <= d)}, [r for r in self.ids if a <= r <= c])
         self.mark = None
 
     k_back = k_del = k_clear
@@ -953,16 +1046,26 @@ class Editor:
                 if (u, v) in cells:
                     t = cells[u, v]
                     new[i, j] = t if self.cut else as_copy(t, i - a - u, j - b - v)
-        self.change(new)
+        self.change(new, range(p, r + 1))
         self.mark = None
 
     def k_undo(self):
-        if self.old is None:
-            self.message = 'Nothing to take back'
+        big = self.fresh and self.past[-1][2] > LOG         # (it is not in the log: nothing before it can be undone)
+        self.past = self.past[-1:] if big else self.past
+        if not big:
+            self.snap()
+        self.fresh = False
+        if not self.past:
+            self.message = 'Nothing to undo'
             return
-        self.sheet, self.old = Sheet(self.old), None
-        self.sheet.functions = self.functions_there()
-        self.changed = True
+        self.back(self.past, self.future)
+
+    def k_redo(self):
+        if not self.future:
+            self.message = 'Nothing to redo'
+            return
+        self.fresh = self.future[-1][2] > LOG
+        self.back(self.future, self.past)
 
     def put_in(self, n, by):
         self.mark = None
@@ -972,7 +1075,8 @@ class Editor:
         cells = self.sheet.cells
         if by > 0 and any(k[n] == end for k in cells):
             self.message = 'No room there'
-            self.old = None
+            self.snap()
+            self.future = []
             return
         new = {}
         for k, t in cells.items():
@@ -981,7 +1085,8 @@ class Editor:
                 continue
             x += by if x >= at else 0
             new[(x, k[1]) if n == 0 else (k[0], x)] = as_put_in(t, n, at, by)
-        self.change(new)
+        ids = self.ids if n else {r + by if r >= at else r: i for r, i in self.ids.items() if r != at or by > 0}
+        self.change(new, self.ids if n else [r for (r, _), t in new.items() if t.startswith('=')], ids)
 
     def k_row_in(self):
         self.put_in(0, 1)
@@ -1006,7 +1111,8 @@ class Editor:
         up = functools.cmp_to_key(lambda p, q: compare(vals[p, self.c], vals[q, self.c]) * (-1 if down else 1))
         order = sorted(there, key=up) + rest
         to = {r: a + i for i, r in enumerate(order)}
-        self.change({(to.get(r, r), q): as_copy(t, to.get(r, r) - r, 0) for (r, q), t in self.sheet.cells.items()})
+        new = {(to.get(r, r), q): as_copy(t, to.get(r, r) - r, 0) for (r, q), t in self.sheet.cells.items()}
+        self.change(new, [r for (r, _), t in new.items() if a <= r <= c and t.startswith('=')], {to.get(r, r): i for r, i in self.ids.items()})
         self.mark = None
 
     def k_sortz(self):
@@ -1099,9 +1205,9 @@ class Editor:
             put(row, 1, self.name)
             if self.changed:
                 put(row, 14, 'not saved')
-            put(row, 25, '^S')
+            put(row, 25, 'Esc menu   ^S save   ^C copy   ^V paste   ^Z undo')
         out.append(['~' + ch for ch in row[:wide]] + [' '])
-        return out, cursor
+        return self.menus.over(out) if self.menus.open else (out, cursor)
 
 
 if __name__ == '__main__':

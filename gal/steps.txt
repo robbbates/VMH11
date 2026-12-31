@@ -8,155 +8,168 @@
 ; TALKS is who puts a byte on the bus:  ROM (PC counts too)   RAM (at MAR; or the UART)   A
 ; LINES are what else is on. PC_LD? is PC_LD only if the condition F of the jump holds.
 ; MARL_LD with MARH_LD: MAR = that cell in page $FE.
+; MARH_LD with MAR_CNT: MAR = the start of that page. MARH takes the bus, and MARL becomes 0.
 ; F+ : the three bits of F are still wanted in the next step.
-;
 ; F=0: F is made 0 on the way to the next step.
 ;
-; disp_low / disp_irq: DISP's second step is the one step that can be one of two. If F0 is on (JNZ, JNC, and JCZ and JNN too)
-; and somebody asks, by /IRQ on the expansion header or by the UART's INTR, SEQ goes to disp_irq in place of disp_low:
-; the jump is not taken, and the program goes on behind the DISP, as it does when the condition does not hold.
-; Nobody asks today. The lines change when they like, also just as SEQ looks. So the two numbers have to differ in one bit
-; only: whatever SEQ catches of that moment, it is one of the two.
+; THEN a/b: the step is a, or b if the byte on the bus is 0. SEQ sees the bus, so it can tell. A block of bytes ends so, and so
+; does a pointer find out that its low half went from $FF to 0, which means that the high half has to count too.
 ;
-; A jump's page has no line of its own. P0-P5 remember the low six bits of every byte that goes by,
-; for one step. PC_LD takes the byte of its own step as the low half, and the one before it as the page. P0-P4 are in PC's chips
-; and P5 is in SEQ, which keeps it at 0 for DISP.
+; disp / disp_irq: a DISP is one step, and that step can be one of two. LMPD's second step, lmpd_marl, looks at the two lines on
+; which somebody may ask: /IRQ on the expansion header, and the UART's INTR. If one of them asks, and F0 is on (JNZ and JNC), SEQ goes to
+; disp_irq in place of disp: the jump is not taken, and the program goes on behind the LMPD, as it does when the condition does not
+; hold. Nobody asks today. The lines change when they like, also just as SEQ looks. So the two numbers have to differ in one bit
+; only: whatever SEQ catches of that moment, it is one of the two.
+; Only an LMPD listens. A DISP by itself comes straight from a FETCH, and SEQ has no room to look at two more lines there.
+;
+; A jump's page has no line of its own. P0-P5 remember the low six bits of every byte that goes by, for one step. PC_LD
+; takes the byte of its own step as the low half, and the one before it as the page. A DISP has only one byte, and PCH takes its
+; page from the bus, out of the same byte that PCL takes whole. P0-P3 are in PCH, P4 is in PCL and P5 in SEQ, where there was room.
 ;
 ; The numbers were found by a search, tools/step-search/search.c: they make the equations short, and they keep
 ; /RD quiet. The bits of a number do not all change at the same moment. So between two steps CTL sees a
 ; mixture of both numbers for some nanoseconds, and no mixture may turn /RD on: the UART would take that
 ; for a read, and lose a character. Two of the bits have a second job in other chips:
-;   S1  is 1 in a short jump, and 0 in every other step that gives PC a low byte. PC then keeps its page.
-;   S0  is 1 where a cell is worked on for opS, INC and DEC, and 0 in a plain op. The ALU has to know, for
+;   S1  is 1 in a short jump and in a DISP, and 0 in every other step that gives PC a low byte. There was no page before it, so PCH
+;       must not take P0-P5: it keeps its page if the ROM talks, and takes the page from the bus if RAM does.
+;   S0  is 1 where a cell is worked on for opS, INC, DEC, NXA and NXD, and 0 in a plain op. The ALU has to know, for
 ;       with F = 0 one is INC and the other LDA, and with F = 1 one is DEC and the other AND.
-;   block must have no 1 that FETCH has not.
 ; tools/steps.py checks all of that.
 
 STEPS
 ; name          no.  talks  lines                  then
-FETCH           28   ROM    MARL_LD MAR_CNT        (the code)    ; the instruction. SEQ takes it from the bus, and MAR takes a register's number from it
-RESET            0   -                             WAKE          ; /RST holds SEQ here. The ROM is silent, and PC_LD with nobody talking makes PC 0
-WAKE            16   -                             FETCH         ; the way out, and PC is made 0 once more. One bit from RESET, so it cannot be half taken
+FETCH           28   ROM    MARL_LD MAR_CNT        (the code)          ; the instruction. SEQ takes it from the bus, and MAR takes a register's number from it
+RESET            0   -                             WAKE                ; /RST holds SEQ here. The ROM is silent, and PC_LD with nobody talking makes PC 0
+WAKE            16   -                             FETCH               ; the way out, and PC is made 0 once more. One bit from RESET, so it cannot be half taken
 
 ; alu
-op_a             8   A      A_LD                   FETCH         ; A op A to A (LDA: shift right)
-op_rom          40   ROM    A_LD                   FETCH         ; A op the ROM byte to A
-op_ram+         10   RAM    A_LD MAR_CNT           FETCH         ; A op the RAM byte to A, and MAR counts
-op_ram          42   RAM    A_LD                   FETCH         ; A op the cell to A
-cell_op          3   RAM    A_LD                   a_ram+        ; opS: A op the cell to A. INC: the cell + 1 to A
-cell_dec        51   RAM    A_LD                   a_ram_ptr     ; DEC: the cell - 1 to A
-cell_dec_pop    11   RAM    A_LD                   a_ram_ptr_pop ; POP: the cell - 1 to A
+op_a            56   A      A_LD                   FETCH               ; A op A to A (LDA: shift right)
+op_rom          48   ROM    A_LD                   FETCH               ; A op the ROM byte to A
+op_ram+         10   RAM    A_LD MAR_CNT           FETCH               ; A op the RAM byte to A, and MAR counts
+op_ram          42   RAM    A_LD                   FETCH               ; A op the cell to A
+cell_op          3   RAM    A_LD                   a_ram+              ; opS: A op the cell to A. INC: the cell + 1 to A
+cell_dec        19   RAM    A_LD                   a_ram_ptr           ; DEC: the cell - 1 to A
+cell_dec_pop    11   RAM    A_LD                   a_ram_ptr_pop       ; POP: the cell - 1 to A
 
 ; store
-a_ram+          26   A      WR MAR_CNT             FETCH         ; A to RAM, and MAR counts
-a_ram           22   A      WR                     FETCH         ; A to RAM. MAR stays
-a_ram_ptr       37   A      MARL_LD WR             FETCH         ; DEC: A to RAM, and to MAR low: MAR is where the pointer points
-a_ram_ptr_pop   60   A      MARL_LD WR F=0         op_ram        ; POP: the same, and F = 0, so that the next step is a load: the byte there to A
-rom_ram+        29   ROM    WR MAR_CNT             FETCH         ; the ROM byte to RAM, and MAR counts
-rom_ram+2       63   ROM    WR MAR_CNT             rom_ram+      ; the first of STC's two bytes
-block           24   ROM    WR MAR_CNT             block/FETCH   ; the same, again and again, until the byte was 0
+a_ram+           8   A      WR MAR_CNT             FETCH               ; A to RAM, and MAR counts
+a_ram           30   A      WR                     FETCH               ; A to RAM. MAR stays
+a_ram_ptr       26   A      MARL_LD WR             FETCH               ; DEC: A to RAM, and to MAR low: MAR is where the pointer points
+a_ram_ptr_pop   60   A      MARL_LD WR F=0         op_ram              ; POP: the same, and F = 0, so that the next step is a load: the byte there to A
+rom_ram+        13   ROM    WR MAR_CNT             FETCH               ; the ROM byte to RAM, and MAR counts
+rom_ram+2       63   ROM    WR MAR_CNT             rom_ram+            ; the first of STC's two bytes
+block           24   ROM    WR MAR_CNT             block/FETCH         ; the same, again and again, until the byte was 0
 
 ; mar
-a_marl          56   A      MARL_LD                FETCH         ; A to MAR low
-rom_marl        58   ROM    MARL_LD                FETCH         ; the ROM byte to MAR low
-ram_marl        48   RAM    MARL_LD                FETCH         ; the RAM byte to MAR low
-a_marl_p        54   A      MARL_LD                rom_marh      ; the same, and a page follows
-rom_marl_p      62   ROM    MARL_LD                rom_marh      ; the same, and a page follows
-ram_marl_p      34   RAM    MARL_LD                rom_marh      ; the same, and a page follows
-a_marh          27   A      MARH_LD                FETCH         ; A to MAR high
-rom_marh        13   ROM    MARH_LD                FETCH         ; the ROM byte to MAR high: every ,#p ends here
-ram_marh        57   RAM    MARH_LD                FETCH         ; the RAM byte to MAR high
-ram_marh_lmp    59   RAM    MARH_LD                a_marl        ; LMP: the RAM byte to MAR high, and A to MAR low follows
-lmpd_marh       41   RAM    MARH_LD F+             lmpd_marl     ; LMPD: the same two steps as LMP ...
-lmpd_marl       52   A      MARL_LD F+             disp_page     ; ... and from here straight on into the two of DISP, with no FETCH between
-lmpa_marh       18   RAM    MARH_LD F+             lmpa_marl     ; LMPA: the same two steps again ...
-lmpa_marl       20   A      MARL_LD F+             op_ram+       ; ... and straight on into the one of LDA M+
-inm             49   RAM    MAR_CNT                FETCH         ; MAR counts, and nothing else
-ram_marl_sta     2   RAM    MARL_LD                a_ram         ; STA (cell): the cell to MAR low
+a_marl          58   A      MARL_LD                FETCH               ; A to MAR low
+rom_marl        32   ROM    MARL_LD                FETCH               ; the ROM byte to MAR low
+ram_marl         9   RAM    MARL_LD                FETCH               ; the RAM byte to MAR low
+a_marl_p        23   A      MARL_LD                rom_marh            ; the same, and a page follows
+rom_marl_p      22   ROM    MARL_LD                rom_marh            ; the same, and a page follows
+ram_marl_p      34   RAM    MARL_LD                rom_marh            ; the same, and a page follows
+a_marh          40   A      MARH_LD                FETCH               ; A to MAR high
+rom_marh        29   ROM    MARH_LD                FETCH               ; the ROM byte to MAR high: every ,#p ends here
+ram_marh        50   RAM    MARH_LD                FETCH               ; the RAM byte to MAR high
+ram_marh_lmp    27   RAM    MARH_LD                a_marl              ; LMP: the RAM byte to MAR high, and A to MAR low follows
+lmpd_marh       41   RAM    MARH_LD F+             lmpd_marl           ; LMPD: the same two steps as LMP. NXD comes here too, with its pointer's low half in A ...
+lmpd_marl       20   A      MARL_LD F+             disp                ; ... A to MAR low, and from here straight on into DISP, with no FETCH between. It looks whether anybody asks
+lmpa_marh       35   RAM    MARH_LD F+             lmpa_marl           ; LMPA: the same two steps again. NXA comes here too, with its pointer's low half in A ...
+lmpa_marl       44   A      MARL_LD F+             op_ram+             ; ... and straight on into the one of LDA M+
+inm             59   RAM    MAR_CNT                FETCH               ; MAR counts, and nothing else
+ram_marl_sta    18   RAM    MARL_LD                a_ram               ; STA (cell): the cell to MAR low
 
 ; name a cell
-c_op            46   ROM    MARL_LD MARH_LD F+     op_ram        ; MAR = the cell. op cell
-c_ops           39   ROM    MARL_LD MARH_LD F+     cell_op       ; MAR = the cell. opS cell, INC cell
-c_dec           47   ROM    MARL_LD MARH_LD F+     cell_dec      ; MAR = the cell. DEC cell
-c_pop           38   ROM    MARL_LD MARH_LD F+     cell_dec_pop  ; MAR = the cell. POP cell
-c_sta            4   ROM    MARL_LD MARH_LD        a_ram         ; MAR = the cell. STA cell
-c_sta_i         12   ROM    MARL_LD MARH_LD        ram_marl_sta  ; MAR = the cell. STA (cell)
-c_lml           36   ROM    MARL_LD MARH_LD        ram_marl      ; MAR = the cell. LML cell
-c_lml_p         44   ROM    MARL_LD MARH_LD        ram_marl_p    ; MAR = the cell. LML cell,#p
-c_ldm           25   ROM    MARL_LD MARH_LD        FETCH         ; MAR = the cell. LDM cell, and done
-c_stc            7   ROM    MARL_LD MARH_LD        rom_ram+      ; MAR = the cell. STC cell,#n
-c_stc2          15   ROM    MARL_LD MARH_LD        rom_ram+2     ; MAR = the cell. STC cell,#a,#b
-c_call           6   ROM    MARL_LD MARH_LD        call_page     ; MAR = the routine's cell. CALL
-c_ret           14   ROM    MARL_LD MARH_LD        ret_page      ; MAR = the routine's cell. RET
+c_op            46   ROM    MARL_LD MARH_LD F+     op_ram              ; MAR = the cell. op cell
+c_ops           39   ROM    MARL_LD MARH_LD F+     cell_op             ; MAR = the cell. opS cell, INC cell
+c_dec           55   ROM    MARL_LD MARH_LD F+     cell_dec            ; MAR = the cell. DEC cell
+c_pop           38   ROM    MARL_LD MARH_LD F+     cell_dec_pop        ; MAR = the cell. POP cell
+c_sta           14   ROM    MARL_LD MARH_LD        a_ram               ; MAR = the cell. STA cell
+c_sta_i          4   ROM    MARL_LD MARH_LD        ram_marl_sta        ; MAR = the cell. STA (cell)
+c_lml           47   ROM    MARL_LD MARH_LD        ram_marl            ; MAR = the cell. LML cell
+c_lml_p         52   ROM    MARL_LD MARH_LD        ram_marl_p          ; MAR = the cell. LML cell,#p
+c_ldm           17   ROM    MARL_LD MARH_LD        FETCH               ; MAR = the cell. LDM cell, and done
+c_stc            7   ROM    MARL_LD MARH_LD        rom_ram+            ; MAR = the cell. STC cell,#n
+c_stc2          15   ROM    MARL_LD MARH_LD        rom_ram+2           ; MAR = the cell. STC cell,#a,#b
+c_call           6   ROM    MARL_LD MARH_LD        call_page           ; MAR = the routine's cell. CALL
+c_ret           36   ROM    MARL_LD MARH_LD        ret_page            ; MAR = the routine's cell. RET
 
 ; jump
-jump_page       55   ROM    F+                     jump_low      ; the page of a jump. PC's chips always remember the last byte that went by
-jump_low        21   ROM    PC_LD?                 FETCH         ; the low byte of a jump, if the condition holds: PC loads it, and the page with it
-jump_short      23   ROM    PC_LD?                 FETCH         ; a short jump: the low byte only, if it holds. The page stays
-disp_page       32   RAM    F+                     disp_low      ; DISP: the RAM byte, for the page
-disp_low        17   RAM    PC_LD? MAR_CNT         FETCH         ; DISP: the same byte again, as the low byte, if it holds. MAR counts
-disp_irq        19   RAM    -                      FETCH         ; instead of disp_low, if F0 is on and a line asks: the byte is read again, and nobody takes it. PC and MAR stay
-call_page       31   ROM    WR MAR_CNT             call_low      ; CALL: the page to come back to, to the routine's cell
-call_low        61   ROM    WR MAR_CNT             call_to_page  ; the low byte to come back to, to the cell after it
-call_to_page    30   ROM                           call_to_low   ; the page to go to
-call_to_low      5   ROM    PC_LD                  FETCH         ; the low byte to go to, and PC loads
-ret_page        35   RAM    MAR_CNT                ret_low       ; RET: the page, from the routine's cell
-ret_low          1   RAM    PC_LD MAR_CNT          FETCH         ; the low byte, from the cell after it, and PC loads
+jump_page       37   ROM    F+                     jump_low            ; the page of a jump. P0-P5 always remember the last byte that went by
+jump_low         5   ROM    PC_LD?                 FETCH               ; the low byte of a jump, if the condition holds: PC loads it, and the page with it
+jump_short      54   ROM    PC_LD?                 FETCH               ; a short jump: the low byte only, if it holds. The page stays
+disp            51   RAM    PC_LD? MAR_CNT         FETCH               ; DISP: the RAM byte is where to go, if the condition holds: all of it is the low half, and its low five bits are the page. MAR counts
+disp_irq        49   RAM    -                      FETCH               ; instead of disp, if F0 is on and a line asks: the byte is read, and nobody takes it. PC and MAR stay
+call_page       31   ROM    WR MAR_CNT             call_low            ; CALL: the page to come back to, to the routine's cell
+call_low        61   ROM    WR MAR_CNT             call_to_page        ; the low byte to come back to, to the cell after it
+call_to_page    62   ROM                           call_to_low         ; the page to go to
+call_to_low     45   ROM    PC_LD                  FETCH               ; the low byte to go to, and PC loads
+ret_page         2   RAM    MAR_CNT                ret_low             ; RET: the page, from the routine's cell
+ret_low         57   RAM    PC_LD MAR_CNT          FETCH               ; the low byte, from the cell after it, and PC loads
+
+; walk along a pointer of two bytes, the low half in a register from 8 to 15 and the high half behind it
+cell_nxa        33   RAM    A_LD                   nxa_store           ; NXA: the pointer's low half + 1 to A
+nxa_store       53   A      WR MAR_CNT             lmpa_marh/cell_nxa2 ; A back to the cell. If it is 0, the pointer went over the end of a page, and the high half has to count too
+cell_nxa2       43   RAM    A_LD                   nxa_store2          ; the high half + 1 to A
+nxa_store2      12   A      WR MARH_LD MAR_CNT     op_ram+             ; A back to the cell, and to MAR high. MAR low becomes 0, and so is the low half: MAR is where the pointer points
+cell_nxd         1   RAM    A_LD                   nxd_store           ; NXD: the same, and then to the place that the byte there names
+nxd_store       21   A      WR MAR_CNT             lmpd_marh/cell_nxa2 ; (over the end of a page it ends as NXA does: the byte is in A, and the program goes on behind the NXD)
 
 CODES
 ; r: a register, $0 to $F.  v: a value register, $0 to $7.  i: an index register, $8 to $F, for the low half
 ; of a pointer. The last four bits of the code are its number.
 ; code       first step    F     written        bytes  steps
 ; F: f = the last three bits of the code. A number: SEQ sets F to it. - : F does not matter.
-$00-$07     op_a          f    op A               1   2
-$08-$0F     op_rom        f    op #n              2   2
-$10-$17     op_ram+       f    op M+              1   2
-$18-$1F     c_op          f    op cell            2   3
-$20         c_ops         f    INC cell           2   4
-$21         c_dec         f    DEC cell           2   4
-$22-$27     c_ops         f    opS cell           2   4
-$28         cell_op       f    INC M+             1   3
-$29         cell_dec      f    DEC M+             1   3
-$2A-$2F     cell_op       f    opS M+             1   3
-$30-$37     jump_page     f    Jcc label          3   3
-$38-$3F     jump_short    f    Jcc label (short)  2   2
-$40-$47     disp_page     f    DISP               1   3
-$48         a_marl        -    LML A              1   2
-$49         rom_marl      -    LML #n             2   2
-$4A         ram_marl      -    LML M+             1   2
-$4B         c_lml         -    LML cell           2   3
-$4C         a_marl_p      -    LML A,#p           2   3
-$4D         rom_marl_p    -    LML #n,#p          3   3
-$4E         ram_marl_p    -    LML M+,#p          2   3
-$4F         c_lml_p       -    LML cell,#p        3   4
-$50         a_marh        -    LMH A              1   2
-$51         rom_marh      -    LMH #n             2   2
-$52         ram_marh      -    LMH M+             1   2
-$53         c_ldm         -    LDM cell           2   2
-$54         ram_marh_lmp  -    LMP                1   3
-$55         lmpd_marh     f    LMPD JNC           1   5
-$56         lmpd_marh     3    LMPD JNZ           1   5
-$57         lmpd_marh     0    LMPD               1   5
-$58         a_ram+        -    STA M+             1   2
-$59         rom_ram+      -    STI #n             2   2
-$5A         inm           -    INM                1   2
-$5B         c_sta         -    STA cell           2   3
-$5C         lmpa_marh     0    LMPA               1   4
-$5D         block         -    block              n+1   n+1
-$5F         c_sta_i       -    STA (cell)         2   4
-$60         c_stc         -    STC cell,#n        3   3
-$61         c_stc2        -    STC cell,#a,#b     4   4
-$62         c_call        -    CALL X             6   6
-$63         c_ret         -    RET X              2   4
-$64         c_pop         1    POP cell           2   5
-$80-$8F     op_ram+      0    LDA r              1   2
-$90-$9F     a_ram+       -    STA r              1   2
-$A0-$AF     cell_op      0    INC r              1   3
-$B0-$BF     cell_op      4    ADDS r             1   3
-$C0-$CF     ram_marl_p   -    LML r,#p           2   3
-$D0-$D7     rom_ram+     -    STC v,#n           2   2
-$D8-$DF     ram_marl     -    LML i              1   2
-$E0-$E7     op_ram+      3    XOR v              1   2
-$E8-$EF     cell_dec_pop 1    POP i              1   4
-$F0-$F7     cell_op      5    ADCS v             1   3
-$F8-$FF     ram_marl_sta -    STA (i)            1   3
+$00-$07     op_a          f    op A               1     2
+$08-$0F     op_rom        f    op #n              2     2
+$10-$17     jump_short    f    Jcc label (short)  2     2
+$19         c_sta_i       -    STA (cell)         2     4
+$1A         c_ret         -    RET X              2     4
+$1C         rom_marl_p    -    LML #n,#p          3     3
+$1D         c_call        -    CALL X             6     6
+$1E         c_lml_p       -    LML cell,#p        3     4
+$20         c_ops         f    INC cell           2     4
+$21         c_dec         f    DEC cell           2     4
+$22-$27     c_ops         f    opS cell           2     4
+$28-$2F     disp          f    DISP               1     2
+$30-$37     jump_page     f    Jcc label          3     3
+$38         cell_op       f    INC M+             1     3
+$39         cell_dec      f    DEC M+             1     3
+$3A-$3F     cell_op       f    opS M+             1     3
+$41         a_ram+        -    STA M+             1     2
+$42         block         -    block              n+1   n+1
+$44         rom_ram+      -    STI #n             2     2
+$45         lmpd_marh     f    LMPD JNC           1     4
+$46         ram_marl      -    LML M+             1     2
+$47         lmpd_marh     3    LMPD JNZ           1     4
+$49         rom_marl      -    LML #n             2     2
+$4A         ram_marh      -    LMH M+             1     2
+$4D         a_marh        -    LMH A              1     2
+$4E         ram_marl_p    -    LML M+,#p          2     3
+$50         c_sta         -    STA cell           2     3
+$52         a_marl        -    LML A              1     2
+$53         c_pop         1    POP cell           2     5
+$54         c_stc         -    STC cell,#n        3     3
+$55         c_stc2        -    STC cell,#a,#b     4     4
+$56         lmpa_marh     0    LMPA               1     4
+$57         c_lml         -    LML cell           2     3
+$58         rom_marh      -    LMH #n             2     2
+$59         c_ldm         -    LDM cell           2     2
+$5A         inm           -    INM                1     2
+$5C         a_marl_p      -    LML A,#p           2     3
+$5D         ram_marh_lmp  -    LMP                1     3
+$5F         lmpd_marh     0    LMPD               1     4
+$60-$67     op_ram+       f    op M+              1     2
+$68-$6F     c_op          f    op cell            2     3
+$70-$77     cell_nxa      0    NXA i              1     6
+$78-$7F     cell_nxd      0    NXD i              1     6
+$80-$8F     op_ram+       0    LDA r              1     2
+$90-$9F     a_ram+        -    STA r              1     2
+$A0-$AF     cell_op       0    INC r              1     3
+$B0-$BF     cell_op       4    ADDS r             1     3
+$C0-$CF     ram_marl_p    -    LML r,#p           2     3
+$D0-$D7     rom_ram+      -    STC v,#n           2     2
+$D8-$DF     ram_marl      -    LML i              1     2
+$E0-$E7     op_ram+       3    XOR v              1     2
+$E8-$EF     cell_dec_pop  1    POP i              1     4
+$F0-$F7     cell_op       5    ADCS v             1     3
+$F8-$FF     ram_marl_sta  -    STA (i)            1     3

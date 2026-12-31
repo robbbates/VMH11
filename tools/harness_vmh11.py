@@ -62,7 +62,7 @@ def model_for(rom):
     """The model that runs a ROM. A ROM of another commit, which tools/same.py builds in build/old,
     runs on that commit's own model: the machine may have changed since."""
     old = os.path.join(ROOT, 'build', 'old', 'model')
-    return old if os.path.normpath(rom).startswith(os.path.join('..', 'build', 'old')) and os.path.exists(old) else MODEL
+    return old if os.path.join('build', 'old', '') in os.path.normpath(rom) and os.path.exists(old) else MODEL
 
 
 def symbols(name='b8script'):

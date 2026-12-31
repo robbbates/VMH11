@@ -12,7 +12,11 @@
 ; ---- on to the next instruction. STEP1 also puts A into T
         LOOSE
 STEP1:  STA T
-        LDA #1
+        ROWWAYS
+        NXD P
+        LDA P+                  ; (never: see ADV1)
+        LMPD
+        LOOSE
 STEPA:  ADDS P
         ROWWAYS
         LMPD

@@ -104,9 +104,9 @@ BASIC = {
     'FORMAT': ('formats the SD card', 'It erases everything on the card in the slot, and takes two minutes. Answer Y or N. (With P or ST it makes only that one folder.)', [['y', 'n'], []]),
     'GUESS': ('guess the number, 1 to 1000', 'It says too high or too low. The seed can be any number, and chooses the game.',
               [['y', 'n'], NUMBERS]),
-    'MANDEL': ('the Mandelbrot set in text', 'It takes eleven seconds.', [[], []]),
+    'MANDEL': ('the Mandelbrot set', 'In decimal numbers, 79 by 25. People time their old computers with this picture. Here it takes half a minute.', [[], []]),
     'MAZE': ('makes a maze', 'It carves a maze of 15 by 9 cells, and then prints it.', [[], NUMBERS]),
-    'SIEVE': ('the primes below 1000', 'The sieve of Eratosthenes.', [[], []]),
+    'SIEVE': ("BYTE's benchmark", 'The primes up to 16,383, ten times. BYTE magazine compared the languages of 1981 with it. It takes a minute.', [[], []]),
     'LOAN': ('the payment on a loan', 'Give the amount, the interest in percent a year and the years. It prints the payment, and the first year.',
              [[], NUMBERS]),
     'PI': ('three old ways to pi', 'Leibniz, Wallis and Archimedes, each closer as it goes on.', [[], []]),
@@ -145,6 +145,8 @@ SMALLTALK = {
               'house := Adventure new\rhouse play\r', [['stop'], ['Ret']]),
     'ANTS': ('twelve ants, and each is a process', 'No ant knows of the others. Each has three rules: walk, take a crumb if you have none, and put yours down beside another one. <b>Look again after a few minutes:</b> there are heaps. The prompt goes on below: try <code>Processor</code>, and <code>Processor stop: 5</code>. Ctrl-O and then Ctrl-C ends them all.',
              "[Meadow new ants: 12] forkWide: 'ants'\r"),
+    'ANTS (fussy)': ("ants that want two crumbs, and a bigger field: Robb's", 'Twenty of them. These put their crumb down only where <b>two</b> others are. So a crumb that lies alone is only ever taken away, and never gets company. It is the same program: <code>FussyAnt</code> is an <code>Ant</code> with one method of its own, <code>FussyAnt show: #likesIt</code>. For the first kind on the big field: <code>[Meadow new ants: 20] forkTall: \'ants\'</code>',
+                     "[Prairie new ants: 20] forkTall: 'fussy ants'\r"),
     'PHIL': ('the dining philosophers, by Tim Budd', 'Five sit round a table, and between two of them lies one fork. To eat, one needs both. So each waits until his are free: <code>Philosopher show: #getForks</code>. What could go wrong? If all took the left one first, all would wait for ever.',
              "[DiningPhilosophers new diners: 5 dine: 4] fork: 'philosophers'\r"),
     'LIFE': ("Conway's game of life, by Julien Delplanque", 'Five cells to begin with, and it takes hundreds of generations until nothing new comes. Any key ends it. In a window beside all else: <code>[GameOfLife new run] forkWide: \'life\'</code>',
@@ -274,7 +276,7 @@ KIM = [('N0200VE6+F9+20+1F+1F+4C+00+02N0200G', 'A first program: it counts', '',
         '<code>SAVE 20</code> puts a program on the card as number 20, and <code>LOAD 20</code> gets it. Both go by the monitor: when it says <code>0000</code>, press <code>G</code>.')]
 # the benchmarks in the machine's own code: the key, the name, and what is said while it runs
 BENCH = [('S', "BYTE's sieve, ten times", "<b>BYTE's sieve</b> of September 1981: 8,191 flags, ten times round. In machine code a 1 MHz 6502 took 13.9 seconds, and a 4 MHz Z80 6.8."),
-         ('M', 'The Mandelbrot set', "<b>The Mandelbrot set,</b> 78 x 22: B8Script's picture, to the character. In B8Script it takes 5.4 seconds."),
+         ('M', 'The Mandelbrot set', "<b>The Mandelbrot set,</b> 78 x 22: B8Script's picture, to the character. In B8Script it takes 4.5 seconds."),
          ('P', 'Pi to 100 digits', "<b>Pi,</b> by the spigot of Rabinowitz and Wagon: the digits come out one at a time. In B8Script it takes 10 seconds."),
          *((str(i), f'Rugg and Feldman {i}, 100 times', f"<b>Rugg and Feldman's benchmark {i}</b> of 1977, a hundred times. They were made for BASICs: here it is machine code, and a sum is a call of a routine.") for i in range(1, 8))]
 APPLE_B8S = ['SIEVE', 'PI', 'MANDEL', 'WUMPUS', 'SUPERTRK', 'MERCHANT', 'ROBOTS', 'G2048']
@@ -509,7 +511,7 @@ def main():
              for name, (tag, how, start, keys) in FORTH.items()]
     groups.append({'group': 'Forth programs', 'items': forth})
     groups.append({'group': 'Smalltalk programs', 'items': [
-        {'id': f'smalltalk/{name}', 'name': f'{name} — {tag}', 'file': f'{name}.ST', 'smalltalk': True, 'cmd': start, 'keys': keys[0] if keys else [['stop'], ['other']], 'info': f'<b>{name}</b>, in Smalltalk: {tag}. {how}'}
+        {'id': f'smalltalk/{name}', 'name': f'{name} — {tag}', 'file': f'{name.split()[0]}.ST', 'smalltalk': True, 'cmd': start, 'keys': keys[0] if keys else [['stop'], ['other']], 'info': f'<b>{name}</b>, in Smalltalk: {tag}. {how}'}
         for name, (tag, how, start, *keys) in SMALLTALK.items()]})
     apple = [{'id': f'apple/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [['c', 'p', 'e', 'q'], NUMBERS] if name == 'Microchess' else [[], []], 'apple': True} for i, (cmd, name, info) in enumerate(APPLE)]
     games = [{'id': f'apple/{name}', 'name': b8s[name + '.B8S']['name'], 'cmd': 'C100R\rB8SCRIPT\rE003R\r', 'src': b8s[name + '.B8S']['src'], 'info': b8s[name + '.B8S']['info'],

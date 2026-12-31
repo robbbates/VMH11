@@ -19,6 +19,9 @@
 ;     LMPA       LMP, and LDA M+ behind it: one instruction, a byte and a step less than the two
 ;     DISP       jump to the place that the RAM byte at MAR names, and move MAR on. DISP JNC does it
 ;                only if the carry is off. LMPD is LMP and DISP in one, with JNC, with JNZ or always
+;     NXA PCL    PC goes on by one, all 16 bits of it. A = the byte there, and MAR is behind that byte
+;     NXD PCL    PC goes on by one, and DISP. Once in 256 times, when PC has come to a new page, it does as NXA, and the
+;                program goes on behind it
 ;     INM        move MAR on by one
 ;  PLACE $41  not an instruction: the piece from here to its first jump away stands at the
 ;             place that DISP reaches by the byte $41
@@ -60,9 +63,19 @@
 ;     VM VR VC   the overflow flag, which BVC, BVS and PHP work out from them (GETV). After an add they are
 ;            the number added, the sum, and CF as it was. With VC = 1, the flag is simply bit 6 of VM
 ;
-;  AFTER EVERY INSTRUCTION comes the macro NEXT: PC goes on by the instruction's length, MAR is pointed
-;  there, and DISP. It is 8 steps for a length of one, and 10 for two or three. Every handler ends with its
-;  own copy.
+;  AFTER EVERY INSTRUCTION PC goes on to the next, MAR is pointed there, and DISP. There are two ways, and every handler
+;  ends with its own copy of the one that is shorter for it:
+;     NEXT n     PC still names the code: it goes on by the instruction's length, 2 or 3. 9 steps
+;     NEXT1      PC names the instruction's last byte: NXD, 6 steps. It is there from the start if the instruction has
+;                only one byte, and else when NXA has fetched what is behind the code
+;  NXA costs 4 steps more than LDA M+, which only takes the byte that MAR is on. So a number or an address in zero page
+;  is read with LDA M+, with NEXT 2 behind it: 11 steps for the two, where NXA and NEXT1 are 12. For the two bytes of an
+;  address that has to be put away it is the other way round. A store to TL takes MAR off the program, and to
+;  point it there again (OPERAND) is 7 steps.
+;
+;  WHO LISTENS. If something on the expansion header asks, by /IRQ, only LMPD JNC and LMPD JNZ hear it: they do not jump.
+;  So NEXT hears it, and a branch forwards that is taken, and JMP nn. NEXT1 and a branch backwards do not. Nothing
+;  asks today: where they go then, to NEXTC and GO, nobody looks why they came.
 ;
 ;  WHAT THE ROM THAT TAKES THIS IN MUST GIVE, before the INCLUDE:
 ;     SCR        the page of addresses that are more than RAM: keys, a screen, a timer. A store borrows a byte of it
@@ -80,7 +93,7 @@
 ;                STAIN3: STA nn,X or STA nn,Y to page SCR. The address is in TH and TL, and the byte in AA
 ;  a file, stores.asm, in the ROM's own folder. It is taken in beside the other stores:
 ;     STOIOS     a store to page SCR: VV is the byte, and TH and TL the address. JMP STO3S if it is only RAM, and
-;                NEXT 3 at the end if not
+;                NEXT1 at the end if not, for PC is on the instruction's last byte by then
 ;  and after the INCLUDE:
 ;     PIAR       a routine: A = the byte at the address after the code, for an address that IOMASK lets through. LDA nn
 ;                and its like call it
@@ -89,18 +102,18 @@
 
 ; ---- page $FE: the 16 registers. An instruction names one in its own byte, and is a byte and a step
 ;      shorter for it. 0 to 7 can also be XORed into A, added to with the carry, and set to a number:
-;      so the numbers are there. 8 to 15 can also be pushed through, which nothing here needs, so there
-;      is what is only loaded and stored. In this order for how often programs use them.
-PCL     = $00           ; the 6502's PC. The high byte must be the cell after the low one
-PCH     = $01
+;      so the numbers are there. 8 to 15 can also be a pointer that NXA and NXD walk along, and that is PC. The
+;      others there are only loaded and stored.
+XX      = $00           ; the 6502's X
+YY      = $01           ; its Y
 TL      = $02           ; an address being put together. The same: low, high
 TH      = $03
 CF      = $04           ; the carry flag, upside down
 AA      = $05           ; the 6502's A
 ZR      = $06           ; the zero flag
 NR      = $07           ; the negative flag
-XX      = $08           ; the 6502's X
-YY      = $09           ; its Y
+PCL     = $08           ; the 6502's PC. The high byte must be the cell after the low one, and NXA and NXD take 8 to 15 only
+PCH     = $09
 SP      = $0A           ; its S
 VV      = $0B           ; a byte to hand
 OLD     = $0C           ; the byte that a store has borrowed
@@ -115,7 +128,7 @@ IFL     = $11           ; the interrupt flag
 ;  Macros
 ; ============================================================
 
-; ---- The next instruction. \1 is how long this one was, 2 or 3: 10 steps.
+; ---- The next instruction. \1 is how long this one was, 2 or 3: 9 steps.
 ;      If adding the length carries, PC has gone into the next page. Then LMPD does not jump, and the
 ;      jump after it goes to put PCH right: so that test costs no steps.
         MACRO NEXT
@@ -124,12 +137,12 @@ IFL     = $11           ; the interrupt flag
         LMPD JNC                ;   so MAR goes to the next code. That is the place its handler is at: go there
         JMP NEXTC
         ENDM
-; ---- The same for an instruction of one byte: 8 steps. INC leaves the carry alone, but A is 0 just when
-;      PCL has come round, and LMPD leaves A alone
+; ---- The same when PC is on the instruction's last byte: 6 steps. If PC has come to a new page, NXD has done all of it but the
+;      jump. The two lines behind it do that
         MACRO NEXT1
-        INC PCL
-        LMPD JNZ
-        JMP NEXTC
+        NXD PCL
+        LDA PCL+
+        LMPD
         ENDM
 
 ; ---- MAR = the byte after the code, or the one after that
@@ -177,12 +190,10 @@ IFL     = $11           ; the interrupt flag
         LML A,#0
         LDA M+
         ENDM
-        MACRO ABSA              ; STA $1234
-        LDA M+
+        MACRO ABSA              ; STA $1234. PC is on the last byte afterwards: NEXT1 ends it
+        NXA PCL
         STA TL
-        OPERAND
-        INM
-        LDA M+
+        NXA PCL
         STA TH
         ENDM
         MACRO ABSV              ; LDA $1234. If its low half could be that of an address that is more than RAM, \1 looks
@@ -192,23 +203,19 @@ IFL     = $11           ; the interrupt flag
         JZ  \1
         LDA M+
         ENDM
-        MACRO ABSIA             ; STA $1234,X     \1 is XX or YY
-        LDA M+
+        MACRO ABSIA             ; STA $1234,X     \1 is XX or YY. The same
+        NXA PCL
         ADD \1
         STA TL
-        OPERAND                 ; (nothing here touches the carry)
-        INM
-        LDA M+
+        NXA PCL                 ; (the carry comes through)
         ADC #0
         STA TH
         ENDM
-        MACRO ABSIV             ; LDA $1234,X. A is wanted for the high half, so the low one goes to MAR by itself
-        LDA M+
+        MACRO ABSIV             ; LDA $1234,X. A is wanted for the high half, so the low one goes to MAR by itself. The same
+        NXA PCL
         ADD \1
         STA TL
-        OPERAND
-        INM
-        LDA M+
+        NXA PCL
         ADC #0
         LML TL,#0
         LMH A
@@ -298,7 +305,7 @@ IFL     = $11           ; the interrupt flag
         NEXT 2
         ENDM
         MACRO THEN3
-        NEXT 3
+        NEXT1
         ENDM
         MACRO THEN2
         NEXT 2
@@ -409,11 +416,11 @@ IOAD:   CALL PIAR,GOAD
         PLACE $BD               ; LDA nn,X
         ABSIV XX
         ANSWER AA
-        NEXT 3
+        NEXT1
         PLACE $B9               ; LDA nn,Y
         ABSIV YY
         ANSWER AA
-        NEXT 3
+        NEXT1
         PLACE $A1               ; LDA (zp,X)
         INDXV
         ANSWER AA
@@ -453,7 +460,7 @@ IOAE:   CALL PIAR,GOAE
         PLACE $BE               ; LDX nn,Y
         ABSIV YY
         ANSWER XX
-        NEXT 3
+        NEXT1
 
         PLACE $A0               ; LDY #n
         LDA M+
@@ -476,7 +483,7 @@ IOAC:   CALL PIAR,GOAC
         PLACE $BC               ; LDY nn,X
         ABSIV XX
         ANSWER YY
-        NEXT 3
+        NEXT1
 
 ; ---- INDYL: the long way to a byte at (zp),Y, with zp in TL. A = the byte. The same sum again, but the
 ;      pointer's high half is fetched by its own address, which comes round to $00 after $FF, and
@@ -695,13 +702,13 @@ STAIOS: LDA AA
         PLACE $F7               ; SMB7 zp
         SMB 128
 
-; ---- The ends of the stores: AA or VV goes to TH and TL, and on by 2 or by 3
+; ---- The ends of the stores: AA or VV goes to TH and TL, and on. (Those with a 3 are for instructions of three bytes, and PC is on the last)
 ; (In the pages where most of the jumps to them are)
         TWINS GIVE3,GIVE3D,GIVE3Y
         TWINS STA3S,STA3SY
         MACRO GIVES3
         GIVEBACK
-        NEXT 3
+        NEXT1
         ENDM
         LOOSE $1D
 GIVE3:  GIVES3
@@ -730,7 +737,7 @@ STO3:   LDA TH
         LOOSE
 STO3S:  LDA VV
         STOREIN
-        NEXT 3
+        NEXT1
         LOOSE
 STOIO:  LDA TH                  ; the same, and if it is the page SCR, the ROM looks closer: STOIOS
         STOREIO STOIOS,VV
@@ -817,7 +824,7 @@ STOIO:  LDA TH                  ; the same, and if it is the page SCR, the ROM l
         LMP
         \1 M+
         FLAGS
-        NEXT 3
+        NEXT1
         ENDM
         PLACE $E6               ; INC zp
         COUNTZP INC
@@ -870,11 +877,11 @@ IO2D:   CALL PIAR,GO2D
         PLACE $3D               ; AND nn,X
         ABSIV XX
         ANDA
-        NEXT 3
+        NEXT1
         PLACE $39               ; AND nn,Y
         ABSIV YY
         ANDA
-        NEXT 3
+        NEXT1
         PLACE $21               ; AND (zp,X)
         INDXV
         ANDA
@@ -912,11 +919,11 @@ IO0D:   CALL PIAR,GO0D
         PLACE $1D               ; ORA nn,X
         ABSIV XX
         ORAA
-        NEXT 3
+        NEXT1
         PLACE $19               ; ORA nn,Y
         ABSIV YY
         ORAA
-        NEXT 3
+        NEXT1
         PLACE $01               ; ORA (zp,X)
         INDXV
         ORAA
@@ -954,11 +961,11 @@ IO4D:   CALL PIAR,GO4D
         PLACE $5D               ; EOR nn,X
         ABSIV XX
         EORA
-        NEXT 3
+        NEXT1
         PLACE $59               ; EOR nn,Y
         ABSIV YY
         EORA
-        NEXT 3
+        NEXT1
         PLACE $41               ; EOR (zp,X)
         INDXV
         EORA
@@ -1001,7 +1008,7 @@ IO2C:   CALL PIAR,GO2C
         PLACE $3C               ; BIT nn,X
         ABSIV XX
         BITA
-        NEXT 3
+        NEXT1
         PLACE $89               ; BIT #n: this one changes the zero flag and no other
         LDA M+
         AND AA
@@ -1037,11 +1044,11 @@ IOCD:   CALL PIAR,GOCD
         PLACE $DD               ; CMP nn,X
         ABSIV XX
         COMPARE AA
-        NEXT 3
+        NEXT1
         PLACE $D9               ; CMP nn,Y
         ABSIV YY
         COMPARE AA
-        NEXT 3
+        NEXT1
         PLACE $C1               ; CMP (zp,X)
         INDXV
         COMPARE AA
@@ -1106,6 +1113,13 @@ IOCC:   CALL PIAR,GOCC
         DOADD
         NEXT \1
         ENDM
+        MACRO ADDIT1            ; the same with PC on the last byte
+        STA VM
+        LDA DF
+        JNZ \1
+        DOADD
+        NEXT1
+        ENDM
         MACRO SUBIT
         XOR #$FF
         ADDIT \1,\2
@@ -1138,6 +1152,17 @@ SBC3:   SUBIT 3,SBC3D
         LOOSE
 SBC3D:  CALL DSBC
         NEXT 3
+        LOOSE
+ADCI:   ADDIT1 ADCID            ; and nn,X and nn,Y
+        LOOSE
+ADCID:  CALL DADC
+        NEXT1
+        LOOSE
+SBCI:   XOR #$FF
+        ADDIT1 SBCID
+        LOOSE
+SBCID:  CALL DSBC
+        NEXT1
         PLACE $69               ; ADC #n
         LDA M+
         ADDIT 2,ADC2D
@@ -1154,10 +1179,10 @@ SBC3D:  CALL DSBC
 IO6D:   CALL PIAR,ADC3
         PLACE $7D               ; ADC nn,X
         ABSIV XX
-        JMP ADC3
+        JMP ADCI
         PLACE $79               ; ADC nn,Y
         ABSIV YY
-        JMP ADC3
+        JMP ADCI
         PLACE $61               ; ADC (zp,X)
         INDXV
         JMP ADC2
@@ -1187,10 +1212,10 @@ LG72:   CALL INDYL/IND0,ADC2
 IOED:   CALL PIAR,SBC3
         PLACE $FD               ; SBC nn,X
         ABSIV XX
-        JMP SBC3
+        JMP SBCI
         PLACE $F9               ; SBC nn,Y
         ABSIV YY
-        JMP SBC3
+        JMP SBCI
         PLACE $E1               ; SBC (zp,X)
         INDXV
         JMP SBC2
@@ -1452,23 +1477,21 @@ RORT:   ONTHTL CARRYIN,SHR
         CALL GETV
         JNZ TAKEN
         NEXT 2
-; A branch that is taken: PC goes on by 2 and the offset. Forwards that is a NEXT with another number.
-; (All eight are in page $10. So these two are there too, and the jumps to them are short)
+; A branch that is taken: PC goes to the offset itself, with NXA, and from there on by 1 and the offset. Forwards that is a NEXT with
+; another number. (All eight are in page $10. So these two are there too, and the jumps to them are short)
         LOOSE $10
-TAKEN:  OPERAND
-        LDA M+
+TAKEN:  NXA PCL
         JN  BACK
-        ADD #2
+        ADD #1
         ADDS PCL
         LMPD JNC
         JMP NEXTC
-; Backwards, a sum that does NOT carry has gone into the page before. SUB makes the offset one more, and always borrows, and the
-; borrow is the other one: so $FE, for ever round itself, carries as it should. (An offset of $FF jumps to the offset itself, which
+; Backwards, a sum that does NOT carry has gone into the page before. (An offset of $FF jumps to the offset itself, which
 ; as a code is BBS7. That one is not right here: it goes to the page before. A look for it would cost every branch backwards 2 steps)
         LOOSE $10
 BACK:   LOOPED BACKT
-BACK1:  SUB #$FF
-        ADCS PCL
+BACK1:  ADD #1
+        ADDS PCL
         LMP
         DISP JC
         DEC PCH
@@ -1574,16 +1597,15 @@ GO:     LDA PCL+
 
 ; ---- JMP, JSR, RTS, RTI
         PLACE $4C               ; JMP nn
-        LDA M+
+        NXA PCL
         STA TL
-        OPERAND
-        INM
-        LDA M+
+        NXA PCL
         STA PCH
         JUMPED
         LDA TL
         STA PCL+
-        LMPD
+        LMPD JNZ                ; (it always goes, but if PCL is 0: then GO does it. With JNZ it can hear who asks, and
+        JMP GO                  ;   a program that waits for that does it with JMP to itself)
         PLACE $6C               ; JMP (nn). (An NMOS 6502 took the high half of JMP ($12FF) from $1200)
         ABSA
 JMPI:   LDA TL+

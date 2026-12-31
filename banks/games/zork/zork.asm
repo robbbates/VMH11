@@ -4628,6 +4628,7 @@ START:  LDA #$83        ; UART: 115,200 baud, 8 bits, no parity. (Always store t
         STA LCR
         LDA #$22        ; flow control on
         STA MCR
+        INCLUDE ../../shared/clean.asm  ; a clean screen
 
 ; ROM cannot be read as data, so the tables and the messages are stored into RAM here.
 

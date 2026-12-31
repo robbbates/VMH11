@@ -17,7 +17,7 @@ python3 ../tools/lisp_strip.py languages/lisp/PRELUDE.LSP languages/lisp/PRELUDE
 asm languages/lisp/lisp.asm &                                                                                # 4
 asm languages/lisp/lisp.asm --name languages/lisp/lisp-stress --set STRESS &                                 #    collecting before every cons: for tools/test_lisp.py
 python3 ../tools/prolog_strip.py languages/prolog > /dev/null                                                #    Prolog's names, and its library without its comments
-asm languages/prolog/prolog.asm --dice 2 &                                                                  # 6: Prolog
+asm languages/prolog/prolog.asm --dice 3 &                                                                  # 6: Prolog
 { python3 ../tools/forth_rows.py && asm languages/forth/forth.asm --set SDKEYS; } &                          # 5: Forth. forth_rows.py makes rows of bytes of the words that are written in Forth
 
 # Computers: 8 to 15. ROM bank 8 is free
@@ -26,7 +26,7 @@ asm computers/flex/6809.asm &                                                   
 { python3 ../tools/build_apple1.py rom && asm computers/apple1/apple1.asm; } &                               # 11: the 65C02, with the 6502 code that it puts into RAM
 { python3 ../tools/build_kim1.py rom && asm computers/kim1/kim1.asm; } &                                   # 12: the same 65C02 with digits, keys and timers, and the monitor
 asm computers/pdp8/pdp8.asm &                                                                                # 13: a PDP-8 with 32K words, for OS/8
-asm computers/zx81/zx81.asm --set SMALL &                                                                    # 15: a ZX81. SMALL: codes that no Z80 has are a crash, and not nothing
+asm computers/zx81/zx81.asm --set SMALL --tight &                                                            # 15: a ZX81. SMALL: codes that no Z80 has are a crash, and not nothing. --tight: cut its pieces for the smallest holes
 asm computers/pdp11/pdp11.asm --set CLEARS &                                                                 # 14: a PDP-11/40, for MINI-UNIX. CLEARS: Unix's loop that clears memory, in one go
 
 # Games: 16 to 23
@@ -39,7 +39,7 @@ asm games/reversi/reversi.asm &                                                 
 asm workshop/files/files.asm &                                                                               # 24
 asm workshop/benchmarks/bench.asm &                                                                          # 25
 asm workshop/editor/edit.asm --set SDKEYS &                                                                  # 26: the text editor, which takes keys while the card works
-asm workshop/sheet/sheet.asm --set SDKEYS &                                                                  # 27: the spreadsheet
+{ asm workshop/sheet/sheet.asm --set SDKEYS && python3 ../tools/build_sheet.py > /dev/null; } &              # 27: the spreadsheet, and SHEET.SYS for its card, which has half of it
 asm workshop/test/test.asm &                                                                                 # 28
 asm workshop/test/freerun3.asm &                                                                             # 29: the free runs, for a new board
 asm workshop/test/freerun2.asm &                                                                             # 30

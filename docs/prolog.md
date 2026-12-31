@@ -797,7 +797,7 @@ Each is explained again in the source where it is used.
 | `NUMBERS`: the primes up to 100 | 0.53 |
 | Reading a program of 760 letters from the card | 0.63 |
 
-**The usual measure** is reversing a list of 30 with `append`, 496 calls: **4,350 LIPS**, logical inferences per second. For comparison, as others have reported it: micro-PROLOG on a Z80 some 120, C-Prolog on a VAX some 2,000, and the compiler on the big DEC-10 some 9,000. (As reported by others, and not measured here.)
+**The usual measure** is reversing a list of 30 with `append`, 496 calls: **4,390 LIPS**, logical inferences per second. For comparison, as others have reported it: micro-PROLOG on a Z80 some 120, C-Prolog on a VAX some 2,000, and the compiler on the big DEC-10 some 9,000. (As reported by others, and not measured here.)
 
 A loop of 100,000 rounds runs through: 45 seconds, and memory stays as it was.
 

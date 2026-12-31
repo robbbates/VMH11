@@ -805,6 +805,11 @@ def settled():
     T('s4_mem_high', 'POKE 50001,1:POKE 55000,2:POKE 60000,3:PRINT PEEK(50001);PEEK(55000);PEEK(60000)')
     T('s4_mem_high_signed', 'POKE 60000,200:PRINT PEEK(-5536)', 'POKE -5535,77:PRINT PEEK(60001)')
     T('s4_mem_high_expr', 'A=25000:POKE A*2+1,A:PRINT PEEK(A+A+1)')
+    # arrays so big that they come down below $8000: what is stored there must stay, of every kind, and no FOR counts in an element
+    P('s4_arrays_low', ['10 DIM Z(7600),F(300),G%(300),S$(9)', '20 FOR I=0 TO 300:F(I)=I+.5:G%(I)=I:NEXT:FOR I=0 TO 9:S$(I)=STR$(I)+"x":NEXT',
+                        '30 FOR I=0 TO 300:IF F(I)<>I+.5 OR G%(I)<>I THEN C=C+1', '40 NEXT:PRINT C;S$(0);S$(9);F(0);F(300)'])
+    P('s4_array_all_ram', ['10 S=8190:DIM F(S):FOR I=0 TO S:F(I)=I:NEXT', '20 FOR I=0 TO S:IF F(I)<>I THEN C=C+1', '30 NEXT:PRINT C'])
+    P('s4_for_low_element', ['10 DIM Z(8000),A(3)', '20 FOR A(1)=1 TO 3:NEXT'])
     P('s4_mem_high_keeps', ['10 POKE 52000,123', '20 A$="x"+"y":DIM A(100):PRINT PEEK(52000)'])
     T('s4_mem_pause_one', 'PAUSE 1:PRINT 1')
     P('s4_mem_pause_loop', ['10 FOR I=1 TO 5:PAUSE 1:PRINT I;:NEXT'])

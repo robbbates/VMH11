@@ -7,6 +7,7 @@ They are on the page's card, and its list runs them. On the machine: copy the `.
 | `ANIMALS.ST` | It guesses your animal, and learns it if it cannot | `zoo := Animals new`, and `zoo play` | ours |
 | `ROOMS.ST` | A small adventure. You can build new rooms while you play it | `house := Adventure new`, and `house play` | ours |
 | `ANTS.ST` | Twelve ants, each a process, and the heaps that they make | `[Meadow new ants: 12] forkWide: 'ants'` | ours |
+| | The same on a field twice as big, and an ant puts its crumb down only where two others are: Robb Bates' idea | `[Prairie new ants: 20] forkTall: 'fussy ants'` | ours |
 | `PHIL.ST` | The dining philosophers | `[DiningPhilosophers new diners: 5 dine: 4] fork: 'philosophers'` | Tim Budd |
 | `LIFE.ST` | Conway's game of life | `GameOfLife new run` | Julien Delplanque |
 | `ELIZA.ST` | She listens to you, and understands nothing | `eliza := Eliza new`, and `eliza talk` | brackendev |

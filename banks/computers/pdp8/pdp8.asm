@@ -2921,6 +2921,7 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see $00)
         LDA #$22                ; flow control on: with 8 characters waiting, the UART tells
         STA MCR                 ;   the terminal to stop
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         STC TXN,#16
         STC SDUP,#0
         CALL TABLES
@@ -2955,12 +2956,12 @@ BOOT:   CALL CLEAR
 
         LOOSE
 NOCARD: LML #0,#>SCR
-        TEXT "\r\nNo card. Put one in and press a key\0"
+        TEXT "No card. Put one in and press a key\r\n\0"
         JMP NODISK1
         LOOSE
 NODISK: LML #0,#>SCR
-        TEXT "\r\nNo PDP-8 disk on the card. tools/card.py puts OS/8 there: it is os8.rk05.gz in banks/computers/pdp8/software."
-        TEXT "\r\nThen press a key\0"
+        TEXT "No PDP-8 disk on the card. tools/card.py puts OS/8 there: it is os8.rk05.gz in banks/computers/pdp8/software."
+        TEXT "\r\nThen press a key\r\n\0"
 NODISK1:
         CALL SAY
         JMP AGAIN

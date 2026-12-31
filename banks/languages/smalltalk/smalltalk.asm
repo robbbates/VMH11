@@ -22,7 +22,8 @@
 ;   V, two registers, is the value just worked out. The rest is on a stack of 256 words in two pages: the low bytes in STKL and the high
 ;   ones in STKH, so that one index, SP, does for both.
 ;   A frame: the receiver, the arguments, then where FP points: the way back (IP), the caller's FP, and the temporaries.
-;   IP is on the byte last taken, so NEXT adds 1 first. After DISP, MAR is on the byte after the code.
+;   IP is on the byte last taken. NXA IPL adds 1 to it, all 16 bits, and A is the byte there. NXD IPL does the same and then what DISP does: it goes
+;   to the place that the byte names. After it, MAR is on the byte after the code.
 ;   The stack goes round and round in its 256 words. When 128 of them are in use the older ones go to memory: see SPILL.
 ;   A message is looked for in a table first, by the class XOR the message's number: see SENDC. If it is not there, LOOKUP goes through the
 ;   methods that understand the message, for the class, then for the class above it, and so on.
@@ -200,18 +201,18 @@ MSGS    = $F900         ; what is said when there is no library
 ; ============================================================
 ;  Macros
 ; ============================================================
-; ---- The next code. 8 steps
+; ---- The next code. 6 steps. If IP has gone into its next page, NXD has no steps left for the jump, and the two lines behind it do it
         MACRO NEXT
-        INC IPL
-        LMPD JNZ
-        JMP NEXTC
+        NXD IPL
+        LDA IPL+
+        LMPD
         ENDM
-; ---- The same after a code that has \1 - 1 bytes with it. 10 steps
+; ---- The same after a code that has \1 - 1 bytes with it that were not taken with NXA. 9 steps
         MACRO NEXTN
         LDA #\1
         ADDS IPL
         LMPD JNC
-        JMP NEXTC
+        JMP NEXTP
         ENDM
 ; ---- V goes on the stack. 17 steps
         MACRO PUSHV
@@ -311,14 +312,11 @@ MSGS    = $F900         ; what is said when there is no library
         INC WH
 \1:
         ENDM
-; ---- Look for a message of \1 arguments. S is its number, and it is of the first 256. V is the last argument. \2 is a label
+; ---- Look for a message of \1 arguments. S is its number, and it is of the first 256. V is the last argument
         MACRO SENDN
-        LDA M+
+        NXA IPL
         STA S
-        INC IPL
-        JNZ \2
-        INC IPP
-\2:     PUSHV
+        PUSHV
         SUB #\1+1               ; (A is SP)
         STA T
         LML A,#>STKL
@@ -385,8 +383,8 @@ MSGS    = $F900         ; what is said when there is no library
         JMP RESET
 
         LOOSE WHOLE
-NEXTC:  INC IPP                 ; IP's low byte came round
-        LDA IPL+
+NEXTP:  INC IPP                 ; IP's low byte came round
+NEXTC:  LDA IPL+
         LMPD
 
 ; What can go wrong. A few of these are jumped to from many places
@@ -431,11 +429,11 @@ E_VARSX:
         LDA M+
         JMP LDSX1
         PLACE O_PUSX
-        LDA M+
-        STA X
         PUSHV
-        LDA X
-        JMP LDSX1
+        NXA IPL
+        ADD FP
+        GETV
+        NEXT
 LDSX1:  ADD FP
         GETV
         NEXTN 2
@@ -492,26 +490,15 @@ GETW:   LDA WL+
         LDA M+
         STA VH
         RET GETW
-; ---- The two bytes after a code: X = the first, UL = the second. IP goes to the second
-ARG2:   LDA IPL+
-        LMP
-        INM
-        LDA M+
+; ---- The two bytes after a code: X = the first, UL = the second, and A too. IP goes to the second
+        MACRO ARG2
+        NXA IPL
         STA X
-        LDA IPL+
-        LMP
-        INM
-        INM
-        LDA M+
+        NXA IPL
         STA UL
-        LDA #2
-        ADDS IPL
-        JNC ARG2A
-        INC IPP
-ARG2A:  RET ARG2
+        ENDM
 ; ---- W = where the field is that the two bytes name
-FLDAT:  CALL ARG2
-        LDA UL
+FLDAT:  ARG2
         ADD A
         ADD #2
         STA UL
@@ -579,8 +566,7 @@ LDE2:   CALL ROWAT,GETNEXT
         JMP LDEX
         PLACE O_LDEX
         JMP LDEX
-LDEX:   CALL ARG2
-        LDA UL
+LDEX:   ARG2
         ADD A
         ADD #2
         JMP LDE2
@@ -642,8 +628,7 @@ PUTNEXT:
         PUTV
         NEXT
         PLACE O_STEX
-        CALL ARG2
-        LDA UL
+        ARG2
         ADD A
         ADD #2
         JMP STE2
@@ -654,10 +639,7 @@ PUTNEXT:
         PLACE O_FPUT            ; and the stack's top word goes into it
         CALL VFIELD
         CALL POPV,PUTNEXT
-VFIELD: LDA IPL+                ; W = where that field is
-        LMP
-        INM
-        LDA M+
+VFIELD: NXA IPL                 ; W = where that field is
         ADD A
         ADD #2
         ADD VL
@@ -665,10 +647,6 @@ VFIELD: LDA IPL+                ; W = where that field is
         LDA VH
         ADC #0
         STA WH
-        INC IPL
-        JNZ VFIELD1
-        INC IPP
-VFIELD1:
         RET VFIELD
 
 ; ---- Constants
@@ -707,11 +685,10 @@ VFIELD1:
         PUSHORT $0005
 
         PLACE O_PUB             ; 0 to 255, in one byte
-        LDA M+
-        STA X
         PUSHV
-        LDA X
-        JMP BYTEV
+        NXA IPL
+        CALL NUMV
+        NEXT
         PLACE O_LDB
         LDA M+
         JMP BYTEV
@@ -738,43 +715,32 @@ NUMV1:  OR  #1
         JMP WORDV
         PLACE O_LDSYM
         JMP WORDV
-WORDV:  LDA IPL+
-        LMP
-        INM
-        LDA M+
+WORDV:  NXA IPL
         STA VL
-        LDA IPL+
-        LMP
-        INM
-        INM
-        LDA M+
+        NXA IPL
         STA VH
-        NEXTN 3
+        NEXT
         PLACE O_LDCHR           ; a character
         LDA M+
         STA VL
         STC VH,#>CHARS
         NEXTN 2
         PLACE O_PUCHR
-        LDA M+
-        STA X
         PUSHV
-        LDA X
+        NXA IPL
         STA VL
         STC VH,#>CHARS
-        NEXTN 2
+        NEXT
 
         PLACE O_LDG             ; a global
         LDA M+
         CALL GLOBV
         NEXTN 2
         PLACE O_PUG
-        LDA M+
-        STA X
         PUSHV
-        LDA X
+        NXA IPL
         CALL GLOBV
-        NEXTN 2
+        NEXT
 GLOBV:  STA T                   ; V = global number A
         LML A,#>GLOL
         LDA M+
@@ -972,9 +938,7 @@ SMALLX: PUSHV                   ;   and + or - is sent, with the number that the
         OR  #1
         STA VL
         STC VH,#0
-        INC IPL
-        JNZ SEND1G
-        INC IPP
+        NXA IPL                 ; (only for IP: the byte is in X already)
         JMP SEND1G
 
 ; ---- *: N is twice the first without its sign, and V the second. N goes in by V's bits from the lowest, until none is left
@@ -1297,7 +1261,7 @@ JNNE1:  NEXTN 3
         ADD #3
         ADDS IPL
         LMPD JNC
-        JMP NEXTC
+        JMP NEXTP
         ENDM
         LOOSE WHOLE
 AWAY:   GOAWAY
@@ -1369,13 +1333,13 @@ JUMPT:  LDA T
         ADD #2
         ADDS IPL
         LMPD JNC
-        JMP NEXTC
+        JMP NEXTP
         PLACE O_JMP
         LDA M+
         ADD #2
         ADDS IPL
         LMPD JNC
-        JMP NEXTC
+        JMP NEXTP
 
 ; ---- The end of a loop. Its byte is 256 less the way back. Every 256th time the keyboard gets a look
         PLACE O_BACK
@@ -1386,6 +1350,8 @@ JUMPT:  LDA T
 BACK1:  DEC TICK
         JZ  LOOK
         LDA IPL+
+        LMPD JNZ                ; (every loop goes back here. An LMPD with a condition listens: it does not jump while somebody knocks at the machine's
+        LDA IPL+                ;   /IRQ. NXD does not listen. Nothing knocks yet)
         LMPD
 LOOK:   CALL POLL
         LML #MANY,#0            ; is there more than one process?
@@ -1433,18 +1399,15 @@ FRAME:  PUSHV
 ;  Messages
 ; ============================================================
         PLACE O_SEND0_0         ; the receiver is V
-        LDA M+
+        NXA IPL
         STA S
-        INC IPL
-        JNZ SEND0G
-        INC IPP
         JMP SEND0G
         PLACE O_SEND1_0
-        SENDN 1,SEND1A
+        SENDN 1
         PLACE O_SEND2_0
-        SENDN 2,SEND2A
+        SENDN 2
         PLACE O_SEND3_0
-        SENDN 3,SEND3A
+        SENDN 3
         PLACE O_NEW
         STC S,#S_NEW
         JMP SEND0G
@@ -1840,25 +1803,15 @@ LOOK5:  RET LOOKUP
         JMP SENDP
 SENDP:  STA X                   ; X = how many arguments
         STC P,#1
-        LDA IPL+
-        LMP
-        INM
-        LDA M+
+        NXA IPL
         STA S
-        LDA #1
         JMP SENDQ
         PLACE O_SENDX           ; three bytes: how many, and the message's number, the high byte first
-        CALL ARG2
-        LDA UL
+        ARG2
         STA P
-        LDA IPL+
-        LMP
-        INM
-        LDA M+
+        NXA IPL
         STA S
-        LDA #1
-SENDQ:  CALL IPADD
-        CALL FINDR
+SENDQ:  CALL FINDR
         LML A,#>CSEL            ; (as SENDC, but with P)
         LDA M+
         XOR C
@@ -1869,22 +1822,12 @@ SENDQ:  CALL IPADD
         JNZ MISSG
         JMP HIT
         PLACE O_SUPER           ; the same three bytes, and the class where the search begins
-        CALL ARG2
-        LDA UL
+        ARG2
         STA P
-        LDA IPL+
-        LMP
-        INM
-        LDA M+
+        NXA IPL
         STA S
-        LDA IPL+
-        LMP
-        INM
-        INM
-        LDA M+
+        NXA IPL
         STA K
-        LDA #2
-        CALL IPADD
         CALL FINDR
         STC C,#0                ; (it goes into the table as class 0's, which is nobody: so it is never found there again)
         STC X,#0
@@ -2653,7 +2596,7 @@ WTOV:   LDA WL                  ; V = W
         JMP BLK
         PLACE O_LDBLK
         JMP BLK
-BLK:    CALL ARG2
+BLK:    ARG2
         LDA X                   ; a typed line will soon be gone: so its block takes its codes with it, behind the three words
         AND #LINEBLOCK
         JZ  BLK1
@@ -2827,7 +2770,7 @@ RUNX2:  LDA C
 
 ; ---- A row for the variables that blocks share. Its bytes: how many words, and where the block itself is from FP (0: a method)
         PLACE O_ENVNEW
-        CALL ARG2
+        ARG2
         LDA X
         ADD A
         ADD #2
@@ -3177,14 +3120,11 @@ COUNT1: LDA M+
         RET COUNT
 
         PLACE O_ARR             ; an Array of the last so many values. The last is V, and the others are on the stack
-        LDA M+
+        NXA IPL
         STA NL
         STA K
         STC NH,#0
-        INC IPL
-        JNZ ARR1
-        INC IPP
-ARR1:   STC C,#C_ARRAY
+        STC C,#C_ARRAY
         CALL NEWOBJ
         LDA WL
         STA ML
@@ -3218,10 +3158,7 @@ ARR4:   LDA ML
         JMP STR
         PLACE O_LDSTR
         JMP STR
-STR:    LDA IPL+
-        LMP
-        INM
-        LDA M+
+STR:    NXA IPL
         STA NL
         STC NH,#0
         STA K
@@ -3234,14 +3171,12 @@ STR:    LDA IPL+
         STA NL
         STC NH,#0
         LDA IPL                 ; U = the first character
-        ADD #2
+        ADD #1
         STA UL
         LDA IPP
         ADC #0
         STA UH
         CALL COPY
-        LDA #1
-        CALL IPADD
         LDA K
         CALL IPADD
         NEXT
@@ -4904,8 +4839,11 @@ POLL1:  LDA Y                   ;   and Ctrl-C and Ctrl-O are not for whoever re
         JZ  POLL4
 POLL2:  LDA Y
         XOR #3
-        JZ  E_BREAK
-        LDA Y
+        JNZ POLL3
+        LML #KEYED,#0           ; there is only one, and it can say that Ctrl-C is a key as any other: the editor for methods does, for there it copies.
+        LDA M+                  ;   Then bit 7 is on here
+        JNN E_BREAK
+POLL3:  LDA Y
         LML KTAIL,#>KBUF
         STA M+
         INC KTAIL
@@ -5129,6 +5067,7 @@ RESET:  STC TROUBLE,#$80
         STA LCR
         LDA #$22        ; flow control on: the UART works RTS and minds CTS by itself. With 8
         STA MCR         ;   characters waiting it tells the terminal to stop
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         AT   MSGS       ; ROM cannot be read as data, so these are stored into RAM
 M_NOCARD = HERE
         TEXT "no card\0"

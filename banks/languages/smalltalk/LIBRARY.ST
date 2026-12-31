@@ -27,7 +27,7 @@ Class Env Object
 Class Random Object seed
 Class Long Integer minus digits
 Class File Object name number sec off endSec endOff buf held changed free stop
-Class Editor Object class text a z row top side cr
+Class Editor Object class text a z row top side cr mark lo hi whole steps now end on held menu line
 Class System Object
 Class Terminal Object
 Class Window Terminal row column height width title lines blank top line now col reader users
@@ -255,6 +255,7 @@ Methods UndefinedObject
 	stopped: aText
 		"the ROM sends this when something went wrong. aText says what. nil: then it is one of the ROM's own texts, and <47 0 25> and <47 0 24> are its address.
 		Nothing is made here if nobody waits for it: memory may be full"
+		<47 0 37> = 0 ifTrue: [<48 0 38 0>].		"(whatever the editor for methods did with Ctrl-C: it stops things again)"
 		Processor again.
 		Trap isNil ifFalse: [Trap value: (aText isNil ifTrue: [Smalltalk said] ifFalse: [aText])].
 		Transcript put: 63; put: 32.
@@ -1118,19 +1119,22 @@ Methods File
 	end: s byte: o
 		endSec <- s. endOff <- o
 ]
+* The keys and the menus are those of the text editor in ROM bank 26: docs/keys.md. What stands in the cell KEYED (page 0, 38) decides over Ctrl-C: 128, and it is a key as any other, for here it copies.
+* Else it stops whatever runs. stopped: puts a 0 there again, however the editor ended
 Methods Editor
 	new
 		"the text is in two parts: characters 1 to a stand before the cursor, and z to 2000 behind it. The cursor is in the line row, from 0 on"
-		text <- String new: 2000. a <- 0. z <- 2001. row <- 0. top <- 0. side <- 0. cr <- 13 asChar
+		text <- String new: 2000. a <- 0. z <- 2001. row <- 0. top <- 0. side <- 0. cr <- 13 asChar.
+		lo <- 0. hi <- 0. steps <- Array new: 64. now <- 0. end <- 0. menu <- 1. line <- 1
 |
 	class: aClass message: aSymbol	| f |
 		class <- aClass.
 		f <- class text: aSymbol.
 		f isNil ifTrue: [aSymbol asString do: [:c | self insert: c]] ifFalse: [
 			f method do: [:c | c asInteger = 9 ifTrue: [4 timesRepeat: [self insert: $ ]] ifFalse: [self insert: c]]. self to: 0].
-		self drawFrom: self first row: 0. self say: class name , '.  Ctrl-S: keep it.  Ctrl-C: leave it as it was'.
-		[self key: self getKey] whileFalse: [].
-		self say: ''. class newLine.
+		<48 0 38 128>. self ready. self show.
+		[self place. self key: self getKey] whileFalse: [].
+		<48 0 38 0>. self row: 24 column: 1. self esc: '[K'. class newLine.
 		^class
 |
 	size
@@ -1183,7 +1187,16 @@ Methods Editor
 |
 	say: aString
 		"the bottom line"
-		self row: 24 column: 1. self esc: '[K'. self esc: '[7m'. aString show. self esc: '[m'
+		self row: 24 column: 1. self esc: '[7m'. ' ' show. aString show. 78 - aString size timesRepeat: [<11 32>]. self esc: '[m'
+|
+	show
+		"all of the screen. What is marked stands in text from lo to hi: that is one piece, for the cursor is at one end of it"
+		lo <- 0. hi <- 0.
+		(mark notNil and: [mark ~= a]) ifTrue: [mark < a ifTrue: [lo <- mark + 1. hi <- a] ifFalse: [lo <- z. hi <- z + mark - a - 1]].
+		self drawFrom: self first row: 0
+|
+	ready
+		self say: class name , '   Esc menu'
 |
 	place	| col |
 		"the cursor to where it belongs. If that is not on the screen, another part of the text comes"
@@ -1210,42 +1223,77 @@ Methods Editor
 	drawFrom: n column: c	| p col e x |
 		"the rest of a line, which stands in this column. The answer is where in text it ends"
 		p <- n. col <- c. e <- side + 79.
+		(p > lo and: [p <= hi]) ifTrue: [self esc: '[7m'].
 		[p < 2001 and: [(x <- text at: p) ~~ cr]] whileTrue: [
+			p = lo ifTrue: [self esc: '[7m'].
 			(col >= side and: [col < e]) ifTrue: [<11 (<21 x>)>].
+			p = hi ifTrue: [self esc: '[m'].
 			col <- col + 1. p <- p = a ifTrue: [z] ifFalse: [p + 1]].
+		hi > 0 ifTrue: [self esc: '[m'].
 		self esc: '[K'.
 		^p
 |
-	getKey	| k |
-		"the next key. An arrow is three characters, and comes as 128 and its letter"
-		self place.
-		k <- <52>.
+	getKey	| k n |
+		"the next key. An arrow comes as 128 and its letter, Delete and the like as 128 and the number. Esc alone is 27: then nothing, or no [ and no O, comes close behind it"
+		k <- held. held <- nil. k isNil ifTrue: [k <- <52>].
 		k = 27 ifFalse: [^k].
-		<52>. k <- <52>.
-		k < 64 ifTrue: [<52>].
+		"a byte that has come is in the ring, or still in the UART: then bit 0 of its line status is 1. The next one takes less than a tenth of a millisecond"
+		n <- 0.
+		[n < 200 and: [<47 254 30> = <47 254 31> and: [(<47 254 253> bitAnd: 1) = 0]]] whileTrue: [n <- n + 1].
+		n = 200 ifTrue: [^27].
+		k <- <52>.
+		(k = 91 or: [k = 79]) ifFalse: [held <- k. ^27].
+		k <- <52>. n <- k.
+		[n < 64] whileTrue: [n <- <52>. n < 64 ifTrue: [k <- 0]].
 		^k + 128
 |
 	key: k
 		"do what this key says. true: that was the last one"
-		k = 3 ifTrue: [^true].
+		(k between: 32 and: 126) ifTrue: [self type: k asChar. ^false].
+		(k = 8 or: [k = 127]) ifTrue: [self delete: a - 1. ^false].
+		k = 179 ifTrue: [self delete: a. ^false].
+		k = 9 ifTrue: [4 timesRepeat: [self type: $ ]. ^false].
+		k = 13 ifTrue: [self type: cr. ^false].
+		on <- false.
+		k > 127 ifTrue: [self move: k. ^false].
 		k = 19 ifTrue: [^self keep].
+		k = 27 ifTrue: [^self menus].
+		self ready. self control: k. self show.
+		^false
+|
+	control: k
+		k = 11 ifTrue: [mark <- mark isNil ifTrue: [a] ifFalse: [nil]].
+		(k = 3 or: [k = 24]) ifTrue: [self copy: k = 24].
+		k = 22 ifTrue: [self paste].
+		k = 26 ifTrue: [self again: false]. k = 25 ifTrue: [self again: true].
+		k = 20 ifTrue: [self to: 0]. k = 2 ifTrue: [self to: 2000]
+|
+	move: k
 		k = 193 ifTrue: [self up: 0]. k = 194 ifTrue: [self up: 1].
 		k = 195 ifTrue: [self right]. k = 196 ifTrue: [self left].
 		(k = 200 or: [k = 177]) ifTrue: [self home]. (k = 198 or: [k = 180]) ifTrue: [self end].
-		(k = 8 or: [k = 127]) ifTrue: [a > 0 ifTrue: [self left. self delete]].
-		k = 179 ifTrue: [z < 2001 ifTrue: [self delete]].
-		z - a > 9 ifTrue: [
-			k = 9 ifTrue: [4 timesRepeat: [self type: $ ]].
-			k = 13 ifTrue: [self type: cr].
-			(k between: 32 and: 126) ifTrue: [self type: k asChar]].
-		^false
+		k = 181 ifTrue: [22 timesRepeat: [self up: 0]]. k = 182 ifTrue: [22 timesRepeat: [self up: 1]].
+		mark isNil ifFalse: [self show]
 |
 	type: c
+		z - a > 9 ifFalse: [^self tooLong].
+		self unmark. self did: c asString at: a came: true.
+		on <- c ~~ cr.
 		self insert: c. self changed: c
 |
-	delete
-		"the character behind the cursor"
-		z <- z + 1. self changed: (text at: z - 1)
+	tooLong
+		self say: 'Too long. Make two methods of it'
+|
+	delete: n	| c |
+		"the character behind the first n goes, or what is marked"
+		mark isNil ifFalse: [self copy: nil. ^self show].
+		(n < 0 or: [n = self size]) ifTrue: [^self].
+		self to: n. c <- text at: z. z <- z + 1.
+		self did: c asString at: n came: false. on <- true.
+		self changed: c
+|
+	unmark
+		mark isNil ifFalse: [mark <- nil. self show]
 |
 	changed: c	| n |
 		"c has come or gone here: so this line is drawn from the character before the cursor on. If c is the end of a line, all below it moves too"
@@ -1255,13 +1303,123 @@ Methods Editor
 		n > side ifTrue: [<11 8>. ^self drawFrom: a column: n - 1].
 		self drawFrom: z column: n
 |
+	copy: how	| n s l |
+		"what is marked goes into the global Clip, or else this line. how is true: and it goes from the text. nil: it only goes"
+		n <- a. l <- mark isNil.
+		l ifTrue: [self home. mark <- a. self end. self right].
+		mark > a ifTrue: [s <- a. self to: mark. mark <- s].
+		s <- text copyFrom: mark + 1 to: a.
+		(how isNil or: [s size = 0]) ifFalse: [whole <- l. Clip <- (l and: [s last ~~ cr]) ifTrue: [s , cr asString] ifFalse: [s]].
+		(how == false or: [s size = 0]) ifTrue: [self to: n] ifFalse: [
+			self did: s at: mark came: false. self take: s at: mark].
+		mark <- nil
+|
+	paste
+		"lines go above this one, and all else to the cursor"
+		mark <- nil.
+		Clip isNil ifTrue: [^self].
+		z - a - 9 < Clip size ifTrue: [^self tooLong].
+		whole == true ifTrue: [self home].
+		self did: Clip at: a came: true. self put: Clip at: a
+|
+	put: s at: n
+		self to: n. s do: [:c | self insert: c]
+|
+	take: s at: n
+		self to: n. z <- z + s size
+|
+	did: s at: n came: came	| e m |
+		"one step more for Ctrl-Z: s came in behind character n, or it went from there. on: the key before this one typed too, and then this can belong to the same step"
+		(on == true and: [now > 0]) ifTrue: [
+			e <- steps at: now. m <- e at: 1. end <- now.
+			(e at: 3) == came ifTrue: [
+				(came ifTrue: [m + (e at: 2) size] ifFalse: [m]) = n ifTrue: [^e at: 2 put: (e at: 2) , s].
+				(came not and: [n + 1 = m]) ifTrue: [e at: 1 put: n. ^e at: 2 put: s , (e at: 2)]]].
+		now = 64 ifTrue: [now <- 48. 1 to: 48 do: [:i | steps at: i put: (steps at: i + 16)]].
+		e <- Array new: 3. e at: 1 put: n. e at: 2 put: s. e at: 3 put: came.
+		now <- now + 1. end <- now. steps at: now put: e
+|
+	again: next	| e |
+		"take the last step back, or do the next one again"
+		mark <- nil.
+		now = (next ifTrue: [end] ifFalse: [0]) ifTrue: [^self].
+		next ifTrue: [now <- now + 1].
+		e <- steps at: now.
+		next ifFalse: [now <- now - 1].
+		(e at: 3) == next ifTrue: [self put: (e at: 2) at: (e at: 1)] ifFalse: [self take: (e at: 2) at: (e at: 1)]
+|
 	keep	| t |
 		"true if it could be compiled. If not, the cursor goes to where the compiler was: its cells SRC and TXT say that"
 		[class compile: self asString] ifError: [:x | t <- x].
 		t isNil ifTrue: [^true].
-		self say: t.
 		self to: (<47 254 33> - <47 254 68> * 256 + <47 254 32> - <47 254 67> - 1).
+		mark <- nil. self show. self say: t.
 		^false
+|
+	words: n
+		"a menu: its name, and its lines. A line is the letter, the words, and the key that does the same. It ends in a blank if there is none"
+		n = 1 ifTrue: [^#('File' 'SSave, and leave^S' 'LLeave it as it was  ')].
+		n = 2 ifTrue: [^#('Edit' 'UUndo^Z' 'RRedo^Y' 'XCut^X' 'CCopy^C' 'VPaste^V' 'KMark from here^K')].
+		^#('Search' 'TTop^T' 'BBottom^B')
+|
+	menus	| k |
+		"the menus, until a line is chosen, or Esc. Then as for key:"
+		self say: 'The letter of a menu, and then of a line. Or arrows, and Enter.  Esc: back'.
+		self row: 1 column: 1. self esc: '[K'.
+		[self box. k <- self getKey. k = 27] whileFalse: [
+			k <- self inMenu: k.
+			k isNil ifFalse: [self ready. self show. ^k < 0 or: [self key: k]]].
+		on <- false. self ready. self show.
+		^false
+|
+	inMenu: k	| w n |
+		"a key while they are open. The answer is the key that does what was chosen, below 0 if there is none, and nil if nothing was. on: a letter means a line, and not a menu"
+		w <- self words: menu.
+		k = 13 ifTrue: [^self code: (w at: line + 1)].
+		(k between: 32 and: 126) ifTrue: [
+			n <- on ifTrue: [0] ifFalse: [self menu: k asChar asUppercase].
+			n > 0 ifTrue: [on <- true. ^self open: n].
+			2 to: w size do: [:i | (w at: i) first == k asChar asUppercase ifTrue: [line <- i - 1. ^self code: (w at: i)]].
+			^nil].
+		(k = 8 or: [k = 9 or: [k = 179 or: [k = 127 or: [k = 128]]]]) ifTrue: [^nil].
+		(k between: 193 and: 196) ifFalse: [^k].
+		on <- true.
+		k = 193 ifTrue: [line <- line - 1 max: 1]. k = 194 ifTrue: [line <- line + 1 min: w size - 1].
+		k = 195 ifTrue: [self open: menu \\ 3 + 1]. k = 196 ifTrue: [self open: menu + 1 \\ 3 + 1].
+		^nil
+|
+	code: s
+		^(s at: s size) asInteger - 64
+|
+	open: n
+		n = menu ifFalse: [menu <- n. self drawFrom: self first row: 0. self row: 1 column: 1. self esc: '[K'].
+		line <- 1.
+		^nil
+|
+	menu: c
+		"which menu begins with this letter? 0: none"
+		1 to: 3 do: [:i | (self words: i) first first == c ifTrue: [^i]].
+		^0
+|
+	box	| c at w |
+		"the menus' names in the top line, and the lines of the one that is open"
+		c <- 1.
+		self row: 1 column: 1.
+		1 to: 3 do: [:i |
+			w <- (self words: i) first.
+			i = menu ifTrue: [at <- c. self esc: '[7m'].
+			' ' show. w show. ' ' show. self esc: '[m'. ' ' show.
+			c <- c + w size + 3].
+		w <- self words: menu.
+		2 to: w size do: [:i | self row: i column: at. self line: (w at: i) dark: i - 1 ~= line].
+		self row: line + 1 column: at + 1
+|
+	line: s dark: dark	| n |
+		n <- s size.
+		dark ifTrue: [self esc: '[7m'].
+		' ' show. s first show. '  ' show. (s copyFrom: 2 to: n - 2) show.
+		24 - n timesRepeat: [<11 32>].
+		(s copyFrom: n - 1 to: n) show. ' ' show. self esc: '[m'
 ]
 Methods Terminal
 	show: aString

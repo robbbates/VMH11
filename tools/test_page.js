@@ -18,6 +18,7 @@
        node tools/test_page.js --forth     only Forth, number 24
        node tools/test_page.js --edit      only the text editor, number 18
        node tools/test_page.js --sheet     only the spreadsheet, number 27
+       node tools/test_page.js --files     only the file manager, in number 7
        node tools/test_page.js --trek      and TREK.BAS read into Tiny BASIC from the menu: 4 minutes more
 
    tools/test_simulator.py holds the page's machine against the model. This is the rest of the
@@ -88,7 +89,8 @@
    26. The ZX81: the +8, +4, +2 and +1 toggles choose it. PRINT is typed with its one key, and a program runs and is stopped with BREAK. Its list has
       the programs on the card: one that starts by itself, and one that RUN is typed for. A key is down as long as it is held. A .P file from the
       PC starts, and a file that is none is told so. And on a phone, upright and sideways: the keys for games are there and work.
-   27. The spreadsheet in ROM bank 27: BUDGET.CSV is opened, a number is changed, and the sums change. A block is copied and the change taken back.
+   27. The spreadsheet in ROM bank 27: BUDGET.CSV is opened, a number is changed, and the sums change. That is taken back, and done again. The menus put a row in
+      and take it out. RESET, and the sheet is there. A block is copied.
       It is saved, and comes off the card as a file with its formulas. A .CSV file from the PC chooses this ROM, and opens. On a phone, upright and
       sideways, all of it is seen, and its buttons work.
 */
@@ -149,9 +151,11 @@ const wrong = what => { throw new Error(what); };
     await page.keyboard.press('Control+o'); await page.waitForTimeout(300); await type('Ada'); await shows("'Ada'");
     await page.keyboard.press('Control+c'); await shows('- two (ended) -');
     await type('Processor close'); await until('the plain prompt', s => /Processor close[\s\S]*\n>\s*$/.test(s));
+    await type('Array edit: #sort'); await until('a method in the editor', s => s.startsWith('sort\n') && s.endsWith('Array   Esc menu'));
+    await page.keyboard.press('Escape'); await shows('L  Leave it as it was'); await page.keyboard.type('l'); await until('the prompt again', s => /\nArray\n>\s*$/.test(s));
     await page.selectOption('#prog', 'smalltalk/PHIL'); await until('all have eaten', s => s.includes('All have eaten.') && s.includes(title), 60000);
     // Each of the others is chosen while the one before is still running, and has to get as far as its first picture or question
-    const first = { ANIMALS: 'Does it live in the water?', ROOMS: 'You can go north, east.', LIFE: '###', ELIZA: 'what has been bothering you', FOUR: 'Your column?', MINES: 'Row and column?', MAZE: ' steps', BLACKJCK: 'Dealer:', QUEENS: 'Number 1', TURING: 'State halt', SHOP: 'profits are' };
+    const first = { ANIMALS: 'Does it live in the water?', ROOMS: 'You can go north, east.', LIFE: '###', ELIZA: 'what has been bothering you', FOUR: 'Your column?', MINES: 'Row and column?', MAZE: ' steps', BLACKJCK: 'Dealer:', QUEENS: 'Number 1', 'ANTS (fussy)': '- fussy ants -', TURING: 'State halt', SHOP: 'profits are' };
     const all = await page.evaluate(() => [...document.querySelectorAll('#prog optgroup option')].map(o => o.value.split('/')[1]));
     if (all.filter(n => !first[n]).join() !== 'ANTS,PHIL') wrong('a Smalltalk program that this test does not know: ' + all);
     const names = all.filter(n => first[n]);            // (at the machine's own speed that takes minutes, so four pages share them)
@@ -1028,7 +1032,14 @@ const wrong = what => { throw new Error(what); };
     await key('ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowDown'); await page.keyboard.type('$586.35'); await key('Enter');
     await until('another sum', s => /\$2,414.40 +-\$49.40/.test(cell(s, 11)) && s.includes('not saved'));
     await key('Control+z'); await until('the first again', s => /\$2,314.40/.test(cell(s, 11)));
-    await key('ArrowUp', 'Control+c', 'End', 'ArrowRight', 'Alt+v'); await until('a copy', s => /21.0% +\$486.35/.test(cell(s, 3)));
+    await key('Control+y'); await until('it done again', s => /\$2,414.40/.test(cell(s, 11))); await key('Control+z'); await until('and taken back', s => /\$2,314.40/.test(cell(s, 11)));
+    // the menus: a row goes in, by its letters, and by the arrows it goes out again. And after a RESET the sheet is there
+    await key('Escape'); await until('the menus', s => /^ File +Edit +Search +Table/.test(s) && s.includes('Save as') && s.includes('^A'));
+    await key('t'); await until('the menu Table', s => s.includes('Sort A to Z')); await key('i'); await until('a row more', s => /\$2,314.40/.test(cell(s, 12)) && !s.includes('Sort A to Z'));
+    await key('Escape'); await until('the same menu', s => s.includes('Sort A to Z')); await key('ArrowDown', 'Enter'); await until('a row less', s => /\$2,314.40/.test(cell(s, 11)));
+    await page.click('#reset'); await until('it after a RESET', s => s.includes('from before the RESET') && /\$2,314.40/.test(cell(s, 11)));
+    await key('ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowDown');
+    await key('Control+c', 'End', 'ArrowRight', 'Alt+v'); await until('a copy', s => /21.0% +\$486.35/.test(cell(s, 3)));
     await key('Delete', 'Home', 'PageDown', 'PageUp', 'Control+s'); await until('it saved', s => s.endsWith('Saved'));
     await page.waitForTimeout(500); await page.selectOption('#cardwhere', 'TXT');
     if (!(await listed()).some(f => f.startsWith('FUNCTION.TXT'))) wrong('the list by the card has no FUNCTION.TXT: ' + await listed());
@@ -1049,12 +1060,12 @@ const wrong = what => { throw new Error(what); };
       await sees('the list', list); for (let i = downs(await text(), 'BUDGET.CSV'); i > 0; i--) await tap('↓');
       await tap('⏎'); await sees('the budget', s => /\$2,314.40/.test(cell(s, 11)));
       const [wide, high] = await phone.evaluate(() => [innerWidth, innerHeight]);
-      for (const b of ['Save', 'Open', 'Mark', 'More', 'Copy', 'Paste', 'Home', 'End', 'PgUp', 'PgDn', 'Del', 'Undo', '←', '→', '↑', '↓', '⏎', 'Esc']) {
+      for (const b of ['Save', 'Mark', 'Cut', 'Copy', 'Find', 'Paste', 'Home', 'End', 'PgUp', 'PgDn', 'Del', 'Undo', '←', '→', '↑', '↓', '⏎', 'Esc']) {
         const box = await button(b).boundingBox();
         if (!box || box.x < 0 || box.y < 0 || box.x + box.width > wide + 1 || box.y + box.height > high + 1) wrong(`a phone held ${how}: the button ${b} is at ${JSON.stringify(box)}, and the phone is ${wide} by ${high}`);
       }
       await tap('→'); await tap('↓'); await phone.locator('#kbd').pressSequentially('$1000.00'); await tap('⏎'); await sees('a new sum', s => /\$2,115.00/.test(cell(s, 11)));
-      await tap('Undo'); await sees('the old one', s => /\$2,365.00/.test(cell(s, 11))); await tap('More'); await sees('the rarer commands', s => s.includes('Row: Insert Delete')); await tap('Esc');
+      await tap('Undo'); await sees('the old one', s => /\$2,365.00/.test(cell(s, 11))); await tap('Esc'); await sees('the menus', s => /^ File +Edit +Search +Table/.test(s)); await tap('Esc'); await sees('no menu', s => !/^ File +Edit/.test(s));
       if (process.env.SHOTS) await phone.screenshot({ path: path.join(process.env.SHOTS, `sheet-${how}.png`) });
       await phone.context().close();
     }
@@ -1062,6 +1073,22 @@ const wrong = what => { throw new Error(what); };
   };
   if (everyPart && has('prolog')) await prolog();
   if (everyPart && has('smalltalk')) await smalltalk();
+  const files = async () => {   // the file manager: the arrows, a menu, a folder, and a file that is deleted. The rest is in tools/test_files.py
+    const key = async (k, text) => { await page.keyboard.press(k); await shows(text); await page.waitForTimeout(150); };
+    await toggles(24, 'Files'); await shows('VMH11 FILES    Folder TXT'); await shows('Esc menu   R receive');
+    await key('Escape', 'Go to folder'); await key('g', 'Zork and others'); await key('a', 'Folder A1');
+    await shows('BASIC.A1'); await key('End', 'Esc menu'); await key('Home', '> ');
+    const all = (await screen()).match(/ (\d+) of 255 files/)[1];
+    await page.keyboard.press('Delete'); await until('the question', s => /Delete: \S+\.A1/.test(s));
+    await key('Escape', 'Esc menu'); await shows(`${all} of 255 files`);
+    await page.keyboard.press('Delete'); await until('the question', s => /Delete: \S+\.A1/.test(s));
+    await key('Enter', `${all - 1} of 255 files`); await shows('Done');
+    await key('Tab', 'Folder P ');
+    const wide = await page.evaluate(() => [...document.querySelectorAll('#pl button, #pr button')].map(b => b.textContent).join(' '));
+    if (wide !== 'Home PgUp End PgDn Del') wrong('the buttons for the file manager are ' + wide);
+    console.log('the file manager: its menus, the folder A1, a file is deleted, and the buttons for a phone');
+  };
+  if (process.argv.includes('--files')) { await files(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (process.argv.includes('--sheet')) { await sheet(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (everyPart && has('sheet')) await sheet();
   if (process.argv.includes('--edit')) { await edit(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
@@ -1221,8 +1248,7 @@ const wrong = what => { throw new Error(what); };
   let label = await page.evaluate(() => [...document.querySelectorAll('#prog option')].map(o => o.textContent).find(t => t.startsWith('SIEVE')));
   await page.selectOption('#prog', { label });
   await until('the question', s => s.endsWith('Iterations?')); await page.waitForTimeout(300); await type('1'); await shows('1 iterations');
-  await toggles(24, 'Files'); await until('its prompt', s => s.includes('VMH11 FILES') && s.endsWith('>'));
-  await type('F A1'); await shows('A1>'); await type('L'); await shows('BASIC.A1');
+  await files();
   await toggles(25, 'Benchmarks'); await until('its prompt', s => s.endsWith('>'));
   await page.selectOption('#prog', { label: "BYTE's sieve, ten times" }); await shows('1899 primes DONE');
   if (!await saidSoon(t => /^BYTE's sieve, ten times: 0\.8\d seconds/.test(t))) wrong('the sieve was not timed: ' + await said());

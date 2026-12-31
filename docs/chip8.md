@@ -164,11 +164,11 @@ The serial line needs 640 steps for a character, and the UART takes 16 at a time
 
 | Game | Instructions in a second | Left over, usually | In its busiest frame |
 |---|---|---|---|
-| Danm8ku | 60,000 asked, about 51,000 done | nothing | nothing |
-| 1D Cellular Automata | 60,000 asked, about 58,000 done | 2% | nothing |
-| Snek | 60,000 | 38% | 20% |
-| Piper | 12,000 | 84% | 22% |
-| Glitch Ghost | 12,000 | 83% | 47% |
+| Danm8ku | 60,000 asked, about 56,000 done | 1% | nothing |
+| 1D Cellular Automata | 60,000 asked, about 59,000 done | 9% | nothing |
+| Snek | 60,000 | 44% | 27% |
+| Piper | 12,000 | 86% | 38% |
+| Glitch Ghost | 12,000 | 85% | 50% |
 
 For the first two, the archive asks for more than the machine can do. Danm8ku runs at about 85% of its speed, and so its bullets are a little slower than its author's.
 

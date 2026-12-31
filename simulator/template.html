@@ -488,9 +488,9 @@ function showBank() {
   showBanks();
   $('cardwhere').value = kinds[b] === 'cpm' ? 'd0' : kinds[b] === 'pascal' ? '9' : kinds[b] === 'flex' ? 'f1' : kinds[b] === 'unix' ? 'r0' : kinds[b] === 'os8' ? 'e0' : FOLDER_OF[kinds[b]] || 'B8S';
   kimShows();
-  const own = ['edit', 'sheet', 'chip8', 'reversi', 'chess', 'zx81'].includes(kinds[b]) ? kinds[b] : '';
+  const own = ['edit', 'sheet', 'files', 'chip8', 'reversi', 'chess', 'zx81'].includes(kinds[b]) ? kinds[b] : '';
   if (own !== padsOf) {
-    if (isChip()) chipPads(); else if (isZx()) zxPads(); else pads({ edit: EDIT_PADS, sheet: SHEET_PADS, reversi: REVERSI_PADS, chess: CHESS_PADS }[own] || [[], []]);
+    if (isChip()) chipPads(); else if (isZx()) zxPads(); else pads({ edit: EDIT_PADS, sheet: EDIT_PADS, files: FILES_PADS, reversi: REVERSI_PADS, chess: CHESS_PADS }[own] || [[], []]);
     if (padsOf === 'chip8' || padsOf === 'zx81') { term.show = true; term.all256 = false; term.touchAll(); }      // (a real Picoterm would stay without a cursor if you left in the middle of a game: docs/chip8.md)
   }
   padsOf = own;
@@ -1279,7 +1279,7 @@ async function openFile(f) {
     const wrong = !card.in ? 'Put the card in first.' : !card.ours() ? 'Format the card first.' : card.write(name, new Uint8Array(await f.arrayBuffer()), folder);
     if (!wrong) $('cardwhere').value = folder;
     cardChanged();
-    say(wrong ? `${f.name} did not go on the card. ${wrong}` : `${name} is on the card.` + (isApple() ? ` Type C100R, and at the * ${name.replace(/\.A1$/, '')}.` : isEdit() || (isSheet() && /\.CSV$/.test(name)) ? ` Ctrl-O lists it, in folder ${folder}.` : ` It is in folder ${folder}.`));
+    say(wrong ? `${f.name} did not go on the card. ${wrong}` : `${name} is on the card.` + (isApple() ? ` Type C100R, and at the * ${name.replace(/\.A1$/, '')}.` : isEdit() || (isSheet() && /\.CSV$/.test(name)) ? ` Ctrl-O lists it, in folder ${folder}.` : ` It is in folder ${folder}.` + (isFiles() ? ' L looks at the card again.' : '')));
     return;
   }
   if (/\.st(\.txt)?$/i.test(f.name)) chooseRom('smalltalk');
@@ -1336,7 +1336,7 @@ const HELLO_LISP = '<b>Lisp is ready.</b> Type an expression and it says what it
 const HELLO_PROLOG = '<b>Prolog</b> takes nine seconds to start, for it reads its own library first. Then its prompt is <code>?-</code>, and it answers questions. Each ends with a full stop: try <code>member(X, [1,2,3]).</code>, and <code>;</code> for the next answer. '
   + '<code>[user].</code> takes facts and rules that you type, until Ctrl-D. The list above puts a program on the card and reads it, as <code>[family].</code> does. '
   + '<span class="mouse">You can also drop a .PL file on the screen.</span>';
-const HELLO_SMALLTALK = '<b>Smalltalk</b> takes two seconds to start: its library is on the card. Everything is an object, and you send it messages: try <code>3 + 4</code>, <code>#(3 1 2) sort</code>, <code>100 factorial</code>. <code>Array show: #sort</code> shows how a method is made, and <code>Array edit: #sort</code> lets you change it. '
+const HELLO_SMALLTALK = '<b>Smalltalk</b> takes two seconds to start: its library is on the card. Everything is an object, and you send it messages: try <code>3 + 4</code>, <code>#(3 1 2) sort</code>, <code>100 factorial</code>. <code>Array show: #sort</code> shows how a method is made, and <code>Array edit: #sort</code> lets you change it: Esc opens the menus there, and Ctrl-S keeps it. '
   + '<b>Several programs at once:</b> <code>[1 to: 500 do: [:i | i print]] fork</code> gets a window of its own, and the prompt goes on answering below. Ctrl-O gives the keys to another window, Ctrl-C stops what runs in that one, and <code>Processor close</code> ends them all. The list above has two to look at. '
   + '<span class="mouse">You can also drop a .ST file on the screen.</span>';
 const HELLO_FORTH = '<b>Forth is ready.</b> Numbers wait in a pile, and a word takes what it needs from the top: try <code>2 3 + .</code> with a blank between all of them, or <code>: SQUARED DUP * ;</code> and then <code>12 SQUARED .</code> <code>WORDS</code> lists what there is, and <code>SEE SPACES</code> shows how a word is made. '
@@ -1361,12 +1361,12 @@ const HELLO_REVERSI = '<b>Reversi.</b> Type a square, <code>d3</code>, and Enter
   + 'It thinks while you think: the line under the board says how deep it has come. <code>Esc</code> makes it play at once.';
 const HELLO_CHESS = '<b>Chess.</b> Type a move as from and to, <code>e2e4</code>, and Enter. You are White, with the capital letters on light squares of their own. <code>N</code> is a knight. A king castles with his own move, <code>e1g1</code>, and <code>e7e8n</code> makes a knight of a pawn. '
   + '<code>1</code> to <code>4</code> is how long it thinks, <code>T</code> takes back, <code>S</code> changes sides, <code>N</code> alone is a new game. It thinks while you think: the line under the board says how deep it has come. <code>Esc</code> makes it play at once.';
-const HELLO_FILES = '<b>The file manager.</b> <code>F BAS</code> goes to that folder of the card, and <code>F</code> alone names them all. <code>L</code> lists the folder, and <code>D NAME</code> deletes a file. <code>R</code> and <code>S</code> are for the real machine, with a program at the other end that speaks XMODEM or YMODEM. '
-  + 'This page does not: here the buttons by the card put files on it and take them off.';
+const HELLO_FILES = '<b>The file manager.</b> The arrows go through the files of a folder, and <code>Tab</code> goes to the next folder. <b><code>Esc</code> opens the menus,</b> and one of them has all twelve folders. <code>D</code> and Enter deletes the chosen file. '
+  + '<code>R</code> and <code>S</code> are for the real machine, with a program at the other end that speaks XMODEM or YMODEM. This page does not: here the buttons by the card put files on it and take them off, and <code>L</code> looks at the card again.';
 const HELLO_EDIT = '<b>The text editor,</b> for files on the card. Tab goes to the next folder, the arrows choose a file, and Enter opens it. Then just type. <b><code>Esc</code> opens the menus,</b> and beside each line stands the key that does the same: <code>Ctrl-S</code> saves, <code>Ctrl-Z</code> takes back, <code>Ctrl-R</code> replaces. '
   + '<code>Ctrl-K</code> marks from here on, <code>Ctrl-X</code> cuts and <code>Ctrl-C</code> copies what is marked, or else this line, and <code>Alt-V</code> pastes it: your browser has Ctrl-V for what your computer holds. To run a program, save it as NAME.B8S or NAME.BAS, and set the toggles to its language.';
 const HELLO_SHEET = '<b>The spreadsheet.</b> The arrows choose a file, and Enter opens it: try <code>BUDGET.CSV</code>, go to a number under Spent, and type another. A formula begins with <code>=</code>, as in Google Sheets: <code>=SUM(B2:B9)</code>. '
-  + '<code>Ctrl-S</code> saves, <code>Ctrl-O</code> opens another, <code>Ctrl-K</code> marks a block, <code>Ctrl-C</code> copies it, <code>Alt-V</code> pastes it (your browser has Ctrl-V), <code>Ctrl-Z</code> takes back, and <code>/</code> has more: rows, columns, sorting. '
+  + '<b><code>Esc</code> opens the menus,</b> and beside each line stands the key that does the same: <code>Ctrl-S</code> saves, <code>Ctrl-Z</code> takes back, <code>Ctrl-K</code> marks a block, <code>Ctrl-C</code> copies it, and <code>Alt-V</code> pastes it: your browser has Ctrl-V. Rows, columns and sorting are in the menu Table. '
   + 'A .CSV file that you open or drop on the screen goes on the card.';
 const HELLO_PASCAL = '<b>The UCSD p-System.</b> Its first line says which keys it takes, and one key is a command: <code>E</code> edits, <code>R</code> compiles and runs, <code>F</code> files. The list above runs a program that is on unit 10. '
   + 'In the editor <code>I</code> inserts and Ctrl-C ends that, and <code>Q</code> <code>U</code> leaves it. Your own files are on unit 9, and a .PAS file that you open goes there. '
@@ -1963,7 +1963,7 @@ function press(codes, held) {
 }
 const NAMED = { Enter: [13], Backspace: [8], Tab: [9], Escape: [27], Delete: [127],
   ArrowUp: ascii('\x1b[A'), ArrowDown: ascii('\x1b[B'), ArrowRight: ascii('\x1b[C'), ArrowLeft: ascii('\x1b[D') };
-// The text editor and the spreadsheet know more keys, by the codes that Picoterm sends for them. The other ROMs do not
+// The text editor, the spreadsheet and the file manager know more keys, by the codes that Picoterm sends for them. The other ROMs do not
 const EDIT_NAMED = { Delete: ascii('\x1b[3~'), Home: ascii('\x1b[1~'), End: ascii('\x1b[4~'), PageUp: ascii('\x1b[5~'), PageDown: ascii('\x1b[6~') };
 addEventListener('keydown', e => {
   if (e.metaKey || e.isComposing || e.target.tagName === 'SELECT') return;
@@ -1983,7 +1983,7 @@ addEventListener('keydown', e => {
     if (e.ctrlKey && e.key === 'c' && !getSelection().isCollapsed) return;      // copy
     const k = /^Key[A-Z]$/.test(e.code) ? e.code.charCodeAt(3) : e.key.length === 1 ? e.key.toUpperCase().charCodeAt(0) : 0;
     if (k >= 64 && k < 96 && !(e.ctrlKey && k === 86)) codes = [k & 31];        // but Ctrl-V pastes
-  } else if ((isEdit() || isSheet()) && EDIT_NAMED[e.key]) codes = EDIT_NAMED[e.key];
+  } else if ((isEdit() || isSheet() || isFiles()) && EDIT_NAMED[e.key]) codes = EDIT_NAMED[e.key];
   else if (NAMED[e.key]) codes = NAMED[e.key];
   else if (e.key.length === 1 && e.key.charCodeAt(0) < 256) codes = [e.key.charCodeAt(0)];
   if (!codes) return;
@@ -2069,9 +2069,9 @@ function key(label, codes, again) {
 const LABELS = { Spc: [32, 'Space'], stop: [3, 'Stop'], other: [15, 'Other window'], Ret: [13, '⏎'], Bs: [8, '⌫'], Tab: [9, '⇥'], Esc: [27, 'Esc'], Dot: [46, '.'],
   Home: [EDIT_NAMED.Home, 'Home'], End: [EDIT_NAMED.End, 'End'], PgUp: [EDIT_NAMED.PageUp, 'PgUp'], PgDn: [EDIT_NAMED.PageDown, 'PgDn'], Del: [EDIT_NAMED.Delete, 'Del'],
   New: [78, 'New'], Back: [84, 'Back'], Side: [83, 'Side'], Now: [27, 'Now!'],
-  Save: [19, 'Save'], Open: [15, 'Open'], Find: [6, 'Find'], Undo: [26, 'Undo'], Cut: [24, 'Cut'], Copy: [3, 'Copy'], Paste: [22, 'Paste'], Mark: [11, 'Mark'], More: [47, 'More'] };
-const EDIT_PADS = [['Home PgUp', 'End PgDn', 'Del Undo'], ['Save Mark', 'Cut Copy', 'Find Paste']];      // (all the rest is in the menus, by way of Esc)
-const SHEET_PADS = [['Home PgUp', 'End PgDn', 'Del Undo'], ['Save Open', 'Mark More', 'Copy Paste']];
+  Save: [19, 'Save'], Open: [15, 'Open'], Find: [6, 'Find'], Undo: [26, 'Undo'], Cut: [24, 'Cut'], Copy: [3, 'Copy'], Paste: [22, 'Paste'], Mark: [11, 'Mark'] };
+const EDIT_PADS = [['Home PgUp', 'End PgDn', 'Del Undo'], ['Save Mark', 'Cut Copy', 'Find Paste']];      // for the text editor and the spreadsheet: they have the same keys, and all the rest is in the menus, by way of Esc
+const FILES_PADS = [['Home PgUp', 'End PgDn'], ['Del']];             // for the file manager: the rest is in its menus too
 const REVERSI_PADS = [['a b c d', 'e f g h', '1 2 3 4', '5 6 7 8'], ['Bs Ret', 'New Back', 'Side Now']];
 const CHESS_PADS = [['a b c d', 'e f g h', '1 2 3 4', '5 6 7 8'], ['Bs Ret', 'New Back', 'Side Now', 'n b r']];
 function ctrlKey() { const b = key('Ctrl', () => setCtrl(!ctrl)); b.className = 'ctrl'; return b; }
@@ -2095,7 +2095,7 @@ function pads(keys) {
   fill($('pl'), keys[0]); fill($('pr'), keys[1]);
   $('touch').classList.toggle('has', keys[0].length + keys[1].length > 0);
   // held sideways, the keys go beside the screen
-  if (keys === EDIT_PADS || keys === SHEET_PADS) {     // the text editor and the spreadsheet need the arrows there too, and Escape. Ctrl-C is no Stop in it: it copies
+  if (keys === EDIT_PADS || keys === FILES_PADS) {     // the text editor, the spreadsheet and the file manager need the arrows there too, and Escape. Ctrl-C is no Stop in it: it copies
     const pair = (...two) => { const d = document.createElement('div'); d.className = 'pad'; d.style.gridTemplateColumns = 'auto auto'; d.append(...two); return d; };
     $('left').replaceChildren(pair(key('Menu', menu), key('⌫', [8], 1)), grid(keys[0]), pair(key('←', ascii('\x1b[D'), 1), key('→', ascii('\x1b[C'), 1)));
     $('right').replaceChildren(pair(key('Esc', [27]), key('⏎', [13])), grid(keys[1]), pair(key('↑', ascii('\x1b[A'), 1), key('↓', ascii('\x1b[B'), 1)), pair(openKeys(), key('⇥', [9])));

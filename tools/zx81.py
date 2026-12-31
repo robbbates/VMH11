@@ -63,7 +63,7 @@ def setup():
     made_of = [ROM[:-4] + '.asm', os.path.join(os.path.dirname(ROM), 'ports.asm')] + [
         os.path.join(shared, f) for f in ('z80.asm', 'z80-start.asm', 'sd.asm', 'folders.asm')]
     if not newer(ROM[:-4] + '.json', made_of):
-        subprocess.run([sys.executable, os.path.join(HERE, 'asm.py'), ROM[:-4] + '.asm', '--set', 'SMALL'], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([sys.executable, os.path.join(HERE, 'asm.py'), ROM[:-4] + '.asm', '--set', 'SMALL', '--tight'], check=True, stdout=subprocess.DEVNULL)
     lib = ctypes.CDLL(bench)
     u64, i64, size, u8 = ctypes.c_ulonglong, ctypes.c_longlong, ctypes.c_size_t, ctypes.POINTER(ctypes.c_uint8)
     for name, gives, takes in (

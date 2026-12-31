@@ -44,7 +44,7 @@
 ;                JUMPED n   it will be taken, and nothing of it has been done yet. PC is still on the jump. So the ROM may
 ;                           go away here and begin the same instruction again later. A and MAR are free. n is for a CALL
 ;                           and the like, which takes longer than a jump
-;                JUMPEDM n  the same, but MAR has to be on the byte after the code again
+;                JUMPEDM n  the same, but MAR has to be on the byte after the code again. Only JR has it
 ;                LANDED     A is the low half of where the jump goes, and has to stay that
 ;                LANDEDJ    the same, and MAR is on PCH and has to be again, and the carry stays
 ;                LANDEDR    PC says already where it goes. A and MAR are free
@@ -141,14 +141,20 @@ ATWO    = $81           ; 5 cells
 ;  Macros
 ; ============================================================
 
-; ---- The next instruction, after one of one byte. 8 steps. docs/cpm.md follows it line by line
+; ---- The next instruction, when PC is on the last byte of this one: 6 steps. NXD adds 1 to PC, all 16 bits of it, points MAR there and
+;      jumps to the place that the code there names. Once in 256 times PC has come to a new page. Then NXD does all but the jump, and
+;      the two lines behind it do that
         MACRO NEXT1
-        INC PCL
-        LMPD JNZ                ; the code there is the place its handler is at. Go there
-        JMP NEXTC
+        NXD PCL
+        LDA PCL+
+        LMPD
         ENDM
 
-; ---- The same after an instruction of \1 bytes, 2 to 4. 10 steps
+; ---- The same when PC still names the code of an instruction of \1 bytes, 2 to 4. 9 steps. A number after the code is read with
+;      LDA M+, for MAR is on it: that and NEXT 2 are 11 steps, where NXA PCL and NEXT1 are 12. An address after the code has two bytes, each
+;      goes to a cell, and that takes MAR off the program. NXA finds the way back by itself: there it is the shorter one.
+;      (If something on the expansion header asks, by /IRQ, only LMPD JNC and LMPD JNZ hear it, and do not jump. That is here, in JP, and
+;      in JR forwards, or on the spot. Nothing asks today)
         MACRO NEXT
         LDA #\1
         ADDS PCL
@@ -224,6 +230,19 @@ ATWO    = $81           ; 5 cells
         INC SPH                 ; one time in 256
         LDA SPL+
         ENDM
+; ---- Two bytes, a pair, in one go: LDA SPL+, PULLLO low, PULLHI high,next line. NXA is the step from the one to the other. (Afterwards A
+;      is not SPL)
+        MACRO PULLLO
+        LMPA
+        STA \1
+        NXA SPL
+        ENDM
+        MACRO PULLHI
+        STA \1
+        INC SPL
+        JNZ \2
+        INC SPH
+        ENDM
 
 ; ---- For a jump or a call. The address after the code has its low byte first: that goes to TL
         MACRO LOWBYTE
@@ -231,18 +250,27 @@ ATWO    = $81           ; 5 cells
         STA TL
         ENDM
 
-; ---- And then PC = that address: the high byte is fetched now. Then MAR = PC too, and DISP, both by LMPD.
-;      TAKE JMP is the same: LMPD JMP is LMPD, "always". But the assembler takes LMPD alone for the end of a piece,
-;      and where JMP is written the piece has more to it
-        MACRO TAKE              ; (a jump, not a call: before it comes JUMPED)
+; ---- And then PC = that address, for a call: the high byte is fetched now. Then MAR = PC too, and DISP, both by LMPD.
+        MACRO TAKE
         ATCODE2
         LDA M+
         STA PCH
         LDA TL
         LANDED
         STA PCL+                ; (MAR is on PCH)
-        LMPD \1
+        LMPD
         ENDM
+; ---- The same for a jump, all of it: PC names the code still, and JUMPED has been. PC walks over the address, and then goes there.
+        MACRO WALKTO
+        NXA PCL
+        STA TL
+        NXA PCL
+        STA PCH
+        LDA TL
+        LANDED
+        STA PCL+
+        LMPD \1                 ; (JMP is "always", as with nothing. But the assembler takes LMPD alone for the end of a piece,
+        ENDM                    ;   and where JMP is written the piece has more to it)
 
 ; ---- The sign flag: A's top bit. In A is the answer, whose sign it is, unless POP AF found minus and zero at
 ;      once: then it is in HX. The answer is 0 then, and MK is K_ODD.
@@ -453,15 +481,13 @@ ATWO    = $81           ; 5 cells
         ATPLANT LL
         STA M+
         NEXT 2
-; ---- LD rr,nn: the two bytes after the code, to a pair. The low byte comes first. Storing it
-;      moves MAR, so MAR is pointed again for the high byte
+; ---- LD rr,nn: the two bytes after the code, to a pair. The low byte comes first
         MACRO LXI
-        LDA M+
+        NXA PCL
         STA \2
-        ATCODE2
-        LDA M+
+        NXA PCL
         STA \1
-        NEXT 3
+        NEXT1
         ENDM
         PLACE $01               ; LD BC,nn
         LXI BB,CC
@@ -514,10 +540,10 @@ ATWO    = $81           ; 5 cells
         NEXT 3
 ; ---- LD (nn),A and LD (nn),HL: to the address that follows the code. Its low byte is kept in TL, and
 ;      its high byte is planted in SCR for the store, as for a pair of registers
-        MACRO PLANTNN
-        LOWBYTE
-        ATCODE2
-        LDA M+
+        MACRO PLANTNN           ; (PC is on the last byte afterwards)
+        NXA PCL
+        STA TL
+        NXA PCL
         LML TL,#>SCR
         STA M+
         ENDM
@@ -526,7 +552,7 @@ ATWO    = $81           ; 5 cells
         LDA AA
         ATPLANT TL
         STA M+
-        NEXT 3
+        NEXT1
         PLACE $22               ; LD (nn),HL
         PLANTNN
         LDA LL
@@ -536,7 +562,7 @@ ATWO    = $81           ; 5 cells
         ATPLANT TL
         INM
         STA M+
-        NEXT 3
+        NEXT1
 ; ---- EX DE,HL
         PLACE $EB               ; EX DE,HL
         LDA LL
@@ -1424,57 +1450,48 @@ DAA6:   STA AA
 ;  Jumps
 ; ============================================================
 
-; ---- JP, and JP on a flag. If it does not jump, its address is never needed.
-;      Which comes first, the address or the test? See docs/cpm.md
+; ---- JP, and JP on a flag. The flag comes first: if it does not jump, its address is never read
         PLACE $C3               ; JP nn
-        LOWBYTE
 JTAKE:  JUMPED 3
-        TAKE
+        WALKTO JNZ              ; (this always goes, but for a PCL of 0, and GO does that one. With JNZ it can hear who asks,
+        JMP GO                  ;   and a program that waits for that may do it with a jump to itself)
+        MACRO JPGO
+        JUMPED 3
+        WALKTO JMP
+        ENDM
         PLACE $C2               ; JP NZ,nn
-        LOWBYTE
         LDA ZR
         JZ  JPNZ1
-        JUMPED 3
-        TAKE JMP
+        JPGO
 JPNZ1:  NEXT 3
-        MACRO BACK              ; the test moved MAR: back to the byte after the code, and then TAKE
-        JUMPED 3
-        ATCODE1
-        LOWBYTE
-        TAKE JMP
-        ENDM
         PLACE $CA               ; JP Z,nn
         LDA ZR
         JNZ JPZ1
-        BACK
+        JPGO
 JPZ1:   NEXT 3
         PLACE $D2               ; JP NC,nn
         LDA CF
         JNZ JPNC1
-        BACK
+        JPGO
 JPNC1:  NEXT 3
         PLACE $DA               ; JP C,nn
         LDA CF
         JZ  JPC1
-        BACK
+        JPGO
 JPC1:   NEXT 3
         PLACE $E2               ; JP PO,nn
-        LOWBYTE
         CALL PV
         JZ  JTAKE
         NEXT 3
         PLACE $EA               ; JP PE,nn
-        LOWBYTE
         CALL PV
         JNZ JTAKE
         NEXT 3
         PLACE $F2               ; JP P,nn
-        LOWBYTE
         SIGN JTAKE,JPP1
 JPP1:   JNN JTAKE
         NEXT 3
         PLACE $FA               ; JP M,nn
-        LOWBYTE
         SIGN JPM2,JPM1
 JPM1:   JN  JTAKE
 JPM2:   NEXT 3
@@ -1489,27 +1506,24 @@ JPM2:   NEXT 3
 
 ; ---- JR and DJNZ: the byte after the code says how far, counted from the next instruction. 0 to $7F is on, and
 ;      $80 to $FF back. On: it is as if the instruction were that much longer. Back: adding $80 to $FF to PCL
-;      is taking 128 to 1 away, and then there is no carry if it borrowed
+;      is taking 128 to 1 away, and then there is no carry if it borrowed.
+;      JR reads that byte with LDA M+, and PC still names its code: \1 is 2. The others look at a flag first, and NXA takes PC to the
+;      byte: \1 is 1
         MACRO JRON
-        ADD #2
+        ADD #\1
         ADDS PCL
         LANDEDJ
         LMPD JNC
         JMP NEXTC
         ENDM
         MACRO JRBACK
-        ADD #2                  ; (back by 1 or 2 is to this instruction itself, and then it is 0 or 1 on)
-        JC  JR1
+        ADD #\1
+        JC  JR1                 ; (back by 1, or for JR by 2, is to where PC is, and then it is 0 or 1 on)
         ADDS PCL
         LANDEDJ
         LMP
         DISP JC
         JMP PREVC
-        ENDM
-        MACRO JRTAKE            ; from TL. \1 is the line after this, with JRBACK
-        LDA TL
-        JN  \1
-        JRON
         ENDM
         PLACE $18               ; JR
         JUMPEDM 3
@@ -1521,49 +1535,32 @@ JR1:    ADDS PCL
         LMPD JNC
         JMP NEXTC
         LOOSE
-JR2:    JRBACK
+JR2:    JRBACK 2
         PLACE $10               ; DJNZ
-        JUMPEDM 3
-        LDA M+
-        STA TL
+        JUMPED 3
         DEC BB
         JZ  JRNOT
-        LDA TL
-        JN  JR2
-        JRON
+        NXA PCL
+        JN  JR3
+        JRON 1
+        LOOSE
+JR3:    JRBACK 1
+        MACRO JR                ; \1 is the flag's cell, and \2 the jump if it is not to go
+        LDA \1
+        \2 JRNOT
+        JUMPED 3
+        NXA PCL
+        JN  JR3
+        JRON 1
+        ENDM
         PLACE $20               ; JR NZ
-        LDA M+
-        STA TL
-        LDA ZR
-        JZ  JRNOT
-        JUMPED 3
-        LDA TL
-        JN  JR2
-        JRON
+        JR  ZR,JZ
         PLACE $28               ; JR Z
-        LDA ZR
-        JNZ JRNOT
-        JUMPED 3
-        ATCODE1
-        LDA M+
-        JN  JR2
-        JRON
+        JR  ZR,JNZ
         PLACE $30               ; JR NC
-        LDA CF
-        JNZ JRNOT
-        JUMPED 3
-        ATCODE1
-        LDA M+
-        JN  JR2
-        JRON
+        JR  CF,JNZ
         PLACE $38               ; JR C
-        LDA CF
-        JZ  JRNOT
-        JUMPED 3
-        ATCODE1
-        LDA M+
-        JN  JR2
-        JRON
+        JR  CF,JZ
         LOOSE
 JRNOT:  NEXT 2
 
@@ -1631,8 +1628,8 @@ CALLM2: NEXT 3
         PLACE $C9               ; RET
 RETT:   JUMPED 3
         LDA SPL+
-        PULL PCL,RET1
-RET1:   PULL PCH,RET2
+        PULLLO PCL
+        PULLHI PCH,RET2
 RET2:   LANDEDR
         LDA PCL+
         LMPD
@@ -1641,8 +1638,8 @@ RET2:   LANDEDR
         JZ  RNZ3
         JUMPED 3
         LDA SPL+
-        PULL PCL,RNZ1
-RNZ1:   PULL PCH,RNZ2
+        PULLLO PCL
+        PULLHI PCH,RNZ2
 RNZ2:   LANDEDR
         LDA PCL+
         LMPD JMP
@@ -1652,8 +1649,8 @@ RNZ3:   NEXT1
         JNZ RZ3
         JUMPED 3
         LDA SPL+
-        PULL PCL,RZ1
-RZ1:    PULL PCH,RZ2
+        PULLLO PCL
+        PULLHI PCH,RZ2
 RZ2:    LANDEDR
         LDA PCL+
         LMPD JMP
@@ -1663,8 +1660,8 @@ RZ3:    NEXT1
         JNZ RNC3
         JUMPED 3
         LDA SPL+
-        PULL PCL,RNC1
-RNC1:   PULL PCH,RNC2
+        PULLLO PCL
+        PULLHI PCH,RNC2
 RNC2:   LANDEDR
         LDA PCL+
         LMPD JMP
@@ -1674,8 +1671,8 @@ RNC3:   NEXT1
         JZ  RC3
         JUMPED 3
         LDA SPL+
-        PULL PCL,RC1
-RC1:    PULL PCH,RC2
+        PULLLO PCL
+        PULLHI PCH,RC2
 RC2:    LANDEDR
         LDA PCL+
         LMPD JMP
@@ -1769,23 +1766,23 @@ PUSHAF1:
 ; ---- POP: two bytes off the stack, to a pair
         PLACE $C1               ; POP BC
         LDA SPL+
-        PULL CC,POPBC1
-POPBC1: PULL BB,POPBC2
+        PULLLO CC
+        PULLHI BB,POPBC2
 POPBC2: NEXT1
         PLACE $D1               ; POP DE
         LDA SPL+
-        PULL EE,POPDE1
-POPDE1: PULL DD,POPDE2
+        PULLLO EE
+        PULLHI DD,POPDE2
 POPDE2: NEXT1
         PLACE $E1               ; POP HL
         LDA SPL+
-        PULL LL,POPHL1
-POPHL1: PULL HH,POPHL2
+        PULLLO LL
+        PULLHI HH,POPHL2
 POPHL2: NEXT1
         PLACE $F1               ; POP AF
         LDA SPL+
-        PULL TL,POPAF1
-POPAF1: PULL AA,POPAF2
+        PULLLO TL
+        PULLHI AA,POPAF2
 POPAF2: LDA TL
         CALL SETF
         NEXT1
@@ -2643,17 +2640,17 @@ SBCHL2: STA ZR+
         NEXT 2
 ; ---- LD rr,(nn) and LD (nn),rr. (HL has a shorter one, with no prefix, and this one too)
         MACRO LDRRNN
-        ATCODE2
-        LDA M+
+        NXA PCL                 ; (the code after the prefix)
+        NXA PCL                 ; the address's low half, and MAR is on the high one
         LMPA
         STA \2
-        ATCODE2
-        LDA M+
+        LDA PCL+                ; and the same again
+        LMPA
         LMP
         INM
         LDA M+
         STA \1
-        NEXT 4
+        NEXT 2                  ; (PC is on the third byte of four)
         ENDM
         MACRO LDNNRR
         LDA \2
@@ -2663,7 +2660,7 @@ SBCHL2: STA ZR+
         ATPLANT TL
         INM
         STA M+
-        NEXT 4
+        NEXT1
         ENDM
         PLACE $ED,$4B           ; LD BC,(nn)
         LDRRNN BB,CC
@@ -2692,11 +2689,10 @@ STSPNN: LDNNRR SPH,SPL
 ; the address that comes third and fourth: its low half to TL, and its high half planted
         LOOSE
 PLANTNN2:
-        ATCODE2
-        LDA M+
+        NXA PCL
+        NXA PCL
         STA TL
-        ATCODE3
-        LDA M+
+        NXA PCL                 ; (and PC is on the last byte)
         LML TL,#>SCR
         STA M+
         RET PLANTNN2
@@ -3525,27 +3521,26 @@ DECXY1: STA ZR+
         JMP CP2
 ; ---- IX as a pair
         PLACE $DD,$21           ; LD IX,nn
-        ATCODE2
-        LDA M+
+        NXA PCL
+        NXA PCL
         STA (XP)
-        ATCODE3
-        LDA M+
+        NXA PCL
         ATXYH
         STA M+
-        NEXT 4
+        NEXT1
         PLACE $DD,$2A           ; LD IX,(nn)
-        ATCODE2
-        LDA M+
+        NXA PCL
+        NXA PCL
         LMPA
         STA (XP)
-        ATCODE2
-        LDA M+
+        LDA PCL+
+        LMPA
         LMP
         INM
         LDA M+
         ATXYH
         STA M+
-        NEXT 4
+        NEXT 2                  ; (PC is on the third byte of four)
         PLACE $DD,$22           ; LD (nn),IX
         CALL PLANTNN2,STXYNN
         LOOSE
@@ -3558,7 +3553,7 @@ STXYNN: ATXYL
         ATPLANT TL
         INM
         STA M+
-        NEXT 4
+        NEXT1
         PLACE $DD,$23           ; INC IX
         ATXYL
         INC M+
@@ -3622,8 +3617,8 @@ PUSHXY1:PLANT SPH,SPL
         NEXT 2
         PLACE $DD,$E1           ; POP IX
         LDA SPL+
-        PULL EL,POPXY1
-POPXY1: PULL EH,POPXY2
+        PULLLO EL
+        PULLHI EH,POPXY2
 POPXY2: LDA EL
         STA (XP)
         LDA EH

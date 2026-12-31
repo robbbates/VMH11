@@ -97,8 +97,8 @@ A chip that is turned can be pushed in by somebody who means to. A DIP goes in b
 
    | | U9, the flash | Also on |
    |---|---|---|
-   | `PC0`-`PC6` | 12, 11, 10, 9, 8, 7, 6 | U1 pins 14 to 20 |
-   | `PC7`-`PC13` | 5, 27, 26, 23, 25, 4, 28 | U2 pins 23, 22, 21, 20, 19, 18, 17 |
+   | `PC0`-`PC7` | 12, 11, 10, 9, 8, 7, 6, 5 | U1 pins 14 to 21 |
+   | `PC8`-`PC13` | 27, 26, 23, 25, 4, 28 | U2 pins 22, 21, 20, 19, 18, 17 |
    | `D0`-`D7` | 13, 14, 15, 17, 18, 19, 20, 21 | U3 pins 11, 10, 9, 8, 7, 6, 5, 4. J4 pins 3, 5, 7, 9, 11, 13, 15, 17 |
    | `/ROM_OE` | 24 | U4 pin 22 |
    | Toggles +1, +2, +4, +8, +16 | 29, 3, 2, 30, 1 | The middle pin of each toggle |
@@ -208,12 +208,12 @@ no ALU and no UART, and it is the first sign of life.
 | ☐ | `/RST` | U3 pin 3 | High. **And hold the button down: `PC0`, U1 pin 14, has to stand still.** If it goes on, `/RST` doesn't get into U3 |
 | ☐ | **`/ROM_OE`** | U4 pin 22 | **3.6864 MHz** |
 
-**If `/ROM_OE` is wrong,** the machine isn't doing the one instruction that there is. Look at the step's number, `S0` to `S5`, on U3 pins 21, 20, 19, 18, 17 and 16:
+**If `/ROM_OE` is wrong,** the machine isn't doing the one instruction that there is. Look at the step's number, `S0` to `S5`, on U3 pins 21, 19, 20, 17, 18 and 16. **They are not in the order of the pins:**
 
 | `/ROM_OE` | And | Look at |
 |---|---|---|
 | High | `S0` to `S5` all stand still | SEQ is held in its first step: `/RST` at U3 pin 3, `CLKD` at U3 pin 1 |
-| High | Some of them move | `S1`, U3 pin 20 to U4 pin 3. `S2`, U3 pin 19 to U4 pin 4. `S3`, pin 18 to pin 5. `S5`, pin 16 to pin 7. `/ROM_OE` itself, stuck: pull U9 and look again. Then U4 |
+| High | Some of them move | `S1`, U3 pin 19 to U4 pin 3. `S3`, pin 17 to pin 5. `S4`, pin 18 to pin 6. `S5`, pin 16 to pin 7. `/ROM_OE` itself, stuck: pull U9 and look again. Then U4 |
 | Low | All six as in the list below | `/ROM_OE` itself, or U4 |
 | Low | They aren't | U3: is it SEQ? |
 | Low | `D0`, `D2`, `D5` and `D7` move | This is ROM bank 30: the +1 toggle, U9 pin 29 |
@@ -228,18 +228,17 @@ no ALU and no UART, and it is the first sign of life.
 |---|---|---|---|---|
 | ☐ | `D1` `D3` `D4` `D6` | U3 pins 10, 8, 7, 5 | U9 | High, and it looks odd: see below |
 | ☐ | `D0` `D2` `D5` `D7` | U3 pins 11, 9, 6, 4 | U9 | Low, the same way |
-| ☐ | `S1` `S2` `S3` | U3 pins 20, 19, 18 | U3 | 3.6864 MHz |
-| ☐ | `S4` | U3 pin 17 | U3 | High |
-| ☐ | `S0` `S5` | U3 pins 21, 16 | U3 | Low |
+| ☐ | `S0` `S1` `S2` `S5` | U3 pins 21, 19, 20, 16 | U3 | 3.6864 MHz |
+| ☐ | `S3` `S4` | U3 pins 17, 18 | U3 | High |
 | ☐ | `/RD`, `MARL_LD` | U4 pins 15, 17 | U4 | 3.6864 MHz |
 | ☐ | `/WR`, `/A_OE`, `MAR_CNT` | U4 pins 14, 20, 18 | U4 | High |
 | ☐ | `PC_LD`, `MARH_LD`, `A_LD` | U4 pins 23, 16, 19 | U4 | Low |
 | ☐ | `PC0` to `PC5` | The table below | U1 | Each half of the one before |
-| ☐ | `PCC` | U1 pin 21 | U1 | A short pulse, 57,600 times a second |
-| ☐ | `PC6` to `PC13` | The table below | U1, and U2 from `PC7` on | Each half of the one before |
-| ☐ | `F0` `F2`, `F1` | U3 pins 14, 22, 15 | U3 | Low, low, 3.6864 MHz |
-| ☐ | `P0` `P1` | U1 pins 22, 23 | U1 | Low, high |
-| ☐ | `P2` `P3` `P4` | U2 pins 14, 15, 16 | U2 | Low, high, high |
+| ☐ | `PCC` | U1 pin 22 | U1 | A short pulse, 14,400 times a second |
+| ☐ | `PC6` to `PC13` | The table below | U1, and U2 from `PC8` on | Each half of the one before |
+| ☐ | `F1` `F2`, `F0` | U3 pins 15, 22, 14 | U3 | Low, low, 3.6864 MHz |
+| ☐ | `P4` | U1 pin 23 | U1 | High |
+| ☐ | `P0` `P1` `P2` `P3` | U2 pins 23, 16, 15, 14 | U2 | Low, high, low, high. They only go round inside U2, so nothing else is on them |
 | ☐ | `P5` | U3 pin 23 | U3 | Low |
 
 The ROM is on the bus in every other step. In the steps between, nobody is: that byte is asked of the RAM, which isn't in. A data line then floats, and drifts from the level that it had.
@@ -254,7 +253,7 @@ A meter is fine with that. A logic probe may show it moving.
 | `PC4` | U1 pin 18 | 8 | 115.2 kHz | 230.4 kHz |
 | `PC5` | U1 pin 19 | 7 | 57.6 kHz | 115.2 kHz |
 | `PC6` | U1 pin 20 | 6 | 28.8 kHz | 57.6 kHz |
-| `PC7` | U2 pin 23 | 5 | 14.4 kHz | 28.8 kHz |
+| `PC7` | U1 pin 21 | 5 | 14.4 kHz | 28.8 kHz |
 | `PC8` | U2 pin 22 | 27 | 7,200 Hz | 14.4 kHz |
 | `PC9` | U2 pin 21 | 26 | 3,600 Hz | 7,200 Hz |
 | `PC10` | U2 pin 20 | 23 | 1,800 Hz | 3,600 Hz |
@@ -264,7 +263,7 @@ A meter is fine with that. A logic probe may show it moving.
 
 - **`PC13` at 225 Hz says that all of them count.** If it is right, the thirteen before it are too, but for two that are joined.
 - **`PC0` to `PC5` all still:** U1. Is it PCL? Then `CLKD` and `PC_LD` at its pins 1 and 2.
-- **`PC0` to `PC6` right and the rest still:** the carry between the chips, `PCC`, U1 pin 21 to U2 pin 4. Then `PC6` at U2 pin 5, and `CLKD` and `PC_LD` at U2 pins 1 and 10. Is it PCH?
+- **`PC0` to `PC7` right and the rest still:** the carry between the chips, `PCC`, U1 pin 22 to U2 pin 3. Then `CLKD` and `PC_LD` at U2 pins 1 and 4. Is it PCH?
 - **Two lines with the same wave** are joined.
 
 ### 1b. ROM bank 30: +1 off, the same five chips
@@ -277,8 +276,8 @@ goes up and down, and no two of them do it together. Hold RESET, switch +1 off, 
 | ☐ | `D0` to `D7`, on U3 pins 11, 10, 9, 8, 7, 6, 5, 4 | **All eight the same: 1.8432 MHz** |
 | ☐ | `F2` `F1` `F0`, U3 pins 22, 15, 14 | **921.6, 460.8 and 230.4 kHz** |
 | ☐ | `/ROM_OE`, U4 pin 22 | Low |
-| ☐ | `S2` `S4` `S5`, U3 pins 19, 17, 16 | 3.6864 MHz |
-| ☐ | `S3`; `S0` `S1` | High; low |
+| ☐ | `S2` `S3` `S5`, U3 pins 20, 17, 16 | 3.6864 MHz |
+| ☐ | `S4`; `S0` `S1` | High; low |
 | ☐ | `MARL_LD` `MAR_CNT` `A_LD`, U4 pins 17, 18, 19 | 3.6864 MHz |
 | ☐ | `PC0` to `PC13` | Twice what they were: the right-hand column above |
 
@@ -290,9 +289,9 @@ one needs no scope. **Do it on the data pins of the empty sockets too:** the chi
 | One data line stands still | That line: stuck, or cut at U9 |
 | One stands still, and another is twice as fast, 3.6864 MHz | `PC1` at U9 pin 11: the ROM doesn't see it |
 | Two are slower than the others, and the same | Those two are joined |
-| All eight are wrong, and all the same | A line of the step's number: `S5`, U3 pin 16 to U4 pin 7, first. Then `S0` to `S4`. Then `F0`, `F1`, `F2`, joined to a data line at the empty socket of U6 |
-| All eight are wrong, and each another way | `PC0` at U9 pin 12. If that is good, `S5` at U4 pin 7 |
-| Some are wrong, and some right | A data leg of U3: pins 4 to 7. Then `S4` and `S5` at U4 pins 6 and 7 |
+| All eight stand still, or all but `D3` | A line of the step's number: `S1`, U3 pin 19 to U4 pin 3. `S4`, pin 18 to pin 6. `S5`, pin 16 to pin 7 |
+| All eight are wrong, and each another way | `PC0` at U9 pin 12. If that is good, `S0`, `S3` and `S5` at U4 pins 2, 5 and 7 |
+| Some are wrong, and some right | `S3`, U3 pin 17 to U4 pin 5. Then a data leg of U3: pins 4 to 8 |
 | `F0` stands still | `PC4` at U9 pin 8. **This is the first time that it matters which byte the ROM gives.** Then U3 pin 14 |
 | `F1` stands still | `PC3` at U9 pin 9. Then U3 pin 15 |
 | `F2` stands still | `PC2` at U9 pin 10. Then U3 pin 22 |
@@ -326,11 +325,11 @@ UART.
 | | Lines | Right |
 |---|---|---|
 | ☐ | `PC3` to `PC13` | **All 294.9 kHz** |
-| ☐ | `S0` to `S5`, U3 pins 21 to 16 | 2.06, 1.18, 0.59, 2.36, 2.36 and 1.77 MHz |
-| ☐ | `/ROM_OE`, `/RD`, `/WR`, `/A_OE`, U4 pins 22, 15, 14, 20 | 589.8, 294.9, 884.7 and 294.9 kHz |
+| ☐ | `S0` to `S5`, U3 pins 21, 19, 20, 17, 18, 16 | 2.06, 2.36, 0.59, 1.47, 1.47 and 1.18 MHz |
+| ☐ | `/ROM_OE`, `/RD`, `/WR`, `/A_OE`, U4 pins 22, 15, 14, 20 | 589.8 kHz, 294.9 kHz, 1.47 MHz and 294.9 kHz |
 | ☐ | `PC_LD`, `A_LD`, U4 pins 23, 19 | 589.8 and 294.9 kHz |
 | ☐ | `MARL_LD`, `MARH_LD`, `MAR_CNT`, U4 pins 17, 16, 18 | 2.06, 1.47 and 2.36 MHz |
-| ☐ | `F0`, `F1`, `F2` | 1.47 MHz, 1.18 MHz, 884.7 kHz |
+| ☐ | `F0`, `F1`, `F2` | 1.18 MHz, 294.9 kHz, 1.47 MHz |
 | ☐ | `A0`, `A1` | 1.18 MHz, 589.8 kHz |
 | ☐ | `A2` to `A15` | **All 294.9 kHz** |
 | ☐ | `CARRY`, `H5X`, `IO` | Low, still |
@@ -348,26 +347,28 @@ One address line that is wrong is one data leg of its chip: `A0` to `A7` have th
 | 000100 | `$04` | `PC4` | U9 pin 8 | `D4`, U1 pin 7 |
 | 000101 | `$05` | `PC5` | U9 pin 7 | `D5`, U1 pin 6 |
 | 000110 | `$06` | `PC6` | U9 pin 6 | `D6`, U1 pin 5 |
-| 000111 | `$07` | `PC7` | U9 pin 5 | `D7`, U2 pin 6 |
-| 01000x | `$10`, `$11` | `PC8` | U9 pin 27 | `P0`, U1 pin 22 to U2 pin 3; or `D0`, U1 pin 11 |
-| 1000x0 | `$20`, `$22` | `PC9` | U9 pin 26 | `P1`, U1 pin 23 to U2 pin 2; or `D1`, U1 pin 10 |
+| 000111 | `$07` | `PC7` | U9 pin 5 | `D7`, U1 pin 4 |
+| 01000x | `$10`, `$11` | `PC8` | U9 pin 27 | `D0`, U2 pin 11 |
+| 1000x0 | `$20`, `$22` | `PC9` | U9 pin 26 | `D1`, U2 pin 10 |
 | 110x00 | `$30`, `$34` | `PC10` | U9 pin 23 | `D2`, U2 pin 9 |
 | 01x100 | `$14`, `$1C` | `PC11` | U9 pin 25 | `D3`, U2 pin 8 |
-| 1x0110 | `$26`, `$36` | `PC12` | U9 pin 4 | `D4`, U2 pin 7 |
-| x01011 | `$0B`, `$2B` | `PC13` | U9 pin 28 | `P5`, U3 pin 23 to U2 pin 11 |
-| 000000 | `$00` | All of the page | | `PC_LD`, U2 pin 10. Or `S1`, U2 pin 13 |
+| 1x0110 | `$26`, `$36` | `PC12` | U9 pin 4 | `D4`, U1 pin 7; or `P4`, U1 pin 23 to U2 pin 2 |
+| x01011 | `$0B`, `$2B` | `PC13` | U9 pin 28 | `P5`, U3 pin 23 to U2 pin 13 |
+| 001010 | `$0A` | All of the page | | `PC_LD`, U2 pin 4 |
+| 000000 | `$00` | All of the page | | `S1`, U2 pin 5. Or a line of the step's number, `S0` to `S5`, at U4 pins 2 to 7 |
 
-Page `$06`, `$07` or `$26`, and the legs in its row are good: `S1`, from U3 pin 20 to U4 pin 3 and U2 pin 13.
+Page `$20` or `$26`, and the legs in its row are good: `S1`, from U3 pin 19 to U4 pin 3 and U2 pin 5. **A page that is not in the table:** `S0` to `S5` again.
 
 **`PC13` moves, but at another rate:**
 
 | `PC13` | Look at |
 |---|---|
 | 14.7 kHz | `PC_LD` at U1 pin 2: a jump's low byte never goes in |
-| 11.5 kHz | `D1`, U1 pin 10 |
+| 273 kHz | `D0`, U1 pin 11 |
+| 254 or 307 kHz | `D1`, U1 pin 10 |
 | 223 or 369 kHz | `D2`, U1 pin 9 |
 | 225 Hz, and `A0` is 1.8432 MHz | This is ROM bank 31: the +2 toggle, U9 pin 3 |
-| 225 Hz, or anything under 1 kHz | It never jumps. `PC_LD`, U4 pin 23. `S0`, U3 pin 21 to U4 pin 2. Then U3 pins 6 and 8, `D5` and `D3` |
+| 225 Hz, or anything under 1 kHz | It never jumps. `PC_LD`, U4 pin 23. `S3` and `S4`, U4 pins 5 and 6. Then U3 pins 4, 7, 8 and 9: `D7`, `D4`, `D3` and `D2` |
 
 ## 2. The first letter
 
@@ -405,7 +406,7 @@ speed.
 | 000111 | `$07` | Nothing is wrong: it waits for a key |
 | They move | | It is running, or lost |
 
-`PC13` to `PC8` are U2 pins 17, 18, 19, 20, 21, 22. `PC7` is U2 pin 23, and `PC6`, `PC5`, `PC4` are U1 pins 20, 19, 18.
+`PC13` to `PC8` are U2 pins 17, 18, 19, 20, 21, 22. `PC7` to `PC4` are U1 pins 21, 20, 19, 18.
 
 **The letters.** Those on page `$12` mean that the program ran, and that one thing it tried of the UART was wrong.
 
@@ -420,7 +421,7 @@ speed.
 | `Y` | `$02`, 6 | The carry that is kept: `CY`, U6 pin 15 to U5 pin 13 |
 | `S` | `$02`, 7 | Shift right, which passes a bit from chip to chip: `D4` at U5 pin 3, `C4` at U6 pin 11 |
 | `0` to `7` | `$02`, 8 to F | That data line at the ALU chip which has it: `D0` to `D3` at U5 pins 8, 9, 6, 4 and 17, 16, 20, 21. `D4` to `D7` at U6 pins 9, 8, 5, 4 and 20, 17, 21, 16. **`0`, and all eight could be it:** `/A_OE`, U4 pin 20 to U6 pin 23; `F0` and `F1` at U5 pins 10 and 7 |
-| `H` | `$22`, 0 | A short jump leaves its page: `S1` at U2 pin 13 |
+| `H` | `$22`, 0 | A short jump leaves its page: `S1` at U2 pin 5 |
 | `I` | `$22`, 1 | `LDA` is an `INC`: `S0` at U5 pin 14 or U6 pin 10. Then `F2` at U5 pin 5 |
 | `W` | `$22`, 2 | The UART answers where the expansion header should: `A3` at U11 pin 15 |
 | `R` | `$12`, 0 | Nothing can be read from the UART: `/RD`, U11 pin 24. Or `/CS2`, pin 16, is high: **is there a jumper on JP3?** Or it isn't in. No letter comes if it is one of the last two |
@@ -482,7 +483,7 @@ It stops at the first fault, with a line that says what and where. After a line 
 | `3 INC or DEC is wrong. S0: U5 pin 14, U6 pin 10` | `S0` doesn't get into one of the two, so an `INC` there is a `LDA` |
 | `3 RAM: $5A3C holds $41, not $43` | A bad RAM chip, or a RAM or a machine that is [too slow](#a-machine-that-is-only-just-too-slow) |
 | `4 The ALU, U5 or U6: ADD` | Every function was tried with 8,192 pairs of numbers. Step 2 has shown that the wires are good: so the chip, its fuses, or its speed |
-| `4 The machine: DISP. U3, U4` | First two lines that must be quiet: `INTR`, U3 pin 2, low, and `/IRQ`, U3 pin 13, high. If one of them asks all the time, no `DISP JNZ` goes. Then U3 and U4 |
+| `4 The machine: LMPD. U3, U4` | First two lines that must be quiet: `INTR`, U3 pin 2, low, and `/IRQ`, U3 pin 13, high. If one of them asks all the time, no `LMPD JNZ` goes. Then U3 and U4 |
 | `4 The machine: ...`, anything else | The kind of instruction, and the chips that make it. A fuse in one of them, or speed |
 | `5 The serial line: nothing comes back` | U11 pin 17 to pin 10, `/BAUDOUT` to `RCLK`: the UART can't hear without it. This is its own loop inside the chip: neither the cable nor J2 is in it |
 | `5 The serial line: the FIFOs` | It is not a TL16C550C, or it is a bad one. A plain 16450 has none |
@@ -592,7 +593,7 @@ Every step above has its own list. This is the short way in.
 | Nothing at all, and the LED is off | Power | [Step 0](#0-no-chips) |
 | Over 1 A, or a chip too hot to touch | **Switch off.** A chip the wrong way round, a GAL in the wrong socket, or two outputs that fight | The labels, then step 0's pairs of pins |
 | Everything in step 1 is wrong at once | `CLKD`, then `/RST`, then a GAL in the wrong socket, then a bent leg at U3 or U4: those two make every line that the others wait for | [1a](#1a-rom-bank-31-all-five-toggles-on-five-chips) |
-| `PC0` to `PC6` right, and the rest stands still | `PCC` | 1a |
+| `PC0` to `PC7` right, and the rest stands still | `PCC` | 1a |
 | One data line stands still in ROM bank 30 | It is stuck, or cut at U9 | [1b](#1b-rom-bank-30-1-off-the-same-five-chips) |
 | Two lines do the same thing | They are joined | A meter, with the power off |
 | Right in ROM banks 31 and 30, and `PC13` stands still in 29 | A jump went wrong, and the page is the name of the line | [1d](#1d-rom-bank-29-2-off-the-same-seven-chips) |
@@ -645,9 +646,11 @@ the cheapest instrument on the bench.
 Of the 1,468 ways to break the board, the ladder finds 1,396, and for 1,263 of those the first place that this guide sends you to is the right one.
 For 118 it says only which chips. For 15 it sends you to the wrong place first. That is counted with nothing done in step 0 but the clock, which leaves out its meter: that finds all 353 pairs of joined pins by itself.
 
+**These numbers are from before `NXA` and `NXD`,** and so is [`faults.md`](faults.md). The steps above are measured with the GALs as they are now.
+
 **The 15:**
 
-- **Five are one leg that is cut on its way in, at a chip that seemed good in step 1:** `D7` at U3 pin 4, `T` at U4 pin 11, `/RD` at U1 pin 3, `S1` at U2 pin 13, `D1` at U7 pin 10. The
+- **Five are one leg that is cut on its way in, at a chip that seemed good in step 1:** `D7` at U3 pin 4, `T` at U4 pin 11, `/RD` at U1 pin 13, `S1` at U2 pin 5, `D1` at U7 pin 10. The
   machine is lost, and something else shows it. **So if a wire is good, and so are the chips that have just gone in, probe the legs of the chips from step 1 next,** U3 and U4 first.
 - Eight are pins joined, and step 0 finds those too. Two are two GALs swapped, where it isn't the chip in the way that shows it.
 
@@ -655,7 +658,7 @@ For 118 it says only which chips. For 15 it sends you to the wrong place first. 
 
 | What | Does it matter? | What finds it |
 |---|---|---|
-| `INTR`, `/IRQ`: stuck, cut, or joined to a neighbour, on J4 too | `INTR` low for ever, or `/IRQ` high: only to a program that uses interrupts, which then never hears one. The other way the test ROM finds it: `4 The machine: DISP`. A leg that floats can do either | Step 0: 10k from U3 pin 13 to +5V, and U3 pin 2 to U11 pin 33 |
+| `INTR`, `/IRQ`: stuck, cut, or joined to a neighbour, on J4 too | `INTR` low for ever, or `/IRQ` high: only to a program that uses interrupts, which then never hears one. The other way the test ROM finds it: `4 The machine: LMPD`. A leg that floats can do either | Step 0: 10k from U3 pin 13 to +5V, and U3 pin 2 to U11 pin 33 |
 | `/RST` at U4 pin 8, cut and reading high | Hardly: a reset could then, once in a very long time, spoil a byte of RAM. Reading low, step 1d finds it: `/WR` never moves | Step 0: `/RST` on U4 pin 8 |
 | `/DTR`, `/OUT1`, `/OUT2`: stuck, cut, or joined to each other, to `/RTS` or to `INTR` | Only to the SD card | `p`, with a meter on J3 |
 | `/DCD` high for ever, cut, or joined to `/RI`, `/DSR` or +5V | Only to the SD card: it is never heard | `p`: join J3 pin 3 to pin 1, and see if the screen says so |
@@ -665,7 +668,7 @@ For 118 it says only which chips. For 15 it sends you to the wrong place first. 
 | `/CS2` low for ever, or that leg cut and reading low | No: low is right. But a leg that floats may not stay low | Step 0: 10k from JP3 pin 1 to ground |
 | `/DSR`, `/RI` high for ever, cut, or joined to each other | No. Nothing uses them | |
 | `BANK4` and `BANK2` joined, U9 pins 1 and 2 | Yes. In all of these tests both are on, or both off | Step 0: one toggle at a time. Or ROM bank 16: Zork doesn't start |
-| `/RD` at U1 pin 3, cut and reading low | It does no harm like that. But a leg that floats can also read high, and then the machine is lost at step 3 | Look at U1's legs |
+| `/RD` at U1 pin 13, cut and reading low | It does no harm like that. But a leg that floats can also read high, and then the machine is lost at step 3 | Look at U1's legs |
 
 And what no simulator can know: edges that ring, a supply that dips, a joint that opens when the board is warm, a leg that touches its spring only on some days, how much a floating input really
 picks up, and whether a real card minds any of the things above.
@@ -687,7 +690,7 @@ One is enough to see that the machine is alive. But it can only show what it use
 |---|---|---|
 | The data bus | Every byte is the same | A data line that is stuck or cut at the level it has anyway. Two that are joined |
 | The ROM's address | Any address gives the same byte | Each of the ROM's address pins, and the toggles' |
-| PC | Only counts | A jump that goes wrong: every data pin of U1 and U2, `PC_LD`, `S1`, `P0` to `P5` |
+| PC | Only counts | A jump that goes wrong: every data pin of U1 and U2, `PC_LD`, `S1`, `P4`, `P5` |
 | MAR | Only counts | The data pins of U7 and U8, and their load lines |
 | CTL and SEQ | One instruction, two steps | Half of their outputs never move |
 
@@ -720,11 +723,11 @@ faults are seen in step 1, by these two. They cost two ROM banks of the 32.
 | 3: lines | A pointer, a store, a load. The counter is in the UART | and U10 | 2 |
 | 3: the 240 cells, `INC` and `DEC` | The same | | The lines |
 | 3: 64K, and all after it | Cells, `CALL` and `RET`, block stores | All 11 | The cells |
-| 4 | **Every one of the 224 instructions.** Each ALU function with every A and 16 other numbers, with and without a carry: 8,192 each, and all the answers summed. And MAR, counting from each page to the next | All 11 | 3 |
+| 4 | **Every one of the 244 instructions.** Each ALU function with every A and 16 other numbers, with and without a carry: 8,192 each, and all the answers summed. And MAR, counting from each page to the next | All 11 | 3 |
 | 5 | The UART's loop, inside the chip | All 11 | 4 |
 | 6 | `sd.asm`, as the other ROMs have it | And the module | 5 |
 
-`tools/test_rom.js` holds this table against the ROM: it runs it an instruction at a time, and fails if a part touches a chip that it may not lean on, or if one of the 224 codes has not run when it says `All good`.
+`tools/test_rom.js` holds this table against the ROM: it runs it an instruction at a time, and fails if a part touches a chip that it may not lean on, or if one of the 244 codes has not run when it says `All good`.
 
 **The test of the address lines** writes 1 to 16 to the addresses that have one bit, and 0 to address 0, and then looks who has whose. A line that is stuck makes its address the same as address 0. Two that are joined make
 two addresses the same. So it can say which, and it goes on to look at all sixteen before it stops.
@@ -760,7 +763,7 @@ things that real chips do untidily are done tidily there, twice each:
 | ☐ | `/ROM_OE` U4.22 | | | 3.6864 MHz | |
 | ☐ | `PC0` U1.14, and with the button held | | | 1.8432 MHz, and still | |
 | ☐ | `PC6` U1.20 | | | 28.8 kHz | |
-| ☐ | `PC7` U2.23 | | | 14.4 kHz | |
+| ☐ | `PC7` U1.21 | | | 14.4 kHz | |
 | ☐ | **`PC13` U2.17** | | | **225 Hz** | |
 | ☐ | **1b** `D0`-`D7`, U3 pins 11 to 4 | The same | All but +1 | All eight 1.8432 MHz | |
 | ☐ | The same at the empty sockets | | | The same | |

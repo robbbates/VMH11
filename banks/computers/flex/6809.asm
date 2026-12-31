@@ -194,14 +194,16 @@ K_16    = 2
 ;  Macros
 ; ============================================================
 
-; ---- The next instruction, after one of one byte. 8 steps
+; ---- The next instruction, after one of one byte. 6 steps: PC = PC + 1, and the code there is the place its handler is at. Go there. If PC
+;      went into its next page, NXD has no steps left for the jump. Then it goes on with the two lines behind it, and they do it
         MACRO NEXT1
-        INC PCL
-        LMPD JNZ                ; the code there is the place its handler is at. Go there
-        JMP NEXTC
+        NXD PCL
+        LDA PCL+
+        LMPD
         ENDM
 
-; ---- The same after an instruction of \1 bytes, 2 to 4. 10 steps
+; ---- The same after an instruction of \1 bytes, 2 to 4. 9 steps. LMPD with a condition is what listens: it does not jump while somebody
+;      knocks at the machine's /IRQ. NXD and DISP do not listen. Nothing knocks yet
         MACRO NEXT
         LDA #\1
         ADDS PCL
@@ -209,7 +211,7 @@ K_16    = 2
         JMP NEXTC
         ENDM
 
-; ---- The instruction that PC is at now: after one that has moved PC itself. 7 steps
+; ---- The instruction that PC is at now: after one that has moved PC itself. 6 steps
         MACRO NEXT0
         LDA PCL+
         LMPD
@@ -2769,28 +2771,43 @@ TNONE:  STC TH,#$FF,#$FF
         INM
         STA M+
         ENDM
-; ---- Pull a byte from \1 into \2, and a pair into \2H \2L
+; ---- Pull a byte from S into \1, and a pair into \1H \1L
         MACRO PULL8
-        LDA \1L+
+        LDA SL+
         LMPA
-        STA \2
+        STA \1
         LDA #1
-        ADDS \1L
+        ADDS SL
         LDA #0
-        ADCS \1H
+        ADCS SH
         ENDM
         MACRO PULL16
-        LDA \1L+
+        LDA SL+
         LMPA
-        STA \2H
-        ATPAIR \1L
+        STA \1H
+        ATPAIR SL
         INM
         LDA M+
-        STA \2L
+        STA \1L
         LDA #2
-        ADDS \1L
+        ADDS SL
         LDA #0
-        ADCS \1H
+        ADCS SH
+        ENDM
+; ---- The same from U, which is one of the pairs that NXA counts up. (The last NXA is only for that. What it reads is not used)
+        MACRO PULLU8
+        LDA UL+
+        LMPA
+        STA \1
+        NXA UL
+        ENDM
+        MACRO PULLU16
+        LDA UL+
+        LMPA
+        STA \1H
+        NXA UL
+        STA \1L
+        NXA UL
         ENDM
 
         LOOSE
@@ -2841,39 +2858,39 @@ PULSR:  LDA MSK
         LDA MSK
         AND #1
         JZ  PULS1
-        PULL8 S,TB
+        PULL8 TB
         LDA TB
         CALL CCPUT
 PULS1:  LDA MSK
         AND #2
         JZ  PULS2
-        PULL8 S,AA
+        PULL8 AA
 PULS2:  LDA MSK
         AND #4
         JZ  PULS3
-        PULL8 S,BB
+        PULL8 BB
 PULS3:  LDA MSK
         AND #8
         JZ  PULS4
-        PULL8 S,DPR
+        PULL8 DPR
 PULS4:  LDA MSK
         AND #$F0
         JZ  PULS8               ; none of X, Y, U and PC
         LDA MSK
         AND #$10
         JZ  PULS5
-        PULL16 S,X
+        PULL16 X
 PULS5:  LDA MSK
         AND #$20
         JZ  PULS6
-        PULL16 S,Y
+        PULL16 Y
 PULS6:  LDA MSK
         AND #$40
         JZ  PULS7
-        PULL16 S,U
+        PULL16 U
 PULS7:  LDA MSK
         JNN PULS8
-        PULL16 S,PC
+        PULL16 PC
 PULS8:  RET PULSR
         LOOSE
 PSHUR:  LDA MSK
@@ -2923,39 +2940,39 @@ PULUR:  LDA MSK
         LDA MSK
         AND #1
         JZ  PULU1
-        PULL8 U,TB
+        PULLU8 TB
         LDA TB
         CALL CCPUT
 PULU1:  LDA MSK
         AND #2
         JZ  PULU2
-        PULL8 U,AA
+        PULLU8 AA
 PULU2:  LDA MSK
         AND #4
         JZ  PULU3
-        PULL8 U,BB
+        PULLU8 BB
 PULU3:  LDA MSK
         AND #8
         JZ  PULU4
-        PULL8 U,DPR
+        PULLU8 DPR
 PULU4:  LDA MSK
         AND #$F0
         JZ  PULU8               ; none of X, Y, S and PC
         LDA MSK
         AND #$10
         JZ  PULU5
-        PULL16 U,X
+        PULLU16 X
 PULU5:  LDA MSK
         AND #$20
         JZ  PULU6
-        PULL16 U,Y
+        PULLU16 Y
 PULU6:  LDA MSK
         AND #$40
         JZ  PULU7
-        PULL16 U,S
+        PULLU16 S
 PULU7:  LDA MSK
         JNN PULU8
-        PULL16 U,PC
+        PULLU16 PC
 PULU8:  RET PULUR
 
         PLACE $34               ; PSHS
@@ -2997,10 +3014,10 @@ PSHU_X: PUSH16 U,X
 PULU0:  CALL PULUR
         NEXT0
         LOOSE WHOLE
-PULU_D: PULL16 U,D
+PULU_D: PULLU16 D
         NEXT 2
         LOOSE WHOLE
-PULU_X: PULL16 U,X
+PULU_X: PULLU16 X
         NEXT 2
 
 ; ---- SWI, SWI2 and SWI3: E on, everything pushed, and on at the vector. SWI turns I and F on too
@@ -5068,13 +5085,13 @@ GETB1:  LDA HP
 ; ---- No card, or no FLEX on drive 0: say so, wait for a key, and try again
         LOOSE
 NOCARD: AT  SDBUF
-        TEXT "\r\nCard?\0"
+        TEXT "Card?\r\n\0"
         JMP NOFLEX1
         LOOSE
 NOFLEX: AT  SDBUF
-        TEXT "\r\nNo FLEX"
+        TEXT "No FLEX"
 NOFLEX2:                        ; (only to part the row: see LFEND)
-        TEXT " on drive 0\0"
+        TEXT " on drive 0\r\n\0"
 NOFLEX1:
         CALL SAY
         CALL KEYIN
@@ -5318,6 +5335,7 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see NEG <, the code $00)
         LDA #$22                ; flow control on: with 8 characters waiting, the UART tells
         STA MCR                 ;   the terminal to stop
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         CALL T10SET             ; the table of the codes after $10
         STC DPR,#0              ; a 6809's reset: DP 0, and I and F on
         STC EFI,#$50

@@ -65,7 +65,7 @@ MSR     = $FE           ; bit 7: the card's data line
         MACRO STAIN3
         LDA AA
         STOREIN
-        NEXT 3
+        NEXT1
         ENDM
         INCLUDE ../../shared/65c02.asm
 
@@ -250,6 +250,7 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see BRK)
         LDA #$22                ; flow control on
         STA MCR
+        INCLUDE ../../shared/clean.asm  ; a clean screen
 ; The RAM stays as it was, but for the two pieces of 6502 code that this ROM puts there: the card's, at
 ; $C100, and the monitor, in page $FF
 WARM:   IMAGE CARD,software/card.bin

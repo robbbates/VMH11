@@ -437,7 +437,7 @@ Reading takes 2 to 8 seconds. If a method has a mistake in it, it is shown, and 
 
 There are four windows above the prompt's. A fifth program takes the place of one that has ended. If none has, it writes in the prompt's.
 
-`Transcript` is the window that a program runs in, so the same program works alone and in a window. Try `Smalltalk read: 'ANTS.ST'`, and then `[Meadow new ants: 12] forkWide: 'ants'`: twelve ants, and **each is a process**.
+`Transcript` is the window that a program runs in, so the same program works alone and in a window. Try `Smalltalk read: 'ANTS.ST'`, and then `[Meadow new ants: 12] forkWide: 'ants'`: twelve ants, and **each is a process**. `[Prairie new ants: 20] forkTall: 'fussy ants'` is the same with a class more: a `FussyAnt` is an `Ant` with one method of its own.
 
 Two that share something need a `Semaphore`. Only one at a time gets past it:
 
@@ -454,13 +454,22 @@ Two that share something need a `Semaphore`. Only one at a time gets past it:
 
 `Account edit: #deposit:` shows a method on the whole screen. If there is none of that name, it begins with an empty one.
 
+**Esc opens the menus,** and they and the keys are [those of the text editor and the spreadsheet](keys.md), as far as a method needs them:
+
 | Key | |
 |---|---|
-| Arrows, Home, End | Go somewhere else |
-| Backspace, Delete | Take out the character before the cursor, or behind it |
+| Arrows, Home, End, PgUp, PgDn | Go somewhere else |
+| Backspace, Delete | Take out the character before the cursor, or behind it. Or what is marked |
 | Tab | Four blanks |
 | **Ctrl-S** | Compile it, keep it, and leave. If there is a mistake, the cursor stands behind it, and the bottom line says what it is |
-| Ctrl-C | Leave, and change nothing |
+| **Esc L** | Leave, and change nothing |
+| Ctrl-Z, Ctrl-Y | Undo and redo, up to 64 steps |
+| Ctrl-K | Mark from here on. What lies between there and the cursor is dark |
+| Ctrl-X, Ctrl-C, Ctrl-V | Cut or copy what is marked, or else this line. Paste. What was cut or copied can go into another method too: it is in the global `Clip` |
+| Ctrl-T, Ctrl-B | To the top, to the bottom |
+| Ctrl-L | Draw the screen anew |
+
+**Ctrl-C copies here, and stops nothing.** It left the editor before the menus came. `Esc L` does that now, for as long as the menu File is the one that opens, and `Esc F L` always.
 
 2,000 characters fit. `edit:` a method that a class has from above, and the class gets one of its own.
 
@@ -613,11 +622,11 @@ And each has some of its own:
 
 | | Written in | It does | Bytes |
 |---|---|---|---|
-| **The ROM** | VMH11's own machine code: `smalltalk.asm` | Runs methods, adds, looks for messages, makes objects and takes them back, reads the card and the keys. And what the compiler does for each letter | 13,441 |
+| **The ROM** | VMH11's own machine code: `smalltalk.asm` | Runs methods, adds, looks for messages, makes objects and takes them back, reads the card and the keys. And what the compiler does for each letter | 12,935 |
 | **The compiler** | Short instructions of our own: `compiler.asm` | Everything else of the compiler. It comes from the card | 2,900 in RAM |
-| **The library** | Smalltalk: `LIBRARY.ST` | 31 classes with 437 methods: all numbers above 16,383, all rows and tables, windows and processes, the editor, files, images | 21,000 in RAM |
+| **The library** | Smalltalk: `LIBRARY.ST` | 31 classes with 457 methods: all numbers above 16,383, all rows and tables, windows and processes, the editor, files, images | 23,600 in RAM |
 
-`LIBRARY.IM` is what memory looks like when all of that is there: a picture of 21K, and behind it the texts of the methods, so that `show:` finds them. Power-on copies the picture into RAM, and that is all. So there is no difference between the library and what you make: `save:` writes the same kind of file.
+`LIBRARY.IM` is what memory looks like when all of that is there: a picture of 24K, and behind it the texts of the methods, so that `show:` finds them. Power-on copies the picture into RAM, and that is all. So there is no difference between the library and what you make: `save:` writes the same kind of file.
 
 ### What a thing is
 
@@ -699,7 +708,7 @@ Measured on the model of the machine, at 7.3728 MHz. It has not run on the real 
 | | |
 |---|---|
 | Two small numbers added, with the loop around it | 45 µs |
-| `T new fib: 15`, 1,973 calls | 0.125 s |
+| `T new fib: 15`, 1,973 calls | 0.120 s |
 | `20 factorial` | 0.12 s |
 | `100 factorial`, 158 digits | 3 s |
 | A typed line, from Enter to its answer | 2 to 10 ms |
@@ -708,8 +717,10 @@ Measured on the model of the machine, at 7.3728 MHz. It has not run on the real 
 | A change from one process to another | 2 ms |
 | A program is read from the card | 2 s for 4K, 7 s for 10K |
 | Power-on until the prompt | 2 s with the library, 3 s with a small image |
-| ROM | 13,441 bytes. 2,943 are free |
-| RAM free at the prompt | 30,536 bytes |
+| In the editor: a letter, an arrow | 8 ms, 3 ms |
+| Enter, undo or a cut in a method of 11 lines, or an arrow while something is marked | 0.1 s |
+| ROM | 12,935 bytes. 3,449 are free |
+| RAM free at the prompt | 28,052 bytes |
 
 | It cannot be more than | |
 |---|---|

@@ -63,8 +63,8 @@
 <text x="376" y="38" font-size="12" text-anchor="middle">PC_LD</text>
 <line x1="446" y1="46" x2="446" y2="92" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
 <text x="446" y="38" font-size="12" text-anchor="middle">P5, S1</text>
-<line x1="516" y1="46" x2="516" y2="92" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
-<text x="516" y="38" font-size="12" text-anchor="middle">/ROM_OE</text>
+<line x1="520" y1="46" x2="520" y2="92" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
+<text x="520" y="38" font-size="12" text-anchor="middle">/ROM_OE, /RD</text>
 <line x1="690" y1="92" x2="690" y2="46" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>
 <text x="690" y="38" font-size="12" text-anchor="middle">P5, S1</text>
 <line x1="762" y1="92" x2="762" y2="46" stroke="#1b2030" stroke-width="1.5" marker-end="url(#head)"/>

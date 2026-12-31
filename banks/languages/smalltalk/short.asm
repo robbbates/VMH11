@@ -79,11 +79,11 @@ I_BYTE1 = $ED
 ; ---- T = A, and on: the next one is 2 bytes behind this
 SETT:   STA T
 NX2:    LDA #2
-NXA:    ADDS IPL
+NXT:    ADDS IPL
         LMPD JNC
-        JMP NEXTC
+        JMP NEXTP
 NX3:    LDA #3
-        JMP NXA
+        JMP NXT
 SETT1:  STA T                   ; (this one was one byte long)
         NEXT
 
@@ -225,19 +225,14 @@ SETT1:  STA T                   ; (this one was one byte long)
         PLACE I_GO
 GO0:    LDA M+
         XOR #$80
-        JNN NXA                 ; on
+        JNN NXT                 ; on
         ADDS IPL                ; back
         JC  GO1
         DEC IPP
 GO1:    LDA IPL+
         LMPD
 ; ---- Behind the number is how far, as with GO. TAKEN puts IP on the number, so then it is as if that were a GO
-TAKEN:  INC IPL
-        JNZ TAKEN1
-        INC IPP
-TAKEN1: LDA IPL+
-        LMP
-        INM
+TAKEN:  NXA IPL                 ; (MAR is behind the number then)
         JMP GO0
         MACRO IFIS
         STI #I_IFIS
@@ -280,7 +275,7 @@ TAKEN1: LDA IPL+
         ENDM
         PLACE I_DO
         CALL POLL
-        CALL ARG2
+        ARG2
         LDA IPL
         PUSH CSP
         LDA IPP
@@ -296,7 +291,8 @@ FAR1:   LDA X
         STI #>\1-1
         ENDM
         PLACE I_FAR
-        CALL ARG2,FAR1
+        ARG2
+        JMP FAR1
         MACRO OK
         STI #I_OK
         ENDM
@@ -317,16 +313,12 @@ FAR1:   LDA X
         STI #R_\1
         ENDM
         PLACE I_NAT
-        CALL ARG2
+        ARG2
         LDA X
         STA R_LEAPS+1
         LDA UL
         STA R_LEAPS
-        INC IPL
-        JNZ NAT1
-        INC IPP
-NAT1:   LDA IPL+
-        LMPA
+        NXA IPL
         LML A,#$FE
         STI #>SETT1
         STI #<SETT1

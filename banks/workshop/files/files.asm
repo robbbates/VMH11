@@ -1,13 +1,16 @@
 ; ============================================================
 ;  FILES: a file manager for the SD card, for a ROM bank of its own.
-;  It lists the card, takes files from a PC over the serial line and sends them back.
+;  It lists the card, takes files from a PC over the serial line and sends them back. The whole screen is a list, and the arrows go through it: screen.asm.
 ;
-;       F BAS           go to the folder BAS. The prompt always says which folder you are in. F alone: what folders there are
-;       L               list the folder's files
+;       Esc             the menus
+;       Tab, or F BAS   the next folder, or the folder BAS. F alone: the menu that has them all
 ;       R NAME          receive a file by XMODEM, and keep it as NAME
 ;       R               receive any number of files by YMODEM: the PC says what they are called
-;       S NAME          send a file by XMODEM
-;       D NAME          delete a file
+;       S, or S NAME    send the chosen file by XMODEM, or that one
+;       D, or D NAME    delete it
+;       L               look at the card again
+;
+;  R, S, D and F ask, and Enter ends the answer. So what was typed at this ROM's prompt before it had a screen does the same today.
 ;
 ;  A name with an ending that has a folder of its own, as GAME.BAS has, is looked for and kept there, wherever you are. Any other
 ;  name is one of the folder that you are in.
@@ -45,6 +48,10 @@ SL      = $0A           ; S: where in SBUF the file has got to
 SH      = $0B
 BL      = $0C           ; B: a place in BBUF
 BH      = $0D
+PL      = BL            ; (while nothing is received or sent these two are P and Q, for the screen)
+PH      = BH
+QL      = SL
+QH      = SH
 TP      = $0E           ; a text, or a digit's place
 SDP     = $0F           ; the card: a pointer along its command
 ; ---- the rest are plain cells
@@ -99,20 +106,51 @@ T2      = $40
 LIMIT   = $41           ; how long RX waits
 BUSY    = $42           ; a transfer is under way: the PC has to be told if it is given up
 MSG     = $43
-LEN     = $44           ; how long the typed line is
+LEN     = $44           ; where in SDNAME the next letter goes that is typed
 CNTB    = $45           ; counts the bits of a byte in the CRC
 KEEP    = $46
-ACROSS  = $47           ; L: how many more names this line takes,
-DOWN    = $48           ;   how many more lines this screen takes,
-WIDTH   = $49           ;   and the room that a length has, counted up to 0
+CNT     = $47           ; counts up to 0
+DEST    = $48
+T       = $49
 HERE_   = $4A           ; the folder that you are in
 FOLDER  = $4B           ; the one that this command is about
 FI      = $4C           ; places in FOLDT, and in a name: see folder-of.asm
 FE      = $4D
 FP      = $4E
 FQ      = $4F
-        RETURNS $50,$6F
-DIGITS  = $80           ; the digits of a number, up from here
+; ---- the screen
+MNU     = $50           ; which menu, from 0 on
+MLIN    = $51           ;   and which of its lines
+MKEY    = $52           ;   the key, or what is to be done,
+MIN     = $53           ;   and, if not 0: a letter means a line, and not a menu
+MC      = $54           ; the column where it starts
+MEND    = $55           ;   where its name ends,
+MLET    = $56           ;   and a letter
+COL     = $57
+ROW     = $58
+I       = $59
+CROW    = $5A           ; where the cursor belongs
+CCOL    = $5B
+DRAWN   = $5C           ; 1: the screen is as it should be
+TR      = $5D           ; where the terminal's cursor is
+TC      = $5E
+ATT     = $5F           ; $80: it writes dark
+NF      = $60           ; how many files the list has,
+LK      = $61           ;   which of them is chosen, from 0 on,
+LTOP    = $62           ;   and which is the first on the screen
+LI      = $63
+MSGL    = $64           ; what the bottom line says. (Two)
+MSGH    = $65
+QUEST   = $66           ; not 0: it asks this, a place in page TX2
+WANT    = $67           ; PROMPT: 1: the chosen name is the answer, until something is typed,
+OWN     = $68           ;   and 1 as long as it is
+HELD    = $69           ; a key that came too close behind Esc. It is next
+KN      = $6A
+FORCE   = $6B           ; 1: DRAW does not stop for a key
+READING = $6C           ; 1: the list is being read
+MARL    = $6D
+T2ND    = $6E
+        RETURNS $80,$DF
 
 ; ---- the UART
 RBR     = $F8
@@ -125,13 +163,22 @@ MSR     = $FE
 
 ; ---- memory
 TXT     = $0200         ; what this ROM says
-LINE    = $0300         ; the line that was typed
-SDNAME  = $0310         ; the name out of it, and a 0 as its 13th byte
+TX2     = $0300         ;   and more of it
+SDNAME  = $0D10         ; a file's name, and a 0 as its 13th byte
 PARK    = 7             ; a page where PUT leaves the high half of a pointer
 SBUF    = $0400         ; a sector of the file, and its two bytes of checksum
 SDBUF   = $0800         ; a sector of the directory, and its two
 FOLDT   = $0C00         ; the folders' names
+MENUTAB = $0E00         ; the words of the menus
 BBUF    = $1000         ; a block, and its CRC
+ROWBUF  = $15           ; the page where a row of the screen is laid out
+SCR     = $1800         ; what the terminal shows: 24 rows of 80
+LIST    = $2000         ; the folder's files, 20 bytes for each: up to $33EB
+                        ; From $3801 on is the text editor's text, and in page $FF where it is. This ROM leaves those alone, so a text that was not saved
+                        ;   is still there when somebody comes back from here. (tools/test_editor.py files, and tools/test_files.py editor)
+ROWS    = 24
+WIDE    = 79            ; so many columns are used. Behind the 80th a terminal may go on in the next row
+FILES   = 63            ; so many files are on the screen at once: 21 rows of three
 
 SOH     = 1
 STX     = 2
@@ -174,20 +221,18 @@ TENTHS  = 256           ; a wait of n tenths of a second is TENTHS-n
         STA LCR
         LDA #$22
         STA MCR
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         FOLDERS
         LDM HERE_
         STI #F_TXT              ; (as the editor starts)
-        AT   TXT                ; (together they are 252 characters, and there is room for 256: PRINT stays in this page)
-M_HI    = HERE
-        TEXT "\r\nVMH11 FILES\r\n"
-M_HELP  = HERE
-        TEXT "F [BAS] folder  L list  R [name] receive  S name send  D name delete\r\n\0"
-M_MORE  = HERE
-        TEXT "-- more, or Esc --\0"
-M_ASK   = HERE
-        TEXT "> \0"
+        STC MNU,#0,#0           ; (and MLIN)
+        STC HELD,#0
+        STC LK,#0,#0            ; (and LTOP)
+        STC FORCE,#0,#0         ; (and READING)
+        STC BUSY,#0
+        AT   TXT
 M_NC    = HERE
-        TEXT "No card\0"
+        TEXT "No card.  L: look again\0"
 M_OLD   = HERE
         TEXT "Card too old\0"
 M_FAIL  = HERE
@@ -207,268 +252,85 @@ M_STOP  = HERE
 M_NAME  = HERE
         TEXT "Needs a name\0"
 M_GO    = HERE
-        TEXT "Start it on the PC (Ctrl-C stops)\r\n\0"
+        TEXT "Start it on the PC (Ctrl-C stops)\0"
 M_DONE  = HERE
         TEXT "Done\0"
-        LDA #<M_HI
-        CALL PRINT
+        AT   TX2                ; (first the top line, for no question may be at place 0. The two holes in it are filled by READ)
+T_TITLE = HERE
+        TEXT "VMH11 FILES    Folder "
+T_FOLD  = HERE
+        TEXT "    "              ; (three letters and a blank)
+T_NUM   = HERE
+        TEXT "   "
+T_COUNT = HERE
+        TEXT " of 255 files\0"
+T_HELP  = HERE
+        TEXT "Esc menu   R receive   S send   D delete   Tab next folder\0"
+T_HOW   = HERE
+        TEXT "The letter of a menu, and then of a line. Or arrows, and Enter.  Esc: back\0"
+Q_FOLD  = HERE
+        TEXT "Folder: \0"
+Q_RECV  = HERE
+        TEXT "Receive as (nothing: the PC says): \0"
+Q_SEND  = HERE
+        TEXT "Send: \0"
+Q_DEL   = HERE
+        TEXT "Delete: \0"
+        AT   MENUTAB
+        MENUNAME "File"
+        MENULAST "Go to folder"
+        MENULINE "RReceive",'R'+$80
+        MENULINE "SSend",'S'+$80
+        MENULINE "DDelete",'D'+$80
+        MENULINE "LLook at the card again",'L'+$80
+        STI #0
+        MENULINE "TTXT  All other files",$A0      ; (in the order of FOLDT: see folder-of.asm)
+        MENULINE "8B8S  B8Script",$A1
+        MENULINE "BBAS  BASIC",$A2
+        MENULINE "LLSP  Lisp",$A3
+        MENULINE "FFTH  Forth",$A4
+        MENULINE "PPL   Prolog",$A5
+        MENULINE "ZZ    Zork and others",$A6
+        MENULINE "CCH8  CHIP-8",$A7
+        MENULINE "KPTP  KIM-1",$A8
+        MENULINE "AA1   Apple 1",$A9
+        MENULINE "XP    ZX81",$AA
+        MENULINE "SST   Smalltalk",$AB
+        STI #0
+        CALL CLS                ; (it is clean already, but so SCR says it too)
+        CALL HELP
+        JMP READ
 
-; ============================================================
-;  The line, and what it asks for
-; ============================================================
-MAIN:   LDM BUSY
-        STI #0
-        CALL CRLF
-        LDA HERE_
-        STA FOLDER
-        CALL FOLDAT
-        CALL FNAME              ; the folder's name
-        LDA #<M_ASK
-        CALL PRINT
-        LDM LEN
-        STI #0
-LINE1:  LDA LSR
-        AND #1
-        JZ  LINE1
-        LDA RBR
-        STA CH
-        XOR #13
-        JZ  LINE4
-        LDA CH
-        XOR #8
-        JZ  LINE3
-        LDA CH
-        XOR #127
-        JZ  LINE3
-        LDA CH
-        CALL UPPER
-        SUB #' '
-        JC  LINE1               ; (other control characters do nothing)
-        LDA LEN
-        XOR #14                 ; a command, a space, and a name of 12
-        JZ  LINE1
-        CALL TX/TXCH
-        LDA CH
-        LML LEN,#>LINE
-        STA M+
-        INC LEN
-        JMP LINE1
-LINE3:  LDA LEN                 ; backspace
-        JZ  LINE1
-        DEC LEN
-        LDA #8
-        CALL TX
-        LDA #' '
-        CALL TX
-        LDA #8
-        CALL TX,LINE1
-LINE4:  LML LEN,#>LINE          ; three zeros after it: an empty line has no command, and a command
-        STI #0                  ;   alone has no name
-        STI #0
-        STI #0
-        CALL CRLF
-        LML #2,#>LINE           ; the name goes to where the card's routines look for one, with a 0 as
-        CALL NAME               ;   its 13th byte
-        LML #0,#>LINE
-        LDA M+
-        STA CH
-        JZ  MAIN
-        XOR #'F'
-        JZ  GOTO
-        LDA CH
-        XOR #'L'
-        JZ  LIST
-        CALL FOLDOF             ; the three others are about a file: is its folder another one?
-        LDA CH
-        XOR #'R'
-        JZ  RECV
-        LDA CH
-        XOR #'S'
-        JZ  SEND
-        LDA CH
-        XOR #'D'
-        JZ  DELETE
-        LDA #<M_HELP
-SAY:    CALL PRINT,MAIN
+        INCLUDE screen.asm
 
-; ---- the name at LINE+2 goes to SDNAME. (Both are in page >LINE)
-NAME:   LDM BL
-        STI #2
-        STI #>LINE
-        LDM XL
-        STI #<SDNAME
-        STI #>SDNAME
-NAME1:  GET BL
-        STA SDT
-        PUT XL,XH
-        INC BL
-        INC XL
-        XOR #<SDNAME+12
-        JNZ NAME1
-        LML #<SDNAME+12,#>SDNAME
-        STI #0
-        RET NAME
-
-; ---- F: go to the folder that was named, or say what they are called
-GOTO:   LML #<SDNAME,#>SDNAME
-        LDA M+
-        JZ  GOTO2
-        LDM FOLDER
-        STI #$FF                ; (no folder has this number)
-        LDM FE
-        STI #<SDNAME
-        LDM FI
-        STI #<FOLDT
-        CALL FOLDOF/FOLDIS
-        LDA FOLDER
-        XOR #$FF
-        JZ  NOFILE
-        LDA FOLDER
-        STA HERE_
-        JMP MAIN
-GOTO2:  LDM FI
-        STI #<FOLDT
-GOTO3:  CALL FNAME
-        LDA #' '
-        CALL TX
-        LDA #5
-        ADDS FI
-        XOR #<FOLDTN
-        JNZ GOTO3
-        JMP MAIN
-; ---- print the folder's name that is at FI
-FNAME:  LDA FI
-        STA FP
-FNAME1: LML FP,#>FOLDT
-        LDA M+
-        JZ  FNAME2
-        CALL TX
-        INC FP
-        JMP FNAME1
-FNAME2: RET FNAME
-
-; ---- D
-DELETE: CALL FIND
+; ---- D. The question is the warning too: it says the name, and Enter does it
+DELETE: LDA #<Q_DEL
+        CALL ASKF
         LML DOFF,#>SDBUF
         STI #0                  ; an entry that starts with a 0 is free
         LDA #7
         CALL SDDIO,DONE
-; ---- the file with the name that was typed: SLOT, DSEC and DOFF say where, or it is not there
-FIND:   LML #<SDNAME,#>SDNAME
-        LDA M+
+; ---- Which file? It asks (the question is at A in page TX2), and then SLOT, DSEC and DOFF say where it is. Or it is not there
+        LOOSE
+ASKF:   STC WANT,#1
+        CALL PROMPT
         JZ  NONAME              ; (a name that is no name would be found: a free entry has that)
+        LDA HERE_
+        STA FOLDER
+        LDA OWN
+        JNZ ASKF1               ; the chosen file is here, whatever its ending says
+        CALL FOLDOF
+ASKF1:
         CALL SDMNT
         LDM SDNB
         STI #<SDNAME
         CALL SDFND
         JNZ NOFILE
-        RET FIND
+        RET ASKF
 NOFILE: LDA #<M_NOF
         JMP GIVEUP
 
-; ---- L: the names of the folder's files and their lengths, three on a line, 26 characters for each. After 22 lines it waits for a key
-LIST:   CALL SDMNT
-        LDM ACROSS
-        STI #3
-        STI #22                 ; (DOWN)
-LIST1:  LML DOFF,#>SDBUF
-        LDA M+
-        JZ  LIST5      ; an entry that starts with a 0 is free
-        LDA DOFF
-        STA BL
-        LDM BH
-        STI #>SDBUF
-        LDM CNTL                ; the name's place is 14 wide,
-        STI #TENTHS-14
-        LDM WIDTH               ;   and the length's 12
-        STI #TENTHS-12
-; ---- the name, and spaces up to 14
-LIST2:  GET BL
-        JZ  LIST3
-        CALL TX
-        INC BL
-        INC CNTL
-        JMP LIST2
-LIST3:  LDA #' '
-        CALL TX
-        INC CNTL
-        JNZ LIST3
-        CALL LENGTH
-LIST4:  LDM REM                 ; print N, divided by 10 again and again: the digits come last first
-        STI #0
-        LDM CNTL
-        STI #TENTHS-24
-LIST4A: LDA N0                  ; N and REM move left, a bit at a time,
-        ADDS N0
-        LDA N1
-        ADCS N1
-        LDA N2
-        ADCS N2
-        LDA REM
-        ADCS REM
-        SUB #10                 ;   and where 10 goes into REM, a 1 goes into N
-        JC  LIST4B
-        STA REM
-        INC N0
-LIST4B: INC CNTL
-        JNZ LIST4A
-        LDA REM
-        ADD #'0'
-        PUSH TP
-        LDA N0
-        OR  N1
-        OR  N2
-        JNZ LIST4
-LIST4C: POP TP
-        CALL TX
-        INC WIDTH
-        LDA TP
-        XOR #DIGITS
-        JNZ LIST4C
-; ---- on this line, on the next, or on the next screen?
-        DEC ACROSS
-        JZ  LIST7
-LIST6:  LDA #' '                ; on this one: spaces up to 26
-        CALL TX
-        INC WIDTH
-        JNZ LIST6
-        JMP LIST5
-LIST7:  CALL CRLF
-        LDM ACROSS
-        STI #3
-        DEC DOWN
-        JNZ LIST5
-        LDM DOWN
-        STI #22
-        LDA #<M_MORE            ; the screen is full
-        CALL PRINT
-LIST8:  LDA LSR
-        AND #1
-        JZ  LIST8
-        LDA RBR
-        STA KEEP
-        LDM CNTL                ; the question goes away again: over it go 18 spaces
-        STI #TENTHS-18
-        LDA #13
-        CALL TX
-LIST9:  LDA #' '
-        CALL TX
-        INC CNTL
-        JNZ LIST9
-        LDA #13
-        CALL TX
-        LDA KEEP
-        XOR #27
-        JZ  MAIN
-        XOR #24                 ; Ctrl-C ends it too: 3 is 24 now, by the XOR above
-        JZ  MAIN
-LIST5:  CALL SDNXT
-        JNZ LIST1
-        LDA ACROSS              ; a line that is not full is ended
-        XOR #3
-        JZ  MAIN
-        CALL CRLF,MAIN
-; N = the length in the entry that DOFF points at. TP is set to the first digit's place
+; N = the length in the entry that DOFF points at.
 LENGTH: LDA DOFF
         ADD #13
         LML A,#>SDBUF
@@ -486,8 +348,6 @@ LENGTH: LDA DOFF
         STA N2
         LDA CH
         STA N0
-        LDM TP
-        STI #DIGITS
         RET LENGTH
 
 ; ============================================================
@@ -497,13 +357,18 @@ RECV:   LDM PHASE
         STI #0
         LDM BATCH
         STI #0
-        LML #<SDNAME,#>SDNAME
-        LDA M+
+        STC WANT,#0
+        LDA #<Q_RECV
+        CALL PROMPT
+        STA T
+        LDA HERE_
+        STA FOLDER
+        CALL FOLDOF             ; (a name with an ending may belong elsewhere)
+        LDA T
         JNZ RECV1
         INC BATCH               ; no name was typed: they come from the PC
 RECV1:  CALL SDMNT
-        LDA #<M_GO
-        CALL PRINT
+        CALL SAYGO
 ; ---- one file
 RFILE:  LDA BATCH
         JNZ RFILE1              ; (its name is still to come, and with it its folder: see HEAD5)
@@ -580,8 +445,7 @@ BLOCK4: INC CNTL
         GET BL                  ; B is on the CRC that came, high half first
         XOR CRCH
         JNZ BAD
-        INC BL                  ; (the CRC is never at the end of a page)
-        LMPA
+        NXA BL                  ; (the CRC is never at the end of a page)
         XOR CRCL
         JNZ BAD
         LDA BNO                 ; is it the one that is wanted?
@@ -836,13 +700,13 @@ DONE:   LDA #<M_DONE
 ; ============================================================
 ;  S: send
 ; ============================================================
-SEND:   CALL FIND
+SEND:   LDA #<Q_SEND
+        CALL ASKF
         LDA SLOT
         STA FSLOT
+        CALL SAYGO              ; (P and Q are the screen's until then)
         CALL LENGTH             ; N counts down what is still to send
         CALL START
-        LDA #<M_GO
-        CALL PRINT
         INC BUSY
         LDM PHASE
         STI #1
@@ -1123,20 +987,6 @@ TXCH:   LDA LSR
         LDA CH
         STA RBR
         RET TX
-; ---- send the text at A, in page TXT
-PRINT:  STA TP
-PRINT1: LML TP,#>TXT
-        LDA M+
-        JZ  PRINT2
-        CALL TX
-        INC TP
-        JMP PRINT1
-PRINT2: RET PRINT
-CRLF:   LDA #13
-        CALL TX
-        LDA #10
-        CALL TX
-        RET CRLF
 ; ---- a small letter in A becomes a capital. CH has it too
 UPPER:  STA CH
         SUB #'a'

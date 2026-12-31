@@ -11,7 +11,8 @@
 
 The model counts the steps of every instruction by its address (MODEL_PROFILE: see tools/model.c).
 Here they are added up by routine. A routine is a label and the labels after it that are its own:
-NEXT1 and NEXTC are NEXT's, and MUL1 is H_MUL's.
+NEXTP is NEXT's, and MUL1 is H_MUL's. In a source that names its places, PLACE begins a routine too, and
+the routines are those of the source, wherever their pieces went.
 
 For BASIC the steps of typing a program in are taken off again, as tools/bench_basic.py does, so what
 is left is the run alone. B8Script's runs start with the program in RAM.
@@ -126,7 +127,9 @@ def lisp_sets(rom):
 
 
 def routines(listing):
-    """[(first address, name)] for each routine, and for each address the index of its routine."""
+    """[name, how many bytes] for each routine, and for each address the index of its routine."""
+    if any(re.match(r'\s+PLACE \S', text) for _, _, text, _ in listing):
+        return places_of(listing)
     starts = []
     stem = None
     for address, code, text, kind in listing:
@@ -147,7 +150,36 @@ def routines(listing):
         while at + 1 < len(starts) and starts[at + 1][0] <= a:
             at += 1
         owner[a] = max(at, 0)
-    return starts, owner
+    ends = [address for address, name in starts[1:]] + [max(a + len(code) for a, code, text, kind in listing if a is not None and a < 16384)]
+    return [[name, end - address] for (address, name), end in zip(starts, ends)], owner
+
+
+def places_of(listing):
+    """The same for a source with a PLACE for each code: its pieces stand anywhere, but its listing is in the source's order. The handlers of the digits
+    and of the letters are counted together, for they are the same lines written out."""
+    found, index, owner, stem, wait = [], {}, [0] * 16384, None, False
+
+    def go(name):
+        if name not in index:
+            index[name] = len(found)
+            found.append([name, 0])
+        return index[name]
+    at = go('?')
+    for address, code, text, kind in listing:
+        place = re.match(r'\s+PLACE \$(\w\w)\b', text) if kind == 'source' else None
+        label = re.match(r'([A-Z_][A-Z0-9_]*):', text) if kind == 'source' else None
+        if place:
+            c = chr(int(place[1], 16))
+            name = '0 to 9' if c.isdigit() else 'a to z' if 'a' <= c <= 'z' else 'A to Z' if 'A' <= c <= 'Z' else 'a space or a new line' if c in ' \r\n' else 'the other places'
+            at, stem, wait = go(name), None, name == 'the other places'     # (a command's own label comes next)
+        elif label:
+            short = label[1][2:] if label[1].startswith('H_') else label[1]
+            if wait or not (stem and short.startswith(stem) and len(short) <= len(stem) + 2) and not re.match(r'TWO\d', short):
+                at, stem, wait = go(label[1]), short.rstrip('0123456789') or short, False
+        if code and kind != 'pad' and address < 16384:
+            found[at][1] += len(code)
+            owner[address:address + len(code)] = [at] * len(code)
+    return found, owner
 
 
 def main():
@@ -180,14 +212,14 @@ def main():
     for i, (name, (steps, times, runs)) in enumerate(sets):
         for a in range(16384):
             by[i][owner[a]] += steps[a]
-    size = [(starts[i + 1][0] if i + 1 < len(starts) else len(built['rom'])) - starts[i][0] for i in range(len(starts))]
+    size = [length for name, length in starts]
     order = sorted(range(len(starts)), key=lambda r: -sum(b[r] / t for b, t in zip(by, totals)))
     print(f'{rom}.bin: ' + ', '.join(f'{name} {t / 1e6:,.1f} M steps in {c[2]} runs' for (name, c), t in zip(sets, totals)))
     print()
     print('| Routine | Bytes | ' + ' | '.join(name[0].upper() + name[1:] for name, c in sets) + ' |')
     print('|---|---|' + '---|' * len(sets))
     for r in order[:args.top]:
-        print(f'| `{starts[r][1]}` | {size[r]} | ' + ' | '.join(f'{b[r] / t * 100:.1f}%' for b, t in zip(by, totals)) + ' |')
+        print(f'| `{starts[r][0]}` | {size[r]} | ' + ' | '.join(f'{b[r] / t * 100:.1f}%' for b, t in zip(by, totals)) + ' |')
     rest = order[args.top:]
     print(f'| The other {len(rest)} | {sum(size[r] for r in rest)} | '
           + ' | '.join(f'{sum(b[r] for r in rest) / t * 100:.1f}%' for b, t in zip(by, totals)) + ' |')
@@ -201,7 +233,7 @@ def main():
         share = {a: sum(c[0][a] / t for (name, c), t in zip(sets, totals)) for a in lines}
         for a in sorted(share, key=lambda a: -share[a])[:args.lines]:
             print(f'{a:04X}  ' + '  '.join(f'{c[0][a] / t * 100:5.2f}%' for (name, c), t in zip(sets, totals))
-                  + f'  {starts[owner[a]][1]:10s} {lines[a]}')
+                  + f'  {starts[owner[a]][0]:10s} {lines[a]}')
     if args.listing:
         print()
         for address, code, text, kind in built['listing']:

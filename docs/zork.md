@@ -634,14 +634,14 @@ By the headings of `zork.asm`, from the listing:
 | 926 | read |
 | 199 | save, restore, restart, verify, quit |
 | 4,870 | Versions 5 and 8: their calls and returns, the stack's spill, the windows, styles, streams, tables, Unicode, and their other instructions |
-| 798 | Power on |
+| 808 | Power on, and the clean screen |
 | 1,021 | Filling the tables that an instruction's first byte leads by, `SHAPE` and `HANDLER`, for each version |
 | 467 | save and restore, of a game and of UNDO |
 | 190 | The alphabets |
 | 453 | The card, as B8Script and BASIC have it (banks/shared/sd.asm) |
 | 3 | The jump at address 0 |
 | 1,374 | Not used: what is left before a place that `DISP` can reach |
-| **15,495** | 889 of the ROM's 16,384 are free |
+| **15,505** | 879 of the ROM's 16,384 are free |
 
 **Every instruction of versions 3, 5 and 8 is there,** with `[MORE]`, the status line, the list of stories, saved
 games by name, and UNDO.

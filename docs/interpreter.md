@@ -1,19 +1,19 @@
 # The interpreter
 
 ROM bank 0, with all five toggles off, holds [B8Script](https://github.com/robbbates/B8Script): a language in which every command is one character. It is B8Script 1.0 with its checks, a line
-editor, four utilities, the hex loader and files on an SD card: 6,643 bytes of a ROM bank's 16,384. Its source is
+editor, four utilities, the hex loader and files on an SD card: 9,144 bytes of a ROM bank's 16,384. Its source is
 [`b8script.asm`](../banks/languages/b8script/b8script.asm), and the one source gives four builds:
 
 | Build | Made with | Bytes | |
 |---|---|---|---|
-| `b8script.bin` | `CHECKED EDITOR` | 6,605 | **The ROM.** Checks, editor, utilities, hex loader, the card |
-| `b8script-plain.bin` | nothing | 2,896 | Unchecked, with the plain loader. The fastest, and the one the stepper shows |
-| `b8script-checked.bin` | `CHECKED` | 3,702 | Checked, with the plain loader |
-| `b8script-editor.bin` | `EDITOR` | 5,843 | Unchecked, with the editor, the utilities and the card |
+| `b8script.bin` | `CHECKED EDITOR` | 9,144 | **The ROM.** Checks, editor, utilities, hex loader, the card |
+| `b8script-plain.bin` | nothing | 4,582 | Unchecked, with the plain loader. The fastest, and the one the stepper shows |
+| `b8script-checked.bin` | `CHECKED` | 6,082 | Checked, with the plain loader |
+| `b8script-editor.bin` | `EDITOR` | 7,647 | Unchecked, with the editor, the utilities and the card |
 
 `tools/build_roms.sh` makes them all, and every one passes the tests below.
 
-**Where to start:** [one command, step by step](#one-command-step-by-step) is the whole idea in thirty steps. The stepper page runs the plain build and shows each of those steps.
+**Where to start:** [one command, step by step](#one-command-step-by-step) is the whole idea in twenty steps. The stepper page runs the plain build and shows each of those steps.
 
 ## What it does, and what it leaves out
 
@@ -196,8 +196,8 @@ or past it, stops with `O`, and the monitor is left.
 | Address | Use |
 |---|---|
 | `$0000` page | Not used |
-| `$0100` page | For each of 256 characters, the one byte that `DISP` jumps to its handler by |
-| `$0200` page | The same table, for the character after a digit: there a digit goes to another handler |
+| `$0100`, `$0101` | `8` and `S`: the ROM's mark, by which it knows a reset from power-on |
+| `$0102`-`$02FF` | Not used |
 | `$0301`-`$033D` | What the editor says about the card |
 | `$0382`-`$03B5` | Words `A` to `Z`, at 2 x the letter |
 | `$03C2`-`$03F5` | Variables `a` to `z`, at 2 x the letter |
@@ -260,20 +260,18 @@ The numbers the spec asks every build to give:
 
 ## The inner loop
 
-IP is in two registers. A character is fetched and its handler reached in 15 steps:
+IP is in two registers, and **a character is the address of its handler.** `+` is `$2B`, and `DISP` with `$2B` goes to `$0B2B`: all eight bits are the address's low byte, and the low five of them are the page too.
+So the code for `+` simply stands at `$0B2B`, and no table says so. One instruction goes from one character to the next, in 6 steps:
 
 ```
-NEXT:   INC IPL         ; 3   IP's low half goes up by 1. A = its new value, and MAR is on IPH
-        JZ  NEXTC       ; 2   (one time in 256: step IPH too)
-        LMPA            ; 4   MAR high = the cell MAR is on, IPH, and MAR low = A, IPL. A = the character there
-        LML A,#1        ; 3   its handler's place is in page 1, at the character:
-        DISP            ; 3   one byte, and that byte is the whole jump
+        NXD IPL         ; 6   IP goes up by 1, all 16 bits of it. Then the byte that it points to is the jump
+        LDA IPL+        ;     (one time in 256 NXD does not jump, for IP came into a new page: IP is right then,
+        LMPD            ;      and only the jump is left to do)
 ```
 
-A handler starts with A = its character and ends with `JMP NEXT`, or with `NEXT` itself, written out.
+Every handler has those three bytes at its end. When it starts, MAR is on the character behind its own. So a letter can look at once whether an `@` follows, and a digit whether another does.
 
-A checked build has four instructions in front of that, which test both stacks in 8 steps,
-so a character takes 23 there:
+A checked build has four instructions in front of that, which test both stacks in 8 steps, so there it is 14:
 
 ```
 NEXT:   LDA DSP+        ; 2   the data stack pointer. MAR goes on to RSP
@@ -282,6 +280,16 @@ NEXT:   LDA DSP+        ; 2   the data stack pointer. MAR goes on to RSP
         JNC NEXTS       ; 2   (not below: look at them one at a time)
 ```
 
+There are three ways to end a handler, and the macros in the source say which:
+
+| | When | Steps | Does it [listen](instruction-set.md#jumps)? |
+|---|---|---|---|
+| `DONE` | IP is on the command that was done | 6, and 8 for the test | No |
+| `PAST` | The character behind it is done too: `x@` `x!` `x^` | 9 | Yes |
+| `JUMPED` | IP was set anew: a word call, and a `)` that goes back | 7 | Yes |
+
+"Listens" means that the jump does not happen while something on the expansion header asks for attention. Every loop in a program has one of those two in it. Nothing asks today.
+
 ### One command, step by step
 
 This is `+` in the plain build, from the end of the command before it to the end of `+`. The names of the steps are those of [`gal/steps.txt`](../gal/steps.txt). Every instruction begins
@@ -289,52 +297,44 @@ with a FETCH, and it is counted but not told again. The program is `5:+#`, so th
 
 | Instruction | Steps | What happens after its FETCH |
 |---|---|---|
-| `INC IPL` | 3 | MAR went to `$FE0A`, IPL, while the instruction was fetched. **cell_op:** RAM talks, and the ALU adds 1: A = the new IPL. **a_ram+:** A talks, RAM takes it, and MAR counts on to `$FE0B`, which is IPH |
-| `JZ NEXTC` | 2 | **jump_short:** ROM talks. A is not 0, so PC does not take the byte, and counts on |
-| `LMPA` | 4 | **lmpa_marh:** RAM talks: IPH, `$08`, goes to MAR high. **lmpa_marl:** A talks: IPL goes to MAR low. MAR is on the `+`. **op_ram+:** RAM talks, and A takes it: `$2B`, a plus |
-| `LML A,#1` | 3 | **a_marl_p:** A talks: `$2B` to MAR low. **rom_marh:** ROM talks: `$01` to MAR high. MAR is `$012B` |
-| `DISP` | 3 | **disp_page:** RAM talks: the byte for `+` in the table. P0 to P4 remember its low five bits, as they do of every byte. **disp_low:** the same byte again, and now PC loads: the page from P0 to P4, and all of the byte as the low half. PC is at `H_ADD` |
+| `NXD IPL` | 6 | MAR went to `$FE0A`, IPL, while the instruction was fetched. **cell_nxd:** RAM talks, and the ALU adds 1: A = the new IPL, `$02`. **nxd_store:** A talks, RAM takes it, and MAR counts on to `$FE0B`, which is IPH. SEQ sees that the byte is not 0, so the page is still the same. **lmpd_marh:** RAM talks: IPH, `$08`, goes to MAR high. **lmpd_marl:** A talks: `$02` goes to MAR low. MAR is on the `+`. **disp:** RAM talks: `$2B`, a plus. PC takes all of it as its low half, and the low five bits of it as the page. PC is at `$0B2B`, which is `H_ADD` |
 | `POP DSP` | 4 | **cell_dec_pop:** RAM talks: DSP. A = DSP - 1. **a_ram_ptr_pop:** A talks. RAM takes the new DSP, and MAR low takes it as well: MAR is on the cell's low byte, `$FE43`. **op_ram:** RAM talks, and A takes it: 5 |
 | `ADDS TL` | 3 | **cell_op:** RAM talks: TL, 5. A = 5 + 5, and the carry. **a_ram+:** A talks, and TL takes it: 10 |
 | `POP DSP` | 4 | The same for the high byte. It leaves the carry alone |
 | `ADCS TH` | 3 | With the carry, for the high half: T is 10 |
 
-Twenty-nine steps, and 3.9 millionths of a second. Then `NEXT` stands there again, written out.
+Twenty steps, and 2.7 millionths of a second. Then `NXD IPL` stands there again.
 
 ## Tricks worth knowing
 
-- **IP points at the character being run, and is stepped before the fetch.** Stepping first
-  is what leaves A = IPL and MAR on `IPH`, which is just what `LMPA` wants. The price: a
+- **IP points at the character being run, and is stepped before the fetch.** That is what `NXD` does. The price: a
   place to carry on from is kept as one less than its address. That is so on the return
   stack, in a word's cell and in an event's cell. `{` takes the one off and `}` puts it back,
   so a program never sees it.
-- **One table of one byte for a character, and `DISP`.** The byte is the address's low byte, and its
-  low five bits are the page: a whole jump in 3 steps. The table has all 256 characters, so bytes from `$80` up are
-  ignored, or in a checked build are an error, with no test.
-- **So a handler starts at a place.** `DISP` can reach 256 addresses, 32 bytes apart. In the
-  source, `PLACE` stands before each thing that a character can lead to, and the
-  assembler leaves bytes unused up to the next place. Some 55 small pieces of the ROM are marked `LOOSE`: each is only ever
-  jumped to or called, and the assembler puts it where it fills those unused
-  bytes best. 89 bytes are unused in the end. The price is in the
-  listing: a `LOOSE` piece stands where it was put, not where it was written. The `LOOSE` line
-  stays behind, with the piece's address beside it. [The instruction set](instruction-set.md#places)
-  has the rules.
-- **The place of a piece matters.** A jump that stays in its page of 256 bytes is a byte and a step shorter. So the busiest handlers are the first in the ROM,
-  eight to a page, beside those that they jump to, and power-on and the editor come after them. Each of those pages has its own way out to three places that every handler can jump to and hardly ever
+- **There is no table.** There was one until the last day of 2026: a byte in RAM for each character, and `DISP` jumped by that. But `DISP` can reach 256 places, and there are 256 characters. With each handler at its character's own place
+  the byte of the program is the jump. All 256 have one, so bytes from `$80` up are ignored, or in a checked build are an error, with no test.
+- **A place has 32 bytes,** and then the next character's page begins. In the source, `PLACE $2B` stands before the handler of `+`. What does not fit in 32 bytes goes on somewhere else, and the assembler puts the jump there.
+  Pieces that are only jumped to or called are marked `LOOSE`, and fill what is left between the places. The price is in the listing: such a piece stands where it was put, not where it was written. The `LOOSE` line
+  stays behind, with the piece's address beside it. [The instruction set](instruction-set.md#places) has the rules.
+- **A handler knows who it is.** With a table, one handler did all the letters, and one all the digits, and each had to work out from the character which cell or number was meant. Now there are 26 handlers for the variables, 26 for the words and 10 for the digits,
+  the same lines written out by a macro, with the cell's address or the number in them. That is 2,300 bytes, and most of what B8Script has grown by.
+- **What is written out, and what is shared, goes by how often it runs.** In the speed runs and the games a letter with `@` behind it is the commonest thing of all: `x@` is written out 26 times. `x!`, `x^` and a letter alone are done in one place for all 26, and the letter's cell waits in a register.
+  A number of one digit is written out ten times. From the second digit on there is one place for all.
+- **Zero is a character too.** The NUL that ends a program goes to address 0, where the machine starts at RESET. So the first thing that the ROM does is to ask which of the two it was: the UART's speed is 0 only after a reset.
+- **A jump to another page is a byte and a step more** than one that stays in its page of 256 bytes. The places are spread over all pages, so each page has its own way out to the two pieces that every handler can jump to and hardly ever
   does. `TWINS` tells the assembler that they are the same, and it takes the one in the jump's own page.
-- **The busiest commands end with `NEXT` written out:** `+` `-` `:` `,` `@` `=` `<` `>`, `x@`, `x^`, a word call and a space. The macros are `DONE` and `DONEF`, without the test.
+- **Every command that runs often ends with the way to the next one written out,** and not with a jump to it.
 - **The top of the stack is not on the stack.** It is in two registers, T. So `+` reads one cell
   from the stack and writes none.
 - **A cell on the stack has its high byte first.** The stack grows up, so the low byte is on top of it and comes off first, which is where a sum begins. And `POP` leaves the carry alone. So all of `+` is
   `POP DSP`, `ADDS TL`, `POP DSP`, `ADCS TH`.
 - **`DEC RSP` is half a pointer.** It leaves its new value in A and in MAR's low half. The return stack is in page 7, so `LMH #7` is all that is missing.
 - **A variable looks ahead.** In B8Script's programs a letter is nearly always followed by
-  `@`, `!` or `^`. The handler for a letter fetches the next character, and if it is one of
-  the three it does the pair at once: no address is pushed and popped. Anything else is dispatched as usual.
+  `@`, `!` or `^`. MAR is on the next character when a handler starts, so looking at it takes one instruction. If it is one of
+  the three the letter does the pair at once: no address is pushed and popped. Otherwise the letter pushes its address, and nothing has to be taken back.
   A checked build does it too. There the pair is done at once only where the two commands,
   done one after the other, would have passed every test. Where one would not, the letter is
-  done by itself, as if there were no pairs: its address is pushed, IP goes back onto the
-  letter, and the tests at `NEXTS` say what is wrong, with the place and the stack that the
+  done by itself, as if there were no pairs, and the tests at `NEXTS` say what is wrong, with the place and the stack that the
   report has always shown.
 - **A checked build tests the data stack where a command takes from it.** `NEED1` or `NEED2` stands first in such a command: one subtraction and
   one jump, 6 steps. A command that takes nothing, such as a digit or a letter, pays nothing.
@@ -342,12 +342,11 @@ Twenty-nine steps, and 3.9 millionths of a second. Then `NEXT` stands there agai
   are below it, each one is, so the inner loop tests that. If the OR is not below it, `NEXTS` makes the two tests, for two good pointers can OR
   to more: that takes 64 entries on the return stack, or 32 cells on the data stack with
   32 entries on the other.
-- **A number has a table of its own.** It has to read one character too many to know that it
-  has ended. It looks that character up in page 2, and not in page 1. The two tables are the same but for the ten digits, which go to `H_DIGIT` there: one more digit of the number.
-  Any other character goes to its own handler. So nothing asks whether it was a digit, and nothing is read twice.
+- **A digit looks ahead too.** Is there another digit behind it? Two subtractions and a jump say so, and MAR is there already. If there is none, T is the digit, and the next character has not been touched.
+  If there is one, both are done at once: the second digit is in A, and the first one's handler adds its own ten times. There was a second table for the character after a digit, and it is gone as well.
 - **Most numbers are small.** If T is below 25, ten times T and a digit is 249 at the most, and one byte is all there is to work out.
-- **The false `(`, the false `)` and `\`** look at the next character for an else, and hand it on in the same way if it is none.
-- **A character that does nothing has a handler:** `NEXT`, written out at a place.
+- **The false `(`, the false `)` and `\`** look at the next character for an else, and leave it alone if it is none.
+- **A character that does nothing has a handler:** the way to the next one. A space and the two line ends have it at their own places, for programs are full of them.
 - **`*` stops at the last bit.** It takes T's bits from the bottom, and is over when none are left. A T below 256 has a loop that leaves the high byte alone.
 - **`/` is done as on paper, a byte at a time.** For a divisor below 256, what is left over fits in one byte. So one byte of the number goes through eight rounds, and then the other. If the high byte is 0 it is not
   sent through at all, which is so for most of what `#` divides when it prints. For a divisor of 256 or more the answer is one byte, and the number's high byte is left over whole: eight rounds again.
@@ -369,9 +368,7 @@ Twenty-nine steps, and 3.9 millionths of a second. Then `NEXT` stands there agai
   millisecond: 244 at 7.3728 MHz. Its three jumps are kept long on purpose, with an `=` after the label: a short one is a step less, and which jumps are short changes
   with every byte that is put in before them. If the oscillator changes,
   change `MSLOOP` and the UART's divisor, at `POWERON`.
-- **ROM cannot be read as data.** So the table of handlers, and the texts of the console
-  escapes, are stored into RAM by code at power-on. The second table is a copy of the first, made in a loop. Power-on is 372 bytes of ROM, and the
-  first `>` comes after 6,750 steps, just under a millisecond.
+- **ROM cannot be read as data.** So the texts of the console escapes are stored into RAM by code at power-on.
 - **Variables start at 0.** The spec lets an unchecked build leave junk in them. RAM here
   wakes up full of junk, and one of B8Script's own games (IDOL) reads a variable before it
   stores in it. 13 bytes buy a machine that does the same thing every time.
@@ -379,17 +376,15 @@ Twenty-nine steps, and 3.9 millionths of a second. Then `NEXT` stands there agai
   [Timing](hardware.md#timing).
 - **The drop stands in front of the inner loop.** `;` refills T and falls into the loop's
   test, with no jump to get there. Six other commands end with a drop and come to the same
-  place: `!` `.` `'` `#` `{` and `x!`. (An unchecked build has no test to fall into, and its fetch has to start at a
-  place: there the drop ends with a jump.)
+  place: `!` `.` `'` `#` `{` and `x!`.
 - **Power-on or reset?** Both start the ROM at 0, and no register says which it was. The
   editor wants to know: at power-on the program text is junk, and after a reset it is worth
-  keeping. Two tests, and both must pass to keep it. First, before the tables are built:
-  is the table still in RAM? `POWERON` looks at two of its bytes, the handlers of `!` and `"`.
+  keeping. Two tests, and both must pass to keep it. First: are the two letters `8S` still at `$0100`, where this ROM leaves them?
   Junk passes one time in 65,536. Second: is every byte of the text, up to its NUL, below `$80`, and the
   NUL before the heap limit? That one is for the other ROM banks, which may have left the
-  table and written over the program. What this gets wrong: a program with a byte from
+  mark and written over the program. What this gets wrong: a program with a byte from
   `$80` up in a string is cleared by a reset, though the spec allows the byte. And if
-  another ROM bank leaves both the table and something that reads as text, that text is taken
+  another ROM bank leaves both the mark and something that reads as text, that text is taken
   for a program. Ctrl-N clears it.
 - **Text in ROM is a block.** ROM cannot be read as data, so a message or a utility is
   stored into RAM by an instruction: the [block store](instruction-set.md),
@@ -403,7 +398,7 @@ Twenty-nine steps, and 3.9 millionths of a second. Then `NEXT` stands there agai
   characters become 859 bytes, the pairs are 120. The loop that unpacks them is short.
   Ctrl-P stores the pairs in the last page of RAM and the packed text 256 bytes above where
   the utility will be, and then unpacks one into the other. The listing shows what each
-  pair is. (With 9,741 bytes free it is not needed. It does no harm.)
+  pair is. (With 7,240 bytes free it is not needed. It does no harm.)
 - **A utility is a program after the program.** The start-up finds the heap by looking for
   a NUL. For a utility it carries on from the program's NUL to the next one, and then runs
   from between the two. Nothing else in the interpreter knows the difference.
@@ -421,35 +416,35 @@ are a millisecond.
 
 | Command | Unchecked | The ROM |
 |---|---|---|
-| A space: fetch, dispatch, nothing | 15 | 23 |
-| A one-digit number | 56 | 64 |
-| Each further digit, while the number is below 250 | 50 | 50 |
+| A space: fetch, dispatch, nothing | 6 | 14 |
+| A one-digit number | 41 | 49 |
+| Each further digit, while the number is below 250 | 24 | 24 |
 | Each further digit, past that | 82 | 82 |
-| `x@` | 64 | 70 |
-| `x!` | 73 | 99 |
-| `x^` | 62 | 79 |
-| `+` | 29 | 43 |
-| `:` | 31 | 43 |
-| `;` | 29 | 41 |
-| `%` | 54 | 69 |
-| `=` | 42 | 56 |
-| `<` when it is so | 47 | 61 |
-| `<` when it is not | 47 | 61 |
-| `@` through an address | 39 | 55 |
-| `!` through an address | 63 | 114 |
-| `,` | 25 | 39 |
-| `*`: 123 times 45 | 226 | 241 |
-| `*`: 45 times 123 | 276 | 291 |
-| `*`: 123 times 1000 | 426 | 441 |
-| `/`: 100 by 7 | 361 | 374 |
-| `/`: 1000 by 7 | 578 | 591 |
-| `/`: 10000 by 300 | 442 | 455 |
-| `/` by 2 | 142 | 164 |
-| A word call and its `]` | 98 | 114 |
-| `0( 1 2 3 4 )`: a false block, its skip remembered | 166 | 182 |
-| `'` | 55 | 68 |
-| `#`: print 12345 | 1,977 | 1,945 |
-| `#`: print 7 | 343 | 347 |
+| `x@` | 48 | 57 |
+| `x!` | 56 | 74 |
+| `x^` | 48 | 66 |
+| `+` | 20 | 34 |
+| `:` | 22 | 34 |
+| `;` | 18 | 32 |
+| `%` | 42 | 56 |
+| `=` | 33 | 47 |
+| `<` when it is so | 39 | 53 |
+| `<` when it is not | 39 | 53 |
+| `@` through an address | 29 | 43 |
+| `!` through an address | 52 | 104 |
+| `,` | 16 | 30 |
+| `*`: 123 times 45 | 220 | 235 |
+| `*`: 45 times 123 | 272 | 287 |
+| `*`: 123 times 1000 | 418 | 433 |
+| `/`: 100 by 7 | 362 | 375 |
+| `/`: 1000 by 7 | 587 | 600 |
+| `/`: 10000 by 300 | 435 | 448 |
+| `/` by 2 | 136 | 158 |
+| A word call and its `]` | 73 | 92 |
+| `0( 1 2 3 4 )`: a false block, its skip remembered | 149 | 165 |
+| `'` | 44 | 58 |
+| `#`: print 12345 | 2,022 | 1,991 |
+| `#`: print 7 | 340 | 345 |
 
 The first column is `b8script-plain.bin`, and the second the ROM itself, which is checked.
 
@@ -457,61 +452,57 @@ The eight runs of B8Script's `docs/benchmarks.md`, each printing what the refere
 
 | Run | The ROM: steps | Seconds | Unchecked: steps |
 |---|---|---|---|
-| SIEVE, 1 iteration | 24.7 M | 3.4 | 19.6 M |
-| PI, 100 digits | 72.9 M | 9.9 | 65.0 M |
-| MANDEL | 39.0 M | 5.3 | 33.3 M |
-| Tiny BASIC, a short program | 10.9 M | 1.5 | 9.3 M |
-| Robots, scripted play | 100.2 M | 13.6 | 86.2 M |
-| Reversi, scripted play | 96.0 M | 13.0 | 83.0 M |
-| Qubic, scripted play | 49.5 M | 6.7 | 41.7 M |
-| Tetris, scripted play | 7.3 M | 1.0 | 6.4 M |
-| **All of them** | **400.5 M** | **54.3** | **344.5 M** |
+| SIEVE, 1 iteration | 20.8 M | 2.8 | 15.3 M |
+| PI, 100 digits | 64.5 M | 8.7 | 56.1 M |
+| MANDEL | 33.3 M | 4.5 | 27.6 M |
+| Tiny BASIC, a short program | 8.8 M | 1.2 | 7.2 M |
+| Robots, scripted play | 86.5 M | 11.7 | 72.1 M |
+| Reversi, scripted play | 80.8 M | 11.0 | 67.3 M |
+| Qubic, scripted play | 41.6 M | 5.6 | 33.6 M |
+| Tetris, scripted play | 6.2 M | 0.8 | 5.3 M |
+| **All of them** | **342.6 M** | **46.5** | **284.3 M** |
 
-So the checks cost 16% on top of the unchecked build.
+So the checks cost 21% on top of the unchecked build.
+
+**Before the machine had `NXD`,** the eight took 400.5 M steps in the ROM and 344.5 M unchecked. So they are 14% and 17% shorter now. The 67 games and programs, each run to its end (`tools/profile.py b8s`), went from 3,503 M steps to 2,968 M: 15%.
 
 For scale, the Z80's small build takes 109.4 M clock cycles for SIEVE, which is 27 seconds
 at 4 MHz.
 
 ## Sizes
 
-The ROM is 6,643 bytes now. When its parts were last counted it was 6,605:
-
 | Part | Bytes |
 |---|---|
-| The utilities: the four texts, packed (863 with their NULs), their pairs (120), and Ctrl-P with the unpacking (110) | 1,093 |
-| The editor: its keys, the line, Ctrl-E, lines in and out, the listing, Ctrl-R and Ctrl-W | 910 |
-| The card: its own routines, and saving, loading, listing and deleting | 842 |
-| Endings and events, and errors: the letters, the error event, the report, the store test | 671 |
-| `"` `'` `#` `$` and the escapes | 411 |
-| Power on: the UART, the two tables of handlers, and the texts | 375 |
-| The keyboard, and `?` in its three forms | 266 |
-| `@` `!` `.` `^` `_` | 205 |
-| `/` | 200 |
-| `(` `)` `\` | 168 |
-| The skipper, and its cache | 167 |
-| Variables | 163 |
-| Starting a run | 141 |
-| `[` | 124 |
-| Word calls, `]` and the break key | 119 |
-| The hex loader | 104 |
-| `+` `-` `:` `,` | 97 |
-| `<` `>` `=` | 87 |
-| The inner loop, with `;` in front of it, and the fetch, the push and the flag test as routines | 80 |
-| Numbers | 79 |
-| `*` | 69 |
-| `%` `{` `}` | 66 |
-| `&` `\|` `~` | 64 |
+| Variables: a handler for each letter, and what `x!` and `x^` share | 1,089 |
+| The utilities: the four texts, packed (863 with their NULs), their pairs (120), and Ctrl-P with the unpacking | 1,218 |
+| Words: a handler for each capital, `]` and the break key | 1,031 |
+| The card: its own routines, and saving, loading, listing and deleting | 891 |
+| The editor: its keys, the line, Ctrl-E, lines in and out, the listing, Ctrl-R and Ctrl-W | 770 |
+| Endings and events, and errors: the letters, the error event, the report, the store test | 703 |
+| The way to the next character, the ways out on each page, and what every handler shares | 692 |
+| `"` `'` `#` `$` and the escapes | 409 |
+| Numbers: a handler for each digit | 334 |
+| The keyboard, and `?` in its three forms | 273 |
+| Power on: the UART, the clean screen and the texts | 250 |
+| `@` `!` `.` `^` `_` | 197 |
+| `/` | 208 |
+| `(` `)` `\` | 165 |
+| The skipper, and its cache | 146 |
+| Starting a run | 137 |
+| `[` | 127 |
+| The hex loader | 101 |
+| `<` `>` `=` | 85 |
+| `*` | 81 |
+| `+` `-` `:` `,` | 76 |
+| `%` `{` `}` | 70 |
+| `&` `\|` `~` | 61 |
 | The return stack as routines | 30 |
-| Not used, before the places that `DISP` jumps to | 74 |
-| **All of it** | **6,605** |
-| Free in the ROM bank | 9,779 |
-
 Each part is counted from where it is written in the source, wherever the assembler put its
 `LOOSE` pieces. So the whole language, without the editor, the utilities and the card, is about 3,700 bytes.
 
 ## What could still be done
 
-9,741 bytes are free. Not done, and not asked for:
+7,240 bytes are free. Not done, and not asked for:
 
 - **A command card** as a fifth utility: B8Script's commands and escapes on the screen.
 - **Bytes for speed.** What is left is small: a test of the stacks only after a command that puts something on one would be about 2%, but the report of some errors would then show another place.

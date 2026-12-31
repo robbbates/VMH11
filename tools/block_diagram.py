@@ -36,7 +36,7 @@ WIDE = [
     ((1085, 364), (1085, BOTTOM), '', True),
 ]
 # the control lines: x, the name, and 'in' or 'out'. Those of the upper row are above it, those of the lower row below it
-ABOVE = [(127, '/ROM_OE', 'in'), (376, 'PC_LD', 'in'), (446, 'P5, S1', 'in'), (516, '/ROM_OE', 'in'), (690, 'P5, S1', 'out'), (762, 'F2–F0, S0', 'out'),
+ABOVE = [(127, '/ROM_OE', 'in'), (376, 'PC_LD', 'in'), (446, 'P5, S1', 'in'), (520, '/ROM_OE, /RD', 'in'), (690, 'P5, S1', 'out'), (762, 'F2–F0, S0', 'out'),
          (838, 'INTR, /IRQ', 'in'), (1008, 'T', 'in'), (1060, '/RST', 'in'), (1140, '9 lines, CLKD', 'out')]
 BELOW = [(80, '/RD', 'in'), (174, '/WR', 'in'), (374, 'MARL_LD', 'in'), (446, 'MARH_LD', 'in'), (518, 'MAR_CNT', 'in'), (719, '/RD', 'in'), (813, '/WR', 'in'),
          (1000, '/A_OE', 'in'), (1051, 'A_LD', 'in'), (1114, 'F2–F0, S0', 'in'), (1172, 'T', 'out')]

@@ -285,14 +285,8 @@ NL      = 6             ; what an operator that waits has on its left: a number,
 STR     = 12            ;   or a string
 
 ; ---- macros ----
-        MACRO FETCHA            ; On to the next byte of the text, first half: TP = TP + 1. The line after it
-        INC TPL                 ;   has the label \1 and the second half
-        JNZ \1
-        INC TPH                 ; (one time in 256. LDA TPL+ is for LMP: A = 0 again, and MAR on TPH)
-        LDA TPL+
-        ENDM
-        MACRO FETCHB            ; second half: A = C = the byte there
-        LMPA
+        MACRO FETCH             ; On to the next byte of the text: TP = TP + 1, and A = C = the byte there. NXA does all
+        NXA TPL                 ;   of the first, and sees to TPH too
         STA C
         ENDM
         MACRO NEGATE            ; \1 and \2 are the halves of a number: 0 less that
@@ -412,8 +406,7 @@ ENDST:  LDA C           ; A statement is over. A colon, or the end of the line, 
         JZ  NEXTLN
         SUB #':'
         JNZ ENDST2
-        FETCHA ENDST1
-ENDST1: FETCHB
+        FETCH
 STMT:   LDA TPL         ; remember where the statement starts, for CONT
         STA STL
         LDA LSR         ; has a key come? Ctrl-C stops the program here
@@ -422,8 +415,7 @@ STMT:   LDA TPL         ; remember where the statement starts, for CONT
 STMT1:  LDA C
         JNN ST_LET
         STA D           ; a keyword. Every statement starts with C just after it
-        FETCHA STMT2
-STMT2:  FETCHB
+        FETCH
         LML D,#>STAB
         WAYS S_PRINT,S_LET,S_GOTO,S_GOSUB,S_IF,S_INPUT,READY,S_REM,S_DATA
         WAYS S_RUN,S_LIST,S_NEW,S_CLEAR,S_RETURN,S_FOR,S_NEXT,S_DIM
@@ -436,12 +428,10 @@ ST_LET: SUB #'A'        ; a letter: LET without the word. (Anything else is a co
 ; ---- LET. Most of the time it is a number with a name of one letter, and that is written out ----
 LET:    LDA C
         STA VPL
-        FETCHA LET1
-LET1:   FETCHB
+        FETCH
         XOR #'='
         JNZ LETV        ; there is more to the name
-        FETCHA LET2
-LET2:   FETCHB
+        FETCH
         CALL EVAL
         LDA VT
         JNZ E_TM
@@ -498,8 +488,7 @@ LETV:   LDA VPL
         LDA C
         XOR #'='
         JNZ E_SN
-        FETCHA LETV1
-LETV1:  FETCHB
+        FETCH
         CALL EVAL
         LDA VK
         AND #1
@@ -550,16 +539,11 @@ CURX:   LDA CURL
         STA XH
         RET CURX
 
-; ---- move on one byte of the text, where there is no hurry ----
-ADV:    FETCHA ADV1
-ADV1:   FETCHB
-        RET ADV
-
 ; ---- the next byte must be the character in A: step over it ----
         LOOSE
 EXPECT: XOR C
         JNZ E_SN
-        CALL ADV
+        FETCH
         RET EXPECT
 
 ; ============================================================
@@ -590,27 +574,14 @@ EVAL1:  LDM TSK         ; no strings have been made yet: the first will go in th
 
 ; ---- a number in the text ----
         PLACE
-EV_NUM: LDA TPL+        ; its two bytes, and what comes after them
-        LMP
-        INM
-        LDA M+
+EV_NUM: NXA TPL         ; its two bytes, and what comes after them
         STA TL
-        LDA TPL+
-        LMP
-        INM
-        INM
-        LDA M+
+        NXA TPL
         STA TH
         JN  EV_NUMU     ; 32768 to 65535, as a line number can be: that is a decimal number
         STC TX,#0,#0    ; (it is whole)
 EV_NUM0:
-        LDA #3
-        ADDS TPL
-        JNC EV_NUM1
-        INC TPH
-        LDA TPL+
-EV_NUM1:
-        FETCHB
+        FETCH
 ; ---- T is a number, and C is what comes after it ----
 EV_NUM9:
         LML A,#>OPTAB
@@ -622,9 +593,7 @@ EV_NUM8:
 ; ---- T and OP go on the stack, and PND waits instead of OP. The next value must come ----
 EV_PUSH:
         PUSHT
-        FETCHA EV_PSH1
-EV_PSH1:
-        LMPA            ; (FETCHB, but nobody will look at C before the next byte is there)
+        NXA TPL         ; (FETCH, but nobody will look at C before the next byte is there)
         OPERAND
 EV_DO:  DOOPN
 EV_NUMU:
@@ -633,30 +602,24 @@ EV_NUMU:
 ; ---- a decimal number in the text: its four bytes, and then the characters it was typed as,
 ;      which are stepped over ----
         PLACE
-EV_FLT: CALL ADV
+EV_FLT: NXA TPL
         STA TL
-        CALL ADV
+        NXA TPL
         STA TH
-        CALL ADV
+        NXA TPL
         STA TX
-        CALL ADV
+        NXA TPL
         STA TE
-        CALL ADV        ; how many characters there are: TP goes past them, to what comes next
-        ADD #1
+        NXA TPL         ; how many characters there are: TP goes past them, to what comes next
         ADDS TPL
-        JNC EV_FLT1
+        JNC EV_NUM0
         INC TPH
-EV_FLT1:
-        LDA TPL+
-        FETCHB
-        JMP EV_NUM9
+        JMP EV_NUM0
 
 ; ---- a variable. NS = its first letter ----
         PLACE
 EV_VAR: STA NS          ; (A is C, as at every value)
-        FETCHA EV_VAR1
-EV_VAR1:
-        FETCHB
+        FETCH
         LML A,#>OPTAB
         LDA M+
         JNN EV_VAR3     ; there is more to its name
@@ -688,9 +651,7 @@ EV_VAR3:
         ADD #4          ; a second character. It says which page
         STA NP
 EV_VAR35:
-        FETCHA EV_VAR4
-EV_VAR4:
-        FETCHB
+        FETCH
         LML A,#>OPTAB
         LDA M+
         STA PND
@@ -725,9 +686,7 @@ EV_VAR6:
         ADD #3
         JZ  EV_SNG      ; ! (0)
 ; ---- a string variable: its page is noted at the letter - $20 ----
-        FETCHA EV_VAR7
-EV_VAR7:
-        FETCHB
+        FETCH
         SUB #'('
         JZ  EV_SARR     ; (a string array)
         LDA NS
@@ -745,9 +704,7 @@ EV_VAR8:
         LDA C
         JMP EV_STR9
 EV_STR7:
-        FETCHA EV_STR8
-EV_STR8:
-        FETCHB
+        FETCH
 ; ---- T is a string, and C is what comes after it ----
 EV_STR9:
         LML A,#>OPTAB
@@ -779,25 +736,20 @@ EV_PS1: LDA TL
         STA OP
 ; ---- the next byte must start a value ----
 EV_NEXT:
-        FETCHA EV_NXT1
-EV_NXT1:
-        LMPA            ; (see EV_PSH1)
+        NXA TPL         ; (see EV_PUSH)
         OPERAND
         LOOSE
 EVS_DO: DOOPS
 
 ; ---- a string in the text: T points at its length ----
         PLACE
-EV_STR: INC TPL
-        JNZ EV_STR1
-        INC TPH
-EV_STR1:
+EV_STR: NXA TPL         ; its length
+        STA D
         LDA TPL
         STA TL
         LDA TPH
         STA TH
-        LDA TL+         ; its length: TP goes to its last character
-        LMPA
+        LDA D           ; TP goes to its last character
         ADDS TPL
         JNC EV_STR7
         INC TPH
@@ -833,8 +785,7 @@ EV_ARR1:
         LOOSE
 EV_WH:  LDA #-$41
         ADDS NS
-        FETCHA EV_WH1
-EV_WH1: FETCHB
+        FETCH
         SUB #'('
         JZ  EV_WH2
         LDA NS+
@@ -849,9 +800,7 @@ EV_WH1: FETCHB
         LDA C
         JMP EV_NUM9
         LOOSE
-EV_SNG: FETCHA EV_SNG1  ; A! is A: the ! is stepped over
-EV_SNG1:
-        FETCHB
+EV_SNG: FETCH  ; A! is A: the ! is stepped over
         LML A,#>OPTAB
         LDA M+
         STA PND
@@ -870,8 +819,7 @@ EV_SARR:
 ; ---- a function ----
         PLACE
 EV_FN:  STA N
-        FETCHA EV_FN1
-EV_FN1: FETCHB
+        FETCH
         SUB #'('
         JNZ E_SN        ; (a function must have its bracket)
         LDA N
@@ -936,8 +884,7 @@ EV_CL1: DEC SP          ; a function whose answer is a number ends here too
 EV_CL2: LML SP,#>VOP    ;   and an array's element here
         LDA M+
         STA OP
-        FETCHA EV_CL3
-EV_CL3: FETCHB
+        FETCH
         JMP EV_NUM9
         PLACE
 EVS_CLOS:
@@ -973,11 +920,11 @@ WAIT1:  STA D
 
 ; ---- W = the number at C, which is NUMTOK, and step over it ----
         LOOSE
-GETCON: CALL ADV
+GETCON: NXA TPL
         STA WL
-        CALL ADV
+        NXA TPL
         STA WH
-        CALL ADV
+        FETCH
         RET GETCON
 
 ; ---- an expression that must be a number from -32768 to 32767, and a closing bracket after it ----
@@ -1591,16 +1538,14 @@ CAT2:   CALL APPSTR/APPT
 
 ; ---- compare two strings: character by character, and the shorter is less ----
         PLACE
-OS_REL: CALL GETLEFT           ; the left one goes to X and N: its first character, and its length
-        LDA WL+
-        LMPA
-        STA N
+OS_REL: CALL GETLEFT           ; the left one goes to X and N: the byte before its first character, and its length
         LDA WL
-        ADD #1
         STA XL
         LDA WH
-        ADC #0
         STA XH
+        LDA XL+
+        LMPA
+        STA N
         LDA TL+         ; and the right one to T and D2
         LMPA
         STA D2
@@ -1611,15 +1556,11 @@ RELS1:  LDA D2
         LDA TL+
         LMPA
         STA D
-        LDA XL+
-        LMPA
+        NXA XL
         SUB D
         JC  RELS5
         JNZ RELS7
-        INC XL          ; they are the same: on to the next two
-        JNZ RELS2
-        INC XH
-RELS2:  DEC N
+        DEC N           ; they are the same: on to the next two
         DEC D2
 RELS3:  INC TL
         JNZ RELS4
@@ -1653,29 +1594,23 @@ RELS8:  STA D           ; does the operator want that? Its code, less RELI and S
 ; variables, if anything has run since they were last cleared, and so do NEW and LOAD: so no address
 ; here outlives its line.
         MACRO LINENUM           ; T = the number at C, if there is only a number, and then the end of the line
-        LDA C                   ;   or a colon. That is most of the time, and is quicker than EVAL. If there is
-        XOR #NUMTOK             ;   more, go to \1. (\2 is the label of the line after this one)
-        JNZ \1
-        LDA TPL+
-        LMP
-        INM
-        LDA M+
+        LDA C                   ;   or a colon. That is most of the time, and is quicker than EVAL. TP is behind the
+        XOR #NUMTOK             ;   number then. If there is no number, go to \1, and if there is more than one, to
+        JNZ \1                  ;   \1B with TP on its last byte but one. (\2 is the label of the line after this one)
+        NXA TPL
         STA TL
-        LDA TPL+
-        LMP
-        INM
-        INM
-        LDA M+
+        NXA TPL
         STA TH
-        LDA TPL+
-        LMP
-        INM
-        INM
-        INM
-        LDA M+
+        NXA TPL
         JZ  \2
         XOR #':'
-        JNZ \1
+        JNZ \1B
+        ENDM
+        MACRO LINEBACK          ; TP goes back to the number that was more. \1 is the line after this
+        LDA #-3
+        ADDS TPL
+        JC  \1
+        DEC TPH
         ENDM
         PLACE
 S_GOTO: LINENUM GOTO1,GOTO2
@@ -1722,6 +1657,7 @@ GOTOX:  LDA XL          ; go on at the line X points at
         LOOSE
 E_TM2:  JMP E_TM=        ; (see TWINS)
         LOOSE
+GOTO1B: LINEBACK GOTO1
 GOTO1:  CALL EVALN
         CALL TOADR      ; (a line number is 0 to 65535)
         JMP GOTO2
@@ -1738,8 +1674,7 @@ S_IF:   CALL EVAL       ; (EVALN, written out)
         LDA C
         XOR #T_THEN
         JNZ STMT        ; no THEN: a GOTO must be here
-        FETCHA IF1
-IF1:    FETCHB
+        FETCH
 IF2:    SUB #NUMTOK
         JZ  S_GOTO      ; THEN and a number
         JMP STMT
@@ -1797,7 +1732,8 @@ XTOTP:  LDA XL
         LDA XH
         STA TPH
         LDA TPL+
-        FETCHB
+        LMPA
+        STA C
         RET XTOTP
 
 ; ---- X moves on along a line of the program, past the next token, colon, or the 0 that ends the line. A
@@ -1932,12 +1868,8 @@ RUN1:   LDM TPL
 ; ---- GOSUB ----
         PLACE
 S_GOSUB:
-        LINENUM GOSUB1,GOSUB3
-GOSUB3: LDA #3          ; RETURN comes back to after the number
-        ADDS TPL
-        JNC GOSUB2
-        INC TPH
-GOSUB2: CALL PUSHF      ; a new entry
+        LINENUM GOSUB1,GOSUB2
+GOSUB2: CALL PUSHF      ; a new entry. RETURN comes back to after the number, where TP is
         LML FSP,#>FMK   ; (a NEXT that meets this has no FOR)
         STI #@E_NF
         LML FSP,#>FVL
@@ -1945,6 +1877,7 @@ GOSUB2: CALL PUSHF      ; a new entry
         TEXTKEEP
         JMP GOTO2       ; and then as GOTO
         LOOSE
+GOSUB1B:LINEBACK GOSUB1
 GOSUB1: CALL EVALN
         CALL TOADR
         JMP GOSUB2
@@ -2092,19 +2025,18 @@ S_FOR:  CALL GETVAR
         LDA VK
         JNZ E_SN        ; (a string will not do, nor a % name,
         LDA VPH
-        JN  E_SN        ;   nor an array's element)
+        SUB #$40
+        JNC E_SN        ;   nor an array's element)
         LDA C
         XOR #'='
         JNZ E_SN
-        FETCHA FOR02
-FOR02:  FETCHB
+        FETCH
         CALL EVALN
         CALL STOREV
         LDA C
         XOR #T_TO
         JNZ E_SN
-        FETCHA FOR03
-FOR03:  FETCHB
+        FETCH
         CALL EVALN
         LDA TL          ; the limit
         STA LIML
@@ -2119,8 +2051,7 @@ FOR03:  FETCHB
         LDA C
         XOR #T_STEP
         JNZ FOR1
-        FETCHA FOR01
-FOR01:  FETCHB
+        FETCH
         CALL EVALN
 FOR1:   CALL FCODE      ; (VPL is now the variable's code)
         LDA FSP         ; A FOR with this variable that is still open is forgotten, with any
@@ -2207,8 +2138,7 @@ S_NEXT: LDA C
         JNC NEXT4       ; no name
         LDA C
         STA YL
-        FETCHA NEXT1
-NEXT1:  FETCHB
+        FETCH
         LML A,#>OPTAB
         LDA M+
         JNN NEXT6       ; there is more to the name
@@ -2299,7 +2229,8 @@ NEXTX:  DEC FSP         ; the loop is over: the FOR is forgotten
         LDA C
         SUB #','
         JNZ ENDST
-        CALL ADV,S_NEXT ; NEXT I,J
+        FETCH ; NEXT I,J
+        JMP S_NEXT
 
 ; ---- NEXT for any other: the variable = it + the step, and then the loop is over if it has gone
 ;      past the limit: above it if the step is 0 or more, below it if the step is less than 0 ----
@@ -2389,7 +2320,7 @@ NAME0:  LDA C           ; (from here if a name must come next: ?SN if there is n
         JNC E_SN
 NAME:   LDA C
         STA NS
-        CALL ADV
+        FETCH
 NAME1:  LDM NP
         STI #VARPG
         LML C,#>OPTAB
@@ -2399,8 +2330,7 @@ NAME1:  LDM NP
         JC  NAME9       ; $, a bracket or %
         ADD #4          ; a second character: it says which page
         STA NP
-NAME15: FETCHA NAME2    ; (any character after the second is stepped over)
-NAME2:  FETCHB
+NAME15: FETCH    ; (any character after the second is stepped over)
         LML C,#>OPTAB
         LDA M+
         JN  NAME8
@@ -2414,7 +2344,7 @@ NAME9:  ADD #4
         STA K           ; what follows the letters: ! is 0, $ is 1, a bracket 2 and % 3
         SUB #2
         JZ  NAMEA
-        CALL ADV
+        FETCH
         SUB #'('
         JZ  NAMEB
         LDA K
@@ -2450,7 +2380,8 @@ NAMEA:  LDA #$20
 
 ; ---- VP = the variable named at C, and VK = its kind. A number: VPL = its place, and VPH = the
 ;      page of its low half. (Its high half is HIP pages on.) An array's element: its address, which
-;      is $B000 or more, so VPH's top bit tells the two apart. A string: VPH = its own page.
+;      is above the program at $6500. The variables' pages end at $2FFF, so whether VPH is $40 or more tells the
+;      two apart. (With much in arrays they come down below $8000, so its top bit does not.) A string: VPH = its own page.
 ;      GETVAR/GETV1: as NAME1 ----
 GETVAR: LDA C
         SUB #'A'
@@ -2458,8 +2389,7 @@ GETVAR: LDA C
         JNC E_SN
         LDA C
         STA NS
-        FETCHA GETV0
-GETV0:  FETCHB
+        FETCH
 GETV1:  CALL NAME/NAME1
         JNZ GETV2
         STA VK          ; (0) a number
@@ -2533,17 +2463,16 @@ BRACK:  LDA NS
         LML SP,#>VHI
         STA M+
         INC SP
-        FETCHA BRACK1
-BRACK1: FETCHB
+        FETCH
         CALL EVAL/EVALL
-        FETCHA BRACK2
-BRACK2: FETCHB
+        FETCH
         RET BRACK
 
 ; ---- store T in the variable VP points at. It is stored through a pointer, as COPY does: the
 ;      pointer's high half is put in SCR, at the place of its low half, and LMH M+ takes it from there ----
 STOREV: LDA VPH
-        JN  STOV4       ; an array's element
+        SUB #$40
+        JNC STOV4       ; an array's element
         LDA VPL
         SUB #$41
         JC  STOW        ; (below $41: a name with %)
@@ -2733,7 +2662,8 @@ DIM1:
         LDA C
         SUB #','
         JNZ ENDST
-        CALL ADV,S_DIM
+        FETCH
+        JMP S_DIM
 
 ; ---- start a new string: Y = where its first character will go ----
         LOOSE
@@ -2762,7 +2692,7 @@ PUTY1:  STA D
         INC YL
         RET PUTY
 ; ---- add to the string at Y the string T points at. APPSTR: the one X points at. APPN: N characters
-;      from X on ----
+;      from the one behind X on ----
 APPT:   LDA TL          ; (CALL APPSTR/APPT)
         STA XL
         LDA TH
@@ -2770,17 +2700,13 @@ APPT:   LDA TL          ; (CALL APPSTR/APPT)
 APPSTR: LDA XL+
         LMPA
         STA N
-        INC XL
-        JNZ APPN
-        INC XH
 APPN:   LDA N
         JZ  APPN9
         LDA #0          ; Is there room? 256 - YL is what is left of the page. (If YL is 0 again it
         SUB YL          ;   is full, and that comes out as 0 too)
         SUB N
         JC  E_LS
-APPN1:  LDA XL+         ; a character
-        LMPA
+APPN1:  NXA XL          ; a character
         STA D
         LDA YH          ; (through a pointer: see COPY)
         LML YL,#>SCR
@@ -2790,10 +2716,7 @@ APPN1:  LDA XL+         ; a character
         LMH M+
         STA M+
         INC YL
-        INC XL
-        JNZ APPN2
-        INC XH
-APPN2:  DEC N
+        DEC N
         JNZ APPN1
 APPN9:  RET APPSTR
 ; ---- the string at Y is complete: its length goes in front, and T = the string ----
@@ -3128,16 +3051,13 @@ MID15:  CALL FIRST      ; W = the string
 MID2:   LDA #0
         STA SS
 MID3:   STA SC
-SUBSTR: LDA WL          ; X = the first character wanted. (One more, for the length in front)
+SUBSTR: LDA WL          ; X = the byte before the first character wanted. (The length is in front of all)
         ADD SS
         STA XL
         LDA WH
         ADC #0
         STA XH
-        INC XL
-        JNZ SUBST1
-        INC XH
-SUBST1: CALL NEWSTR
+        CALL NEWSTR
         LDA SC
         STA N
         CALL APPSTR/APPN,STRDONE
@@ -3265,35 +3185,23 @@ CLAMP2: LDA #0
         PLACE
 O_ARR:  ATCLOSE WAITN
         STC ARGC,#0
-        CALL ELEMENT    ; T = its address. Its four bytes go into W, and X and E straight into T's
+        CALL ELEMENT    ; T = its address. Its four bytes are what T is to be
 O_ARR1: LDA NS
         SUB #WSLOT
         JNC O_WARR      ; (an element of a % array, or of a string array)
-        LDA TL+
+        LDA TL          ; X walks along them
+        STA XL
+        LDA TH
+        STA XH
+        LDA XL+
         LMPA
-        STA WL
-        LDA TL+
-        LMP
-        INM
-        LDA M+
-        STA WH
-        LDA TL+
-        LMP
-        INM
-        INM
-        LDA M+
-        STA TX
-        LDA TL+
-        LMP
-        INM
-        INM
-        INM
-        LDA M+
-        STA TE
-        LDA WL
         STA TL
-        LDA WH
+        NXA XL
         STA TH
+        NXA XL
+        STA TX
+        NXA XL
+        STA TE
         JMP EV_CL2      ; (ELEMENT has taken the array off the stack)
         LOOSE
 O_WARR: SUB #SSLOT-WSLOT
@@ -3380,7 +3288,7 @@ PRS2:   RET PRS
         LOOSE
 PRSPC:  LDA #1
 PRTAB:  STA D2          ; D2 = 0 for TAB(, 1 for SPC(
-        CALL ADV
+        FETCH
         CALL EVALP
         LDA TL          ; SPC: that many spaces
         STA N
@@ -3407,7 +3315,8 @@ PRCOM2: SUB #14
         JNZ PRCOMMA
 PRSEMI: LDM PF          ; no new line is owed after a ; or a , (which ends here too)
         STI #1
-        CALL ADV,PRINT1
+        FETCH
+        JMP PRINT1
         LOOSE
 PRINT9: LDA PF
         JNZ ENDST
@@ -3451,7 +3360,7 @@ INPL:   STA LNM
         JZ  INP02
         ADD #15
         JNZ E_SN
-INP02:  CALL ADV
+INP02:  FETCH
 INP1:   LDA LNM         ; "? ", or nothing
 INP2:   CALL PSTR
         CALL RDLINE
@@ -3473,7 +3382,7 @@ INP9:   CALL STOREV
 INP95:  LDA C
         SUB #','
         JNZ INPX        ; no more names
-        CALL ADV
+        FETCH
 INPN:   LML SI,#>LBUF
         LDA M+
         JZ  INP10       ; what was typed has run out: ask for more
@@ -3621,7 +3530,7 @@ ON0:    LDA TL
         SUB #T_GO_TO
         SUB #3
         JNC E_SN
-ON1:    CALL ADV
+ON1:    FETCH
         SUB #NUMTOK
         JNZ E_SN
         CALL GETCON     ; W = a line number
@@ -3766,7 +3675,7 @@ LISTA:  LDA C
         LDM TL          ; LIST 100- : to the end,
         STI #$FF
         STI #$FF
-        CALL ADV
+        FETCH
         SUB #NUMTOK
         JNZ LIST1
         CALL GETCON     ; LIST 100-200: or to that line
@@ -4388,6 +4297,7 @@ START:  LDA #$83        ; UART: 115,200 baud, 8 bits, no parity. (Always store t
         STA LCR
         LDA #$22        ; flow control on: the UART works RTS and minds CTS by itself. With 8
         STA MCR         ;   characters waiting it tells the terminal to stop
+        INCLUDE ../../shared/clean.asm  ; a clean screen
 
 ; ROM cannot be read as data, so the messages and the keywords are stored into RAM here.
         AT   MSG
@@ -5687,7 +5597,7 @@ S_DEF:  LDA TPH         ; not in a typed line: it would be gone by the time FN c
         JNZ E_SN
         LDA #FNPL-$20   ; (NAME made it an array's, $20 up)
         ADDS NS
-        CALL ADV        ; TP = the argument's name: that goes in the function's place
+        FETCH           ; TP = the argument's name: that goes in the function's place
         LDA TPL
         CALL SWB
         LDA #HIP
@@ -5720,7 +5630,7 @@ DEF7:   CALL XTOTP,STMT
 ; ---- FNA( in an expression: the address that DEF noted goes on the stack, and FNB waits ----
         PLACE
 EV_DEFN:
-        CALL ADV
+        FETCH
         CALL NAME/NAME0
         XOR #2
         JNZ E_SN        ; (C is the bracket now: EV_NEXT steps over it)
@@ -5773,7 +5683,8 @@ O_FN:   ATCLOSE WAITN
         LDA XH
         STA TPH
         LDA TPL+
-        FETCHB
+        LMPA
+        STA C
         CALL NAME       ; (DEF has seen that it is a number's name)
         LDA NS
         LML SP,#>VX
@@ -5792,7 +5703,7 @@ O_FN:   ATCLOSE WAITN
         STA N
         CALL STKT
         INC SP
-        CALL ADV        ; C = the =, after the ). EV_NEXT steps over it
+        FETCH           ; C = the =, after the ). EV_NEXT steps over it
         LDM OP
         STI #FNR
         JMP EV_NEXT
@@ -5901,13 +5812,10 @@ ELEM15: LDA #HIP        ;   and the high one
         LDA XL+
         LMPA
         SBB TL
-        LDA XL+
-        LMP
-        INM
-        LDA M+
+        NXA XL          ;   (X is on the array's second byte now)
         SBB TH
         JC  ELEMM
-ELEM2:  LDA TL          ; T = X + 4 + 4 T: the first four bytes are stepped over. (2 T for a % array)
+ELEM2:  LDA TL          ; T = X + 3 + 4 T: the first four bytes are stepped over. (2 T for a % array)
         ADDS TL
         LDA TH
         ADCS TH
@@ -5924,7 +5832,7 @@ ELEM3:  LDA XL
         ADDS TL
         LDA XH
         ADCS TH
-        LDA #4
+        LDA #3
         ADDS TL
         LDA #0
         ADCS TH
@@ -5957,8 +5865,7 @@ ELEMM:  LDA DIMF
         LDA ARGC
         JZ  E_BS
         STA K           ; K is the number that is being looked at
-        LDA #2          ; X = the array's third byte
-        ADDS XL
+        INC XL          ; X = the array's third byte
         CALL GETX       ;   which must be as many commas
         XOR ARGC
         JNZ E_BS
@@ -5989,12 +5896,9 @@ ELEMM1: LDA K           ; W = the number. (They are just above the name, which i
         STA TH
         DEC K
         JNN ELEMM1
-        LDA XL          ; The elements start at the next multiple of 4, and ELEM2 adds 4 to X. X is
-        AND #2          ;   3 or 1 past a multiple now, for it began 3 past one: 3 or 1 come off
-        XOR #$FF
-        ADDS XL
-        LDA #$FF
-        ADCS XH
+        LDA XL          ; The elements start at the next multiple of 4, and ELEM2 adds 3 to X. X is
+        AND #$FD        ;   3 or 1 past a multiple now, for it began 3 past one: it has to be 1
+        STA XL
         JMP ELEM2
 
 ; ---- T goes on EVAL's stack, at place N ----

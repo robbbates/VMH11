@@ -148,19 +148,26 @@ const keep = card => new Map([...card.sectors].map(([n, d]) => [n, Uint8Array.fr
   const parts = ['1 up to the first jump', '2 the jumps and the ALU', '2 the UART', '2 the line of words, 3 the lines and the cells', '3 INC and DEC'];
   const uses = parts.map(() => new Set());
   const COND = ['JMP', 'JCZ', 'JZ', 'JNZ', 'JC', 'JNC', 'JN', 'JNN'];
+  // each code, as gal/steps.txt writes its instruction
+  const written = [];
+  for (const [, a, b, name] of fs.readFileSync(path.join(__dirname, '../gal/steps.txt'), 'utf8').split('\nCODES\n')[1].matchAll(/^\$(\w\w)(?:-\$(\w\w))?\s+\S+\s+\S+\s+(.*?)\s{2,}/gm)) for (let c = parseInt(a, 16); c <= parseInt(b || a, 16); c++) written[c] = name;
   const kind = (op, operand) => {
-    const f = op & 7, group = op >> 3, where = operand >= 0xF8 ? 'UART' : operand >= 0xF0 ? 'header' : operand < 0x10 ? 'register' : 'RAM';
+    const f = op & 7, name = written[op], where = operand >= 0xF8 ? 'UART' : operand >= 0xF0 ? 'header' : operand < 0x10 ? 'register' : 'RAM';
     if (op >= 0x80) return 'register: ' + op.toString(16);
-    if (group === 0) return 'A to ALU ' + ALU[f];
-    if (group === 1) return '# to ALU ' + ALU[f];
-    if (group === 2) return 'M+ to ALU ' + ALU[f];
-    if (group === 3) return 'read ' + where;
-    if (group === 4) return (f < 2 ? 'INC, DEC ' : 'opS ') + where;
-    if (group === 6) return 'jump ' + COND[f];
-    if (group === 7) return 'short jump ' + COND[f];
-    if (op === 0x5B) return 'store ' + where;
-    if (op === 0x62) return operand === names_R_NO ? 'GO' : 'CALL';
-    return { 0x48: 'A to MAR', 0x49: '# to MAR', 0x4B: 'MAR from ' + where, 0x4D: '# to MAR', 0x50: 'A to MAR', 0x51: '# to MAR', 0x58: 'store M+', 0x59: 'store # M+', 0x5A: 'INM' }[op] || 'other: ' + op.toString(16);
+    switch (name) {
+      case 'op A': return 'A to ALU ' + ALU[f];
+      case 'op #n': return '# to ALU ' + ALU[f];
+      case 'op M+': return 'M+ to ALU ' + ALU[f];
+      case 'op cell': return 'read ' + where;
+      case 'INC cell': case 'DEC cell': return 'INC, DEC ' + where;
+      case 'opS cell': return 'opS ' + where;
+      case 'Jcc label': return 'jump ' + COND[f];
+      case 'Jcc label (short)': return 'short jump ' + COND[f];
+      case 'STA cell': return 'store ' + where;
+      case 'CALL X': return operand === names_R_NO ? 'GO' : 'CALL';
+      case 'LML cell': return 'MAR from ' + where;
+    }
+    return { 'LML A': 'A to MAR', 'LML #n': '# to MAR', 'LML #n,#p': '# to MAR', 'LMH A': 'A to MAR', 'LMH #n': '# to MAR', 'STA M+': 'store M+', 'STI #n': 'store # M+', 'INM': 'INM' }[name] || 'other: ' + (name || op.toString(16));
   };
   const names_R_NO = 0xC8;
   let part = 0;
@@ -193,7 +200,7 @@ const keep = card => new Map([...card.sectors].map(([n, d]) => [n, Uint8Array.fr
     if (c) for (let i = parseInt(c[1], 16); i <= parseInt(c[2] || c[1], 16); i++) codes.push(i);
   }
   const never = codes.filter(c => !ran.has(c)).map(c => c.toString(16)), odd = [...ran].filter(c => !codes.includes(c)).map(c => c.toString(16));
-  check(`all ${codes.length} codes run before "All good"`, codes.length === 228 && !never.length, never);
+  check(`all ${codes.length} codes run before "All good"`, codes.length === 244 && !never.length, never);
   check('and none that is not defined', !odd.length, odd);
 }
 

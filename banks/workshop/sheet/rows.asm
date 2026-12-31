@@ -12,16 +12,12 @@ ROWPT:  LDA RWL                 ; its start and 2 times RW
         ADDS QH
         GET QL
         STA PL
-        INC QL                  ; (never past the page's end, for the first of the two is at an even place. A is
-        LMPA                    ;   QL now and MAR is at QH: just as after LDA QL+)
+        NXA QL
         STA PH
         RET ROWP
 ; ---- P goes on to the next cell of its row
         LOOSE
-NEXTC:  INC PL
-        JNZ NEXTC1
-        INC PH
-NEXTC1: GET PL                  ; how many bytes follow
+NEXTC:  NXA PL                  ; how many bytes follow
         ADD #1
         ADDS PL
         JNC NEXTC2
@@ -128,7 +124,9 @@ FULL:   LDA NEWL                ; the row that was being written goes. (Its two 
         JNZ LBIG
         LDA CANUNDO
         JZ  FULL1
-        CALL UNDO
+        XOR #3
+        JZ  FULL1
+        CALL RESTOR
 FULL1:  STC DIRTY,#2
         SAY M_FULL
         JMP MAIN
@@ -155,6 +153,11 @@ OPENR1: COPY NEWL,HTL
         LOOSE
 CLOSER: LDA #0
         CALL ADDB
+        COPY PL,NEWL            ; the sum of its bytes goes in front of it: see recover.asm
+        CALL ROWSUM
+        COPY PL,NEWL
+        LESS PL,#2
+        PUT PL,RSUM
         LDA NEWL                ; is there a first cell?
         LDM NEWH
         LMPA
@@ -173,10 +176,7 @@ STOREP: CALL ROWP               ; (Q = where in ROWS its place is written, and o
         LOOSE
 COPYC:  LDA CH
         CALL ADDB
-        INC PL
-        JNZ COPYC1
-        INC PH
-COPYC1: GET PL
+        NXA PL
         STA CNT
         CALL ADDB
         LDA CNT
@@ -264,28 +264,8 @@ SHIFT3: COPY RWL,LOL
         RET SHIFT
 
 ; ============================================================
-;  Taking back
+;  Whole tables
 ; ============================================================
-; ---- OLD = ROWS. Every key that changes something does this first
-        LOOSE
-SNAP:   STC T2,#>OLD,#>ROWS
-        CALL COPYT
-        STC CANUNDO,#1
-        CALL CHANGE
-        RET SNAP
-; ---- ROWS = OLD
-        LOOSE
-UNDO:   STC T2,#>ROWS,#>OLD
-        CALL COPYT
-        STC CANUNDO,#0
-        CALL CHANGE
-        RET UNDO
-; ---- the sheet is another one now
-        LOOSE
-CHANGE: STC DIRTY,#2
-        LML #MODF,#HDR
-        STI #1
-        RET CHANGE
 ; ---- a table of 2K is copied to page T2 from page T3
         LOOSE
 COPYT:  STC I,#TENTHS-8
@@ -331,25 +311,37 @@ FILL1:  LDA PL+
 ;  COMPACT: push together the rows that are still wanted
 ; ============================================================
 ;
-; A row is wanted if ROWS, OLD or CLIP points at it, and two or three of them may. When it moves, all of those have to be told.
-; They are found by a trick that costs no room. The two bytes before a row's first cell are $FF $FF, and:
+; A row is wanted if ROWS, OLD, CLIP or the log points at it, and more than one of them may. When it moves, all of those have to be told.
+; They are found by a trick that costs no room. Of the two bytes before a row's first cell the second one is $FF, and no address has that. (The first one is a sum: see recover.asm.) So:
 ;
 ; 1. Every entry of the tables changes places with those two bytes. After it the row knows one entry, that one knows the next that
-;    points at the same row, and so on: a chain. At its end is the $FF $FF. A row that nobody wants still has it itself.
+;    points at the same row, and so on: a chain. At its end are the two bytes with the $FF. A row that nobody wants still has it itself.
 ; 2. Go through the heap from its start. A row without a chain is left out. For one with a chain, go along
 ;    that, and write into each entry where the row is going to be. Then move it down there.
 ;
-; If that gains too little, OLD is given up, and there is nothing to take back until the next change.
+; If that gains too little, the log is given up, and then OLD: there is nothing to undo until the next change. (undo.asm has both)
         LOOSE
 COMPACT:
         CALL PUSHTG
         LDA HTH
         SUB #>END-3
         JC  COMPA9
-        LDA CANUNDO             ; (2: a sort is on, and wants it)
-        XOR #1
-        JNZ COMPA9
-        STA CANUNDO
+        LDA LHEAD               ; (both 0: nothing was ever in the log)
+        OR  LCNT
+        JZ  COMPA1
+        STC LHEAD,#0,#0         ; (and LCNT)
+        STC RCNT,#0
+        STC CNT,#TENTHS-2
+        LDA #LOGP
+        CALL FILL
+        CALL PUSHTG
+        LDA HTH
+        SUB #>END-3
+        JC  COMPA9
+COMPA1: LDA CANUNDO             ; (2: a sort is on, and wants it)
+        XOR #2
+        JZ  COMPA9
+        STC CANUNDO,#0
         STC CNT,#TENTHS-8
         LDA #>OLD
         CALL FILL
@@ -363,8 +355,7 @@ PUSHTG: STC QL,#<ROWS,#>ROWS
 PUSH1:  CALL POLL
         GET QL                  ; an entry: T, T2 = where its row is
         STA T
-        INC QL
-        LMPA
+        NXA QL
         STA T2
         SUB #>HEAP              ; (0: no row. While a sort is on, numbers up to 999 stand here too)
         JC  PUSH2
@@ -377,10 +368,7 @@ PUSH1:  CALL POLL
         GET PL                  ; they go into the entry,
         STA T
         STA T3                  ;   (T3 and I hold them)
-        INC PL
-        JNZ PUSH1A
-        INC PH
-PUSH1A: GET PL
+        NXA PL
         STA I
         PUT PL,QH               ;   and where the entry is goes there. (QL is one more than that: see PUSH4)
         LDA PL
@@ -396,7 +384,7 @@ PUSH1B: PUT PL,QL
 PUSH2:  INC QL
         JNZ PUSH1
         INC QH
-        XOR #>FUNS              ; (the three tables stand one behind the other, and FUNS behind them)
+        XOR #>HEAP              ; (the three tables stand one behind the other, then the log, and HEAP behind it)
         JNZ PUSH1
 
         COPY T,HTL              ; 2. P reads, up to where the heap ended,
@@ -436,7 +424,7 @@ PUSH4:  GET QL                  ; the entry's high half: the next link's
         STA QH
         XOR #$FF
         JNZ PUSH4
-        LDA #$FF
+        LDA QL                  ; the last link is what stood before the row at first: its sum, and $FF
         CALL ADDB
         LDA #$FF
         CALL ADDB

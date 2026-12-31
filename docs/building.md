@@ -18,7 +18,7 @@ The tools are plain Python 3, with nothing to install. Run them from the reposit
 | `python3 tools/steps.py` | `CTL.pld` and `SEQ.pld`, out of the table of steps, `gal/steps.txt` |
 | `python3 tools/gal.py gal/*.pld` | The eight `.jed` files that a programmer burns. It stops if an equation does not fit |
 | `sh tools/build_roms.sh` | Every ROM (`.asm` to `.lst` and `.bin`), and `banks/shared/flash.bin` with all of them, for the flash chip |
-| `python3 tools/asm.py FILE.asm --pairs` | One ROM, and where in it an `LMP` has a `DISP` or `LDA M+` behind it that could be [one with it](instruction-set.md#pointing-mar-at-something) |
+| `python3 tools/asm.py FILE.asm --pairs` | One ROM, and where in it two or three instructions could be [one](instruction-set.md#pointing-mar-at-something) |
 | `python3 tools/build_simulator.py --clone ../B8Script` | `simulator/index.html` (B) |
 | `python3 tools/build_stepper.py` | `stepper/index.html`. Build the ROMs first |
 | `python3 tools/cheat_sheet.py --pdf` | `docs/cheat-sheet`, as `.md`, `.html` and `.pdf` |
@@ -61,9 +61,9 @@ Nearly every ROM is held against a second version of the same thing, written apa
 | CHIP-8 | `python3 tools/test_chip8.py` (C, 3 minutes). `suite FOLDER` is Timendus' test suite, which you fetch | `tools/test_chip8.py times` |
 | Chess | `python3 tools/test_chess.py` (C, 1 minute. It needs `pip install chess`) | |
 | Reversi | `python3 tools/test_reversi.py` (C, 2 minutes) | |
-| Files | `python3 tools/test_files.py` (C). Needs `sx`, from lrzsz | |
+| Files | `python3 tools/test_files.py` (C, 3 minutes). Needs `sx`, from lrzsz. `keys --seed 2` types other random keys | `tools/test_files.py times` |
 | Text editor | `python3 tools/test_editor.py` (C, 6 minutes). `keys --keys 1000000 --seed 2` types more | `tools/test_editor.py times` |
-| Spreadsheet | `python3 tools/test_sheet.py` (C, 1 minute). `keys --keys 20000 --seed 2` types more | `tools/test_sheet.py times` |
+| Spreadsheet | `python3 tools/build_sheet.py` after `asm.py`: it makes `SHEET.SYS`, the half that comes from the card. `python3 tools/test_sheet.py` (C, 1 minute). `keys --keys 20000 --seed 2` types more | `tools/test_sheet.py times` |
 | Benchmarks | `python3 tools/test_bench.py --clone ../B8Script` (C, B) | The same |
 | The card, in all of them | `python3 tools/test_card.py` (C, B, 5 minutes) | |
 

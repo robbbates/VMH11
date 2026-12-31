@@ -19,7 +19,7 @@
 ;
 ;       Line        PC3 PC4 PC5 PC6 PC7   PC8     PC9     PC10    PC11    PC12    PC13
 ;       Page        $03 $04 $05 $06 $07   $10/11  $20/22  $30/34  $14/1C  $26/36  $0B/2B
-;       Page $00    the page of a jump never goes in: PC_LD or S1 at PCH
+;       Page $00    the page of a jump never goes in: S1 at PCH. Page $0A: PC_LD at PCH
 ;
 ;  If the low byte of a jump never goes in, which is PC_LD at PCL, nothing can stand still. Then a round is 500 steps: 14.7 kHz.
 ;  Lines 0 to 2 have no room for a trap: $1554 is one byte from $1555. There the program goes on, but a round takes some steps more or

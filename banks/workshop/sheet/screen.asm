@@ -196,7 +196,11 @@ WORDN9: RET WORDN
 ; ---- Row ROW: from COL on, where is ROWBUF not what is on the screen? COL = that column, CH = what belongs there, and SCR has it from now on. A = 0: nowhere
         LOOSE
 ROWDIF: CALL POLL
-        LDA ROW                 ; Q = where it is in SCR: 80 times ROW from its start. That is 5 times ROW, and that 16 times. So its upper four bits are the page,
+        CALL ROWAT
+        JMP ROWDI2
+; ---- Q = where row ROW and column COL are in SCR
+        LOOSE
+ROWAT:  LDA ROW                 ; Q = where it is in SCR: 80 times ROW from its start. That is 5 times ROW, and that 16 times. So its upper four bits are the page,
         ADD A                   ;   and its lower four come first in the byte there
         ADD A
         ADD ROW
@@ -215,8 +219,9 @@ ROWDIF: CALL POLL
         ADD A
         ADD COL
         STA QL
-        JNC ROWDI2
+        JNC ROWAT1
         INC QH
+ROWAT1: RET ROWAT
 ROWDI2: LML COL,#ROWBUF
         LDA M+
         STA CH

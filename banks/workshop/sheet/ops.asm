@@ -3,7 +3,7 @@
 ;
 ;  Machine code is quick and long. To call a routine takes 6 bytes of it, and to copy one row number to another takes 8. So what need not be quick, which is nearly
 ;  all that a key does, is not written in it but in the instructions here, of one to four bytes: see keys.asm, view.asm and files.asm. (Prolog's ROM
-;  does the same, in prolog-ops.asm.) They are data, so they are packed in the ROM with the texts, and power-on unpacks them into RAM.
+;  does the same, in prolog-ops.asm.) They are data, so they need not be in the ROM: they come from the card, in SHEET.SYS.
 ;
 ;  IP points at the instruction. Its first byte is the one that DISP jumps to its machine code by, and MAR is at the next one then.
 ;

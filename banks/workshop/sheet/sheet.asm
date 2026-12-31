@@ -15,12 +15,12 @@
 ;  A ROW IS NEVER CHANGED WHERE IT STANDS. This is the idea that all the rest hangs on. If a cell changes, its row is written once more,
 ;  behind all the others, and ROWS points at the new one. The old one still stands where it was. So
 ;
-;    - to take back a change is to put the old table back: SNAP keeps a copy of ROWS in OLD, 2,000 bytes. That does for
-;      everything, a sort of the whole sheet too.
+;    - to undo a change is to put the old places back. SNAP keeps a copy of ROWS in OLD, 2,000 bytes, and what differs then goes into a small log: undo.asm.
+;      That does for everything, a sort of the whole sheet too.
 ;    - to copy a block is to keep a copy of its rows' places, in CLIP. No cell is copied.
 ;    - to sort is to move places, and not rows. So it is to put in a row or take one out.
 ;
-;  When RAM is full, COMPACT pushes together the rows that one of the three tables still points at.
+;  When RAM is full, COMPACT pushes together the rows that one of the three tables or the log still points at.
 ;
 ;  HOW THE SUMS ARE WORKED OUT. After a change every formula is worked out again: RECALC. It goes down through the rows. A formula that looks
 ;  at one that is not worked out yet is left, and then RECALC goes up through the rows, and down again, until none is left. If
@@ -102,7 +102,7 @@ REML    = $53           ;   and what is left over
 REMH    = $54
 ; the heap
 LASTGC  = $57           ; the page that HT was in after the last COMPACT
-CANUNDO = $58           ; not 0: OLD holds something
+CANUNDO = $58           ; what OLD holds: see undo.asm
 STPL    = $59           ; texts that a formula made are put at the upper end, and grow down
 STPH    = $5A
 DIRTY   = $5B           ; 2: it is all to be worked out again. 1: some of it still is. 0: every sum is right
@@ -264,7 +264,20 @@ SM      = $70           ; _S: which row it is. (These lie where BLOCK and KEY ha
 SK      = $72           ;   which term
 POWS    = $75           ; POWER: V was below 0,
 POWN    = $81           ;   (two) and its bits
-        RETURNS $BE,$EF
+; the menus (banks/shared/menu.asm). Nothing else has these, for a menu is open while the sheet below it is worked out and drawn
+MNU     = $DC           ; the menu that is open, or was last. The next three stand behind it
+MLIN    = $DD           ;   the light line
+MKEY    = $DE           ;   the key, or what is to be done
+MIN     = $DF           ;   0: a letter means a menu, 1: a line of this one
+MC      = $E0           ; the menu's first column
+MEND    = $E1
+MLET    = $E2
+R_MSEND = $E3           ; (two) the way back from MSEND. Named here, for it goes through the short instructions, and those can go anywhere
+; the log of changes (undo.asm)
+LHEAD   = $E5           ; where the next one goes
+LCNT    = $E6           ; so many rows can be undone,
+RCNT    = $E7           ;   and so many done again
+        RETURNS $BE,$DB
 
 ; ---- the UART
 RBR     = $F8
@@ -296,15 +309,20 @@ ONLYN   = $0720          ;   and the word that a row must have to be shown. Each
 DM      = $0760           ;   a divisor 1, 2, 4 ... 64 times, 7 rows of 8 bytes
 SDNAME  = $0800         ; the name of a file, with a 0 as its 13th byte
 SDBUF   = $0900         ; a sector of the card, and its two bytes of checksum
+SYSOK   = $080F         ;   not 0: SHEET.SYS is in RAM
+CARDMSG = $0810         ;   and behind it what this ROM says of the card
 TABS    = $0B           ; a page: what each key and each sign jumps to. From $04 on, for SDBUF ends below
+SYS     = $0B04         ; from here up to SYSEND everything comes from the card: SHEET.SYS
 TXT     = $0C00         ; what this ROM says, the names of the functions, and the short instructions
 ERRS    = $0C           ; a page: the names of the errors, and TRUE and FALSE
-SCR     = $2600         ; what the terminal shows: 24 rows of 80
-ROWS    = $2E00         ; where each row of the sheet is: two bytes for each, low half first. 0: it is empty
-OLD     = $3600         ; the same as it was before the last change
-CLIP    = $3E00         ; and the rows that were copied
-FUNS    = $4600         ; functions that are formulas: the ROM's, and then those of FUNCTION.TXT. 2.25K, so that some twenty of your own fit too
-HEAP    = $4F00         ; the rows themselves, up to
+SCR     = $3000         ; what the terminal shows: 24 rows of 80. Below it, from SHEND on, are the functions that are formulas: this ROM's, and then those of FUNCTION.TXT
+ROWS    = $3800         ; where each row of the sheet is: two bytes for each, low half first. 0: it is empty
+OLD     = $4000         ; the same as it was before the last change
+CLIP    = $4800         ; and the rows that were copied
+SAYSYS  = SCR           ; (what is said while SHEET.SYS is not there)
+LOGP    = $50           ; two pages: the changes that can be undone, or done again. See undo.asm
+LOGR    = $51
+HEAP    = $5200         ; the rows themselves, up to
 END     = $FDFF         ;   here
 MOST    = 999           ; so many rows
 WIDE    = 79            ; so many columns of the screen are used
@@ -398,7 +416,10 @@ TENTHS  = 256           ; (a loop that ends at 0, n times round, starts at 256-n
         INCLUDE card.asm
         INCLUDE screen.asm
         INCLUDE rows.asm
+        INCLUDE undo.asm
+        INCLUDE recover.asm
         INCLUDE numbers.asm
+        INCLUDE menus.asm
 
 ; ============================================================
 ;  Power on, and RESET
@@ -414,12 +435,99 @@ START:  LDA #$83                ; UART: 115,200 baud, 8 bits, no parity, FIFOs, 
         STA LCR
         LDA #$22
         STA MCR
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         STC RIN,#0,#0           ; (and ROUT)
+        STC MNU,#0,#0           ; (and MLIN)
         STC MSGL,#0,#0
-; ROM cannot be read as data. So all that is not machine code is stored into RAM here, packed, and UNPACK puts it where it belongs
-PACKED  = $9000
-        SQUEEZE PACKED
-        INCLUDE texts.asm
+; ---- What this ROM says of the card. These are in the ROM, for they are wanted before there is anything else
+        AT   CARDMSG
+M_NC    = HERE
+        TEXT "No card\0"
+M_OLD   = HERE
+        TEXT "Card too old\0"
+M_FAIL  = HERE
+        TEXT "Card error\0"
+M_NOT   = HERE
+        TEXT "The card is not formatted\0"
+CRLF    = HERE
+        TEXT "\r\n\0"
+        LML #<SYSOK,#>SYSOK
+        STI #0
+; ============================================================
+;  The other half of this program comes from the card: SHEET.SYS, in the folder TXT. It has all that is not machine code: the short instructions, the texts,
+;  the tables of the keys, the menus and the functions that are formulas. In RAM they have to be anyway, and so the ROM has room for more.
+;
+;  The file is a sum of two bytes, and then the bytes from SYS to SYSEND as they lie in RAM. The short instructions know where the ROM's routines stand, so the file has to be
+;  of the same day as the ROM. The sum is over all those bytes, so another day's has another one. tools/build_sheet.py makes the file
+; ============================================================
+LOADSYS:
+        AT   SDNAME
+        TEXT "SHEET.SYS\0"
+        STC SDNB,#0
+        CALL SDMNT
+        CALL SDFND
+        JNZ NOSYS
+        LDA SLOT
+        STA C3
+        STC C4,#0
+        STC LEFTL,#$FF,#$FF     ; (BYTE1 stops at the end of a file. Here the end is known)
+        STC BPL,#<SDBUF+512,#>SDBUF+512
+        CALL BYTE1
+        LDA CH
+        XOR #<CARDSUM
+        JNZ BADSYS
+        CALL BYTE1
+        LDA CH
+        XOR #>CARDSUM
+        JNZ BADSYS
+        STC EL,#<SYS,#>SYS
+LOADSY1: CALL BYTE1
+        PUT EL,CH
+        INC EL
+        JNZ LOADSY2
+        INC EH
+LOADSY2: LDA EL
+        XOR #<SYSEND
+        JNZ LOADSY1
+        LDA EH
+        XOR #>SYSEND
+        JNZ LOADSY1
+        LML #<SYSOK,#>SYSOK
+        STI #1
+        STC IPL,#<PSTART,#>PSTART       ; now the short instructions are there
+        JMP NEXT
+; ---- there is no such file, or it is for another ROM: say so, and what to do. Enter tries again
+NOSYS:  AT   SAYSYS
+        TEXT "There is no SHEET.SYS in the folder TXT of the card\0"
+        JMP NOLOAD1
+BADSYS: AT   SAYSYS
+        TEXT "SHEET.SYS on the card is for another version of this ROM\0"
+NOLOAD1: SAY SAYSYS
+NOLOAD: COPY QL,MSGL
+        CALL PRINT
+        AT   SAYSYS
+        TEXT "\r\nThe spreadsheet is half in the ROM and half in this file. It is in banks/workshop\r\n/sheet/files of github.com/robbbates/VMH11. Enter tries again \0"
+        STC QL,#<SAYSYS,#>SAYSYS
+        CALL PRINT
+NOLOAD2: CALL KEYQ
+        JZ  NOLOAD2
+        CALL TAKE
+        XOR #13
+        JNZ NOLOAD2
+        STC QL,#<CRLF,#>CRLF
+        CALL PRINT
+        JMP LOADSYS
+; ---- the text at Q goes to the terminal
+PRINT:  GET QL
+        JZ  PRINT9
+        CALL TX
+        INC QL
+        JNZ PRINT
+        INC QH
+        JMP PRINT
+PRINT9: RET PRINT
+
+        CARD SYS
         INCLUDE names.asm
         AT   SHORTS
         INCLUDE keys.asm
@@ -427,6 +535,10 @@ PACKED  = $9000
         INCLUDE files.asm
         INCLUDE moving.asm
         INCLUDE functions.asm
-SHEND   = HERE                  ; (that has to be below SCR)
+SHEND   = HERE
+M_KEPT  = HERE
+        TEXT "This is from before the RESET. It is not saved\0"
+        INCLUDE menu-words.asm
+        INCLUDE formulas-text.asm
+SYSEND  = FUSER+1               ; (what comes from FUNCTION.TXT goes on from here, up to SCR)
         ENDS
-        INCLUDE unpack.asm

@@ -4,7 +4,7 @@ It opens a file from the SD card, shows it, and saves it again. It is for the pr
 
 ## The menus
 
-**Press Esc.** A row of names comes at the top, and under one of them its lines, each with the key that does the same:
+**Press Esc.** They are [the same in all our programs](keys.md). A row of names comes at the top, and under one of them its lines, each with the key that does the same:
 
 ```
  File  Edit  Search  Code  Keys
@@ -231,13 +231,13 @@ A menu lies over the rows of the text, as one more thing to be laid out: the row
 
 ## Sizes
 
-14,475 bytes of 16,384.
+14,346 bytes of 16,384.
 
 | | Bytes |
 |---|---|
 | All the texts, power-on, and what comes back after a RESET | 1,260 |
 | What each key does | 391 |
-| The menus | 1,077 |
+| The menus: `menu.asm`, and their words | 943 |
 | Marking, and the plain keys | 830 |
 | Changing the text, and moving the gap | 679 |
 | Laying out a row, and rows up and down | 867 |

@@ -168,7 +168,7 @@ Each kind of file has a folder of its own, with room for 255:
 | `$15` | `CH8` | `.CH8`, and the list, `CHIP8.TXT` | CHIP-8 |
 | `$16` | `PTP` | `.PTP` | The KIM-1 |
 | `$17` | `A1` | `.A1` | The Apple 1 |
-| `$18` | `TXT` | Everything else: `.CSV` and `FUNCTION.TXT` for the spreadsheet | [The spreadsheet](sheet.md). The editor and the file manager start here |
+| `$18` | `TXT` | Everything else: `.CSV`, `SHEET.SYS` and `FUNCTION.TXT` for the spreadsheet | [The spreadsheet](sheet.md). The editor and the file manager start here |
 | `$19` | `P` | `.P`, and `ZX81.ROM` | The ZX81 |
 | `$1A` | `ST` | `.ST` is a program, and `CHANGES.ST` the text of what is made at the prompt. `.IM` is all of the memory, saved: `LIBRARY.IM` is the library, and `IMAGE.TXT` names the one that it goes on with | Smalltalk |
 

@@ -1025,7 +1025,7 @@ class Machine:
         assert n >= 0, 'it never came to rest'
         assert not self.lib.eb_faults(), 'the model found a fault: see above'
         far = self.lib.eb_longest()                         # the UART holds 16 keys, and they come every 640 steps
-        assert far < 16 * 640, f'for {far} steps nobody looked for keys, up to ${self.lib.eb_longest_at():04X}'
+        assert far < 16 * 640, f'for {far} steps nobody looked for keys, from ${self.lib.eb_longest_from():04X} to ${self.lib.eb_longest_at():04X}'
         return n
 
     def type(self, data, most=200_000_000):

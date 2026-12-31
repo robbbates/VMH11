@@ -279,7 +279,7 @@ def reset():
 def nocard():
     """With no card in, the ROM says so and waits. With one in, any key starts CP/M."""
     out, stats, card = run('nocard', b' DIR *.ASM\r', opts='out=1,back=40000')
-    assert out.startswith('\r\nCard?') and 'CP/M 2.2' in out and 'HELLO    ASM' in out, out
+    assert out.startswith('Card?\r\n') and 'CP/M 2.2' in out and 'HELLO    ASM' in out, out
     ours = cardfile.Card()                              # and a card of ours with no CP/M on it is no better
     ours.format()
     ours.write(b'A.BAS', b'10 REM\r\n')

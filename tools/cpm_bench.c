@@ -22,7 +22,7 @@
    With MODEL_WATCH the model also watches what tools/asm.py worked out by itself: see tools/model.c.
 
    How the ROM is checked. Each time the ROM is about to go to an instruction's handler (the
-   second half of a DISP that jumps, which the ROM uses for nothing else), the Z80's registers,
+   last step of a DISP that jumps, which the ROM uses for nothing else), the Z80's registers,
    flags, PC and SP are read out of the ROM's cells and held against the reference, which then
    does that one instruction itself, in its own 64K. The bytes it stored are looked for in the
    machine's RAM at the next instruction, and all of the Z80's memory is compared every
@@ -361,7 +361,7 @@ static int run_rom(int argc, char **argv) {
                 marks();
             }
         }
-        if (s == DISP_LOW && jump_taken()) boundary(ram[mar]);      /* the second half of a DISP */
+        if (s == DISP && jump_taken()) boundary(ram[mar]);      /* the last step of a DISP */
         step();
         class_steps[cls]++;
     }
@@ -495,7 +495,7 @@ static int run_fuzz(int argc, char **argv) {
     private_from = C("PRIVATE");
     srand(atoi(argv[4]));
     junk();
-    while (!(s == DISP_LOW && jump_taken())) if (step(), steps > 20000000) { fprintf(stderr, "WRONG: CP/M does not start\n"); return 1; }    /* until CP/M starts: then the ROM's tables are there */
+    while (!(s == DISP && jump_taken())) if (step(), steps > 20000000) { fprintf(stderr, "WRONG: CP/M does not start\n"); return 1; }    /* until CP/M starts: then the ROM's tables are there */
     model_state(&R);
     memcpy(rmem, ram, 65536);
     for (; done < count; done++) {
@@ -554,7 +554,7 @@ static int run_fuzz(int argc, char **argv) {
         pc = go; speed_mode = 0; s = FETCH;
         a = rnd(); cy = rnd() & 1;
         for (int n = 0; ; step()) {
-            if (s == DISP_LOW && jump_taken() && ++n == 2) break;
+            if (s == DISP && jump_taken() && ++n == 2) break;
             if (steps - t0 > 9000000) { fprintf(stderr, "WRONG: %02X %02X %02X %02X at %04X never ends\n", code[0], code[1], code[2], code[3], at); return 1; }
         }
         if (steps - t0 > longest) longest = steps - t0;

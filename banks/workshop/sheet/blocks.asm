@@ -257,8 +257,17 @@ SIF5E:  LDA CRIT
         XOR #5                  ; ("<>" is less or more)
         JNZ SIF5
         JMP SIF7
-SIF6:   CALL COMPV
-        AND CRIT
+SIF6:   LDA VT                  ; the same, or not the same, for a text: with * and ?
+        JZ  SIF6A
+        LDA CRIT
+        XOR #2
+        JZ  SIF6B
+        XOR #2^5
+        JNZ SIF6A
+SIF6B:  CALL LIKE
+        JMP SIF6C
+SIF6A:  CALL COMPV
+SIF6C:  AND CRIT
         JZ  SIF5
 SIF7:   INC AGN
         JNZ SIF8
@@ -326,7 +335,9 @@ LOOKUP: CALL ARGV
         LDA FA
         JMP LOOKU2
 LOOKU1: LDA #1
-LOOKU2: STA AGF
+LOOKU2: JZ  LOOKUB
+        LDA #1
+LOOKUB: STA AGF
         STC AGN,#0,#0
         LDA #0
         CALL ARGV
@@ -356,8 +367,14 @@ LOOKU4: LDA PL                  ; a text: only W says where it is, and V stays. 
 LOOKU5: LDA WT
         XOR VT
         JNZ LOOKU3
-        CALL COMPV
-        STA T
+        LDA AGF                 ; (0: just that is wanted, and then a text may have * and ? in it)
+        XOR #1
+        AND VT
+        JZ  LOOKU9
+        CALL LIKE
+        JMP LOOKUA
+LOOKU9: CALL COMPV
+LOOKUA: STA T
         COPY PL,IWL
         LDA T
         XOR #4
@@ -439,6 +456,101 @@ FLOOR3: LDA T                   ; -2.5 is -2 now, and has to be -3
         STA VK
         CALL FSUB
 FLOOR9: RET FLOOR
+
+; ---- Is the text W what the text V says? * in V is any letters, or none, and ? is any one letter. ~* and ~? and ~~ are the signs themselves. Capitals or not is the same.
+;      A = 2: it is, 1: it is not. (So AND with CRIT does what it does behind COMPV.) V and W stay as they are.
+;
+;      P goes along W and Q along V. At a * nobody knows yet how many letters it is, so it is none, and the place is kept. If it goes wrong later on, the * takes one letter more, and all
+;      behind it is tried again from there. Only the last * has to be kept: what an earlier one took was as short as it could be, and that never spoils anything
+PLEFT   = DIG+1         ; (no number is being worked on: its digits' cells are free) how many letters of W are left,
+QLEFT   = DIG+2         ;   and of V
+STARQ   = DIG+3         ;   the last *: where V goes on behind it (two), and how much of it there is
+STARQN  = DIG+5
+STARP   = DIG+6         ;   what it has taken goes up to here in W (two), and so much is behind that
+STARPN  = DIG+8
+STAR    = DIG+9         ;   0: there was none
+        LOOSE
+LIKE:   COPY PL,FB
+        LDA FB+2
+        STA PLEFT
+        COPY QL,FA
+        LDA FA+2
+        STA QLEFT
+        STC STAR,#0
+LIKE1:  CALL POLL
+        LDA QLEFT
+        JZ  LIKE6
+        CALL LIKEQ
+        XOR #'*'
+        JZ  LIKE5
+        LDA PLEFT
+        JZ  LIKENO
+        LDA CH
+        XOR #'?'
+        JZ  LIKE4
+        LDA CH
+        XOR #'~'
+        JNZ LIKE2
+        LDA QLEFT               ; a ~ before one of the three: that one
+        JZ  LIKE2
+        GET QL
+        XOR #'*'
+        JZ  LIKE3
+        XOR #'*'^'?'
+        JZ  LIKE3
+        XOR #'?'^'~'
+        JNZ LIKE2
+LIKE3:  CALL LIKEQ
+LIKE2:  LDA CH
+        CALL UPPER
+        STA T
+        GET PL
+        CALL UPPER
+        XOR T
+        JNZ LIKE7
+LIKE4:  DEC PLEFT               ; this one is right
+        INC PL
+        JNZ LIKE1
+        INC PH
+        JMP LIKE1
+LIKE5:  STC STAR,#1             ; a *
+        COPY STARQ,QL
+        LDA QLEFT
+        STA STARQN
+        COPY STARP,PL
+        LDA PLEFT
+        STA STARPN
+        JMP LIKE1
+LIKE6:  LDA PLEFT               ; V has ended
+        JZ  LIKEOK
+LIKE7:  LDA STAR                ; that was wrong: the * takes one more, if there is one
+        JZ  LIKENO
+        LDA STARPN
+        JZ  LIKENO
+        DEC STARPN
+        STA PLEFT
+        INC STARP
+        JNZ LIKE8
+        INC STARP+1
+LIKE8:  COPY PL,STARP
+        COPY QL,STARQ
+        LDA STARQN
+        STA QLEFT
+        JMP LIKE1
+LIKENO: LDA #1
+        JMP LIKE9
+LIKEOK: LDA #2
+LIKE9:  RET LIKE
+; ---- CH and A = the next letter of V
+        LOOSE
+LIKEQ:  GET QL
+        STA CH
+        DEC QLEFT
+        INC QL
+        JNZ LIKEQ1
+        INC QH
+LIKEQ1: LDA CH
+        RET LIKEQ
 
 ; ---- Is the text V somewhere in the text W, from its letter I on (0 is the first)? A = where, 1 for the first letter, or 0. CRIT = $20: capitals or
 ;      not is the same

@@ -191,7 +191,7 @@ A compiler has an easy time with a machine that has no registers, only a **stack
 
 The ROM has to do four things over and over: fetch a p-code from RAM, find the routine for it, move words between the stack and RAM, and call and return. Four ideas carry it.
 
-**1. A p-code's number is its routine's address.** The instruction `DISP` takes the byte that MAR points at and jumps to page *(byte AND 31)*, low byte *(byte)*. So `$82` goes to `$0282`, in one instruction of 3 steps. `LMPD` is the same, and points MAR there first.
+**1. A p-code's number is its routine's address.** The instruction `DISP` takes the byte that MAR points at and jumps to page *(byte AND 31)*, low byte *(byte)*. So `$82` goes to `$0282`, in one instruction of 2 steps. `NXD` is the same, and goes on to the next byte of the program first: 6 steps for both.
 That makes 256 places in the ROM, 32 bytes apart, and each p-code's routine stands at its own. The first 128 p-codes all push a small number, their own, and need about half of the 32 bytes. What they leave, and the ROM's upper half,
 holds all the rest: the assembler cuts it into pieces and finds a place for each.
 
@@ -213,7 +213,7 @@ This machine's registers are the first 16 cells of page `$FE`. Only they can be 
 | 4, 5 | `YL YH` | A second value or address | Two-operand sums, moves |
 | 6 | `CL` | A count | `DEC` and a jump |
 | 7 | `UU` | A byte to hand | |
-| 8, 9 | `IPL IPH` | **The p-machine's program counter:** the last byte that was read | `INC` and `LMPD`: 8 steps to the next p-code's routine, and every p-code ends with them |
+| 8, 9 | `IPL IPH` | **The p-machine's program counter:** the last byte that was read | `NXD`: 6 steps to the next p-code's routine, and every p-code ends with it. `NXA` is a byte that belongs to a p-code, in 6 more |
 | 10, 11 | `ML MH` | The running procedure's frame, + 10 | One p-code in twelve loads a local variable |
 | 12, 13 | `GL GH` | The main program's frame, + 10 | One in nine loads a global one |
 | 14 | `EP` | The window: its next free byte | Push and pop, more than any other |
@@ -223,7 +223,7 @@ What did not get one: the stack in RAM and the heap, which only calls and `NEW` 
 
 ## One instruction, from its fetch to the next
 
-`ADI`, `$82`: take two numbers off the stack, and put their sum there. The routine before it ends with `INC IPL` and `LMPD`, which points MAR at the byte `$82` and jumps by it. The window holds 5 and 9, low bytes first, and `EP` points behind them, at `$18`:
+`ADI`, `$82`: take two numbers off the stack, and put their sum there. The routine before it ends with `NXD IPL`, which points MAR at the byte `$82` and jumps by it. The window holds 5 and 9, low bytes first, and `EP` points behind them, at `$18`:
 
 ```
    cell   $14 $15   $16 $17   $18
@@ -243,10 +243,9 @@ What did not get one: the stack in RAM and the heap, which only calls and `NEW` 
 | | `LDA TH`, `LML EP` | 4 | the high half the same way, with the carry: |
 | | `ADCS M+` | 3 | `$00` + `$00` + 0 |
 | | `INC EP` | 3 | `EP` = `$16`: one number, 14 |
-| | `INC IPL` | 3 | the next p-code's address. MAR is left on `IPH`, |
-| | `LMPD JNZ` | 5 | so that this takes `IPH` from there and `IPL` from A: MAR points at the next p-code, and the byte there is the jump to its routine. If the `INC` made `IPL` 0, the program has gone into its next page: then it does not jump, and the code behind it sets `IPH` right first |
+| | `NXD IPL` | 6 | the next p-code: `IPL,IPH` goes on by 1, and the byte there is the jump to its routine. If the program has gone into its next page, there are no steps left for the jump, and the code behind it does it |
 
-**45 steps, 6.1 microseconds.** 37 of them add, 8 find the next instruction, and the rest take numbers off and put them on.
+**43 steps, 5.8 microseconds.** 6 of them find the next instruction. The rest take numbers off, add them, and put the sum back.
 
 ## One line of Pascal, from its text to this machine's steps
 
@@ -272,15 +271,15 @@ Loading one of the first 16 global variables is a p-code of its own for each, `$
 
 | P-code | What the ROM does | Steps |
 |---|---|---|
-| `SLDO 3` | `$0AEA`. `GL` + 6 = `$18`, and with `GH`, which MAR stands on, `LMP` makes it `$DD18`. The byte there goes in the window. The same for `$DD19` | 43 |
-| `SLDO 4` | `$0BEB`. The same with 8 | 43 |
-| `SLDO 4` | | 43 |
-| `MPI` | `$0F8F`. Both numbers off the window, into T and Y. Then as one does it by hand, in twos: Y's last bit is 1, so add T; halve Y, double T; and again until Y is 0. For 3 x 3 that is two rounds, of 50 steps each. The answer goes on the window | 176 |
-| `ADI` | `$0282`: [above](#one-instruction-from-its-fetch-to-the-next) | 45 |
-| `SRO 3` | `$0BAB`. The byte after the code is 3: X = `$DD12` + 6. The number comes off the window and goes to X, by way of the page `$FF00` | 83 |
-| | | **433** |
+| `SLDO 3` | `$0AEA`. `GL` + 6 = `$18`, and with `GH`, which MAR stands on, `LMP` makes it `$DD18`. The byte there goes in the window. The same for `$DD19` | 41 |
+| `SLDO 4` | `$0BEB`. The same with 8 | 41 |
+| `SLDO 4` | | 41 |
+| `MPI` | `$0F8F`. Both numbers off the window, into T and Y. Then as one does it by hand, in twos: Y's last bit is 1, so add T; halve Y, double T; and again until Y is 0. For 3 x 3 that is two rounds, of 50 steps each. The answer goes on the window | 174 |
+| `ADI` | `$0282`: [above](#one-instruction-from-its-fetch-to-the-next) | 43 |
+| `SRO 3` | `$0BAB`. The byte after the code is 3: X = `$DD12` + 6. The number comes off the window and goes to X, by way of the page `$FF00` | 76 |
+| | | **416** |
 
-433 steps are **59 microseconds.** The 8 steps that find the next p-code are in each row, 48 in all.
+416 steps are **56 microseconds.** The 6 steps that find the next p-code are in each row, 36 in all.
 
 ## How a procedure finds its caller's variables
 
@@ -314,11 +313,11 @@ Where is `COUNT` when `INNER` runs? Not at a fixed address: every call of `OUTER
 ```
 
 The compiler knows how deep each procedure stands. `INNER` is one level inside of where `COUNT` is, and `COUNT` is word 1 there. So it writes `LOD 1,1`: *go one link out, and load word 1.* The ROM takes the running frame's address, `ML,MH` - 10, which is `$DCF0`. As often as
-the first number says, it reads the two bytes there and has the next frame out. Once: `$DCFE`. Then 10 + 2 x 1 more: `$DD0A`, and there is the 7. **208 steps,** against 45 for a variable of its own.
+the first number says, it reads the two bytes there and has the next frame out. Once: `$DCFE`. Then 10 + 2 x 1 more: `$DD0A`, and there is the 7. **158 steps,** against 41 for a variable of its own.
 
 When `OUTER` is called from a procedure that is itself deep inside, the ROM has to work the static link out: it goes out from the running frame as many links as the two levels differ. That is not the caller's frame, which is why there are two links.
 
-A call does this and more: the parameters from the window into the new frame, room for the variables, six words of links, and the called procedure's table, which says how much of each. It is the dearest thing that the p-machine does: about 940 steps to call one and 290 to return, 170 microseconds.
+A call does this and more: the parameters from the window into the new frame, room for the variables, six words of links, and the called procedure's table, which says how much of each. It is the dearest thing that the p-machine does: for `INNER`, which has no parameters, 750 steps to call it and 230 to return, 133 microseconds.
 
 ## The terminal
 
@@ -353,36 +352,36 @@ From `python3 tools/test_pascal.py speed`, in this machine's own steps at 7.3728
 
 | | |
 |---|---|
-| Reset to the command line | 1.5 s |
+| Reset to the command line | 1.4 s |
 | The editor, with a text in it | 1.0 s |
 | `R` for the program above, up to its last line | 2 s |
-| Compiling `LIFE`, 84 lines | 3.6 s |
-| **The compiler compiling itself, 6,577 lines** | **136 s: 2,905 lines a minute** |
-| The same with its text as it came, which has `$S+` | 200 s: 1,970 lines a minute |
-| P-codes a second | 72,000 in the compiler, 95,000 in `SIEVE` |
-| `SIEVE`, BYTE's ten turns of September 1981 | 59.5 s |
-| `QUEENS`, all 92 ways, and printing them | 7.8 s |
+| Compiling `LIFE`, 84 lines | 3.5 s |
+| **The compiler compiling itself, 6,577 lines** | **130 s: 3,045 lines a minute** |
+| The same with its text as it came, which has `$S+` | 194 s: 2,033 lines a minute |
+| P-codes a second | 75,000 in the compiler, 114,000 in `SIEVE` |
+| `SIEVE`, BYTE's ten turns of September 1981 | 49.8 s |
+| `QUEENS`, all 92 ways, and printing them | 7.4 s |
 
 The parts of `BENCH`. 1 to 7 are Rugg and Feldman's benchmarks for BASIC, in Pascal, each with all that came before it:
 
 | | Times | | Steps for one |
 |---|---|---|---|
-| 1 `FOR` | 10,000 | 0.66 s | 483 |
-| 2 `REPEAT` | 10,000 | 0.62 s | 457 |
-| 3 `K DIV K * K + K - K` | 10,000 | 2.48 s | 1,827 |
-| 4 `K DIV 2 * 3 + 4 - 5` | 10,000 | 3.05 s | 2,247 |
-| 5 and a procedure | 10,000 | 4.42 s | 3,261 |
-| 6 and `FOR L := 1 TO 5` | 1,000 | 0.80 s | 5,864 |
-| 7 and `M[L] := N` | 1,000 | 1.14 s | 8,394 |
-| 8 Reals: one each of `+ - * /` | 1,000 | 1.09 s | 8,030 |
-| 9 `SIN(X)` | 100 | 0.43 s | 32,021 |
-| 10 `FIB(16)`, which is 3,193 calls | 1 | 0.80 s | 5,927,990 |
-| 11 `C IN ['A'..'Z']` | 1,000 | 0.23 s | 1,715 |
-| 12 `WRITELN` of a line | 100 | 0.47 s | 34,762 |
+| 1 `FOR` | 10,000 | 0.62 s | 455 |
+| 2 `REPEAT` | 10,000 | 0.58 s | 426 |
+| 3 `K DIV K * K + K - K` | 10,000 | 2.40 s | 1,771 |
+| 4 `K DIV 2 * 3 + 4 - 5` | 10,000 | 2.97 s | 2,191 |
+| 5 and a procedure | 10,000 | 4.30 s | 3,170 |
+| 6 and `FOR L := 1 TO 5` | 1,000 | 0.76 s | 5,604 |
+| 7 and `M[L] := N` | 1,000 | 1.08 s | 7,994 |
+| 8 Reals: one each of `+ - * /` | 1,000 | 1.06 s | 7,795 |
+| 9 `SIN(X)` | 100 | 0.42 s | 31,038 |
+| 10 `FIB(16)`, which is 3,193 calls | 1 | 0.78 s | 5,732,980 |
+| 11 `C IN ['A'..'Z']` | 1,000 | 0.23 s | 1,704 |
+| 12 `WRITELN` of a line | 100 | 0.45 s | 33,174 |
 
 ### Where the steps go
 
-The compiler at work on itself, without `$S+`: 9.74 million p-codes, 1,042 million steps, 107 for each. This table and the next are from before the instructions `LMPA` and `LMPD`. With them the same work takes 3% less, 103 for each p-code, and the shares are much the same.
+The compiler at work on itself, without `$S+`: 9.74 million p-codes, 1,042 million steps, 107 for each. This table and the next are from before the instructions `LMPA`, `LMPD`, `NXA` and `NXD`. With them the same work takes 8% less, 98 for each p-code, and the shares are much the same.
 
 | | How often | | Steps for one | Of all steps |
 |---|---|---|---|---|
@@ -424,7 +423,7 @@ Asked of the same run, where 393 million instructions took 2.65 steps each:
 
 ## Sizes
 
-15,299 bytes of the ROM's 16,384. 1,085 are free, in small pieces.
+14,813 bytes of the ROM's 16,384. 1,571 were free, in small pieces. (The table is from before `NXA` and `NXD`, which made the p-codes shorter. It is **14,569 bytes now, and 1,815 are free.**)
 
 | | Bytes |
 |---|---|

@@ -579,6 +579,7 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see NOP)
         LDA #$22                ; flow control on: with 8 characters waiting, the UART tells
         STA MCR                 ;   the terminal to stop
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         INCLUDE ../../shared/z80-start.asm
         STC DIRTY,#0
         CALL LOADSYS
@@ -657,7 +658,7 @@ LOADSYS1:
 ; ---- No card, or not one with CP/M: say so, wait for a key, and try again
         LOOSE
 NOCARD: AT  SDBUF
-        TEXT "\r\nCard?\0"
+        TEXT "Card?\r\n\0"
         CALL SAY
 BOOTKEY:
         LDA LSR

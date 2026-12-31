@@ -23,11 +23,13 @@ import re
 import sys
 
 import places
+import steps
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
 
-LMPD = {0x55: 5, 0x56: 3, 0x57: 0}      # LMPD JNC, LMPD JNZ and LMPD: the code, and the number of its condition
+# each code: how gal/steps.txt writes its instruction, and its F, which is a function or a condition
+CODES = [(c[0].written, c[1]) if c else (None, None) for c in steps.by_code()]
 
 
 class Machine:
@@ -89,6 +91,18 @@ class Machine:
         a, cy = self.a, self.cy
         return (True, cy or a == 0, a == 0, a != 0, cy == 1, cy == 0, a >= 128, a < 128)[c]
 
+    def follow(self):
+        """LMP: the byte at MAR is the page, and A the low half. Its second step"""
+        self.high(self.read(self.mar))
+        self.low(self.a)
+        self.steps += 1
+
+    def take(self):
+        """LDA M+, as the last step of another instruction"""
+        self.a = self.read(self.mar)
+        self.on()
+        self.steps += 1
+
     def opS(self, f):
         """The byte at MAR and A are worked on, and the answer goes to both. INC and DEC stand where LDAS and ANDS would."""
         byte = self.read(self.mar)
@@ -121,119 +135,67 @@ class Machine:
     def goes(self):
         """If the next instruction is a DISP or an LMPD, and it will jump: the address of the byte that it jumps by. If not, None."""
         op = self.rom[self.pc]
-        if op >> 3 == 8 and self.holds(op & 7):
+        name, f = CODES[op]
+        if name == 'DISP' and self.holds(f):
             return self.mar
-        if op in LMPD and self.holds(LMPD[op]):
+        if name in ('LMPD', 'LMPD JNZ', 'LMPD JNC') and self.holds(f):
             return self.ram[self.mar] << 8 | self.a
+        if name == 'NXD i':                                 # (over the end of a page it does not jump)
+            low = self.ram[0xFE08 | op & 7] + 1 & 255
+            return self.ram[0xFE09 + (op & 7)] << 8 | low if low else None
         return None
 
     def step(self):
-        """One instruction of the real machine. The codes are those of docs/cheat-sheet.md, in its order."""
+        """One instruction of the real machine, by its name in gal/steps.txt."""
         op = self.fetch()
-        group, f, r = op >> 3, op & 7, op & 15
+        name, f = CODES[op]
         self.steps += 2
-        if op >= 0x80:                                      # the first digit is the instruction, the second the register
-            digit = op >> 4
-            self.cell(r)
-            if digit == 0x8 or digit == 0xE and r < 8:      # LDA r, XOR v
-                self.alu(0 if digit == 8 else 3, self.read(self.mar))
-                self.on()
-            elif digit == 0x9:                              # STA r
-                self.write(self.mar, self.a)
-                self.on()
-            elif digit in (0xA, 0xB) or digit == 0xF and r < 8:     # INC r, ADDS r, ADCS v
-                self.opS({0xA: 0, 0xB: 4, 0xF: 5}[digit])
-                self.on()
-                self.steps += 1
-            elif digit == 0xC:                              # LML r,#p
-                self.low(self.read(self.mar))
-                self.high(self.fetch())
-                self.steps += 1
-            elif digit == 0xD and r < 8:                    # STC v,#n
-                self.write(self.mar, self.fetch())
-                self.on()
-            elif digit == 0xD:                              # LML i
-                self.low(self.read(self.mar))
-            elif digit == 0xE:                              # POP i
-                self.opS(1)
-                self.low(self.a)
-                self.a = self.read(self.mar)
-                self.steps += 2
-            else:                                           # STA (i)
-                self.low(self.read(self.mar))
-                self.write(self.mar, self.a)
-                self.steps += 1
-        elif group == 0:                                    # op A. LDA A is SHR A
+        what, _, on_what = (name or '').partition(' ')
+        if on_what in ('r', 'v', 'i', 'v,#n', 'r,#p'):      # the register's number is in the code. NXA and NXD have only 8 to 15
+            self.cell(8 | op & 7 if what in ('NXA', 'NXD') else op & 15)
+        elif 'cell' in on_what or name in ('CALL X', 'RET X'):      # and a cell's is the next byte
+            self.cell(self.fetch())
+            self.steps += name != 'LDM cell'
+
+        if name == 'op A':                                  # LDA A is SHR A
             self.alu(f, self.a, shift=True)
-        elif group == 1:                                    # op #n
+        elif name == 'op #n':
             self.alu(f, self.fetch())
-        elif group == 2:                                    # op M+
+        elif name == 'op cell':
+            self.alu(f, self.read(self.mar))
+        elif name in ('op M+', 'LDA r', 'XOR v'):
             self.alu(f, self.read(self.mar))
             self.on()
-        elif group == 3:                                    # op cell
-            self.cell(self.fetch())
-            self.alu(f, self.read(self.mar))
-            self.steps += 1
-        elif group in (4, 5):                               # opS cell, opS M+, and INC and DEC
-            if group == 4:
-                self.cell(self.fetch())
+        elif what in ('opS', 'INC', 'ADDS', 'ADCS'):
             self.opS(f)
-            if f == 1:
-                self.low(self.a)
-            else:
-                self.on()
-            self.steps += 6 - group
-        elif group == 6:                                    # a long jump
-            to = self.fetch() << 8 | self.fetch()
-            if self.holds(f):
-                self.pc = to & 0x3FFF
+            self.on()
             self.steps += 1
-        elif group == 7:                                    # a short one
-            to = (self.pc & 0x3F00) | self.fetch()
-            if self.holds(f):
-                self.pc = to
-        elif group == 8:                                    # DISP
-            self.disp(f)
-        elif group == 9:                                    # LML x, and LML x,#p
-            if f & 3 == 3:
-                self.cell(self.fetch())
-                self.steps += 1
-            self.low(self.a if f & 3 == 0 else self.fetch() if f & 3 == 1 else self.read(self.mar))
-            if f & 4:
-                self.high(self.fetch())
-                self.steps += 1
-        elif op == 0x50:                                    # LMH A
-            self.high(self.a)
-        elif op == 0x51:                                    # LMH #n
-            self.high(self.fetch())
-        elif op == 0x52:                                    # LMH M+
-            self.high(self.read(self.mar))
-        elif op == 0x53:                                    # LDM cell
-            self.cell(self.fetch())
-        elif op in (0x54, 0x55, 0x56, 0x57, 0x5C):          # LMP. And LMPD JNC, LMPD JNZ, LMPD and LMPA, which run on
-            self.high(self.read(self.mar))
+        elif what == 'DEC':
+            self.opS(1)
             self.low(self.a)
             self.steps += 1
-            if op == 0x5C:                                  # into LDA M+
-                self.a = self.read(self.mar)
-                self.on()
-                self.steps += 1
-            elif op != 0x54:                                # into DISP
-                self.disp(LMPD[op])
-                self.steps += 1
-        elif op == 0x58:                                    # STA M+
+        elif what == 'POP':
+            self.opS(1)
+            self.low(self.a)
+            self.a = self.read(self.mar)
+            self.steps += 2
+        elif name in ('STA M+', 'STA r'):
             self.write(self.mar, self.a)
             self.on()
-        elif op == 0x59:                                    # STI #n
-            self.write(self.mar, self.fetch())
-            self.on()
-        elif op == 0x5A:                                    # INM
-            self.on()
-        elif op == 0x5B:                                    # STA cell
-            self.cell(self.fetch())
+        elif name == 'STA cell':
+            self.write(self.mar, self.a)
+        elif name in ('STA (i)', 'STA (cell)'):
+            if name == 'STA (i)':
+                self.cell(op & 15)
+            self.low(self.read(self.mar))
             self.write(self.mar, self.a)
             self.steps += 1
-        elif op == 0x5D:                                    # a block: up to and with a 0
+        elif name in ('STI #n', 'STC v,#n', 'STC cell,#n', 'STC cell,#a,#b'):
+            for i in range(2 if name.endswith('#b') else 1):
+                self.write(self.mar, self.fetch())
+                self.on()
+                self.steps += i
+        elif name == 'block':                               # bytes up to and with a 0
             self.steps -= 1
             byte = 1
             while byte:
@@ -241,35 +203,60 @@ class Machine:
                 self.write(self.mar, byte)
                 self.on()
                 self.steps += 1
-        elif op == 0x5F:                                    # STA (cell)
-            self.cell(self.fetch())
-            self.low(self.read(self.mar))
-            self.write(self.mar, self.a)
-            self.steps += 2
-        elif op in (0x60, 0x61):                            # STC cell
-            self.cell(self.fetch())
-            for _ in range(op - 0x5F):
-                self.write(self.mar, self.fetch())
-                self.on()
+        elif name == 'Jcc label':
+            to = self.fetch() << 8 | self.fetch()
+            if self.holds(f):
+                self.pc = to & 0x3FFF
+            self.steps += 1
+        elif name == 'Jcc label (short)':
+            to = (self.pc & 0x3F00) | self.fetch()
+            if self.holds(f):
+                self.pc = to
+        elif name == 'DISP':
+            self.disp(f)
+            self.steps -= 1                                 # (disp counts its own step)
+        elif what == 'LML':
+            self.low(self.a if on_what.startswith('A') else self.fetch() if on_what.startswith('#n') else self.read(self.mar))
+            if on_what.endswith('#p'):
+                self.high(self.fetch())
                 self.steps += 1
-        elif op == 0x62:                                    # CALL
-            self.cell(self.fetch())
+        elif what == 'LMH':
+            self.high(self.a if on_what == 'A' else self.fetch() if on_what == '#n' else self.read(self.mar))
+        elif name in ('LDM cell', 'INM'):
+            if name == 'INM':
+                self.on()
+        elif what in ('LMP', 'LMPA', 'LMPD'):
+            self.follow()
+            if what == 'LMPA':
+                self.take()
+            elif what == 'LMPD':
+                self.disp(f)
+        elif what in ('NXA', 'NXD'):
+            self.opS(0)
+            self.on()
+            self.steps += 1
+            if self.a:
+                self.follow()                               # (this counts one step of LMP's two, for the other is in its FETCH there)
+                self.steps += 1
+                if what == 'NXA':
+                    self.take()
+                else:
+                    self.disp(0)
+            else:                                           # over the end of a page: the high half counts too
+                self.opS(0)
+                self.mar = self.a << 8
+                self.steps += 2
+                self.take()
+        elif name == 'CALL X':
             for _ in range(2):
                 self.write(self.mar, self.fetch())
                 self.on()
             self.pc = self.fetch() << 8 | self.fetch()
-            self.steps += 4
-        elif op == 0x63:                                    # RET
-            self.cell(self.fetch())
+            self.steps += 3
+        elif name == 'RET X':
             self.pc = (self.read(self.mar) & 0x3F) << 8 | self.read(self.mar + 1)
             self.mar += 2
-            self.steps += 2
-        elif op == 0x64:                                    # POP cell
-            self.cell(self.fetch())
-            self.opS(1)
-            self.low(self.a)
-            self.a = self.read(self.mar)
-            self.steps += 3
+            self.steps += 1
         else:
             raise SystemExit(f'${op:02X} at ${self.pc - 1:04X} is no instruction')
 

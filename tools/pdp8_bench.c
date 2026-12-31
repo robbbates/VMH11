@@ -126,7 +126,7 @@ static void say_state(const char *who, const state *m) {
 }
 /* The machine is at a step's end. Does an instruction of the PDP-8 begin? */
 static int begins(void) {
-    if (s == DISP_LOW && jump_taken() && mar < 0xE000) return 1;
+    if (s == DISP && jump_taken() && mar < 0xE000) return 1;
     return s == FETCH && pc == c_F7GO;
 }
 

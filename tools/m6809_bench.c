@@ -27,7 +27,7 @@
    ROM's own RAM, from PRIVATE to $FF00.
 
    Where is one instruction done and the next begun? The ROM goes to every instruction with DISP, and to
-   nothing else (6809.asm, at its top). So the second step of a DISP that jumps is the start of an
+   nothing else (6809.asm, at its top). So the last step of a DISP that jumps is the start of an
    instruction: the 6809's PC is in the cells PCL and PCH, and MAR is on the code. The ROM's calls, the
    code $01, are not done by the reference: after one, it takes the ROM's registers as they are.
 
@@ -299,7 +299,7 @@ static int run_cmd(int argc, char **argv) {
                 rx_ready = 1; rx_byte = keys[key_at++];
             }
         }
-        if (s == DISP_LOW && jump_taken()) boundary(ram[mar]);
+        if (s == DISP && jump_taken()) boundary(ram[mar]);
         step();
     }
     fwrite(out, 1, out_len, stdout);
@@ -378,7 +378,7 @@ static int run_flex(int argc, char **argv) {
         if (unpatch && s == FETCH && pc == unpatch) {     /* FLEX as its own code reads files: the calls 10 and 11 taken out */
             ram[0xD1D4] = 0x8D; ram[0xD1D5] = 0x0D; ram[0xD47B] = 0x7D; ram[0xD47C] = 0xCC;
         }
-        if (s == DISP_LOW && jump_taken()) boundary(ram[mar]);
+        if (s == DISP && jump_taken()) boundary(ram[mar]);
         if (by_address) { prof_steps[s == FETCH ? pc : at]++; if (s == FETCH) prof_times[pc]++; }
         if (watch && s == FETCH && pc == watch && watched++ < 4000)
             fprintf(stderr, "watch: A=%02X TRK=%02X SEC=%02X HP=%02X LP=%02X\n", a, cell(C("TRK")), cell(C("SEC")), cell(C("HP")), cell(C("LP")));
@@ -443,7 +443,7 @@ static int run_fuzz(int argc, char **argv) {
     for (unsigned i = 0; i < 65536; i++) ram[i] = rand();
     pc = mar = a = cy = speed_mode = rx_ready = lcr = 0;        /* power on, so that the ROM sets its UART */
     s = FETCH;
-    while (!(s == DISP_LOW && jump_taken())) if (no_flex(), step(), steps > 2000000) { fprintf(stderr, "WRONG: the ROM does not start\n"); return 1; }
+    while (!(s == DISP && jump_taken())) if (no_flex(), step(), steps > 2000000) { fprintf(stderr, "WRONG: the ROM does not start\n"); return 1; }
     memcpy(rmem, ram, 65536);
     for (; done < count; done++) {
         state start;
@@ -480,7 +480,7 @@ static int run_fuzz(int argc, char **argv) {
         int halted = 0;
         for (int n = 0; ; step()) {
             if (s == FETCH && pc == halt) { halted = 1; break; }
-            if (s == DISP_LOW && jump_taken() && ++n == 2) break;
+            if (s == DISP && jump_taken() && ++n == 2) break;
             if (steps - t0 > 2000000) {
                 fprintf(stderr, "WRONG: %02X %02X %02X %02X %02X %02X at %04X never ends\n", code[0], code[1], code[2], code[3], code[4], code[5], at);
                 return 1;

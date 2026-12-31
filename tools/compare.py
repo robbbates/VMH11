@@ -98,7 +98,7 @@ if __name__ == '__main__':
         # The editor clears the program at power-on, and keeps it after a reset. It tells the two
         # apart by its own table of handlers, so put the two bytes it looks at in RAM: then it
         # takes this for a reset, and the program that is put in RAM here stays.
-        kept = [(0x100 + ord('!'), symbols['H_STORE'] & 255), (0x100 + ord('"'), symbols['H_QUOTE'] & 255)]
+        kept = [(symbols['MARK'], ord('8')), (symbols['MARK'] + 1, ord('S'))]
         texts = (b'1i! 1( i@# " "$ i@1+:i! 11<)', b'[F :1>( :1-F* 0)] 7F#', b'7~ 2/%#" "$# 300 300*# 5x! 3x^#',
                  b'0( "(]" 1#)" "$ 1("x)"$0) 9{1}+#', b'4_x! 258x@! x@,# x@1+,# 65x@. x@@# 12345~#')
         jobs += [('b8script', (n, 'b8script', '\x07', 30000, text + b'\0', prog, kept)) for n, text in enumerate(texts)]     # Ctrl-G: the editor runs it

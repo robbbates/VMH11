@@ -4,7 +4,6 @@
 ;  How to read an operand:
 ;     #n      the next byte of the program. #-2 is the byte that adds as -2 does: $FE
 ;     #>name  the page of an address, and #<name its low byte
-;     #@name  the one byte that DISP jumps to a handler by (see the table, at POWERON)
 ;     name    a cell in page $FE. (docs/cheat-sheet.md has every instruction, its bytes and steps)
 ;     name+   the same, for a register, one of the first 16 cells. MAR ends on the cell after it, and
 ;             the line after makes use of that. Without the + MAR stays on the cell, as far
@@ -20,7 +19,9 @@
 ;  LMP        load both from a pointer: the high half from the cell MAR is on, the low half
 ;             from A. So LDA TL+ and LMP point MAR where T points
 ;  LMPA       LMP, and then LDA M+: A = the byte that the pointer points at. It is one
-;             instruction, a byte and a step less than the two. LMPD is LMP and then DISP
+;             instruction, a byte and a step less than the two
+;  NXA IPL    the next character: IP goes up by 1, all 16 bits of it, and A = the byte there. MAR is
+;             behind that byte then, and the carry stays as it was
 ;  STI #n     store a constant at M+. (The assembler makes a row of these one block
 ;             store, where the row has a 0 to end it, and LDM cell with STI one STC.
 ;             The bytes stored, MAR and A come out the same: docs/instruction-set.md.)
@@ -40,13 +41,18 @@
 ;             assembler sees to that. JZ label= is always the long one
 ;  TWINS      not an instruction: a row of labels that do the same. A jump to the first goes
 ;             to the one that is in the jump's own page
-;  DISP       jump to the place that the RAM byte at MAR names: both halves of a jump
-;             from one byte. Its low five bits are the page, and all of it the low byte
-;  PLACE      not an instruction: the next one starts at a place that DISP can reach.
-;             Such places are 32 bytes apart, so some bytes before it may go unused
-;  LOOSE      not an instruction: the piece from here to its first JMP or RET is only
-;             ever jumped to or called, so the assembler may put it into bytes that a
-;             PLACE would leave unused. The listing shows where each piece went
+;  LMPD       MAR = what a pointer says, as LMP does it, and then jump to the place that the byte there
+;             names: both halves of a jump from one byte. Its low five bits are the page, and all of
+;             it the low byte. MAR is behind that byte then
+;  NXD IPL    NXA IPL and LMPD's jump in one, in 6 steps: the next character, and on at its place. If IP
+;             has gone into its next page there was no step left for the jump, and it goes on with the
+;             line behind it: once in 256 characters
+;  PLACE $2B  not an instruction: what follows, up to its first jump away, stands at the place of the
+;             character $2B, which is $0B2B. Each of the 256 has such a place, 32 bytes long. What does
+;             not fit goes on somewhere else, and the assembler puts the jump in
+;  LOOSE      not an instruction. Everything that is at no place is in pieces that are only ever jumped
+;             to or called. The assembler puts them into what the places leave unused. The listing
+;             shows where each piece went. LOOSE EACH says that any piece may stand anywhere
 ;  CALL X     call X: one instruction of 6 bytes. The address to come back to goes into
 ;             X's own two cells, and A is left alone.   CALL X,Y   call X, but have it
 ;             return to Y. (Which two cells those are, the assembler decides: see RETURNS)
@@ -59,8 +65,9 @@
 ;     in a word's cell and in an event's cell. { and } add and take off the one.
 ;   - T, the top of the data stack, is in two registers. The rest of the stack is in page $FE,
 ;     each cell with its high byte first, so that POP gives the low one first.
-;   - A handler starts with A = its character, and ends with JMP NEXT. (The busiest
-;     end with NEXT itself, written out: the macro DONE.)
+;   - The character is the address of its handler, so no handler is told which one it is: there is one
+;     for each letter and each digit. MAR is on the character behind it. It ends with NEXT, written
+;     out, the macro DONE, or with JMP NEXT if it is seldom run.
 ; ============================================================
 
 ; ---- page $FE: cells ----
@@ -130,7 +137,7 @@ ENL     = $E9           ;   the number of the line that Ctrl-E brought in, or 0
 ENH     = $EA
 UL      = $EB           ;   U: the program's NUL, which a utility's text comes after
 UH      = $EC
-KEEP    = $ED           ;   reset: 0 if this ROM's table was still in RAM
+KEEP    = $ED           ;   reset: 0 if this ROM's mark was still in RAM
 ALL     = $EE           ;   not 0 while a whole line is being shown
 ; The card's cells. Most share the cells of things that only a running program uses: the
 ; events, the heap's top, V and a sign.
@@ -165,8 +172,8 @@ LCR     = $FB           ; bit 7 is the speed switch
 MCR     = $FC           ; flow control: the UART's own, on RTS and CTS
 LSR     = $FD           ; bit 0 = a character is waiting, bit 5 = ready to send
 MSR     = $FE           ; bit 7 = the card's data line, upside down
-; ---- page 1: for each of 256 characters, the byte that DISP jumps to its handler by
-; ---- page 2: the same table, for the character after a digit: a digit there goes to H_DIGIT
+; ---- page 1: two bytes, this ROM's mark. The rest of it is free, and so is page 2
+MARK    = $0100
 ; ---- page 3: $82 to $B5 the words A to Z, $C2 to $F5 the variables a to z, at 2 x the letter
 LET     = $0382
 ; ---- page 3, below the letters: what the editor says about the card
@@ -222,34 +229,39 @@ VFLAGS  = $0070         ; version 0, CPU 7 (this machine), unchecked
 MSLOOP  = 244
 
 ; ---- macros ----
-        MACRO FETCHA            ; the next character, first half: step IP's low half.
-        INC IPL                 ;   \1 is where to go when it wraps round to 0. A = IPL now,
-        JZ  \1                  ;   and MAR is on the cell after it, which is IPH
+; How a command ends. There are three ways:
+;    DONEF, DONE    IP is on the command: to the next character. 6 steps
+;    PAST           the character behind the command is done too, as @ in x@. 9 steps
+;    JUMPED         IP was set anew, by a word call or a loop. 7 steps
+; Why JUMPED is not DONE: an LMPD with a condition listens. It does not jump while somebody knocks at the
+; machine's /IRQ, on the expansion header. NXD does not listen. So PAST listens and JUMPED listens, and every
+; loop has one of them. Nothing knocks yet: NEXTP takes it that IP went into its next page.
+        MACRO DONEF
+        NXD IPL
+        LDA IPL+                ; once in 256 times: IP is right, and only the jump is left to do
+        LMPD
         ENDM
-        MACRO FETCHB            ; second half: A = the character
-        LMPA                    ; MAR high = the cell MAR is on, IPH, and MAR low = A, IPL
+        MACRO PAST
+        LDA #2
+        ADDS IPL                ; (A = IPL now, and MAR is on the cell after it, which is IPH)
+        LMPD JNC
+        JMP NEXTP
         ENDM
-        MACRO FETCHC            ; one time in 256: step IPH too, and then back to \1, which wants
-        INC IPH                 ;   A = IPL and MAR on IPH, as FETCHA left them.
-        LDA IPL+                ;   (X+ is the register's own form: MAR ends on the cell after X)
-        JMP \1
+        MACRO JUMPED
+        INC IPL                 ; (the same)
+        LMPD JNZ
+        JMP NEXTP
         ENDM
-        MACRO DOCMD             ; do the command in A: jump to its handler. Its place is in
-        LML A,#1                ;   the table in page 1, at the character
-        DISP
-        ENDM
-        MACRO DONEF             ; a command is over, and the stacks need no test: NEXTF, written
-        FETCHA NEXTC            ;   out here. It is 3 steps less than a jump to it
-        FETCHB
-        DOCMD
-        ENDM
-        MACRO DONE              ; a command is over: NEXT, written out here, test and all
+        MACRO TESTED            ; checked: is a stack too full? See NEXT
         IF CHECKED
         LDA DSP+                ; (MAR goes on to the cell after DSP, which is RSP)
         OR  M+
         SUB #STACK+$81
         JNC NEXTS
         ENDIF
+        ENDM
+        MACRO DONE              ; NEXT, written out here, test and all
+        TESTED
         DONEF
         ENDM
         MACRO DONEP             ; the same just after a PUSHT, which leaves A = DSP and MAR on RSP
@@ -273,8 +285,8 @@ MSLOOP  = 244
         ENDM
 ; A checked build tests the data stack where a command takes from it, and nowhere else:
 ; a command that takes nothing pays nothing. NEED1 and NEED2 stand first in a command that
-; takes one cell or two. (After them A is no longer the command's character. None of those
-; commands looks at it.) In an unchecked build they are nothing.
+; takes one cell or two. (After them MAR is no longer on the character behind the command. None
+; of those commands looks at it.) In an unchecked build they are nothing.
         IF CHECKED
         MACRO NEED1
         LDA DSP
@@ -327,66 +339,80 @@ MSLOOP  = 244
         STA IPL
         ENDM
 
-; ============================================================
-;  The first byte of the ROM. The handlers come next, the busiest first: a jump inside a page
-;  is a byte and a step less, so those that jump to each other stand in the same page, and a
-;  page has eight places. How the ROM starts, and the editor, come after them.
-; ============================================================
-RESET:  JMP POWERON
+        LOOSE EACH              ; (every piece that is at no place may stand anywhere)
 
 ; ============================================================
 ;  The inner loop
 ; ============================================================
-; ; : drop. It stands here, just in front of the inner loop, so that it falls into the
-; loop and needs no jump to get there. Six other commands end with a drop and come here
-; for it (! . ' # { and x!).
-        PLACE
-H_SEMI: NEED1
+        PLACE $3B               ; ; : drop. Six other commands end with a drop and come here for
+H_SEMI: NEED1                   ;   it (. ' # { and the like)
 H_DROP: POPT
-        IF CHECKED
 ; Checked: has the last command overfilled a stack, or taken from the return stack when it
 ; was empty? Each pointer must be below the same limit, $C1. If the two ORed together are
 ; below it, then each one is: so one test does for both. If they are not, NEXTS looks at
 ; them one at a time, for the OR of two good pointers can be past the limit too.
-NEXT:   LDA DSP+        ; (MAR goes on to RSP)
-        OR  M+
-        SUB #STACK+$81
-        JNC NEXTS
-        ELSE
-NEXT    = NEXTF
-        JMP NEXTF       ; (the drop above ends here)
-        PLACE           ; (and DISP comes here for a character that does nothing)
-        ENDIF
-NEXTF:  FETCHA NEXTC    ; (an unchecked build has no test: NEXT is here)
-NEXT1:  FETCHB
-        DOCMD
+NEXT:   DONE
+NEXTF:  DONEF
+NEXTP:  INC IPH                 ; IP's low half went round to 0, or past it
+        LDA IPL+                ; (X+ is the register's own form: MAR ends on the cell after X)
+        LMPD
 
+; What does nothing: a space, and the ends of lines. These have their own, for programs are full of them
+        PLACE $20
+        DONE
+        PLACE $0A
+        DONE
+        PLACE $0D
+        DONE
+        OTHERS $01,$7F,H_NOP    ; every other character up to $7F that is no command
         IF CHECKED
-        PLACE
-H_NOP:  DONE            ; a character that does nothing: NEXT itself, written out here
+        OTHERS $80,$FF,H_X      ; and a byte from $80 up is an error
         ELSE
-H_NOP   = NEXTF         ; (an unchecked build has no test: the fetch itself)
+        OTHERS $80,$FF,H_NOP
         ENDIF
-; Three places that every handler can jump to, and hardly ever does. Each busy page has its own
-; way to them, so that those jumps are short: TWINS has the assembler take the one that is
-; in the jump's own page.
-        TWINS NEXTC,NEXTC1,NEXTC2,NEXTC3
-        TWINS UNDER,UNDER1,UNDER2,UNDER3
-        TWINS NEXTS,NEXTS0,NEXTS1,NEXTS2,NEXTS3
-NEXTC:  FETCHC NEXT1    ; IP's low half went round to 0
+H_NOP:  DONE
+
+; Two pieces that every handler can jump to, and hardly ever does. Each page has its own way to
+; them, so that those jumps are short: TWINS has the assembler take the one that is in the
+; jump's own page.
         IF CHECKED
 UNDER:  LDM DSP         ; a command wants more cells than there are. The report shows the data
         STI #STACK      ;   stack as empty
         LDA #'s'
         JMP ERR
+        MACRO WAYSTO            ; \1 is the page. (The characters ! to / are in pages 1 to 15, : to ? in 26 to 31)
+        TWINS UNDER,UNDER\1
+        TWINS NEXTS,NEXTS\1
+        LOOSE $\1
+UNDER\1:
+        JMP UNDER=
+        LOOSE $\1
+NEXTS\1:
+        JMP NEXTS=
+        ENDM
+        WAYSTO 00
+        WAYSTO 01
+        WAYSTO 02
+        WAYSTO 03
+        WAYSTO 04
+        WAYSTO 05
+        WAYSTO 06
+        WAYSTO 07
+        WAYSTO 08
+        WAYSTO 09
+        WAYSTO 0A
+        WAYSTO 0B
+        WAYSTO 0C
+        WAYSTO 0D
+        WAYSTO 0E
+        WAYSTO 0F
+        WAYSTO 1A
+        WAYSTO 1B
+        WAYSTO 1C
+        WAYSTO 1D
+        WAYSTO 1E
+        WAYSTO 1F
         ENDIF
-
-        LOOSE
-GETCH:  FETCHA GETCHC   ; the same fetch as a routine, for places that are not hot
-GETCH1: FETCHB
-        RET GETCH
-        LOOSE
-GETCHC: FETCHC GETCH1
 
         LOOSE
 PUSH:   PUSHT           ; and the push
@@ -401,26 +427,46 @@ POPTEST:
         RET POPTEST
 
 ; ============================================================
-;  0 to 9
+;  0 to 9. Each digit has its own handler, which looks at the character behind it: MAR is there.
+;  Most numbers have one digit, and it is written out here.
 ; ============================================================
-        PLACE
-H_NUM:  AND #$0F
-        STA CH
+        MACRO DIGIT             ; \1 its place, \2 the digit
+        PLACE \1
+        LDA M+                  ; is a digit behind it too?
+        SUB #'0'
+        SUB #10                 ; this borrows only from 0 to 9: from a digit
+        JC  TWO\2
+        PUSHT                   ; no: T = this one
+        STC TL,#\2,#0
+        DONEF
+        LOOSE
+TWO\2:  ADD #10*\2+10            ; yes: A = the two of them. (A was the second one less 10)
+        JMP NUM
+        ENDM
+        DIGIT $30,0
+        DIGIT $31,1
+        DIGIT $32,2
+        DIGIT $33,3
+        DIGIT $34,4
+        DIGIT $35,5
+        DIGIT $36,6
+        DIGIT $37,7
+        DIGIT $38,8
+        DIGIT $39,9
+        LOOSE WHOLE
+NUM:    STA CH
         PUSHT
         LDA CH
-        STA TL+         ; (MAR goes on to TH)
+        STA TL+                 ; (MAR goes on to TH)
         STI #0
-NUM1:   FETCHA NUMC
-NUM2:   FETCHB
-        LML A,#2        ; the next character's handler, by the table in page 2: H_DIGIT for one
-        DISP            ;   more digit, and any other character's own
-NUMC:   FETCHC NUM2
-        IF CHECKED
-NEXTS0: JMP NEXTS=
-        ENDIF
-        PLACE
-H_DIGIT:
-        SUB #'0'        ; one more digit of the number that T holds
+NUM1:   NXA IPL                 ; IP goes to the digit that T has already. And behind it?
+        LDA M+
+        SUB #'0'
+        SUB #10
+        JC  NUMD
+        DONEF
+        LOOSE WHOLE
+NUMD:   ADD #10                 ; one more digit of the number that T holds
         STA CH
         LDA TL          ; Most numbers are small. If T is below 25, then 10 T + digit is 249
         SUB #25         ;   at the most, and one byte is all there is to work out
@@ -436,7 +482,6 @@ H_DIGIT:
         ADD CH
         STA TL
         JMP NUM1
-        LOOSE
 NUMBIG: LDA TL          ; T = 10 T + digit.  First W = T = 2 T
         ADDS TL
         STA WL
@@ -462,81 +507,90 @@ NUMBIG: LDA TL          ; T = 10 T + digit.  First W = T = 2 T
         JMP NUM1
 
 ; ============================================================
-;  a to z: the address of a variable. Nearly always @, ! or ^ comes next, so look:
-;  doing the pair at once saves a push, a pop and a trip round the inner loop.
+;  a to z: the address of a variable. Nearly always @, ! or ^ comes next, so look: doing the
+;  pair at once saves a push, a pop and a trip round the inner loop. Every letter has its own
+;  handler, which knows its cell: page 3, at 2 x the letter. x@ is written out in each of
+;  them, for it is what programs do most. The rest is done at VAR, for all 26.
 ; ============================================================
-        PLACE
-H_VAR:  ADD A
-        STA CH          ; the cell is in page 3, at 2 x the letter
-        FETCHA VARC
-VAR2:   FETCHB
-        SUB #'@'
-        JNZ VAR3
-        PUSHT           ; x@ : T = the variable
+        MACRO VARIABLE          ; \1 the letter
+        PLACE \1
+        LDA M+                  ; the character behind the letter: MAR is there
+        STC CH,#2*\1            ; (that leaves A alone)
+        XOR #'@'
+        JNZ VAR
+        PUSHT                   ; x@ : T = the variable
         IF CHECKED
-        OR  M+          ; (A is DSP and MAR is on RSP: is that push one too many? The same test
-                        ;   as NEXT's)
-        SUB #STACK+$81
+        OR  M+                  ; (A is DSP and MAR is on RSP: is that push one too many? The same test
+        SUB #STACK+$81          ;   as NEXT's)
         JNC V_ALONE1
         ENDIF
         LML CH,#>LET
         LDA M+
         STA TL
-        LML CH,#>LET
-        INM
+        LML #2*\1+1,#>LET
         LDA M+
         STA TH
-        DONEF           ; (the stacks have just been tested)
-VAR3:
-        SUB #30
-        JZ  V_UPD       ; ^
-        ADD #61
-        JZ  V_STO       ; !
-        ADD #33         ; none of them. (What was taken off, added back: A is the character again)
-        STA D
-        PUSHT           ; just the address
+        PAST                    ; (the stacks have just been tested)
+        ENDM
+        VARIABLE $61            ; a
+        VARIABLE $62
+        VARIABLE $63
+        VARIABLE $64
+        VARIABLE $65
+        VARIABLE $66
+        VARIABLE $67
+        VARIABLE $68
+        VARIABLE $69
+        VARIABLE $6A
+        VARIABLE $6B
+        VARIABLE $6C
+        VARIABLE $6D
+        VARIABLE $6E
+        VARIABLE $6F
+        VARIABLE $70
+        VARIABLE $71
+        VARIABLE $72
+        VARIABLE $73
+        VARIABLE $74
+        VARIABLE $75
+        VARIABLE $76
+        VARIABLE $77
+        VARIABLE $78
+        VARIABLE $79
+        VARIABLE $7A            ; z
+        LOOSE WHOLE
+VAR:    XOR #'^'^'@'            ; (XOR twice with '@' takes it out again: A is 0 if it is a ^)
+        JZ  V_UPD
+        XOR #'!'^'^'
+        JZ  V_STO
+        PUSHT                   ; none of them: just the address
         LDA CH
         STA TL+
         STI #>LET
-        IF CHECKED
-        LDA DSP+        ; checked: the stacks are tested here as NEXT tests them, for the
-        OR  M+          ;   next command is on its way already and will not pass NEXT
-        SUB #STACK+$81
-        JNC V_BACK
-        ENDIF
-        LDA D           ; and the character that was fetched is the next command
-        DOCMD
-VARC:   FETCHC VAR2
-        IF CHECKED
-VALONE0:
-        JMP V_ALONE1=
-VBACK0: JMP V_BACK=
-        TWINS V_ALONE1,VALONE0
-        TWINS V_BACK,VBACK0
-        ENDIF
+        DONE
 
 ; ============================================================
 ;  The other busy ones: two words of arithmetic, the copy, a byte of memory, comparisons
 ; ============================================================
-        PLACE
+        PLACE $2B               ; +
 H_ADD:  NEED2
         POP DSP         ; the low byte
         ADDS TL
         POP DSP         ; and the high one (POP leaves the carry alone)
         ADCS TH
         DONE
-        PLACE
+        PLACE $3A               ; :
 H_DUP:  NEED1
         PUSHT
         DONEP
-        PLACE
+        PLACE $2D               ; -
 H_SUB:  NEED2
         POP DSP
         SUBS TL
         POP DSP
         SBBS TH
         DONE
-        PLACE
+        PLACE $2C               ; ,
 H_BAT:  NEED1
         LDA TL+         ; ,  one byte (MAR goes on to TH)
         LMPA            ; MAR = T
@@ -544,7 +598,7 @@ H_BAT:  NEED1
         STI #0
         DONE
 ; ---- comparisons leave -1 or 0 ----
-        PLACE
+        PLACE $3C               ; <
 H_LT:   NEED2
         LDA #$80        ; flipping both sign bits makes an unsigned compare
         XORS TH         ;   give the signed answer
@@ -554,12 +608,7 @@ H_LT:   NEED2
         XOR #$80
         SBB TH
         JMP FLAG        ; (the carry is on if it borrowed)
-NEXTC1: FETCHC NEXT1    ; this page's own ways to the three places that TWINS names
-        IF CHECKED
-UNDER1: JMP UNDER=
-NEXTS1: JMP NEXTS=
-        ENDIF
-        PLACE
+        PLACE $3E               ; >
 H_GT:   NEED2           ; a > b, where b is T and a is under it: a + (NOT b) runs past 65,535
         LDA #$FF        ;   only if a > b. So flip every bit of T. But then the two sign bits
         XORS TL         ;   have to be flipped as well, as in < : T's, flipped twice, stays
@@ -571,7 +620,7 @@ H_GT:   NEED2           ; a > b, where b is T and a is under it: a + (NOT b) run
         XOR #$80
         ADC TH
         JMP FLAG
-        PLACE
+        PLACE $3D               ; =
 H_EQ:   NEED2
         POP DSP
         XOR TL
@@ -587,24 +636,20 @@ FLAG:   LDA #0          ; the carry becomes the answer: 0 - 0 - carry is 0, or $
         DONE
 ; Checked: a pair is done at once only where the two commands, done one after the other,
 ; would have passed every test. Where one would not, the letter is done by itself, as it
-; was before pairs: its address goes on the stack, IP goes back onto the letter, and
+; was before pairs: its address goes on the stack, and
 ; NEXTS says what is wrong, or finds that nothing is and fetches the second command again.
         IF CHECKED
 V_ALONE:
-        CALL PUSH       ; the letter by itself: its address,
+        CALL PUSH       ; the letter by itself: its address. (IP is on the letter still)
 V_ALONE1:
         LDA CH
         STA TL+
         STI #>LET
-V_BACK: LDA #-1         ;   and IP back onto it
-        ADDS IPL
-        LDA #-1
-        ADCS IPH
         JMP NEXTS
         ENDIF
 
 ; ---- ( and ) ----
-        PLACE
+        PLACE $29               ; )
 H_CLOSE:                ; )
         NEED1
         LDA TL+
@@ -621,49 +666,41 @@ H_CLOSE:                ; )
         LML A,#RSTK
         LDA M+
         STA IPH
-        JMP POLL
+        POLLING
 CLOSEF: POPT            ; false: the block has completed
         LDA #-2
         ADDS RSP
-PASS:   CALL GETCH      ; pass over every block written directly after it
-        SUB #'('
+PASS:   NXA IPL         ; pass over every block written directly after it
+        XOR #'('
         JZ  PASS1
-        ADD #'('        ; (A is the character again)
-        DOCMD
+        LDA IPL+        ; anything else is the next command, and IP is on it
+        LMPD
 PASS1:
         IF CHECKED
         LDM OPN
         STI #')'
         ENDIF
         CALL SKIP,PASS
-NEXTC2: FETCHC NEXT1    ; this page's own ways to the three places that TWINS names
-        IF CHECKED
-UNDER2: JMP UNDER=
-NEXTS2: JMP NEXTS=
-        ENDIF
-        PLACE
+        PLACE $28               ; (
 H_OPEN: NEED1           ; (
         LDA TL+
         OR  M+          ; (MAR is on TH)
         JZ  OPENF
         POPT
 ENTER:  PUSHIP          ; true: push IP, the start of the block
-        JMP NEXT
+        DONE
 OPENF:  POPT
         IF CHECKED
         LDM OPN
         STI #')'
         ENDIF
         CALL SKIP       ; false: to the matching )
-ELSE:   FETCHA ELSEC    ; and if a ( follows directly, that block runs
-ELSE1:  FETCHB
-        SUB #'('
+ELSE:   NXA IPL         ; and if a ( follows directly, that block runs
+        XOR #'('
         JZ  ENTER
-        ADD #'('        ; (A is the character again)
-        DOCMD
-        LOOSE
-ELSEC:  FETCHC ELSE1
-        PLACE
+        LDA IPL+        ; anything else is the next command, and IP is on it
+        LMPD
+        PLACE $5C               ; \
 H_BREAK:                ; \
         NEED1
         CALL POPTEST
@@ -694,7 +731,7 @@ H_BREAK:                ; \
         JNC V_ALONE
         LDA DSP
         SUB #STACK+2
-        JC  UNDER
+        JC  V_ALONE             ; (no: then the letter is done by itself, and the ! finds it out, so that the report shows the !)
         ENDIF
         ENDM
         LOOSE
@@ -706,7 +743,8 @@ V_STO:  VTEST                   ; x!
         LML CH,#>LET
         INM
         STA M+
-        JMP H_DROP
+        POPT
+        PAST                    ; (the stacks have been tested)
 V_UPD:  VTEST
         LML CH,#>LET    ; x^  T = the cell + T, and that goes back in the cell
         LDA M+
@@ -718,26 +756,55 @@ V_UPD:  VTEST
         LML CH,#>LET
         INM
         STA M+
-        DONEF           ; (DSP is as it was, and the stacks have been tested)
+        PAST            ; (DSP is as it was, and the stacks have been tested)
 
 ; ============================================================
 ;  A to Z: call a word.  ] returns
 ; ============================================================
-        PLACE
-H_WORD: ADD A
-        STA CH
+; ---- the break key: looked at one time in 256, at a word call and a true )
+        MACRO POLLING
+        INC BK
+        JZ  POLLK
+        TESTED
+        JUMPED
+        ENDM
+        MACRO WORDCALL          ; \1 the letter. Each has its own handler, as the variables do
+        PLACE \1
         PUSHIP
-        LML CH,#>LET    ; IP = the word's cell
+        LML #2*\1,#>LET         ; IP = the word's cell
         LDA M+
         STA IPL
-        LML CH,#>LET
-        INM
+        LML #2*\1+1,#>LET
         LDA M+
         STA IPH
-; ---- the break key: looked at one time in 256, at a word call and a true ) ----
-POLL:   INC BK
-        JZ  POLLK
-        DONE
+        POLLING
+        ENDM
+        WORDCALL $41            ; A
+        WORDCALL $42
+        WORDCALL $43
+        WORDCALL $44
+        WORDCALL $45
+        WORDCALL $46
+        WORDCALL $47
+        WORDCALL $48
+        WORDCALL $49
+        WORDCALL $4A
+        WORDCALL $4B
+        WORDCALL $4C
+        WORDCALL $4D
+        WORDCALL $4E
+        WORDCALL $4F
+        WORDCALL $50
+        WORDCALL $51
+        WORDCALL $52
+        WORDCALL $53
+        WORDCALL $54
+        WORDCALL $55
+        WORDCALL $56
+        WORDCALL $57
+        WORDCALL $58
+        WORDCALL $59
+        WORDCALL $5A            ; Z
 POLLK:  CALL KEY
         JZ  NEXT
         STA HELD        ; a key: keep it for the next ?
@@ -761,18 +828,16 @@ SB2:    SUB #3          ; a second Ctrl-C always stops it
         ADD #3
         STA HELD        ; any other key is kept
         JMP RUNBRK
-NEXTC3: FETCHC NEXT1    ; this page's own ways to the three places that TWINS names
         IF CHECKED
-UNDER3: JMP UNDER=
-NEXTS3: JMP NEXTS=
 STOPPED = ERRB          ; a checked build says where it was stopped
         ELSE
 STOPPED = ENDING
         ENDIF
 
 ; ---- NUL: the end of the program, or an event's body coming back ----
-        PLACE
-H_END:
+        PLACE $00               ; NUL
+H_END:  LDA LCR         ; a reset comes here too, for PC is 0 then. It clears the UART's line control register,
+        JZ  POWERON     ;   and from POWERON on that is never 0
         IF EDITOR
         LDA MODE        ; the editor ran a line to have its number read
         SUB #1
@@ -842,7 +907,6 @@ NEXTS:  LDA DSP         ; NEXT's test found one stack to be past its limit, or b
         LOOSE
 OVER:   LDA #'S'
         JMP ERR
-        PLACE
 H_X:    LDA #'X'        ; a byte from $80 up, outside a string
         JMP ERR
         LOOSE
@@ -968,7 +1032,7 @@ RPT1:   INC WL          ; a line starts here: one more line, and no columns yet
 RPT9:   LDM XL
         STI #0
         STI #0
-RPT2:   CALL GETCH
+RPT2:   NXA IPL
         STA D
         INC XL          ; one more column
         JNZ RPT10
@@ -1089,9 +1153,9 @@ IPBACK: CALL RPOPW      ; and carry on where the program was
         STA IPH
         JMP NEXT
 
-        PLACE
+        PLACE $5D               ; ]
 H_RET:  POPIP           ; ]
-        JMP NEXT
+        DONE
 
 ; ---- start an event's body ----
         LOOSE
@@ -1159,7 +1223,7 @@ RPOPW:  DEC RSP         ; pop W, as POPIP pops IP
 ; ============================================================
 ;  The rest of arithmetic
 ; ============================================================
-        PLACE
+        PLACE $26               ; &
 H_AND:  NEED2
         POP DSP
         AND TL
@@ -1168,14 +1232,14 @@ H_AND:  NEED2
         AND TH
         STA TH
         JMP NEXT
-        PLACE
+        PLACE $7C               ; |
 H_OR:   NEED2
         POP DSP
         ORS TL
         POP DSP
         ORS TH
         JMP NEXT
-        PLACE
+        PLACE $7E               ; ~
 H_NEG:  NEED1
         CALL NEGT,NEXT
         LOOSE
@@ -1192,7 +1256,7 @@ NEGW:   LDA #0          ; W = 0 - W
         RET NEGW
 
 ; ---- * : P = W x T, a bit of T at a time ----
-        PLACE
+        PLACE $2A               ; *
 H_MUL:  NEED2
         POPW
         LDM PL
@@ -1200,6 +1264,8 @@ H_MUL:  NEED2
         STI #0
         LDA TH          ; Most numbers to multiply by are below 256: then T's high byte has
         JZ  MULS        ;   no bits to give, and a loop that leaves it alone does
+        JMP MUL1
+        LOOSE WHOLE
 MUL1:   LDA TH          ; shift T right; its lowest bit falls into carry
         ADD #0          ;   (adding 0 clears carry)
         SHR A
@@ -1223,7 +1289,8 @@ SETP:   LDA PL          ; T = P
         STA TL
         LDA PH
         STA TH
-        JMP NEXT
+        DONE
+        LOOSE WHOLE
 MULS:   LDA TL          ; The same loop, for a T below 256. (T = 0: P is 0 already)
         JZ  SETP
 MULS1:  LDA TL          ; shift its low byte right,
@@ -1246,6 +1313,7 @@ MULS2:  LDA WL          ;   W = 2 W
 ; ---- One byte through a division (UDIV, below, has the rest): WL = P and then WL's eight bits,
 ;      divided by V, for a V below 256. PL = the remainder. It stands here because a loop is
 ;      quicker when it does not run over the end of a page
+        LOOSE WHOLE
 DIV8:   LDM D           ; D counts the turns: up to 0, for INC D is 1 step less than DEC D
         STI #-8
 DIV81:  LDA WL          ; shift WL left. Its top bit goes into P, and a 0 comes in below
@@ -1266,14 +1334,14 @@ DIV84:  SUB VL          ; (the ninth bit is not in A, and need not be: what is l
 
 ; ---- / : ( a b -- q r ), toward zero, the remainder with a's sign ----
         IF CHECKED
-        PLACE
+        PLACE $2F               ; /
 H_DIV:  NEED2
         LDA TL+
         OR  M+          ; (MAR is on TH)
         JZ  ERRZ
         POPW            ; W = a, T = b
         ELSE
-        PLACE
+        PLACE $2F               ; /
 H_DIV:  POPW            ; W = a, T = b
         ENDIF
         LDA WH
@@ -1327,7 +1395,7 @@ DIV5:   LDA WL          ; the quotient goes under the remainder
 
 ; W = W / V, and P = the remainder, unsigned. It is done as on paper, a byte of W at a time:
 ; DIV8, above, takes one through, eight bits, and what is left over goes on to the next.
-        LOOSE
+        LOOSE WHOLE
 UDIV:
         IF CHECKED
         ELSE
@@ -1366,7 +1434,7 @@ UDIV0:  LDA WL
         ENDIF
 ; V is 256 or more. Then the quotient is below 256, and W's high byte is less than V: it is
 ; left over whole. So P starts as that byte, and only the low byte goes through.
-        LOOSE
+        LOOSE WHOLE
 UDIVV:  LDA WH
         STA PL+         ; (MAR goes on to PH)
         STI #0
@@ -1397,7 +1465,7 @@ UDIVV2: INC D
 ; ============================================================
 ;  The data stack
 ; ============================================================
-        PLACE
+        PLACE $25               ; %
 H_SWAP: NEED2
         POPW
         PUSHT
@@ -1405,8 +1473,8 @@ SETT:   LDA WL          ; T = W
         STA TL
         LDA WH
         STA TH
-        JMP NEXT
-        PLACE
+        DONE
+        PLACE $7B               ; {
 H_PARK: NEED1
         LDA TL          ; { : the return stack keeps one less than the address
         SUB #1
@@ -1415,7 +1483,7 @@ H_PARK: NEED1
         SBB #0
         STA WH
         CALL RPSHW,H_DROP
-        PLACE
+        PLACE $7D               ; }
 H_FETCH:                ; }
         CALL PUSH
         CALL RPOPW
@@ -1430,7 +1498,7 @@ H_FETCH:                ; }
 ; ============================================================
 ;  Memory
 ; ============================================================
-        PLACE
+        PLACE $40               ; @
 H_AT:   NEED1
         LDA TL+         ; @  (MAR goes on to TH)
         LMPA            ; MAR = T
@@ -1445,7 +1513,7 @@ H_AT:   NEED1
         DONE
 ; Storing through a pointer: A cannot hold the page and the byte at once. So T's
 ; page number is first left in page 4, at T's low address, where LMH M+ can fetch it.
-        PLACE
+        PLACE $21               ; !
 H_STORE:                ; !
         IF CHECKED
         NEED2
@@ -1465,7 +1533,7 @@ H_STORE:                ; !
         INM
         STA M+
         JMP H_DROP
-        PLACE
+        PLACE $2E               ; .
 H_BSTORE:               ; .
         IF CHECKED
         NEED2
@@ -1491,7 +1559,7 @@ STINC:  CALL STOREB     ; the same, and T moves on
         JNZ STINC1
         INC TH
 STINC1: RET STINC
-        PLACE
+        PLACE $5E               ; ^
 H_ADDTO:                ; ^  add to a cell and fetch
         IF CHECKED
         NEED2
@@ -1516,7 +1584,7 @@ H_ADDTO:                ; ^  add to a cell and fetch
         STA M+
         JMP SETT
         IF CHECKED
-        PLACE
+        PLACE $5F               ; _
 H_HEAP: NEED1
         LDA HPL         ; _  W = the heap's top, P = where it would move to
         STA WL
@@ -1545,7 +1613,7 @@ HEAP2:  LDA PL
         STA HPH
         JMP SETT
         ELSE
-        PLACE
+        PLACE $5F               ; _
 H_HEAP: LDA HPL         ; _  W = the heap's top, and the top moves by T
         STA WL
         ADD TL
@@ -1561,8 +1629,8 @@ H_HEAP: LDA HPL         ; _  W = the heap's top, and the top moves by T
 ;  Blocks
 ; ============================================================
 ; ---- [ : define a word, a variable, an event, or just give the address ----
-        PLACE
-H_DEF:  CALL GETCH
+        PLACE $5B               ; [
+H_DEF:  NXA IPL
         STA D
         LDA IPL         ; X = the address of the body
         ADD #1
@@ -1676,8 +1744,7 @@ SKIP:   LDA IPH
         RET SKIP
 SKMISS: LDM D           ; not there: read forward, counting brackets in D
         STI #0
-SK1:    FETCHA SKC      ; (the fetch written out, not called)
-SK2:    FETCHB
+SK1:    NXA IPL
         JZ  SKNUL       ; the text ran out
         SUB #'"'
         JZ  SKSTR
@@ -1697,7 +1764,7 @@ SKCLOSE:
         JMP SK1
 SKOPEN: INC D
         JMP SK1
-SKSTR:  CALL GETCH      ; step over a string whole
+SKSTR:  NXA IPL         ; step over a string whole
         IF CHECKED
         JZ  SKNUL
         ENDIF
@@ -1706,7 +1773,7 @@ SKSTR:  CALL GETCH      ; step over a string whole
         SUB #13         ; "/" and the character after it are a pair
         JNZ SKSTR
         IF CHECKED
-        CALL GETCH
+        NXA IPL
         JNZ SKSTR
 SKNUL:  LDA OPN         ; the text ran out. For \ that is the end of the program,
         JZ  ENDING      ;   and for ( and [ it is an error
@@ -1722,7 +1789,8 @@ SKDONE: LDA OPN         ; checked: is it the right kind of closer?
 SKDONE1:
         LDA KH
         ELSE
-        CALL GETCH,SKSTR
+        NXA IPL
+        JMP SKSTR
 SKNUL   = ENDING        ; the text ran out: the program ends
 SKDONE: LDA KH          ; remember it, if it started in the program text.
         ENDIF
@@ -1747,13 +1815,11 @@ SKDONE: LDA KH          ; remember it, if it started in the program text.
         INM
         STA M+
 SKEND:  RET SKIP
-        LOOSE
-SKC:    FETCHC SK2
 
 ; ============================================================
 ;  The console
 ; ============================================================
-        PLACE
+        PLACE $22               ; "
 H_QUOTE:                ; " : the address of the text, then step over it
         IF CHECKED
         LDA IPL         ; checked: the place of the quote, in case it is never closed
@@ -1768,8 +1834,9 @@ H_QUOTE:                ; " : the address of the text, then step over it
         LDA IPH
         ADC #0
         STA TH
-STR1:   FETCHA STRC     ; (the fetch written out, not called: a long text is all this loop)
-STR2:   FETCHB
+        JMP STR1
+        LOOSE WHOLE     ; (the loops that programs run through often are not to be cut in two)
+STR1:   NXA IPL
         IF CHECKED
         JZ  STR3
         ENDIF
@@ -1778,16 +1845,16 @@ STR2:   FETCHB
         SUB #13
         JNZ STR1
         IF CHECKED
-        CALL GETCH
+        NXA IPL
         JNZ STR1
 STR3:   JMP ERRQ
         ELSE
-        CALL GETCH,STR1
+        NXA IPL
+        JMP STR1
         ENDIF
-STR4:   JMP NEXT        ; (a stop on the way, so that the jump in the loop is short)
-STRC:   FETCHC STR2
+STR4:   DONE
 
-        PLACE
+        PLACE $27               ; '
 H_EMIT: NEED1
         LDA TL          ; ' : send a character
         STA CH
@@ -1804,7 +1871,7 @@ EMIT:   LDA LSR         ; send the character in CH
         STA RBR
         RET EMIT
 
-        PLACE
+        PLACE $23               ; #
 H_NUMBER:               ; # : print T as a signed number
         NEED1
         LDA TL
@@ -1812,6 +1879,7 @@ H_NUMBER:               ; # : print T as a signed number
         LDA TH
         STA WH
         CALL PNUM,H_DROP
+        LOOSE WHOLE
 PNUM:   LDA WH          ; print W as a signed number
         JNN PN1
         LDM CH
@@ -1842,7 +1910,7 @@ PN3:    LML BP          ; now send them, first digit first
         RET PNUM
 
 ; ---- $ : print a string, decoding its escapes ----
-        PLACE
+        PLACE $24               ; $
 H_PRINT:
         LDA TL          ; X = the text. T is dropped first: /~ wants what is under it
         STA XL
@@ -1979,12 +2047,13 @@ GETX1:  LDA CH
 ; ============================================================
 ;  The keyboard
 ; ============================================================
-        LOOSE
+        LOOSE WHOLE     ; (a cut in these two would take time)
 KEY:    LDA LSR         ; A = a key that is waiting, or 0. It never waits
         AND #$01
         JZ  KEY1=
         LDA RBR
 KEY1:   RET KEY
+        LOOSE WHOLE
 WAIT1:  LDA HELD        ; A = a key, waiting for it for up to a millisecond; or 0.
         JNZ WAIT3       ;   A key that the break check kept comes first
         LDM N
@@ -2002,7 +2071,7 @@ WAIT3:  STA CH
 WAIT4:  RET WAIT1
 
 ; ---- ? : n? waits up to n ms, 0? waits for ever, n~? reads a line ----
-        PLACE
+        PLACE $3F               ; ?
 H_KEYS: NEED1
         LDA TH
         JN  RDLINE
@@ -2115,7 +2184,7 @@ RDLX:   RET RDL
 ;  ` : load hex digits as bytes where T points. This machine cannot run what is
 ;  loaded, so ` with no digit after it only drops the address.
 ; ============================================================
-        PLACE
+        PLACE $60               ; `
 H_GRAVE:
         NEED1
         LDA IPL         ; look at the next character without taking it
@@ -2138,16 +2207,15 @@ GRAVE1: ADD A
 GRDONE: LDM D           ; after the last byte goes the byte that would end a routine,
         STI #0          ;   and T is left pointing at it
         CALL STOREB
-        LDA KL          ; the character that ended the digits is the next command
-        DOCMD
+        LDA IPL+        ; the character that ended the digits is the next command, and IP is on it
+        LMPD
         LOOSE
 GRNONE: LDA XL
         STA IPL
         LDA XH
         STA IPH
         JMP H_DROP
-GETHEX: CALL GETCH      ; the next character: KL keeps it, and A = its value as a hex
-        STA KL          ;   digit, or $FF if it is not one
+GETHEX: NXA IPL         ; the next character: A = its value as a hex digit, or $FF if it is not one
         SUB #'0'
         SUB #10
         JC  HEX1        ; 0 to 9
@@ -2178,102 +2246,24 @@ POWERON:
         STA LCR
         LDA #$22        ; flow control on: the UART works RTS and minds CTS by itself. With 8
         STA MCR         ;   characters waiting it tells the terminal to stop
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         IF EDITOR
 ; Is this power-on, or a reset with a program in memory? At power-on RAM holds junk. After a
-; reset it holds what this ROM left there, and the first thing below writes over it: the
-; table of handlers. So look at it first. KEEP = 0 if the handlers of ! and " are where this
-; ROM puts them. Junk gets that right one time in 65,536. The editor reads KEEP when the
-; table is built, and then looks at the program text as well (EDKEEP).
-        LML #'!',#1
+; reset it holds what this ROM left there: two bytes, its mark. KEEP = 0 if they are there.
+; Junk gets that right one time in 65,536. The editor reads KEEP, and then looks at the program
+; text as well (EDKEEP).
+        LML #<MARK,#>MARK
         LDA M+
-        XOR #@H_STORE
+        XOR #'8'
         STA KEEP
-        LML #'"',#1
+        LML #<MARK+1,#>MARK
         LDA M+
-        XOR #@H_QUOTE
+        XOR #'S'
         ORS KEEP
+        LML #<MARK,#>MARK
+        STI #'8'
+        STI #'S'
         ENDIF
-; The table of handlers, in page 1: for each of 256 characters, one byte that says where its
-; handler starts. DISP jumps by that byte: it is the address's low byte, and the page is the
-; byte AND 31. So a handler can start at one of 256 places, 32 bytes apart. PLACE, before a
-; handler, leaves bytes unused up to the next place. #@NAME is NAME's byte, and the assembler
-; makes sure that NAME is at a place.
-        LML #0,#1       ; every character does nothing...
-        IF CHECKED
-        LDA #128        ; (and in a checked build, a byte from $80 up is an error)
-FILL1:  STI #@H_NOP
-        SUB #1
-        JNZ FILL1
-        LDA #128
-FILL1X: STI #@H_X
-        SUB #1
-        JNZ FILL1X
-        ELSE
-        LDA #0          ; (256 times)
-FILL1:  STI #@H_NOP
-        SUB #1
-        JNZ FILL1
-        ENDIF
-        LML #'!',#1     ; ...except these
-        STI #@H_STORE  ; !
-        STI #@H_QUOTE  ; "
-        STI #@H_NUMBER ; #
-        STI #@H_PRINT  ; $
-        STI #@H_SWAP   ; %
-        STI #@H_AND    ; &
-        STI #@H_EMIT   ; '
-        STI #@H_OPEN   ; (
-        STI #@H_CLOSE  ; )
-        STI #@H_MUL    ; *
-        STI #@H_ADD    ; +
-        STI #@H_BAT    ; ,
-        STI #@H_SUB    ; -
-        STI #@H_BSTORE ; .
-        STI #@H_DIV    ; /
-        LDA #10
-TP1:    STI #@H_NUM     ; 0 to 9
-        SUB #1
-        JNZ TP1
-        STI #@H_DUP    ; :
-        STI #@H_SEMI   ; ;
-        STI #@H_LT     ; <
-        STI #@H_EQ     ; =
-        STI #@H_GT     ; >
-        STI #@H_KEYS   ; ?
-        STI #@H_AT     ; @
-        LDA #26
-TP2:    STI #@H_WORD    ; A to Z
-        SUB #1
-        JNZ TP2
-        STI #@H_DEF    ; [
-        STI #@H_BREAK  ; \
-        STI #@H_RET    ; ]
-        STI #@H_ADDTO  ; ^
-        STI #@H_HEAP   ; _
-        STI #@H_GRAVE  ; `
-        LDA #26
-TP3:    STI #@H_VAR     ; a to z
-        SUB #1
-        JNZ TP3
-        STI #@H_PARK   ; {
-        STI #@H_OR     ; |
-        STI #@H_FETCH  ; }
-        STI #@H_NEG    ; ~
-        LML #0,#1       ; and NUL ends the program
-        STI #@H_END
-        LDM CH          ; Page 2 is a copy of that table, but for the digits. A number looks its
-        STI #0          ;   next character up there, so what follows it is a digit or a command,
-TP4:    LML CH,#1       ;   and nothing has to find out which
-        LDA M+
-        LML CH,#2
-        STA M+
-        INC CH
-        JNZ TP4
-        LML #'0',#2
-        LDA #10
-TP5:    STI #@H_DIGIT
-        SUB #1
-        JNZ TP5
         LML #<STUBS,#>STUBS ; ROM cannot be read as data, so the texts go into RAM here:
                         ;   four NULs that events and undefined words return to,
         STI #0
@@ -2343,16 +2333,16 @@ M_FULL  = HERE
         STI #0
         LDM DSP
         STI #STACK
-; Keep the program, or clear it? It is kept if this ROM's table was still in RAM (KEEP,
+; Keep the program, or clear it? It is kept if this ROM's mark was still in RAM (KEEP,
 ; from POWERON) and if the text looks like text: every byte up to its NUL is below $80, and
 ; the NUL comes before the heap limit. The second test is for the other ROM bank, which
-; may have left the table alone and written over the program.
+; may have left the mark alone and written over the program.
         LDA KEEP
         JNZ EDNEW
         LDM IPL
         STI #<PROG-1
         STI #>PROG-1
-EDKEEP: CALL GETCH
+EDKEEP: NXA IPL
         JZ  EDIT        ; the NUL: it stays
         JN  EDNEW       ; a byte from $80 up
         LDA IPH
@@ -2648,7 +2638,7 @@ EDDEL:  CALL FINDL      ; Line T comes out: what follows it is copied down over 
         STA TL
         LDA XH
         STA TH
-EDDEL1: CALL GETCH      ; find its end
+EDDEL1: NXA IPL         ; find its end
         JZ  EDDEL2
         SUB #10
         JNZ EDDEL1
@@ -2673,7 +2663,7 @@ EDED:   CALL FINDL
         STI #0
         LDM CUR
         STI #0
-EDED1:  CALL GETCH      ; copy it, up to its CR or LF, or the NUL after the last line
+EDED1:  NXA IPL         ; copy it, up to its CR or LF, or the NUL after the last line
         JZ  EDED2
         STA CH
         SUB #10
@@ -2717,7 +2707,7 @@ EDCMD:  LDA KEYC        ; a line with no number: what ended it?
         LDM IPL         ; Ctrl-W: the text goes out as it is, with nothing added, for the
         STI #<PROG-1    ;   terminal to capture. Ctrl-R reads it back unchanged
         STI #>PROG-1
-EDWR1:  CALL GETCH
+EDWR1:  NXA IPL
         JZ  EDIT
         STA CH
         CALL EMIT
@@ -2781,7 +2771,7 @@ EDLIST: CALL PUSH       ; list from line 1
         STI #1
         STI #0
 EDLS:   CALL FINDL      ; T counts the lines
-LIST1:  CALL GETCH      ; is there another line?
+LIST1:  NXA IPL         ; is there another line?
         JZ  EDDROP
         STA KL
         LDA TL
@@ -2798,7 +2788,7 @@ LIST2:  STA CH          ; and its characters, up to the LF
         LDA CH
         SUB #10
         JZ  LIST3
-        CALL GETCH
+        NXA IPL
         JNZ LIST2
         JMP EDDROP
 LIST3:  INC TL
@@ -2813,7 +2803,7 @@ LIST4:  CALL KEY
         SUB #3
         JNZ LIST1
         JMP EDDROP
-; ---- find line T, counting from 1. IP is left one before it, so that GETCH reads its
+; ---- find line T, counting from 1. IP is left one before it, so that NXA IPL reads its
 ;      first character, and X is its address. Past the last line, it is the NUL
 FINDL:  LDA TL
         STA WL
@@ -2828,7 +2818,7 @@ FINDL1: LDA #-1         ; W lines to go
         ADCS WH
         OR  WL
         JZ  FINDL4
-FINDL2: CALL GETCH      ; pass over a line
+FINDL2: NXA IPL         ; pass over a line
         JZ  FINDL3
         SUB #10
         JNZ FINDL2
@@ -2845,7 +2835,7 @@ FINDL4: LDA IPL
         STA XH
         RET FINDL
 ; ---- copy from the character after IP to where T points, up to a NUL and with it
-COPYZ:  CALL GETCH
+COPYZ:  NXA IPL
         STA D
         CALL STINC
         LDA D
@@ -3010,7 +3000,7 @@ FNAME:  LDA LEN
         LDM IPL
         STI #<LINEBUF-1
         STI #>LINEBUF-1
-FNAME1: CALL GETCH
+FNAME1: NXA IPL
         JZ  FNAME2
         XOR #'.'
         JNZ FNAME1
@@ -3067,7 +3057,7 @@ PTEXT2: RET PTEXT
 PEND:   LDM IPL
         STI #<PROG-1
         STI #>PROG-1
-PEND1:  CALL GETCH
+PEND1:  NXA IPL
         JNZ PEND1
         LDA IPH
         SUB #UTILTOP
@@ -3140,7 +3130,7 @@ ZERO:   STI #0
 START2: LDM IPL         ; (a line typed to the editor starts here: it keeps all of those)
         STI #<PROG-1
         STI #>PROG-1
-SCAN:   CALL GETCH      ; find the NUL: the heap starts just after it
+SCAN:   NXA IPL         ; find the NUL: the heap starts just after it
         JNZ SCAN
         LDA IPL
         ADD #1

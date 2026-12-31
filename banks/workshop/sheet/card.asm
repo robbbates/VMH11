@@ -201,7 +201,10 @@ SDNOT:  SAY M_NOT
         JMP SDBAD
         LOOSE
 SDFAIL: SAY M_FAIL
-SDBAD:  STC IPL,#<PBAD,#>PBAD
+SDBAD:  LML #<SYSOK,#>SYSOK
+        LDA M+                  ; (is SHEET.SYS in RAM yet? Without it there are no short instructions)
+        JZ  NOLOAD
+        STC IPL,#<PBAD,#>PBAD
         JMP NEXT
         LOOSE
 LBIG:   STC IPL,#<PBIG,#>PBIG

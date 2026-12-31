@@ -14,6 +14,9 @@
 ;     INM        MAR moves on by one, and nothing else happens
 ;     DISP       jump to the place that the RAM byte at MAR names, and move MAR on
 ;     LMPD       LMP and DISP in one. LMPA is LMP and LDA M+ in one. Each is a byte and a step less than the two
+;     NXA IPL    IP goes on by one, all 16 bits of it, and A = the byte there. The carry stays as it was. 6 steps
+;     NXD IPL    the same, and then DISP by that byte. If IP has gone into its next page, there are no steps left for the DISP: the program
+;                goes on behind NXD, with IP right
 ;     PLACE      the next instruction stands at a place that DISP can reach
 ;     LOOSE      the piece from here to its first jump away may stand anywhere
 ;
@@ -21,7 +24,7 @@
 ;
 ;  1. A basic word is one byte, and that byte is where its code is: DISP jumps by it. So a word that you define is a
 ;     row of such bytes in RAM. IP points at the last byte that was read, and is stepped before the next one is. From one
-;     basic word to the next is 8 steps: the macro NEXT.
+;     basic word to the next is 6 steps: the macro NEXT.
 ;
 ;  2. A word of your own is three bytes in another word's row: CALL, and the address of its row, low half first. EXIT, the
 ;     byte that ; puts at the end, goes back.
@@ -166,20 +169,20 @@ MSR     = $FE           ; bit 7: the card's data line
 ;  Macros
 ; ============================================================
 
-; ---- The next word. 8 steps. A is IPL after INC, and MAR is on IPH: so LMPD points MAR at the byte. If A is 0, IP
-;      has gone into its next page and IPH is behind. Then LMPD does not jump, and NEXTC puts that right:
-;      so the test costs no steps. A word starts with MAR on the byte after its own
+; ---- The next word. 6 steps. If IP has gone into its next page, NXD does not jump, and the two lines behind it do.
+;      A word starts with MAR on the byte after its own
         MACRO NEXT
-        INC IPL
-        LMPD JNZ
-        JMP NEXTC
+        NXD IPL
+        LDA IPL+
+        LMPD
         ENDM
-; ---- The same after a word that has \1 - 1 bytes with it. 10 steps
+; ---- The same after a word that has \1 - 1 bytes with it which were not read with NXA. 9 steps. A is IPL after ADDS, and MAR is on IPH: so LMPD
+;      points MAR at the byte. If there was a carry, IPH is behind. Then LMPD does not jump, and NEXTP puts that right
         MACRO NEXTN
         LDA #\1
         ADDS IPL
         LMPD JNC
-        JMP NEXTC
+        JMP NEXTP
         ENDM
 ; ---- Go on at the address in IP itself. A = IPL and MAR on IPH, as LDA IPL+ and STA IPL+ leave them
         MACRO GO
@@ -248,20 +251,14 @@ MSR     = $FE           ; bit 7: the card's data line
         SUB #STACK+\1+\1
         JC  UNDER
         ENDM
-        MACRO NEEDM             ; the same, and MAR is on the byte after the word again
-        NEED \1
-        LDA IPL+
-        LMP
-        INM
-        ENDM
 
 ; ============================================================
 ;  The first byte of the ROM, and the inner loop's rare way
 ; ============================================================
         JMP POWERON
         LOOSE
-NEXTC:  INC IPH
-        LDA IPL+
+NEXTP:  INC IPH
+NEXTC:  LDA IPL+
         GO
         LOOSE
 FULL:   LDA #-3                 ; the data stack is full
@@ -393,6 +390,8 @@ TOW:    LDA WH                  ; IP = W, and go on there
         STA IPH
         LDA WL
         STA IPL+
+        LMPD JNZ                ; (with a condition it listens: it does not jump while somebody knocks at the machine's /IRQ. NXD and GO do not listen,
+        LDA IPL+                ;   so the jumps back do. Nothing knocks yet)
         GO
 ; ---- What a word made by CREATE starts with: it pushes the address after these 3 bytes, and goes back
 ;: _DOVAR ( -- addr ) 2
@@ -410,27 +409,27 @@ BODY:   LDA IPL
 ; ---- The same after DOES>: the two bytes are where the words after DOES> are, and it goes on there
 ;: _DODOES ( -- addr ) 2
         PLACE
-P_DODOES: LDA M+
+P_DODOES: NXA IPL
         STA WL
-        PUSHT
-        CALL OPER2
-        CALL BODY,TOW
-        LOOSE
-OPER2:  LDA IPL+                ; WH = the second byte after this word
-        LMP
-        INM
-        INM
-        LDA M+
+        NXA IPL
         STA WH
-        RET OPER2
+        PUSHT
+        LDA IPL
+        ADD #1
+        STA TL
+        LDA IPH
+        ADC #0
+        STA TH
+        JMP TOW
 ; ---- A CONSTANT, or a VALUE: the two bytes are the number
 ;: _DOCON ( -- x ) 2
         PLACE
-P_DOCON: LDA M+
-        STA WL
-        PUSHT
-        CALL OPER2
-        CALL WTOT,P_EXIT
+P_DOCON: PUSHT
+        NXA IPL
+        STA TL
+        NXA IPL
+        STA TH
+        JMP P_EXIT
         LOOSE
 WTOT:   LDA WL
         STA TL
@@ -444,10 +443,11 @@ P_DOVAL: JMP P_DOCON
 ;      IP is first put to one before where it came from
 ;: _DODEFER ( i*x -- j*x ) 2
         PLACE
-P_DODEFER: LDA M+
+P_DODEFER: NXA IPL
         STA WL
-        CALL OPER2
-        JNZ TOW                 ; (OPER2 leaves the high half in A)
+        NXA IPL
+        STA WH
+        JNZ TOW
         POPR IPL,IPH
         LDA #-1
         ADDS IPL
@@ -463,66 +463,52 @@ DEFER1: LDA WL
 ; ============================================================
 ;: _LIT8 ( -- x ) 1
         PLACE
-P_LIT8: LDA M+
-        STA WL
-        PUSHT
-        LDA WL
+P_LIT8: PUSHT
+        NXA IPL
         STA TL
         STC TH,#0
-        NEXTN 2
+        NEXT
 ;: _LIT ( -- x ) 2
         PLACE
-P_LIT:  LDA M+
-        STA WL
-        PUSHT
-        LDA WL
+P_LIT:  PUSHT
+        NXA IPL
         STA TL
-        LDA IPL+
-        LMP
-        INM
-        INM
-        LDA M+
+        NXA IPL
         STA TH
-        NEXTN 3
+        NEXT
 ; ---- A number and + after it, in one: FLAGS + is that, and so is 3 +. It is the most frequent pair in whole programs. COMPILE, in
 ;      kernel.fs makes it of the two. It saves putting the number on the stack and taking it off again: more than half
 ;: _+LIT8 ( n1 -- n2 ) 1
         PLACE
-P_PLIT8: NEEDM 1
-        LDA M+
+P_PLIT8: NEED 1
+        NXA IPL
         ADDS TL
         JNC PLIT81
         INC TH
-PLIT81: NEXTN 2
+PLIT81: NEXT
 ;: _+LIT ( n1 -- n2 ) 2
         PLACE
-P_PLIT: NEEDM 1
-        LDA M+
+P_PLIT: NEED 1
+        NXA IPL
         ADDS TL
-        LDA IPL+                ; (the carry stays as it is until ADCS)
-        LMP
-        INM
-        INM
-        LDA M+
+        NXA IPL                 ; (the carry stays as it is until ADCS)
         ADCS TH
-        NEXTN 3
+        NEXT
 ; ---- Two more short ones for kernel.fs: the address of a cell in page $FE, and of one of its variables
 ;: _CELL ( -- addr ) 1
         PLACE
-P_CELL: LDA M+
-        STA WL
-        STC WH,#$FE
-        JMP LITW
+P_CELL: PUSHT
+        NXA IPL
+        STA TL
+        STC TH,#$FE
+        NEXT
 ;: _VAR ( -- addr ) 1
         PLACE
-P_VAR:  LDA M+
-        STA WL
-        STC WH,#>KVARS
-        JMP LITW
-        LOOSE
-LITW:   PUSHT
-        CALL WTOT
-        NEXTN 2
+P_VAR:  PUSHT
+        NXA IPL
+        STA TL
+        STC TH,#>KVARS
+        NEXT
 ;: 0 ( -- 0 )
         PLACE
 P_0:    NUMBER 0
@@ -570,7 +556,7 @@ SLIT2:  NEXT
 P_BRANCH: LDA M+
         ADDS IPL
         LMPD JNC
-        JMP NEXTC
+        JMP NEXTP
 ;: _BACK ( -- ) 1
         PLACE
 P_BACK: LDA M+
@@ -578,6 +564,8 @@ P_BACK: LDA M+
         JNC BACK2
 BACK1:  INC BK
         JZ  BACK3
+        LDA IPL+
+        LMPD JNZ                ; (it listens: see TOW)
         LDA IPL+
         GO
 BACK2:  DEC IPH
@@ -588,9 +576,10 @@ BACK3:  CALL CHECK
         GO
 ;: _JUMP ( -- ) 2
         PLACE
-P_JUMP: LDA M+
+P_JUMP: NXA IPL
         STA WL
-        CALL OPER2
+        NXA IPL
+        STA WH
         INC BK
         JNZ TOW
         CALL CHECK,TOW
@@ -609,7 +598,7 @@ ZBR1:   POPT
         LDA M+
         ADDS IPL
         LMPD JNC
-        JMP NEXTC
+        JMP NEXTP
 ; ---- IF in kernel.fs, where no jump is long: one byte in place of two
 ;: _0SKIP ( x -- ) 1
         PLACE
@@ -643,9 +632,6 @@ P_0JUMP: NEED 1
         POPT
         LDA C
         JNZ SKIP2
-JUMPIP: LDA IPL+
-        LMP
-        INM
         JMP P_JUMP
         LOOSE
 SKIP2:  NEXTN 3
@@ -660,10 +646,10 @@ P_OF:   NEED 2
         POPT
         LDA TL
         XOR WL
-        JNZ JUMPIP
+        JNZ P_JUMP
         LDA TH
         XOR WH
-        JNZ JUMPIP
+        JNZ P_JUMP
         POPT
         JMP SKIP2
 
@@ -696,7 +682,7 @@ P_QDO:  NEED 2
         LDA IH
         XOR LH
         JNZ SKIP2
-        CALL DROPL,JUMPIP       ; none at all
+        CALL DROPL,P_JUMP       ; none at all
         LOOSE
 DROPL:  POPR IL,IH              ; the loop around this one is the one that runs
         POPR LL,LH
@@ -717,7 +703,7 @@ LOOP1:  XOR LL
 LOOP2:  LDA WL
         ADDS IPL
         LMP
-        DISP JC
+        DISP JC                 ; (no DISP listens. CHECK in LOOP3 is the place for that, once in 256 turns)
         DEC IPH
         LDA IPL+
         GO
@@ -740,10 +726,10 @@ P_LOOPJ: INC IL
         CALL CHECK
 LOOPJ1: LDA IL
         XOR LL
-        JNZ JUMPIP
+        JNZ P_JUMP
         LDA IH
         XOR LH
-        JNZ JUMPIP
+        JNZ P_JUMP
 LOOPX:  CALL DROPL,SKIP2
 ; ---- +LOOP. I less the limit is a number on a circle of 65,536. The loop ends where that goes past 0: going up there is a
 ;      carry then, and going down there is none
@@ -776,7 +762,7 @@ P_PLOOP: NEED 1
         LDA WL
         XOR #1
         JZ  LOOPX
-        JMP JUMPIP
+        JMP P_JUMP
 ;: I ( -- x ) C
         PLACE
 P_I:    PUSHT
@@ -2739,6 +2725,7 @@ P_SDNEXT: PUSHT
         PLACE
 P_COLD: LDM MAGIC
         STI #0
+        INCLUDE ../../shared/clean.asm
         JMP FRESH               ; (what is typed already stays: it is for the Forth that comes)
 
 ; ============================================================
@@ -2756,6 +2743,7 @@ POWERON:
         STA LCR
         LDA #$22                ; flow control on: the UART works RTS and minds CTS by itself
         STA MCR
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         LDM BRKF
         STI #0                  ; BRKF, KIN and KOUT: no keys
         STI #0

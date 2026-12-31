@@ -191,6 +191,8 @@ OUT:    PHP
         LDA $E7
         BNE AGAIN
 HERE:   JMP HERE""")
+        if not panel: k.run(200)                        # a key of the terminal is down for 8 turns and up for 3, and ST waits for that. Without
+                                                        #   this the program was sometimes written over while it still ran
         k.press('ST')
         k.poke(0x200, body)
         k.poke(0xE7, b'\1\0')

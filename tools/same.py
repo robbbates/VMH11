@@ -47,7 +47,7 @@ def build_old(rev):
     machine: the old ROMs run on the machine they were written for (tools/harness_vmh11.py, model_for)."""
     shutil.rmtree(OLD, ignore_errors=True)
     os.makedirs(OLD)
-    paths = ['rom', 'banks', 'tools/places.py', 'tools/asm.py', 'tools/build_roms.sh', 'tools/make_flash.py', 'tools/model.c', 'tools/steps.py', 'gal/steps.txt']
+    paths = ['rom', 'banks', 'tools', 'gal/steps.txt']            # (all of tools: what builds the ROMs takes in more of them every month)
     there = subprocess.run(['git', '-C', ROOT, 'ls-tree', '--name-only', rev] + paths, capture_output=True, check=True, text=True).stdout.split()
     tar = subprocess.run(['git', '-C', ROOT, 'archive', rev] + there, capture_output=True, check=True).stdout
     subprocess.run(['tar', '-x', '-C', OLD], input=tar, check=True)
@@ -60,7 +60,7 @@ def build_old(rev):
 def old(name):
     if os.path.isdir(os.path.join(OLD, 'rom')):                 # before 29 December 2026 all the ROMs were in rom/
         return os.path.join(OLD, 'rom', name)
-    return os.path.join(OLD, 'banks', *places.FOLDERS[name].split('/'), name)
+    return os.path.join(OLD, 'banks', *places.FOLDERS[name.split('-')[0]].split('/'), name)   # (b8script-plain is one of b8script's builds)
 
 
 # ---------------------------------------------------------------------------- B8Script

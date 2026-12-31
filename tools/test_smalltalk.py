@@ -29,6 +29,7 @@ import tempfile
 import card as cardfile
 import harness_smalltalk as st
 import harness_vmh11
+import ref_menus
 import ref_smalltalk as ref
 
 STUDY = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'experiments', 'smalltalk')
@@ -158,8 +159,9 @@ def differences(ram, im):
     return [a for a in range(im.top) if a >> 8 not in skip and ram[a] != im.mem[a] and not im.unknown[a] and a not in OWN and ram[a] | marks(a) != im.mem[a] | marks(a)]
 
 
-def screen(out):
-    """What a terminal of 24 lines shows in the end, and where its cursor is"""
+def screen(out, cells=False):
+    """What a terminal of 24 lines shows in the end, and where its cursor is. cells: each line as a list, with a ~ before what is dark"""
+    dark = ''
     blank = lambda: [' '] * 80
     lines, r, c, i = [blank() for _ in range(24)], 0, 0, 0
     while i < len(out):
@@ -167,6 +169,7 @@ def screen(out):
         if not m and out[i] == '\x1b' and len(out) - i < 9: break                 # (the run ended in the middle of it)
         i = m.end() if m else i + 1
         if m:
+            if m[3] == 'm': dark = '~' if m[1] == '7' else ''
             if m[3] == 'H': r, c = int(m[1]) - 1, int(m[2]) - 1
             if m[3] == 'K': lines[r][c:] = [' '] * (80 - c)
             if m[3] == 'J': lines = [blank() for _ in range(24)]
@@ -177,61 +180,167 @@ def screen(out):
         elif out[i - 1] != '\n':
             if c == 80: r, c = r + 1, 0
             if r == 24: lines, r = lines[1:] + [blank()], 23
-            lines[r][c] = out[i - 1]; c += 1
+            lines[r][c] = dark * cells + out[i - 1]; c += 1
         elif r < 23: r += 1
         else: lines = lines[1:] + [blank()]
-    return [''.join(line).rstrip() for line in lines], (r, c)
+    return lines if cells else [''.join(line).rstrip() for line in lines], (r, c)
+
+
+EDIT_MENUS = [('File', [('S', 'Save, and leave', '^S', 'save'), ('L', 'Leave it as it was', '', 'leave')]),
+              ('Edit', [('U', 'Undo', '^Z', 'undo'), ('R', 'Redo', '^Y', 'redo'), ('X', 'Cut', '^X', 'cut'), ('C', 'Copy', '^C', 'copy'), ('V', 'Paste', '^V', 'paste'), ('K', 'Mark from here', '^K', 'mark')]),
+              ('Search', [('T', 'Top', '^T', 'top'), ('B', 'Bottom', '^B', 'bottom')])]
+EDIT_KEYS = {'up': '\x1b[A', 'down': '\x1b[B', 'right': '\x1b[C', 'left': '\x1b[D', 'home': '\x1b[H', 'end': '\x1b[F', 'pgup': '\x1b[5~', 'pgdn': '\x1b[6~', 'del': '\x1b[3~', 'back': '\x7f', 'enter': '\r', 'tab': '\t',
+             'esc': '\x1b', 'undo': '\x1a', 'redo': '\x19', 'cut': '\x18', 'copy': '\x03', 'paste': '\x16', 'mark': '\x0b', 'top': '\x14', 'bottom': '\x02', 'redraw': '\x0c', 'nothing': '\x1b[15~'}
+
+
+class Method:
+    """The editor for methods once more: a text, a cursor and a mark"""
+
+    def __init__(self, cls, text, at):
+        self.says, self.text, self.at, self.mark, self.clip, self.lines = f'{cls}   Esc menu', text, at, None, None, False
+        self.ready = self.says
+        self.top = self.side = 0
+        self.steps, self.now, self.on = [], 0, False        # a step: what the text was before, and what it is after, with the cursor's places. And: came it or did it go, where, and how much
+        self.menus = ref_menus.Menus(EDIT_MENUS)
+        self.place()
+
+    def place(self):
+        row, col = self.text[:self.at].count('\n'), self.at - (self.text.rfind('\n', 0, self.at) + 1)
+        if row < self.top or row > self.top + 22 or col < self.side or col > self.side + 78:
+            self.top = min(self.top, row) if row <= self.top + 22 else row - 22
+            self.side = 0 if col < 79 else col - 40
+        return row - self.top, col - self.side
+
+    def change(self, at, gone, new, typed=False):
+        """gone letters go at this place, or new ones come"""
+        before, self.text = self.text, self.text[:at] + new + self.text[at + gone:]
+        came = bool(new)
+        del self.steps[self.now:]
+        last = self.steps[-1] if self.steps else None
+        if typed and self.on and last and last['came'] == came:
+            last.update(text=self.text, end=at + len(new)) if came else last.update(text=self.text, at=min(last['at'], at), size=last['size'] + gone)
+        else:
+            if len(self.steps) == 64: del self.steps[:16]
+            self.steps.append({'came': came, 'before': before, 'text': self.text, 'at': at, 'end': at + len(new), 'size': gone})
+        self.now = len(self.steps)
+        self.at = at + len(new)
+
+    def type(self, c):
+        if len(self.text) > 2000 - 9: self.says = 'Too long. Make two methods of it'; return
+        self.mark = None
+        self.change(self.at, 0, c, True)
+        self.on = c != '\n'
+        self.place()
+
+    def key(self, k):
+        if self.menus.open:
+            k = self.menus.key(k)
+            if k is None: return
+            self.says = self.ready
+            if k == 'esc': return
+        text, at = self.text, self.at
+        start, end = text.rfind('\n', 0, at) + 1, (text + '\n').index('\n', at)
+        if len(k) == 1: self.type(k)
+        elif k == 'enter': self.type('\n')
+        elif k == 'tab': [self.type(' ') for _ in range(4)]
+        elif k in ('back', 'del'):
+            if self.mark is not None: self.copy(False, True)
+            elif 0 <= at - (k == 'back') < len(text): self.change(at - (k == 'back'), 1, '', True); self.on = True
+        else:
+            self.on = False
+            if k == 'esc': self.menus.begin()
+            elif k == 'left': self.at = max(at - 1, 0)
+            elif k == 'right': self.at = min(at + 1, len(text))
+            elif k == 'home': self.at = start
+            elif k == 'end': self.at = end
+            elif k in ('up', 'down', 'pgup', 'pgdn'):
+                for _ in range(22 if k in ('pgup', 'pgdn') else 1): self.line(k in ('down', 'pgdn'))
+            elif k != 'nothing':
+                self.says = self.ready
+                if k == 'mark': self.mark = at if self.mark is None else None
+                elif k in ('cut', 'copy'): self.copy(True, k == 'cut')
+                elif k == 'paste': self.paste()
+                elif k == 'top': self.at = 0
+                elif k == 'bottom': self.at = len(text)
+                elif k in ('undo', 'redo'): self.again(k == 'redo')
+        self.place()
+
+    def line(self, down):
+        text, at = self.text, self.at
+        start, end = text.rfind('\n', 0, at) + 1, (text + '\n').index('\n', at)
+        col = at - start
+        if down: self.at = min(end + 1 + col, (text + '\n').index('\n', end + 1)) if end < len(text) else end
+        elif start: self.at = min(text.rfind('\n', 0, start - 1) + 1 + col, start - 1)
+
+    def copy(self, keep, go):
+        line = self.mark is None
+        a, b = (self.text.rfind('\n', 0, self.at) + 1, min((self.text + '\n').index('\n', self.at) + 1, len(self.text))) if line else sorted((self.mark, self.at))
+        self.mark = None
+        if a == b: return
+        if keep: self.lines, self.clip = line, self.text[a:b] + '\n' * (line and self.text[b - 1] != '\n')
+        if go: self.change(a, b - a, '')
+
+    def paste(self):
+        self.mark = None
+        if not self.clip: return
+        if len(self.clip) + len(self.text) > 2000 - 8: self.says = 'Too long. Make two methods of it'; return
+        self.change(self.text.rfind('\n', 0, self.at) + 1 if self.lines else self.at, 0, self.clip)
+
+    def again(self, on):
+        self.mark = None
+        if self.now == (len(self.steps) if on else 0): return
+        if not on: self.now -= 1
+        s = self.steps[self.now]
+        self.text = s['text'] if on else s['before']
+        self.at = s['end'] if on and s['came'] else s['at'] if on or s['came'] else s['at'] + s['size']
+        if on: self.now += 1
+
+    def screen(self):
+        """24 lines of cells, with a ~ before what is dark, and where the cursor is"""
+        cursor = self.place()
+        lo, hi = sorted((self.at if self.mark is None else self.mark, self.at))
+        rows, p = [], 0
+        for line in self.text.split('\n'):
+            rows.append([('~' if lo <= p + i < hi else '') + c for i, c in enumerate(line)][self.side:self.side + 79]); p += len(line) + 1
+        rows = [(row + [' '] * 80)[:80] for row in (rows[self.top:] + [[]] * 23)[:23]] + [['~' + c for c in ' ' + self.says.ljust(78)] + [' ']]
+        return self.menus.over(rows) if self.menus.open else (rows, cursor)
+
+
+def edited(first, keys):
+    """What is printed if the keys come when the editor's screen is there. (A Ctrl-C before that stops it, as it does with anything)"""
+    out = st.keys(first.encode())
+    return st.keys(first.encode(), timed=[(len(out), keys.encode())])
 
 
 def editor(seed):
-    """Keys in the editor for a method: a plain text and a cursor in it say what has to be on the screen"""
+    """Keys in the editor for a method, and in its menus: a second one in Python says what has to be on the screen"""
     rng = random.Random(seed)
-    KEYS = {'up': '\x1b[A', 'down': '\x1b[B', 'right': '\x1b[C', 'left': '\x1b[D', 'home': '\x1b[H', 'end': '\x1b[F', 'del': '\x1b[3~', 'back': '\x7f', 'enter': '\r', 'tab': '\t'}
-    cls, name = (('Object', 'nothing'), ('Array', 'sort:'), ('Collection', 'print'), ('Dictionary', 'grow'), ('Editor', 'key:'))[seed % 5]
+    cls, name = (('Object', 'nothing'), ('Array', 'sort:'), ('Collection', 'print'), ('Dictionary', 'grow'), ('Editor', 'getKey'))[seed % 5]
     im = ref.library(); im.file()
     text = next((im.textfile[(im.mem[at + 3] << 9) + (im.mem[at + 4] | (im.mem[at + 5] & 1) << 8) - im.free:] for at, t in im.texts if t.split('\n')[0].strip().startswith(name) and im.names[im.mem[at]] == cls), None)
-    text = text.split(b'\r\n|')[0].decode() .replace('\r\n', '\n') + '\n' if text else name
-    at = 0 if text != name else len(text)
-    keys, top, side = f'{cls} edit: #{name}\r', 0, 0
-
-    def place():
-        nonlocal top, side
-        row, col = text[:at].count('\n'), at - (text.rfind('\n', 0, at) + 1)
-        if row < top or row > top + 22 or col < side or col > side + 78:
-            top = min(top, row) if row <= top + 22 else row - 22
-            side = 0 if col < 79 else col - 40
-        return row - top, col - side
-    place()
-    for _ in range(rng.choice((3, 20, 60))):
-        k = rng.choice(['up', 'down', 'down', 'down', 'right', 'left', 'home', 'end', 'end', 'del', 'back', 'enter', 'tab', 'some', 'some', 'some'])
-        start, end = text.rfind('\n', 0, at) + 1, (text + '\n').index('\n', at)
-        col = at - start
-        if k == 'some':
-            k = rng.choice(('x', 'foo: ', "'", '[:a | ', 'y' * 50)); KEYS[k] = k
-            text, at = text[:at] + k + text[at:], at + len(k)
-        elif k == 'enter': text, at = text[:at] + '\n' + text[at:], at + 1
-        elif k == 'tab': text, at = text[:at] + '    ' + text[at:], at + 4
-        elif k == 'del': text = text[:at] + text[at + 1:]
-        elif k == 'back': text, at = text[:max(at - 1, 0)] + text[at:], max(at - 1, 0)
-        elif k == 'left': at = max(at - 1, 0)
-        elif k == 'right': at = min(at + 1, len(text))
-        elif k == 'home': at = start
-        elif k == 'end': at = end
-        elif k == 'down' and end < len(text): at = min(end + 1 + col, (text + '\n').index('\n', end + 1))
-        elif k == 'up' and start: at = min(text.rfind('\n', 0, start - 1) + 1 + col, start - 1)
-        elif k == 'down': at = len(text)
-        keys += KEYS[k]
-        for _ in range(len(k) if k not in ('some', *KEYS) or len(k) > 5 and k[0] == 'y' else 1):
-            place()
-    row, col = place()
-    want = [line[side:side + 79].rstrip() for line in (text.split('\n')[top:] + [''] * 23)[:23]] + [cls + '.  Ctrl-S: keep it.  Ctrl-C: leave it as it was']
-    got, cursor = screen(st.keys(keys.encode()))
-    good = got == want and cursor == (row, col)
-    print(f'editor {seed:3}   {cls} {name:12}{len(keys):5} keys: ' + ('good' if good else 'WRONG'))
+    text = text.split(b'\r\n|')[0].decode() .replace('\r\n', '\n').replace('\t', '    ') + '\n' if text else name
+    ed, some = Method(cls, text, 0 if text != name else len(text)), []
+    for _ in range(rng.choice((3, 20, 60, 90))):
+        some += rng.choice([['up'], ['down'], ['down'], ['down'], ['right'], ['left'], ['home'], ['end'], ['end'], ['pgup'], ['pgdn'], ['del'], ['back', 'back'], ['enter'], ['tab'], ['x'], [*'foo: '], ["'"], [*'[:a | '], ['y'] * 50,
+                            ['undo'], ['undo', 'undo', 'redo'], ['redo'], ['cut'], ['copy'], ['paste'], ['mark'], ['mark', 'down', 'right'], ['top'], ['bottom'], ['redraw'], ['nothing'], ['mark', 'bottom', 'copy', 'paste', 'paste'],
+                            ['esc'], ['esc', 'esc'], ['esc', *'eu'], ['esc', *'ek'], ['esc', *'sb'], ['esc', 'right', 'down', 'enter'], ['esc', 'left', 'left', 'up'], ['esc', 'e', 'down', 'down', 'enter'], ['x', 'undo'] * 70 if seed % 8 == 3 else ['x', 'home'] * 9])
+    typed = was = ''
+    for k in some:
+        if ed.menus.open:                                   # (not to the end of it: kept() does that)
+            at, line = ed.menus.at, ed.menus.line
+            if at == 0 and k in ('enter', 's', 'l') and not (k == 's' and ed.menus.open == 'menu'): k = 'right'
+        if k == '[' and was == 'esc': k = 'x'                # (Esc and [ with nothing between them are the start of an arrow)
+        was = k
+        ed.key(k); typed += EDIT_KEYS.get(k, k)
+    want, at = ed.screen()
+    got, cursor = screen(edited(f'{cls} edit: #{name}\r', typed), True)
+    good = got == want and cursor == at
+    print(f'editor {seed:3}   {cls} {name:12}{len(some):5} keys: ' + ('good' if good else 'WRONG'))
     if not good:
-        print(f'    the cursor is at {cursor}, and not at {row, col}')
+        print(f'    the cursor is at {cursor}, and not at {at}')
         for g, w in zip(got, want):
-            if g != w: print(f'    {g!r}\n    {w!r}')
+            if g != w: print(f'    {"".join(g).rstrip()!r}\n    {"".join(w).rstrip()!r}')
+        print('   ', some[-30:])
     return not good
 
 
@@ -239,14 +348,15 @@ def kept():
     """The editor to its end: a mistake and where the cursor stands then, a method that is kept, and one that is not"""
     wrong, down = 0, '\x1b[B'
     for what, keys, lines, cursor in (
-            ('a mistake', 'Array edit: #sort\r' + down + '^zz + 1.\r\x13', {0: 'sort', 1: '^zz + 1.', 23: 'unknown name'}, (1, 3)),
+            ('a mistake', 'Array edit: #sort\r' + down + '^zz + 1.\r\x13', {0: 'sort', 1: '^zz + 1.', 23: ' unknown name'}, (1, 3)),
             ('kept', "Array edit: #twice\r\r  ^self , self\x13#(1 2) twice\rArray show: #twice\r", {16: 'Array', 17: '> #(1 2) twice', 18: 'Array (1 2 1 2 )', 20: 'twice', 21: '  ^self , self', 22: 'Array', 23: '>'}, (23, 2)),
-            ('left', 'Array edit: #sort\r' + down + '^3.', {20: 'Array', 21: '> #(2 1) sort', 22: 'Array (1 2 )', 23: '>'}, (23, 2))):
-        out = st.keys(keys.encode())
-        if what == 'left':                              # (Ctrl-C a little later: while the text is still coming it would stop that)
-            out = st.keys(keys.encode(), timed=[(len(out), b'\x03#(2 1) sort\r')])
-        got, at = screen(out)
-        good = at == cursor and all(got[i] == line for i, line in lines.items())
+            ('kept by the menu', "Array edit: #twice\r\r  ^self , self\x1bfs#(1 2) twice\rArray show: #twice\r", {16: 'Array', 17: '> #(1 2) twice', 18: 'Array (1 2 1 2 )', 20: 'twice', 21: '  ^self , self', 22: 'Array', 23: '>'}, (23, 2)),
+            ('left', 'Array edit: #sort\r' + down + '^3.\x1bl#(2 1) sort\r', {20: 'Array', 21: '> #(2 1) sort', 22: 'Array (1 2 )', 23: '>'}, (23, 2)),
+            ('Ctrl-C stops things again after it', 'Array edit: #sort\r3.\x1bl[true] whileTrue: []\r\x03', {21: '> [true] whileTrue: []', 22: '? stopped', 23: '>'}, (23, 2)),
+            ('taken to another method', 'Array edit: #sort\r\x0b' + down * 2 + '\x03\x1blArray edit: #other\r\r\x16', {0: 'other', 1: 'sort', 2: '    ^self sort: [:a :b | a < b]'}, None)):
+        first, more = keys.split('\r', 1)
+        got, at = screen(edited(first + '\r', more))
+        good = cursor in (at, None) and all(got[i] == line for i, line in lines.items())
         print(f'editor       {what}: ' + ('good' if good else f'WRONG: {at} {got}')); wrong += not good
     return wrong
 
@@ -488,6 +598,13 @@ def programs():
             crumbs.append((sum(a == b != ' ' for line in field for a, b in zip(line, line[1:])), sum(line.count('.') + line.count('@') for line in field)))
         (few, before), (many, after) = crumbs
         good = many > few * 2 and abs(before - after) < 4
+        out = st.keys(b"Smalltalk read: 'ANTS.ST'\r[Prairie new ants: 20] forkTall: 'fussy'\r1 + 1\r", card=path, maxsteps=1_000_000_000)
+        now = screen(out)[0]
+        field = [line.ljust(79) for line in now[1:16]]
+        lie = {(r, c) for r in range(15) for c in range(79) if field[r][c] == '.'}
+        alone = sum(not any(((r + i) % 15, (c + k) % 79) in lie for i in (-1, 0, 1) for k in (-1, 0, 1) if i or k) for r, c in lie)
+        tall = now[0].startswith('- fussy -') and now[16].startswith('- prompt') and '2' in now[17:] and all(any(line.strip() for line in field[i:i + 4]) for i in (0, 4, 8, 11))
+        print(f'ANTS.ST, the fussy ones on 15 lines: {len(lie)} crumbs lie there, {alone} of them alone: ' + ('good' if tall and alone < 6 else f'WRONG {now}')); wrong += not (tall and alone < 6)
         print(f'ANTS.ST: {few} crumbs that touch another one, and {many} later: ' + ('good' if good else f'WRONG {crumbs}')); wrong += not good
     return wrong
 
@@ -698,7 +815,7 @@ def main():
         jobs += [(spoiled, name, lines, 1) for name, lines in SESSIONS.items()]
         jobs += [(spoiled, name, lines, 1 if name in ('tree', 'pieces', 'arrays', 'names', 'digits') else 7) for name, _, lines in HARD]
     if 'editor' in what:
-        jobs += [(editor, seed) for seed in range(40)] + [(kept,)]
+        jobs += [(editor, seed) for seed in range(60)] + [(kept,)]
     if 'windows' in what:
         jobs += [(windows, name) for name in WINDOWS] + [(asleep,), (programs,)]
     if 'long' in what or 'lines' in what:

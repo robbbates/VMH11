@@ -334,6 +334,12 @@ FX      = $50
         ROWWAYS
         LMPD
         ENDM
+        MACRO ADV1              ; ADV1: on to the next byte. NXD P does it all: P + 1, and to the place that the byte there names. (Only when P goes
+        ROWWAYS                 ;   into its next page does it not jump, and the two lines behind it do. A row's piece lies in one page, so here that never happens)
+        NXD P
+        LDA P+
+        LMPD
+        ENDM
         MACRO WORDOF            ; WORDOF d: d = the word after the instruction's code
         FIELD P,1
         STA \1
@@ -466,10 +472,10 @@ I_VOID: LDA MODE
         JNZ VOID2
         CALL NEWVAR
         CALL PUTS
-        ADV 1
+        ADV1
         LOOSE
 VOID1:  CALL GETS/STEPS
-        ADV 1
+        ADV1
         LOOSE
 VOID2:  POKE0 S
         JMP VOID1
@@ -521,7 +527,7 @@ LIST3:  LDA W                   ; S = the pair: W - 1
         STA S
         LDA W+1
         STA S+1
-        ADV 1
+        ADV1
         LOOSE
 LIST5:  COPY X,W                ; a variable: it becomes a new pair
         CALL BINDTOP
@@ -530,7 +536,7 @@ LIST7:  COPY S,H
         CALL BUMP
         LDM MODE
         STI #$80
-        ADV 1
+        ADV1
         LOOSE
 LISTW:  CALL PUTTOP,LIST7
 ; ---- STRUCT lo,hi: something with this functor. The instructions for its arguments follow
@@ -598,7 +604,7 @@ I_DOWN: LDA S
         LML UPP,#>UPHI
         STA M+
         INC UPP
-        ADV 1
+        ADV1
         PLACE
 I_UP:   DEC UPP
         LML A,#>UPLO
@@ -611,12 +617,12 @@ I_UP:   DEC UPP
         STA S+1
         LDM MODE
         STI #$80
-        ADV 1
+        ADV1
         LOOSE
 UP1:    STA S+1
         LDM MODE
         STI #0
-        ADV 1
+        ADV1
 ; ---- NECK: the head fits. From here on arguments are built
         PLACE
 I_NECK: LDM MODE
@@ -626,7 +632,7 @@ I_NECK: LDM MODE
         STI #>ARGS
         LDA DECO
         JNZ DNECK
-        ADV 1
+        ADV1
 ; ---- while $cl builds a clause's body as a term, the instructions of the body go to the core
         LOOSE
 DNECK:  COPY ROWP,P

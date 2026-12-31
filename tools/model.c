@@ -93,7 +93,7 @@ static uint8_t rom[16384], ram[65536];
 #define COUNT(pc) (((pc) + 1) & 0x3FFF)         /* PC is 14 bits */
 static unsigned pc, mar, a, cy;
 static unsigned s = FETCH, f;           /* the step that the machine is in, by its number in gal/steps.txt, and F0-F2 */
-static unsigned page;                   /* the low six bits of the byte that went by in the last step: PC's chips keep them */
+static unsigned page;                   /* the low six bits of the byte that went by in the last step: P0 to P5 keep them */
 static unsigned long long steps;
 
 /* The UART: only what the interpreter uses. */
@@ -143,7 +143,16 @@ static void slow_uart_catch_up(void) {
     }
 }
 
+/* Every ROM begins with a clean screen (banks/shared/clean.asm): Escape and c, right after it has set up the UART. Here those two are left out, so that
+   a test sees what the ROM has to say. tools/test_clean.js sees to it that they do come. fresh: 1 the UART was just set up, 2 and the Escape has come */
+static int fresh;
+
 static void emit(int c) {
+    if (fresh == 1 && c == 27) { fresh = 2; return; }
+    if (fresh == 2 && c == 'c') { fresh = 0; return; }
+    int held = fresh == 2;                          /* it was another command: the Escape belongs to it */
+    fresh = 0;
+    if (held) emit(27);
     if (out_len == out_cap) out = realloc(out, out_cap = out_cap ? out_cap * 2 : 4096);
     out[out_len++] = (uint8_t)c;
 }
@@ -575,7 +584,7 @@ static void uart_write(unsigned reg, unsigned v) {
     if (reg == 1 && !speed_mode && v & 15 && !sim_uart) fault("the UART's interrupts turned on: then INTR keeps DISP JNZ and DISP JNC from going");
     if (reg == 2) { room = v & 1 ? 16 : 1; trigger = triggers[v >> 6]; }
     if (reg == 4) { card_pins(v); flow = (v & 0x22) == 0x22; }
-    if (reg == 3) { lcr = v; speed_mode = v & 0x80; }
+    if (reg == 3) { lcr = v; speed_mode = v & 0x80; if (speed_mode) fresh = 1; }
     else if (reg == 0 && !speed_mode) {
         emit(v);
         if (deep) {
@@ -599,10 +608,10 @@ static int jump_taken(void) {
     }
 }
 
-/* One step that is not FETCH: who talks, who listens, and what comes next. lines and next are the
-   step's row of the table. They are known when this is compiled, so of all these ifs only those that
+/* One step that is not FETCH: who talks, who listens, and what comes next. lines, next and if_0 (what comes next if the
+   byte that went by was 0) are the step's row of the table. They are known when this is compiled, so of all these ifs only those that
    the step needs are left in each copy (see step). */
-static inline __attribute__((always_inline)) void do_step(unsigned lines, unsigned next) {
+static inline __attribute__((always_inline)) void do_step(unsigned lines, unsigned next, unsigned if_0) {
     unsigned bus = 0;
     int io = mar >= 0xFEF0 && mar <= 0xFEFF;        /* the expansion header, with the panel on it or nothing, and the UART */
     if (lines & IS_ROM_OE) bus = rom[pc];
@@ -618,7 +627,6 @@ static inline __attribute__((always_inline)) void do_step(unsigned lines, unsign
             tm_wires(bus);
         }
     }
-    if ((lines & IS_UNTIL_0) && bus == 0) next = FETCH;                 /* a block store ends when a 0 has gone */
     int jump = (lines & IS_PC_LD) || ((lines & IS_PC_LD_IF) && jump_taken());
     if (lines & IS_A_LD) {
         unsigned t;
@@ -635,15 +643,17 @@ static inline __attribute__((always_inline)) void do_step(unsigned lines, unsign
         default: t = a - bus - (f == 7 ? cy : 0); a = t & 255; cy = (t >> 8) & 1; break;
         }
     }
-    if (jump) pc = (lines & IS_SHORT ? pc & 0x3F00 : page << 8) | bus;  /* (in a short jump PC keeps its page) */
+    if (jump) pc = (lines & IS_SHORT ? pc & 0x3F00 : lines & IS_DISP ? (bus & 31) << 8 : page << 8) | bus;      /* (in a short jump PC keeps its page,
+                                                                                                                  and a DISP's is in the byte itself) */
     else if (lines & IS_ROM_OE) pc = COUNT(pc);
     if ((lines & IS_MARL_LD) && (lines & IS_MARH_LD)) mar = 0xFE00 | bus;           /* a cell */
     else if (lines & IS_MARL_LD) mar = (mar & 0xFF00) | bus;
+    else if ((lines & IS_MARH_LD) && (lines & IS_MAR_CNT)) mar = bus << 8;          /* the walk went over the end of a page: the low half is 0 */
     else if (lines & IS_MARH_LD) mar = (mar & 255) | bus << 8;
     else if (lines & IS_MAR_CNT) mar = (mar + 1) & 0xFFFF;
     if (lines & IS_F_ZERO) f = 0;
-    page = bus & (lines & IS_LOWER_8K ? 31 : 63);
-    s = next;
+    page = bus & 63;
+    s = bus ? next : if_0;
 }
 
 static void step(void) {
@@ -661,9 +671,10 @@ static void step(void) {
         f = code_f[code];
         page = code & 63;
         if (code & 0x80) mar = 0xFE00 | (code & 15);                    /* it names a register */
+        else if (code >= 0x70) mar = 0xFE08 | (code & 7);               /* NXA and NXD name one of 8 to 15 */
         break;
     }
-#define DO(number, lines, next) case number: do_step(lines, next); break;
+#define DO(number, lines, next, if_0) case number: do_step(lines, next, if_0); break;
     ALL_STEPS
 #undef DO
     }
@@ -678,7 +689,7 @@ static uint8_t whose[256];              /* by a cell: the routine whose way back
                                            itself, with STI, as Prolog's NATIVE does. So it is for whoever comes to a RET first */
 enum { SELF = 255 };
 static const unsigned lines_of[64] = {
-#define DO(number, lines, next) [number] = lines,
+#define DO(number, lines, next, if_0) [number] = lines,
     ALL_STEPS
 #undef DO
 };
@@ -700,11 +711,11 @@ static void watch_load(const char *path) {
 
 static void watch_step(void) {          /* before each step. At a FETCH, at is still the last instruction */
     if (s == FETCH) {
-        if (rom[at] == 0x59 && mar >> 8 == 0xFE) whose[(mar - 1) & 255] = SELF;
-        if (rom[at] == 0x5D && mar >> 8 == 0xFE)        /* block: the bytes up to the first 0, and that one */
+        if (rom[at] == CODE_STI && mar >> 8 == 0xFE) whose[(mar - 1) & 255] = SELF;
+        if (rom[at] == CODE_BLOCK && mar >> 8 == 0xFE)        /* block: the bytes up to the first 0, and that one */
             for (int n = 1, last = 0; !last; n++) last = !rom[(at + n) & 16383], whose[(mar - n) & 255] = SELF;
         if (watch[at].what == FORM) moved = 1;
-        if (rom[pc] & 0x80) moved = 0;
+        if (rom[pc] >= 0x70) moved = 0;
         if (watch[pc].what == CALLS) whose[rom[COUNT(pc)]] = watch[pc].routine;
         if (watch[pc].what == RETURNS && whose[rom[COUNT(pc)]] != watch[pc].routine && whose[rom[COUNT(pc)]] != SELF) {
             at = pc;
@@ -811,7 +822,7 @@ static int run(int argc, char **argv) {
     while (steps < maxsteps) {
         if (profile) prof_steps[s == FETCH ? pc : at]++;
         if (watch) watch_step();
-        if (debug && (disp ? s == DISP_PAGE && jump_taken() : s == FETCH && pc == debug_at)) {
+        if (debug && (disp ? s == DISP && jump_taken() : s == FETCH && pc == debug_at)) {
             if (disp) for (int i = -1; i < 5; i++) fprintf(debug, "%u ", i < 0 ? mar : ram[(mar + i) & 0xFFFF]);
             for (const char *c = show; c; c = strchr(c, ',') ? strchr(c, ',') + 1 : 0) fprintf(debug, "%u ", ram[0xFE00 + strtoul(c, 0, 0)]);
             fprintf(debug, "%llu\n", steps);

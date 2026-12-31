@@ -2,109 +2,137 @@ GAL22V10
 MARL
 
 CLKD     MARL_LD  MAR_CNT  D7       D6       D5       D4       D3       D2       D1       D0       GND
-NC       A0       A1       A2       A3       A4       A5       A6       A7       H5X      CARRY    VCC
+MARH_LD  A0       A1       A2       A3       A4       A5       A7       A6       H5X      CARRY    VCC
 
-; Memory address register, low half. It can load, count, and take a register's number.
+; Memory address register, low half. It can load, count, become 0, and take a register's number.
 ;
-;   MARL_LD  MAR_CNT
-;      0        0      hold
-;      0        1      count
-;      1        0      load the bus
-;      1        1      this is a FETCH, and the instruction is on the bus. If D7 is on, its last four bits
-;                      are a register's number: load them, with zeros above. If not, hold
+;   MARL_LD  MAR_CNT  MARH_LD
+;      0        0        -      hold
+;      0        1        0      count
+;      0        1        1      become 0. This is NXA or NXD, which add 1 to a pointer, where that took it over the end of a page.
+;                               MARH takes the new page from the bus in the same step, and the low half of such a pointer is 0
+;      1        0        -      load the bus
+;      1        1        0      this is a FETCH, and the instruction is on the bus:
+;                                 D7 is on              its last four bits are a register's number: load them, with zeros above
+;                                 D6, D5 and D4 are on  $70 to $7F, NXA and NXD: its last three are, and bit 3 is 1. Register 8 to 15
+;                                 or else               no register: hold. (There D7 is off, and so is one of the other three)
 ;
-; In that last case CARRY tells MARH to be $FE, for the registers are the first 16 cells.
+; When a FETCH finds a register, CARRY tells MARH to be $FE, for the registers are the first 16 cells.
 ;
 ; H5X says that A4-A7 WILL all be 1 after this step, from what is about to happen, not from what is.
 ; MARH makes IO of it.
 
-A0.R    = MARL_LD * /MAR_CNT * D0       ; load
-        + MARL_LD * D7 * D0             ; FETCH: a register's number
-        + MARL_LD * MAR_CNT * /D7 * A0  ; FETCH: no register, so hold
-        + /MARL_LD * /MAR_CNT * A0      ; hold
-        + /MARL_LD * MAR_CNT * /A0      ; count
+A0.R    = MARL_LD * /MAR_CNT * D0              ; load
+        + MARL_LD * D7 * D0                    ; FETCH: a register's number
+        + MARL_LD * D6 * D5 * D4 * D0          ; FETCH: a pointer register, $70 to $7F
+        + MARL_LD * MAR_CNT * /D7 * /D6 * A0   ; FETCH: no register, so hold
+        + MARL_LD * MAR_CNT * /D7 * /D5 * A0
+        + MARL_LD * MAR_CNT * /D7 * /D4 * A0
+        + /MARL_LD * /MAR_CNT * A0             ; hold
+        + /MARL_LD * MAR_CNT * /MARH_LD * /A0  ; count
 
-A1.R    = MARL_LD * /MAR_CNT * D1        ; load
-        + MARL_LD * D7 * D1              ; FETCH: a register's number
-        + MARL_LD * MAR_CNT * /D7 * A1   ; FETCH: no register, so hold
-        + /MARL_LD * /MAR_CNT * A1       ; hold
-        + /MARL_LD * A1 * /A0            ; stay 1: a lower bit is still 0
-        + /MARL_LD * MAR_CNT * /A1 * A0  ; count: every lower bit is 1
+A1.R    = MARL_LD * /MAR_CNT * D1                   ; load
+        + MARL_LD * D7 * D1                         ; FETCH: a register's number
+        + MARL_LD * D6 * D5 * D4 * D1               ; FETCH: a pointer register, $70 to $7F
+        + MARL_LD * MAR_CNT * /D7 * /D6 * A1        ; FETCH: no register, so hold
+        + MARL_LD * MAR_CNT * /D7 * /D5 * A1
+        + MARL_LD * MAR_CNT * /D7 * /D4 * A1
+        + /MARL_LD * /MAR_CNT * A1                  ; hold
+        + /MARL_LD * /MARH_LD * A1 * /A0            ; stay 1: a lower bit is still 0
+        + /MARL_LD * MAR_CNT * /MARH_LD * /A1 * A0  ; count: every lower bit is 1
 
-A2.R    = MARL_LD * /MAR_CNT * D2             ; load
-        + MARL_LD * D7 * D2                   ; FETCH: a register's number
-        + MARL_LD * MAR_CNT * /D7 * A2        ; FETCH: no register, so hold
-        + /MARL_LD * /MAR_CNT * A2            ; hold
-        + /MARL_LD * A2 * /A0                 ; stay 1: a lower bit is still 0
-        + /MARL_LD * A2 * /A1               
-        + /MARL_LD * MAR_CNT * /A2 * A0 * A1  ; count: every lower bit is 1
+A2.R    = MARL_LD * /MAR_CNT * D2                        ; load
+        + MARL_LD * D7 * D2                              ; FETCH: a register's number
+        + MARL_LD * D6 * D5 * D4 * D2                    ; FETCH: a pointer register, $70 to $7F
+        + MARL_LD * MAR_CNT * /D7 * /D6 * A2             ; FETCH: no register, so hold
+        + MARL_LD * MAR_CNT * /D7 * /D5 * A2
+        + MARL_LD * MAR_CNT * /D7 * /D4 * A2
+        + /MARL_LD * /MAR_CNT * A2                       ; hold
+        + /MARL_LD * /MARH_LD * A2 * /A0                 ; stay 1: a lower bit is still 0
+        + /MARL_LD * /MARH_LD * A2 * /A1
+        + /MARL_LD * MAR_CNT * /MARH_LD * /A2 * A0 * A1  ; count: every lower bit is 1
 
-A3.R    = MARL_LD * /MAR_CNT * D3                  ; load
-        + MARL_LD * D7 * D3                        ; FETCH: a register's number
-        + MARL_LD * MAR_CNT * /D7 * A3             ; FETCH: no register, so hold
-        + /MARL_LD * /MAR_CNT * A3                 ; hold
-        + /MARL_LD * A3 * /A0                      ; stay 1: a lower bit is still 0
-        + /MARL_LD * A3 * /A1                    
-        + /MARL_LD * A3 * /A2                    
-        + /MARL_LD * MAR_CNT * /A3 * A0 * A1 * A2  ; count: every lower bit is 1
+A3.R    = MARL_LD * /MAR_CNT * D3                             ; load
+        + MARL_LD * D7 * D3                                   ; FETCH: a register's number
+        + MARL_LD * MAR_CNT * /D7 * D6 * D5 * D4              ; FETCH: a pointer register is one of 8 to 15
+        + MARL_LD * MAR_CNT * /D7 * /D6 * A3                  ; FETCH: no register, so hold
+        + MARL_LD * MAR_CNT * /D7 * /D5 * A3
+        + MARL_LD * MAR_CNT * /D7 * /D4 * A3
+        + /MARL_LD * /MAR_CNT * A3                            ; hold
+        + /MARL_LD * /MARH_LD * A3 * /A0                      ; stay 1: a lower bit is still 0
+        + /MARL_LD * /MARH_LD * A3 * /A1
+        + /MARL_LD * /MARH_LD * A3 * /A2
+        + /MARL_LD * MAR_CNT * /MARH_LD * /A3 * A0 * A1 * A2  ; count: every lower bit is 1
 
-A4.R    = MARL_LD * /MAR_CNT * D4                       ; load
-        + MARL_LD * MAR_CNT * /D7 * A4                  ; FETCH: no register, so hold
-        + /MARL_LD * /MAR_CNT * A4                      ; hold
-        + /MARL_LD * A4 * /A0                           ; stay 1: a lower bit is still 0
-        + /MARL_LD * A4 * /A1                         
-        + /MARL_LD * A4 * /A2                         
-        + /MARL_LD * A4 * /A3                         
-        + /MARL_LD * MAR_CNT * /A4 * A0 * A1 * A2 * A3  ; count: every lower bit is 1
+A4.R    = MARL_LD * /MAR_CNT * D4                                  ; load
+        + MARL_LD * MAR_CNT * /D7 * /D6 * A4                       ; FETCH: no register, so hold
+        + MARL_LD * MAR_CNT * /D7 * /D5 * A4
+        + MARL_LD * MAR_CNT * /D7 * /D4 * A4
+        + /MARL_LD * /MAR_CNT * A4                                 ; hold
+        + /MARL_LD * /MARH_LD * A4 * /A0                           ; stay 1: a lower bit is still 0
+        + /MARL_LD * /MARH_LD * A4 * /A1
+        + /MARL_LD * /MARH_LD * A4 * /A2
+        + /MARL_LD * /MARH_LD * A4 * /A3
+        + /MARL_LD * MAR_CNT * /MARH_LD * /A4 * A0 * A1 * A2 * A3  ; count: every lower bit is 1
 
-A5.R    = MARL_LD * /MAR_CNT * D5                            ; load
-        + MARL_LD * MAR_CNT * /D7 * A5                       ; FETCH: no register, so hold
-        + /MARL_LD * /MAR_CNT * A5                           ; hold
-        + /MARL_LD * A5 * /A0                                ; stay 1: a lower bit is still 0
-        + /MARL_LD * A5 * /A1                              
-        + /MARL_LD * A5 * /A2                              
-        + /MARL_LD * A5 * /A3                              
-        + /MARL_LD * A5 * /A4                              
-        + /MARL_LD * MAR_CNT * /A5 * A0 * A1 * A2 * A3 * A4  ; count: every lower bit is 1
+A5.R    = MARL_LD * /MAR_CNT * D5                                       ; load
+        + MARL_LD * MAR_CNT * /D7 * /D6 * A5                            ; FETCH: no register, so hold
+        + MARL_LD * MAR_CNT * /D7 * /D5 * A5
+        + MARL_LD * MAR_CNT * /D7 * /D4 * A5
+        + /MARL_LD * /MAR_CNT * A5                                      ; hold
+        + /MARL_LD * /MARH_LD * A5 * /A0                                ; stay 1: a lower bit is still 0
+        + /MARL_LD * /MARH_LD * A5 * /A1
+        + /MARL_LD * /MARH_LD * A5 * /A2
+        + /MARL_LD * /MARH_LD * A5 * /A3
+        + /MARL_LD * /MARH_LD * A5 * /A4
+        + /MARL_LD * MAR_CNT * /MARH_LD * /A5 * A0 * A1 * A2 * A3 * A4  ; count: every lower bit is 1
 
-A6.R    = MARL_LD * /MAR_CNT * D6                                 ; load
-        + MARL_LD * MAR_CNT * /D7 * A6                            ; FETCH: no register, so hold
-        + /MARL_LD * /MAR_CNT * A6                                ; hold
-        + /MARL_LD * A6 * /A0                                     ; stay 1: a lower bit is still 0
-        + /MARL_LD * A6 * /A1                                   
-        + /MARL_LD * A6 * /A2                                   
-        + /MARL_LD * A6 * /A3                                   
-        + /MARL_LD * A6 * /A4                                   
-        + /MARL_LD * A6 * /A5                                   
-        + /MARL_LD * MAR_CNT * /A6 * A0 * A1 * A2 * A3 * A4 * A5  ; count: every lower bit is 1
+A6.R    = MARL_LD * /MAR_CNT * D6                                            ; load
+        + MARL_LD * MAR_CNT * /D7 * /D6 * A6                                 ; FETCH: no register, so hold
+        + MARL_LD * MAR_CNT * /D7 * /D5 * A6
+        + MARL_LD * MAR_CNT * /D7 * /D4 * A6
+        + /MARL_LD * /MAR_CNT * A6                                           ; hold
+        + /MARL_LD * /MARH_LD * A6 * /A0                                     ; stay 1: a lower bit is still 0
+        + /MARL_LD * /MARH_LD * A6 * /A1
+        + /MARL_LD * /MARH_LD * A6 * /A2
+        + /MARL_LD * /MARH_LD * A6 * /A3
+        + /MARL_LD * /MARH_LD * A6 * /A4
+        + /MARL_LD * /MARH_LD * A6 * /A5
+        + /MARL_LD * MAR_CNT * /MARH_LD * /A6 * A0 * A1 * A2 * A3 * A4 * A5  ; count: every lower bit is 1
 
-A7.R    = MARL_LD * /MAR_CNT * D7                                      ; load
-        + MARL_LD * MAR_CNT * /D7 * A7                                 ; FETCH: no register, so hold
-        + /MARL_LD * /MAR_CNT * A7                                     ; hold
-        + /MARL_LD * A7 * /A0                                          ; stay 1: a lower bit is still 0
-        + /MARL_LD * A7 * /A1                                        
-        + /MARL_LD * A7 * /A2                                        
-        + /MARL_LD * A7 * /A3                                        
-        + /MARL_LD * A7 * /A4                                        
-        + /MARL_LD * A7 * /A5                                        
-        + /MARL_LD * A7 * /A6                                        
-        + /MARL_LD * MAR_CNT * /A7 * A0 * A1 * A2 * A3 * A4 * A5 * A6  ; count: every lower bit is 1
+A7.R    = MARL_LD * /MAR_CNT * D7                                                 ; load
+        + MARL_LD * MAR_CNT * /D7 * /D6 * A7                                      ; FETCH: no register, so hold
+        + MARL_LD * MAR_CNT * /D7 * /D5 * A7
+        + MARL_LD * MAR_CNT * /D7 * /D4 * A7
+        + /MARL_LD * /MAR_CNT * A7                                                ; hold
+        + /MARL_LD * /MARH_LD * A7 * /A0                                          ; stay 1: a lower bit is still 0
+        + /MARL_LD * /MARH_LD * A7 * /A1
+        + /MARL_LD * /MARH_LD * A7 * /A2
+        + /MARL_LD * /MARH_LD * A7 * /A3
+        + /MARL_LD * /MARH_LD * A7 * /A4
+        + /MARL_LD * /MARH_LD * A7 * /A5
+        + /MARL_LD * /MARH_LD * A7 * /A6
+        + /MARL_LD * MAR_CNT * /MARH_LD * /A7 * A0 * A1 * A2 * A3 * A4 * A5 * A6  ; count: every lower bit is 1
 
-CARRY   = /MARL_LD * MAR_CNT * A0 * A1 * A2 * A3 * A4 * A5 * A6 * A7  ; counting, and every bit is 1: the high half counts too
-        + MARL_LD * MAR_CNT * D7                                      ; FETCH, and a register: the high half becomes $FE
+CARRY   = /MARL_LD * MAR_CNT * /MARH_LD * A0 * A1 * A2 * A3 * A4 * A5 * A6 * A7  ; counting, and every bit is 1: the high half counts too
+        + MARL_LD * MAR_CNT * D7                                                 ; FETCH, and a register: the high half becomes $FE
+        + MARL_LD * MAR_CNT * D6 * D5 * D4                                       ; FETCH, and a pointer register: the same
 
-H5X     = MARL_LD * /MAR_CNT * D4 * D5 * D6 * D7                       ; loading $F0 or more
-        + /MARL_LD * /MAR_CNT * A4 * A5 * A6 * A7                      ; there now, and staying
-        + MARL_LD * MAR_CNT * /D7 * A4 * A5 * A6 * A7                  ; the same, at a FETCH
-        + /MARL_LD * MAR_CNT * A4 * A5 * A6 * A7 * /A0                 ; $F0 to $FE, counting
-        + /MARL_LD * MAR_CNT * A4 * A5 * A6 * A7 * /A1               
-        + /MARL_LD * MAR_CNT * A4 * A5 * A6 * A7 * /A2               
-        + /MARL_LD * MAR_CNT * A4 * A5 * A6 * A7 * /A3               
-        + /MARL_LD * MAR_CNT * /A4 * A5 * A6 * A7 * A0 * A1 * A2 * A3  ; $EF, counting
+H5X     = MARL_LD * /MAR_CNT * D4 * D5 * D6 * D7                                  ; loading $F0 or more
+        + /MARL_LD * /MAR_CNT * A4 * A5 * A6 * A7                                 ; there now, and staying
+        + MARL_LD * MAR_CNT * /D7 * /D6 * A4 * A5 * A6 * A7                       ; the same, at a FETCH
+        + MARL_LD * MAR_CNT * /D7 * /D5 * A4 * A5 * A6 * A7
+        + MARL_LD * MAR_CNT * /D7 * /D4 * A4 * A5 * A6 * A7
+        + /MARL_LD * MAR_CNT * /MARH_LD * A4 * A5 * A6 * A7 * /A0                 ; $F0 to $FE, counting
+        + /MARL_LD * MAR_CNT * /MARH_LD * A4 * A5 * A6 * A7 * /A1
+        + /MARL_LD * MAR_CNT * /MARH_LD * A4 * A5 * A6 * A7 * /A2
+        + /MARL_LD * MAR_CNT * /MARH_LD * A4 * A5 * A6 * A7 * /A3
+        + /MARL_LD * MAR_CNT * /MARH_LD * /A4 * A5 * A6 * A7 * A0 * A1 * A2 * A3  ; $EF, counting
 
 DESCRIPTION
    1  CLKD     the clock, from CTL
    2  MARL_LD  load the bus. With MAR_CNT: this is a FETCH
-   3  MAR_CNT  count up by one
+   3  MAR_CNT  count up by one. With MARH_LD: become 0
+  13  MARH_LD  the high half is loading
   22  H5X      to MARH: A4-A7 will all be 1
   23  CARRY    to MARH

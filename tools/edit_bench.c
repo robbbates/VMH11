@@ -14,11 +14,12 @@ static uint8_t queue[1 << 22];
 static unsigned idle1, idle2;           /* where the ROM comes by when it has nothing to do */
 static unsigned poll_at;                /* its routine that looks for keys, */
 static unsigned long long polled, longest;      /*   when it did so last, and the longest time that it did not */
-static unsigned longest_at;             /*   (and what looked then) */
+static unsigned longest_at, longest_from, polled_at;    /* (what looked then, and what looked before that) */
 
 void eb_start(const char *path, const char *watch_path, int seed, unsigned i1, unsigned i2, unsigned poll) {
     load_rom(path);
-    if (!watch) watch_load(watch_path);
+    free(watch);                        /* (tools/test_files.py has two ROMs in one run, and each has a listing of its own) */
+    watch_load(watch_path);
     srand(seed);
     for (unsigned i = 0; i < sizeof ram; i++) ram[i] = rand();
     char_steps = 640;                   /* 115,200 baud */
@@ -26,7 +27,7 @@ void eb_start(const char *path, const char *watch_path, int seed, unsigned i1, u
     line = queue;
     line_at = line_len = 0;
     idle1 = i1; idle2 = i2; poll_at = poll; polled = steps;
-    out_len = 0; lost = 0; faults = 0; other = 0;
+    out_len = 0; lost = 0; faults = 0; other = 0; longest = 0;
 }
 
 void eb_reset(void) {                   /* the button: PC goes to 0, and RAM, MAR and A stay */
@@ -62,7 +63,7 @@ void eb_send(const uint8_t *p, size_t n) {
 static void go(void) {
     if (!other) watch_step();
     if (s == FETCH) {
-        if (pc == poll_at && !other) { if (steps - polled > longest) { longest = steps - polled; longest_at = at; } polled = steps; }
+        if (pc == poll_at && !other) { if (steps - polled > longest) { longest = steps - polled; longest_at = at; longest_from = polled_at; } polled = steps; polled_at = at; }
         at = pc;
     }
     step();
@@ -99,6 +100,7 @@ long eb_lost(void) { return lost; }
 long eb_faults(void) { return faults + card.wrong; }
 unsigned long long eb_longest(void) { return longest; }
 unsigned eb_longest_at(void) { return longest_at; }
+unsigned eb_longest_from(void) { return longest_from; }
 void eb_longest_clear(void) { longest = 0; }
 unsigned long long eb_now(void) { return steps; }
 

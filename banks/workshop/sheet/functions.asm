@@ -387,7 +387,16 @@ SFIN1   = HERE
 SFIN2   = HERE
         LDN  <E_VAL
         CODEAT FNERR
+S_TRIM  = HERE
+        LDN  1
+        GO   SCASE
+S_LOWER = HERE
+        LDN  32                 ; (so much is a small letter more than its capital)
+        GO   SCASE
 S_UPPER = HERE
+        LDN  0
+SCASE   = HERE
+        ST   AGF
         LDN  0
         NAT  ARGT
         SET  FB+2,0             ; a copy of it, by joining it to nothing,
@@ -398,15 +407,149 @@ S_UPPER = HERE
         IFZ  SUPP2
         ST   CNT
         MOVD PL,FA              ;   and then letter by letter
+        LD   AGF
+        IFIS 1,STRIM
 SUPP1   = HERE
         LDD  PL
         BYTE
         NAT  UPPER
+        ST   T
+        SUBN 'A'
+        IFNEG SUPP3
+        SUBN 26
+        IFPOS SUPP3
+        LD   T
+        PLUS AGF
+        ST   T
+SUPP3   = HERE
+        LD   T
         PUTB PL
         INCD PL
         DECR CNT
         IFNZ SUPP1
 SUPP2   = HERE
+        ANSWER
+; TRIM: no blanks at its start and its end, and one where there are more. P reads, Q writes, and AGN is 1 if the last one that was written is a blank
+STRIM   = HERE
+        STD  AGN                ; (and AGN+1, which is not used)
+        LDN  0
+        ST   AGA                ; so many letters are left
+        MOVD QL,PL
+STRI1   = HERE
+        LDD  PL
+        BYTE
+        ST   T
+        INCD PL
+        IFIS ' ',STRI2
+        SET  AGN,0
+        GO   STRI3
+STRI2   = HERE
+        LD   AGN
+        IFNZ STRI4
+        SET  AGN,1
+STRI3   = HERE
+        LD   T
+        PUTB QL
+        INCD QL
+        INCR AGA
+STRI4   = HERE
+        DECR CNT
+        IFNZ STRI1
+        LD   AGA
+        IFZ  STRI5
+        LD   AGN                ; the one at the end goes
+        FROM AGA
+STRI5   = HERE
+        ST   FA+2
+        ANSWER
+; ---- SUBSTITUTE(text, old, new, which): each place where old is gets new, or only the one that which says. What comes out is put together in SDBUF, for the card is not at work now
+SSUB8   = HERE
+        CODEAT FNNUM
+S_SUBST = HERE
+        LDN  0
+        ST   AGF                ; which one. 0: all
+        ST   AGA                ; so many have been found,
+        ST   AGZ                ;   and the text is done up to here
+        LDN  30
+        NAT  ARGV
+        IFZ  SSUB1
+        LDN  30
+        NAT  ARGI
+        LD   N0
+        IFZ  SSUB8
+        ST   AGF
+SSUB1   = HERE
+        LDN  10
+        NAT  ARGT
+        LDN  S0                 ; S0 = old, S2 = new, S3 = the text
+        NAT  SLV
+        LDN  20
+        NAT  ARGT
+        LDN  S2
+        NAT  SLV
+        LDN  0
+        NAT  ARGT
+        LDN  S3
+        NAT  SLV
+        SETD N0,SDBUF
+SSUB2   = HERE
+        LDN  S3
+        NAT  LDW
+        LDN  S0
+        NAT  LDV
+        MOV  I,AGZ
+        SET  CRIT,0             ; (capitals count)
+        LD   FA+2
+        IFZ  SSUB3              ; (nothing is nowhere)
+        NAT  INSIDE
+SSUB3   = HERE
+        ST   T3                 ; T3 = where the next one is, from 1 on, or 0
+        IFNZ SSUB4
+        LD   FB+2
+        ADDN 1
+SSUB4   = HERE
+        SUBN 1
+        ST   SK
+        LD   AGZ                ; what is before it stays
+        PLUSD FB
+        STD  PL
+        LD   AGZ
+        FROM SK
+        NAT  JOINP
+        LD   T3
+        IFZ  SSUB7
+        LD   SK
+        PLUS FA+2
+        ST   AGZ
+        INCR AGA
+        LD   AGF
+        IFZ  SSUB5
+        FROM AGA
+        IFZ  SSUB5
+        LDN  S0                 ; not the one that is wanted: old again
+        GO   SSUB6
+SSUB5   = HERE
+        LDN  S2
+SSUB6   = HERE
+        NAT  LDV
+        MOVD PL,FA
+        LD   FA+2
+        NAT  JOINP
+        LD   N1                 ; (more than 255 letters are too many. SDBUF has room for one more text by then)
+        IFNOT >SDBUF,SSUB9
+        GO   SSUB2
+SSUB9   = HERE
+        LDN  <E_VAL
+        CODEAT FNERR
+SSUB7   = HERE
+        LD   N1
+        IFNOT >SDBUF,SSUB9
+        SETD FA,SDBUF
+        MOV  FA+2,N0
+        SET  VT,1
+        SET  VK,NOLOOK
+        SET  FB+2,0
+        NAT  JOIN
         ANSWER
 ; ---- TEXT(number, "$#,##0.00"): of the second one only what says something about the look is used: $ , % / and how many places are behind the point
 S_TEXT  = HERE

@@ -204,9 +204,11 @@ CLINES  = $B9           ; 1: what was cut or copied is whole lines
 ; the menus
 MNU     = $BA           ; which of them, from 0 on
 MLIN    = $BB           ;   and which of its lines
-MIN     = $BC           ; not 0: a letter means a line, and not a menu
-MC      = $BD           ; the column where it starts
-MKEY    = $BE           ; a letter that is looked for in it, or what is to be done
+MKEY    = $BC           ;   the key, or what is to be done,
+MIN     = $BD           ;   and, if not 0: a letter means a line, and not a menu
+MC      = $BE           ; the column where it starts
+MEND    = $81           ;   (where its name ends, and a line's letter. While a menu is laid out nobody uses
+MLET    = $BF           ;   SPL and STEP)
 IXD     = $E0           ; the log: 1 or -1, the way to go through a record's letters. (Two)
 LOGOFF  = $E2           ; not 0: until the next key nothing is kept for Ctrl-Z
 LCH     = $E3
@@ -291,20 +293,20 @@ ENDK    = 17            ; Ctrl-Q
 PGUPK   = 21            ; Ctrl-U
 PGDNK   = 14            ; Ctrl-N
 ; ---- and what stands in the menus and has no key
-C_NEW   = $80
-C_ALL   = $81
-C_IN    = $82
-C_LESS  = $83
-C_FRONT = $84
-C_OFF   = $85
-C_CAPS  = $86
-C_SMALL = $87
-C_KEEP  = $88
-C_GET   = $89
-C_PART  = $8A
-C_ESC   = $8B           ; Esc, in a menu: nothing is marked any more
-C_REC   = $8C
-C_TIMES = $8D
+C_NEW   = $A0
+C_ALL   = $A1
+C_IN    = $A2
+C_LESS  = $A3
+C_FRONT = $A4
+C_OFF   = $A5
+C_CAPS  = $A6
+C_SMALL = $A7
+C_KEEP  = $A8
+C_GET   = $A9
+C_PART  = $AA
+C_ESC   = $AB           ; Esc, in a menu: nothing is marked any more
+C_REC   = $AC
+C_TIMES = $AD
 
         INCLUDE ../../shared/folders.asm
 
@@ -368,6 +370,7 @@ C_TIMES = $8D
         STA LCR
         LDA #$22
         STA MCR
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         LDM RIN
         STI #0
         STI #0                  ; (ROUT)
@@ -661,7 +664,7 @@ MAIN5:  LDM MSGH                ; what was said has been read
         JMP LETTER
 MAIN6:  LDA PLAY                ; (an Esc that was recorded was an answer. If nothing is asked this time it does nothing)
         JNZ MAIN
-        JMP MENU
+        JMP MENUESC
 ; ---- a letter goes in at the cursor
 LETTER: CALL ROOM
         CALL TYPED
@@ -804,277 +807,102 @@ NEWF:   CALL LOSE               ; an empty text
         JMP LNEW
 
 ; ============================================================
-;  The menus. Esc opens them, over the text. The arrows move, and Enter does what the light line says. So does the letter
-;  in front of a line. Esc closes them.
+;  The menus: banks/shared/menu.asm has all of it but what is in them, and how this ROM draws.
 ;
 ;  Nothing of the text is touched for them. DRAW has put it on the screen, and SCR says what is there. Each row that a menu
 ;  covers is taken from SCR, the menu is written over it, and ROWOUTS sends what is different. To take it away is to let DRAW
 ;  put right what it finds wrong
 ; ============================================================
-; ---- What is in them. A menu is its name and a 1, then its lines, and then a 0. A line is its letter, its words, and what it
-;      does: a key's code, and then the key is shown beside it, or one from $80 up. All this goes to SDBUF each time, for
-;      nothing else is in there while no file is read or written: so it takes no RAM of its own
+; ---- The words go to SDBUF each time, for nothing else is in there while no file is read or written: so they take no RAM of their own
 MENUS   = 5             ; how many there are
 BOX     = 28            ; how wide one is
-        MACRO TITLE
-        TEXT \1
-        STI #1
-        ENDM
-        MACRO LINE
-        TEXT \1
-        STI #\2
-        ENDM
-MENU:   AT   SDBUF
-        TITLE "File"
-        LINE "NNew text",C_NEW
-        LINE "OOpen",15
-        LINE "SSave",19
-        LINE "ASave as",1
-        LINE "PPut a file in here",C_GET
-        LINE "BSave the block",C_PART
-        STI #0
-        TITLE "Edit"
-        LINE "UUndo",26
-        LINE "RRedo",25
-        LINE "XCut",24
-        LINE "CCopy",3
-        LINE "VPaste",22
-        LINE "KMark",11
-        LINE "AMark all",C_ALL
-        STI #0
-        TITLE "Search"
-        LINE "FFind",6
-        LINE "RReplace",18
-        LINE "GGo to line",7
-        LINE "OOther bracket",5
-        LINE "TTop",20
-        LINE "BBottom",2
-        STI #0
-        TITLE "Code"
-        LINE "IIndent",C_IN
-        LINE "LLess indent",C_LESS
-        LINE "PPut before each line",C_FRONT
-        LINE "TTake that away again",C_OFF
-        LINE "CCAPITALS",C_CAPS
-        LINE "Ssmall letters",C_SMALL
-        LINE "KKeep the indent",C_KEEP
-        STI #0
-        TITLE "Keys"
-        LINE "RRecord or stop",C_REC
-        LINE "PPlay",16
-        LINE "MMany times",C_TIMES
-        STI #0
-MENUEND = HERE
-        LDM MIN
-        STI #0
-        LDM LIVE
-        STI #1
-; ---- show it. The text goes first, and only if it is not on the screen as it should be: so when just the light line moves, just that is sent
-MENU1:  LDA DRAWN
-        JNZ MENU2
+MENUTAB = SDBUF
+        MACRO MENUDRAW
         CALL DRAW
-        LDA DRAWN
-        JZ  MENUK               ; (a key is waiting: that goes first)
-MENU2:  CALL BLANK              ; the top row: all their names, and this one's is dark
-        LDM ROW
-        STI #0
-        LDM LEN
-        STI #80
-        LDM COL
-        STI #1
-        LDM PL
-        STI #<SDBUF
-        STI #>SDBUF
-        LDM I
-        STI #0
-MENU3:  LDA I
-        XOR MNU
-        JNZ MENU4
-        LDA COL
-        SUB #1
-        STA MC
-        STA DA
-MENU4:  CALL MWORD
-        LDA I
-        XOR MNU
-        JNZ MENU5
-        LDA COL
-        ADD #1
-        STA DB
-MENU5:  LDA #3
-        ADDS COL
-        CALL MSKIP
-        INC I
-        XOR #MENUS
-        JNZ MENU3
-        CALL ROWOUTS
-        CALL MENUAT             ; and its lines, below its name
-        LDM I
-        STI #0
-MENU6:  GET PL
-        JZ  MENU9
-        INC ROW
+        ENDM
+        MACRO MENUROW
+        LDA ROW
         CALL ROWAT
-        LDM COL                 ; what is on the screen there,
+        LDM COL
         STI #0
-MENU7:  GET QL
+MENUR1: GET QL
         LML COL,#ROWBUF
         STA M+
         INC QL
         INC COL
         XOR #80
-        JNZ MENU7
-        LDA MC                  ; a dark stretch,
-        STA COL
-        STA DA
-        ADD #BOX
-        STA DB
-        LML COL,#ROWBUF
-        LDA #TENTHS-BOX
-MENU8:  STI #' '
-        ADD #1
-        JNZ MENU8
-        INC COL                 ; the letter,
-        GET PL
-        LML COL,#ROWBUF
-        STA M+
-        CALL PON
-        LDA #3
-        ADDS COL
-        CALL MWORD              ; the words,
-        LDA CH
-        JN  MENU8A
-        ADD #64                 ; and the key
-        STA CH
-        LDA MC
-        ADD #BOX-3
-        STA COL
-        LML COL,#ROWBUF
-        STI #'^'
-        INC COL
-        LDA CH
-        LML COL,#ROWBUF
-        STA M+
-MENU8A: LDA I                   ; the line that is chosen is not dark, and the cursor is there
-        XOR MLIN
-        JNZ MENU8B
+        JNZ MENUR1
         LDM DA
         STI #0
-        STI #0
-        LDA ROW
-        STA CROW
+        STI #0                  ; (DB)
+        ENDM
+        MACRO MENUDARK
+        STA DB
         LDA MC
-        ADD #1
-        STA CCOL
-MENU8B: CALL ROWOUTS
-        CALL POLL
-        INC I
-        JMP MENU6
-MENU9:  QUEST "The letter of a menu, and then of a line. Or arrows, and Enter.  Esc: back\0"
+        STA DA
+        ENDM
+        MACRO MENUSEND
+        LDM LEN
+        STI #80
+        CALL ROWOUTS            ; (it looks for keys too)
+        ENDM
+        MACRO MENUASK
+        QUEST "The letter of a menu, and then of a line. Or arrows, and Enter.  Esc: back\0"
         CALL TELL
         CALL PLACEC
-; ---- a key
-MENUK:  CALL WAITK
-        JZ  MENU1
-        STA MKEY
-        XOR #27
-        JZ  MENUES              ; Esc: it closes, and nothing is marked any more
-        LDA MKEY
-        XOR #13
-        JZ  MENUDO
-        LDA MKEY
-        XOR #UPK
-        JZ  MENUUP
-        LDA MKEY
-        XOR #DOWNK
-        JZ  MENUDN
-        LDA MKEY
-        XOR #LEFTK
-        JZ  MENULT
-        LDA MKEY
-        XOR #RIGHTK
-        JZ  MENURT
-        LDA MKEY                ; (these three would change the text: they do nothing. And whenever a key has done nothing, what is not drawn yet comes next)
-        XOR #8
-        JZ  MENU1
-        LDA MKEY
-        XOR #9
-        JZ  MENU1
-        LDA MKEY
-        XOR #DELK
-        JZ  MENU1
-        LDA MKEY                ; one of the keys that stand beside the lines does the same as ever
-        SUB #32
-        JC  MENUGO
-        LDA MKEY
-        CALL UPPER
-        JMP MENUL
-MENUUP: LDA MLIN
-        JZ  MENUX
-        DEC MLIN
-        JMP MENUX
-MENUDN: INC MLIN
-        CALL LINEAT
-        JNZ MENUX
-        DEC MLIN                ; (that was the last)
-        JMP MENUX
-MENULT: LDA MNU
-        JNZ MENUL1
-        LDM MNU
-        STI #MENUS
-MENUL1: DEC MNU
-        JMP MENUM
-MENURT: INC MNU
-        XOR #MENUS
-        JNZ MENUM
-        LDM MNU
+        CALL WAITK
+        ENDM
+        MACRO MENUKEY           ; (here all of those are below 32)
+        ENDM
+MENUESC:
+        AT   SDBUF
+        MENUNAME "File"
+        MENUNAME "Edit"
+        MENUNAME "Search"
+        MENUNAME "Code"
+        MENULAST "Keys"
+        MENULINE "NNew text",C_NEW
+        MENULINE "OOpen",15
+        MENULINE "SSave",19
+        MENULINE "ASave as",1
+        MENULINE "PPut a file in here",C_GET
+        MENULINE "BSave the block",C_PART
         STI #0
-MENUM:  LDM MLIN                ; another menu, from its first line on
+        MENULINE "UUndo",26
+        MENULINE "RRedo",25
+        MENULINE "XCut",24
+        MENULINE "CCopy",3
+        MENULINE "VPaste",22
+        MENULINE "KMark",11
+        MENULINE "AMark all",C_ALL
         STI #0
-        LDM DRAWN
+        MENULINE "FFind",6
+        MENULINE "RReplace",18
+        MENULINE "GGo to line",7
+        MENULINE "OOther bracket",5
+        MENULINE "TTop",20
+        MENULINE "BBottom",2
         STI #0
-MENUX:  LDM MIN
+        MENULINE "IIndent",C_IN
+        MENULINE "LLess indent",C_LESS
+        MENULINE "PPut before each line",C_FRONT
+        MENULINE "TTake that away again",C_OFF
+        MENULINE "CCAPITALS",C_CAPS
+        MENULINE "Ssmall letters",C_SMALL
+        MENULINE "KKeep the indent",C_KEEP
+        STI #0
+        MENULINE "RRecord or stop",C_REC
+        MENULINE "PPlay",16
+        MENULINE "MMany times",C_TIMES
+        STI #0
+MENUEND = HERE
+        LDM LIVE
         STI #1
-        JMP MENU1
-MENUL:  STA MKEY                ; a letter. The first one says which menu
-        LDA MIN
-        JNZ MENUL5
-        LDM PL
-        STI #<SDBUF
-        STI #>SDBUF
-        LDM I
-        STI #0
-MENUL2: GET PL
-        XOR MKEY
-        JZ  MENUL3
-        CALL MSKIP
-        INC I
-        XOR #MENUS
-        JNZ MENUL2
-        JMP MENUL5
-MENUL3: LDA I
-        STA MNU
-        JMP MENUM
-MENUL5: CALL MENUAT             ; and the next one which line
-        LDM I
-        STI #0
-MENUL6: GET PL
-        JZ  MENU1               ; (none has it)
-        XOR MKEY
-        JZ  MENUL7
-        CALL MWORD
-        INC I
-        JMP MENUL6
-MENUL7: LDA I
-        STA MLIN
-; ---- do what line MLIN says. The menu goes first: some of them ask something
-MENUDO: CALL LINEAT
-        CALL MWORD
-        STA MKEY
-        JMP MENUGO
-MENUES: LDM MKEY
-        STI #C_ESC
-MENUGO: LDM LIVE
+        JMP MENU
+        INCLUDE ../../shared/menu.asm
+; ---- What was chosen, or a key that is no letter. The menu goes first: some of them ask something
+MENUGO: CALL POLL               ; (a menu has just been laid out, and what comes now looks through the text before it draws)
+        LDM LIVE
         STI #0
         LDM DRAWN
         STI #0
@@ -1083,6 +911,11 @@ MENUGO: LDM LIVE
         STI #0
         STI #0
         LDA MKEY
+        XOR #27
+        JNZ MENUGO1
+        LDM MKEY                ; Esc: nothing is marked any more
+        STI #C_ESC
+MENUGO1: LDA MKEY
         JN  MENUC
         STA CH
         CALL RECORD
@@ -1101,58 +934,7 @@ MENUC1: CALL RECORD
         STA CH
         CALL RECORD
         JMP COMMND
-; ---- P = the first line of menu MNU
-MENUAT: LDM PL
-        STI #<SDBUF
-        STI #>SDBUF
-        LDM I
-        STI #0
-MENUA1: LDA I
-        XOR MNU
-        JZ  MENUA2
-        CALL MSKIP
-        INC I
-        JMP MENUA1
-MENUA2: LDM COL
-        STI #0
-        CALL MWORD
-        RET MENUAT
-; ---- P = line MLIN of it, and A = its letter. A = 0: there is no such line
-LINEAT: CALL MENUAT
-        LDM I
-        STI #0
-LINEA1: LDA I
-        XOR MLIN
-        JZ  LINEA2
-        CALL MWORD
-        INC I
-        JMP LINEA1
-LINEA2: GET PL
-        RET LINEAT
-; ---- the letters at P go to ROWBUF from COL on, up to a code. A and CH are that, and P is behind it. (This is also the way to go
-;      past them: whoever wants ROWBUF for a row fills all of it first)
-MWORD:  GET PL
-        STA CH
-        CALL PON
-        LDA CH
-        JN  MWORD9
-        SUB #32
-        JC  MWORD9
-        LDA CH
-        LML COL,#ROWBUF
-        STA M+
-        INC COL
-        JMP MWORD
-MWORD9: LDA CH
-        RET MWORD
-; ---- P goes to behind the next 0: to the next menu
-MSKIP:  CALL POLL
-MSKIP1: GET PL
-        STA T
-        CALL PON
-        LDA T
-        JNZ MSKIP1
-        RET MSKIP
+; ---- P goes on by one
 PON:    INC PL
         JNZ PON1
         INC PH
@@ -3904,6 +3686,7 @@ ROWAT:  ADD #MAP                ; (this leaves the carry at 0)
         RET ROWAT
 ; ---- is ROWBUF what the terminal shows in row A? A = 0: yes
 ROWEQ:  CALL ROWAT
+        CALL POLL               ; (one look for each row is not quite enough when all of them are full)
         LDA OLDLEN
         XOR LEN
         JNZ ROWEQ9

@@ -2,6 +2,8 @@
 
 For a budget, a list of parts, a list of words. It opens CSV files from the SD card, and works as Google Sheets does: `=SUM(B2:B9)*1.0825`. Set the ROM bank switches to 27 (+16, +8, +2 and +1 on, +4 off) and press reset. A list of files comes: choose one with the arrows, and press Enter.
 
+**Half of it comes from the card:** `SHEET.SYS`, in folder `TXT`. The simulator's card has it. For a card of your own it is in [`banks/workshop/sheet/files`](../banks/workshop/sheet/files). Without it the spreadsheet says so, and waits until you have put a card in that has it. It belongs to the ROM: if you burn a new one, copy the new file too.
+
 **Try it:** open `BUDGET.CSV`, go to a number under "Spent", type another one, `$512.00`, and press Enter. The sums change.
 
 **Before you go back and forth with Google, know this:**
@@ -9,6 +11,25 @@ For a budget, a list of parts, a list of words. It opens CSV files from the SD c
 - **What Google downloads has only the results.** The formulas are gone from it. So a sheet with formulas lives here, and copies of it go to Google.
 - **The other way it all goes along.** Copy the file to your PC, and in Google Sheets choose File, Import, Upload. Leave "Convert text to numbers, dates, and formulas" on, and the formulas live there too.
 - **Google does not know [functions of your own](#functions-of-your-own).** A cell that uses one is an error there.
+
+## The menus
+
+**Press Esc.** They are [the same in all our programs](keys.md): type the letter of a menu, and then the letter of a line, or go with the arrows and press Enter. Esc again closes them.
+
+| File | Edit | Search | Table |
+|---|---|---|---|
+| New sheet | Undo `^Z` | Find `^F` | Insert a row |
+| Open `^O` | Redo `^Y` | Go to cell `^G` | Delete the row |
+| Save `^S` | Cut `^X` | Only rows with ... | Insert a column |
+| Save as `^A` | Copy `^C` | Top `^T` | Delete the column |
+| FUNCTION.TXT again | Paste `^V` | Bottom `^B` | Sort A to Z |
+| | Mark `^K` | | Sort Z to A |
+| | Erase (Delete) | | Heading stays in sight |
+
+- **Insert, delete:** a row goes in above this one, a column to the left. All formulas go on looking at the same cells.
+- **Sort** goes by the column that you are in. Whole rows move. With a block marked: only its rows.
+- **Heading stays in sight:** row 1 does, and is not sorted. Again: no more.
+- **Only rows with ...** shows only the rows with that word in them. With nothing typed: all of them again.
 
 ## Keys
 
@@ -20,30 +41,28 @@ For a budget, a list of parts, a list of words. It opens CSV files from the SD c
 | **Enter** | On a cell: change what is in it. The arrows move in it then, and Enter ends it. Esc leaves it as it was |
 | **Tab** | The next cell. Enter after that goes down, and back to the column where you began |
 | Backspace, Delete | Clear the cell, or the block |
-| **Ctrl-K** | Mark: from here to where you go now is a block. Esc: no block |
-| **Ctrl-C**, **Ctrl-X**, **Ctrl-V** | Copy, cut, put in |
-| **Ctrl-Z** | Take back the last change, whatever it was, a sort of the whole sheet too. Only the last one |
+| **Esc** | The menus. And out of a question, or out of the list |
+| **Ctrl-K** | Mark: from here to where you go now is a block. Esc twice: no block |
+| **Ctrl-C**, **Ctrl-X**, **Ctrl-V** | Copy, cut, paste |
+| **Ctrl-Z**, **Ctrl-Y** | Undo and redo, [many steps](#undo-and-redo) |
 | **Ctrl-F** | Find what is shown in a cell. Capitals or not is the same. Ctrl-F and Enter finds the next one |
 | **Ctrl-S**, **Ctrl-A**, **Ctrl-O** | Save, save under another name, open another |
+| **Ctrl-G** | Go to a cell: `C120` |
 | Ctrl-L | Draw the screen anew |
 
-**`/` and a letter,** when you are not typing into a cell:
-
-| | |
-|---|---|
-| `/I`, `/D` | Insert a row above this one, or delete this one. All formulas go on looking at the same cells |
-| `/+`, `/-` | The same with columns |
-| `/S`, `/Z` | Sort by this column, A to Z or Z to A. Whole rows move. With a block marked: only its rows |
-| `/H` | The heading: row 1 stays in sight, and is not sorted. Again: no more |
-| `/O` | Only the rows with a word in them are shown. With nothing typed: all of them again |
-| `/G` | Go to a cell: `C120` |
-| `/F` | Read `FUNCTION.TXT` again |
+**`/` and a letter is a short way to what has no key,** when you are not typing into a cell: `/I` `/D` `/+` `/-` `/S` `/Z` `/H` as in the menu Table, `/O` only rows with ..., `/N` a new sheet, `/E` erase, `/F` read `FUNCTION.TXT` again, and `/G` is Ctrl-G.
 
 **To fill a column with a formula:** write it once, and Ctrl-C. Go down one, Ctrl-K, go to the last row, Ctrl-V. `B2` becomes `B3`, `B4` and so on, and `$B$2` stays.
 
 - **On the simulator page** Ctrl-V is your browser's. Alt-V puts a block in.
 - To begin a cell with `/`, press Enter first.
-- **RESET and the ROM bank switches lose what was not saved.** The text editor can bring its text back, and this cannot. It says "not saved" at the bottom as long as there is something to lose.
+- **RESET loses nothing.** A sheet that was not saved is there again, and the bottom line says so. If RESET came in the middle of a change, it is there as it was before that. Undo has nothing to take back then. Another ROM bank uses the same RAM, so save before you go to one, and switching off loses it, of course.
+
+### Undo and redo
+
+Ctrl-Z takes back one change after the other, and Ctrl-Y does them again. As soon as you change something else, there is nothing more to do again.
+
+It remembers the last 128 rows that were changed: 128 words typed, or two pastes into 64 rows each. **A change of more than 128 rows at once can be taken back only if it was the last one,** and nothing before it can: the whole sheet sorted, or a column taken out of a long list.
 
 ## What a cell can hold
 
@@ -69,12 +88,14 @@ For a budget, a list of parts, a list of words. It opens CSV files from the SD c
 | In the ROM | |
 |---|---|
 | `SUM` `AVERAGE` `MIN` `MAX` `COUNT` `COUNTA` | Of cells, blocks and numbers. `A:A` is the whole column |
-| `SUMIF(block, what, sums)` `COUNTIF(block, what)` | What: `"noun"`, `5`, `">=100"`, `"<>x"`. `""` finds the empty cells, and `"<>x"` finds them too. No `*` and `?` |
+| `SUMIF(block, what, sums)` `COUNTIF(block, what)` | What: `"noun"`, `5`, `">=100"`, `"<>x"`. `""` finds the empty cells, and `"<>x"` finds them too. `"n*"` is all that begins with an n, and `?` any one letter. `~*` is the star itself |
 | `IF` `AND` `OR` `NOT` `IFERROR` | |
-| `VLOOKUP(what, block, column, FALSE)` | FALSE finds just that, in a list in any order. Without it the list has to be sorted |
+| `VLOOKUP(what, block, column, FALSE)` | FALSE finds just that, in a list in any order, and knows `*` and `?` too. Without it the list has to be sorted |
 | `MATCH(what, block, 0)` `INDEX(block, row, column)` | The same with 0 |
 | `ROUND(x, places)` `INT` `ABS` `SQRT` `EXP` `LN` `SIN` `ATAN` | |
-| `LEN` `MID` `FIND` `UPPER` `VALUE` | |
+| `LEN` `MID` `FIND` `UPPER` `LOWER` `VALUE` | |
+| `TRIM(text)` | No blanks around it, and one where there are more |
+| `SUBSTITUTE(text, old, new)` | `=SUBSTITUTE(A1,"-","")` takes out each `-`. With a 2 behind it, only the second one |
 | `TEXT(x, look)` | Of the look only `$` `,` `%` `/` count, and how many places are behind the point |
 | `DATE(year, month, day)` `YEAR` `MONTH` `DAY` | Month 13 is next January, and day 0 the last of the month before |
 
@@ -103,7 +124,6 @@ For a budget, a list of parts, a list of words. It opens CSV files from the SD c
 | `007` typed, or in a file | Stays as it is, for it may be a part's number | 7 |
 | `(5.00)`, `$-5`, `1e3`, `1/2`, `5-Jan-2026` typed | A text | A number, or a date |
 | `2/30/2026` typed | 3/2/2026 | A text |
-| `=COUNTIF(A1:A9,"n*")` | Looks for `n*` itself | For all that begins with an n |
 | `=COUNTIF(A1,5)`, one cell and no block | `#N/A` | Counts it |
 | `=COUNTIF(A1:A9,"<>")`, where a formula gave `""` | Does not count it | Counts it |
 | `=TRUE=1` | TRUE | FALSE |
@@ -116,7 +136,7 @@ For a budget, a list of parts, a list of words. It opens CSV files from the SD c
 MARKUP(COST,PERCENT) = COST*(1+PERCENT/100)     ; what to ask for it
 ```
 
-Then `=MARKUP(B2,30)` works in every sheet. It is read when the power comes on, and at `/F`. One function may use another. One that uses itself gives `#ERROR!`. The ROM's own cannot be replaced. There is room for some 17 such lines more than the file has now. What does not fit is left out, from the end. Take out what you do not use, and there is more. Without the file the sheet works, and those functions give `#NAME?`.
+Then `=MARKUP(B2,30)` works in every sheet. It is read when the power comes on, and at "FUNCTION.TXT again" in the menu File. One function may use another. One that uses itself gives `#ERROR!`. The ROM's own cannot be replaced. There is room for some 10 such lines more than the file has now. What does not fit is left out, from the end. Take out what you do not use, and there is more. Without the file the sheet works, and those functions give `#NAME?`.
 
 ## Three sheets to begin with
 
@@ -125,8 +145,8 @@ They are on the simulator's card, and in [`banks/workshop/sheet/files`](../banks
 | | |
 |---|---|
 | `BUDGET.CSV` | A month: planned, spent, what is left, and when the savings are there. The numbers are made up |
-| `PARTS.CSV` | The parts of a VMH11. Fill in what each one costs in column E. Then `/O` and `socket`: only the sockets |
-| `WORDS.CSV` | A small invented language. Type a word in B2, and its meaning stands beside it, in B3 the other way round. `COUNTIF` counts the nouns. **To sort the words and not the lines above them:** go to A8, Ctrl-K, Ctrl-B, `/S` |
+| `PARTS.CSV` | The parts of a VMH11. Fill in what each one costs in column E. Then `Esc S O` and `socket`: only the sockets |
+| `WORDS.CSV` | A small invented language. Type a word in B2, and its meaning stands beside it, in B3 the other way round. `COUNTIF` counts the nouns. **To sort the words and not the lines above them:** go to A8, Ctrl-K, Ctrl-B, `Esc T S` |
 
 ## Files
 
@@ -140,7 +160,7 @@ CSV, in folder `TXT`. The list shows only names that end in `.CSV`, and that end
 
 ## How much fits, and how fast
 
-44,800 bytes are for the cells. A text takes its letters and 2 bytes, a number 4 to 11, a formula its letters and 13, and each row 1 more. **999 rows of four words with 8 letters fit, with room for some 100 more.** On the fast model, so by the count of its steps at 7.3728 MHz. No board has done it yet:
+44,032 bytes are for the cells. A text takes its letters and 2 bytes, a number 4 to 11, a formula its letters and 13, and each row 3 more. **999 rows of four words with 8 letters fit, with room for some 60 more.** On the fast model, so by the count of its steps at 7.3728 MHz. No board has done it yet:
 
 | | |
 |---|---|
@@ -151,7 +171,7 @@ CSV, in folder `TXT`. The list shows only names that end in `.CSV`, and that end
 | In a list of 999 rows: a word changed, or a word looked up with `VLOOKUP` | 0.1 s, 0.3 s |
 | The same list: find, only the rows with a word | 1.2 s, 1.8 s |
 | The same list sorted, and one of 100 rows | 10 s, 0.5 s |
-| The same list, a column taken out while RAM is nearly full | 9 s |
+| The same list, a column taken out while RAM is nearly full | 15 s |
 
 A key does not wait for the sums. If you type on, they are worked out when you stop. `SQRT`, and `^` with a power that is not whole, take 0.2 seconds each: a hundred roots are 20 seconds.
 
@@ -170,11 +190,13 @@ table        rows
       '->    Food|512           (row 2 as it is now)
 ```
 
-- **To take back a change is to put the old table back.** That is 2,000 bytes for any change there is.
+- **To take back a change is to put the old places back into the table.** A list says for each row that changed where it was: 4 bytes. After a sort of a long list it is the whole old table, 2,000 bytes.
 - **To copy a block is to keep a copy of the table.** No cell is copied until it is put in.
 - **To sort is to move places in the table,** and not the rows.
 
 When RAM is full, the rows that no table points at any more are dropped, and the others pushed together.
+
+**So a RESET does no harm either.** In front of each row stands a sum of its bytes. After a RESET they are added up again. If all are right, and the tables point only at whole rows, the sheet is still there. Junk is not taken for one, nor what another ROM left.
 
 ### A formula stays a text
 
@@ -192,9 +214,9 @@ If a whole way brings nothing new, the formulas that are left need each other: a
 
 ### Two kinds of code
 
-Machine code is quick and long. A key has all the time there is, so what it does is written in short instructions of 1 to 4 bytes, which a small loop reads from RAM. [Prolog's ROM](prolog.md) does that too. The sums, the screen's letters and the card are machine code. With the texts and the functions that are formulas, the short instructions lie packed in the ROM, and power-on unpacks them.
+Machine code is quick and long. A key has all the time there is, so what it does is written in short instructions of 1 to 4 bytes, which a small loop reads from RAM. [Prolog's ROM](prolog.md) does that too. The sums, the screen's letters and the card are machine code, and in the ROM. The short instructions, the texts and the functions that are formulas come from the card, as `SHEET.SYS`.
 
-**Sizes:** 16,346 bytes of 16,384.
+**Sizes:** 13,046 bytes of 16,384 in the ROM, and `SHEET.SYS` has 8,278.
 
 ## Tests
 
@@ -203,7 +225,12 @@ Machine code is quick and long. A key has all the time there is, so what it does
 | Part | |
 |---|---|
 | `keys` | Random keys, and after each few: is every cell the same, its value, and the whole screen on two kinds of terminal? |
-| `sums` | 1,150 formulas with numbers of all sizes, against Python's decimals |
+| `sums` | 1,199 formulas with numbers of all sizes, against Python's decimals |
+| `likes` | `*` and `?`: 384 of them against 62 texts |
+| `menus` | Every line of every menu, by its letters and by the arrows |
+| `undo` | 3,880 keys, changes and undos and redos in any order |
+| `reset` | RESET at some 200 moments, in the middle of changes too. 120 sheets with one bit wrong, and RAM full of junk |
+| `system` | No card, no `SHEET.SYS`, or that of another ROM |
 | `functions` | `FUNCTION.TXT`, against Python |
 | `files` | Files as Google writes them, saved and opened again. No card, a full folder, a file that is too big |
 | `full` | 999 rows of four words, until nothing more fits |

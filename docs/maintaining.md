@@ -5,8 +5,10 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 ## All of them
 
 - **`LDA` and `STA` of a register or a cell move MAR.** After `LMP`, take what is there before you name a cell. Only `#n` leaves MAR alone. Most mistakes were this one.
-- **`LMP` with `LDA M+` or `DISP` behind it is one instruction, `LMPA` or `LMPD`,** unless something jumps to the second of the two. `tools/asm.py FILE.asm --pairs` lists where the two still stand. The assembler never puts one in place of the other by itself.
-- **What stands behind a `DISP JNZ` or `LMPD JNC` is for a page that was crossed.** If a ROM is ever to use `/IRQ` or the UART's interrupt, it is reached for that too, and has to find out which of the two it was: see [the instruction set](instruction-set.md#jumps). Until then, turn on no interrupt in the UART.
+- **To the next byte with `NXA`, or `NXD` to go where it says.** `INC i` with `LMPA` or `LMPD JNZ` behind it is the old way, and slower. `NXD` needs `LDA i`, `LMPD` behind it, or a jump there, for the one time in 256 when it does not jump. Then A has the byte, and the pointer is right.
+- **`LMP` with `LDA M+` or `DISP` behind it is one instruction, `LMPA` or `LMPD`,** unless something jumps to the second of the two. `tools/asm.py FILE.asm --pairs` lists where the two still stand, and where an `NXA` or `NXD` could. The assembler never puts one in place of the other by itself.
+- **Only `LMPD JNZ` and `LMPD JNC` listen to `/IRQ` and the UART's interrupt.** What stands behind them is for a page that was crossed. If a ROM is ever to use an interrupt, it is reached for that too, and has to find out which of the two it was: see [the instruction set](instruction-set.md#jumps). Until then, turn on no interrupt in the UART.
+- **Every ROM clears the screen first,** with `INCLUDE banks/shared/clean.asm` behind the lines that set up the UART, and before it looks for the card. So nothing behind it begins with an empty line. It sends `ESC c`, which every VT100 knows. The test ROM and the three free runs don't have it. `node tools/test_clean.js` looks at every ROM bank. `tools/model.c` leaves those two characters out of what the tests read, right after the UART's speed was set and nowhere else.
 - **`INC r` leaves the new value in A.** What A held is gone.
 - **A routine has one pair of cells for its way back.** It can't call itself. The assembler lets routines share a pair if they are never under way together. It works that out from the source, so a jump that it can't see has to be told to it (`RETURNS`, `WAYS`).
 - **`PLACE` is where `DISP` can go:** 32 bytes apart, and below `$2000`. `LOOSE` lets the assembler move a piece into the gaps. A piece without either belongs to the one above it.
@@ -17,6 +19,11 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 
 ## B8Script
 
+- **A character's handler stands at the character.** `PLACE $2B` is `+`. Every one of the 256 has to have something there: `OTHERS` fills in those that do nothing. The NUL is address 0, where RESET starts too: `LCR` is 0 only after a reset.
+- **A handler starts with MAR on the character behind it.** That is worth steps, and gone after the first cell that is named.
+- **End with `DONE`, `PAST` or `JUMPED`,** and see to it that every way round a loop has one of the last two: they listen to a line that asks, and `DONE` does not.
+- **The letters and digits are macros.** A byte more in `VARIABLE` is 26 bytes, and a step more in it is 2 for every thousand that a program takes. `tools/profile.py b8s` counts them together.
+- **`LOOSE WHOLE` stands before the loops that programs run through often,** so that the assembler does not cut them in two.
 - `tools/harness_vmh11.py` watches every run for a use of MAR that the assembler's choice of a shorter form has broken.
 - `MSLOOP` is how many looks at the keyboard make a millisecond. If `KEY` or `WAIT1` change, work it out again.
 
@@ -55,7 +62,7 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 
 ## Prolog
 
-- **141 bytes are free, and the size of the ROM is a matter of luck:** it depends on the order in which the assembler lays the pieces, by up to 100 bytes. `--dice 2` in `build_roms.sh` is the order that fits now. After a change, `--tries 8` lays them eight times, takes the smallest and says which dice that were. If it says "cannot jump to ... at $40xx", it is too big. `--size 32768` tells by how much.
+- **112 bytes are free, and the size of the ROM is a matter of luck:** it depends on the order in which the assembler lays the pieces, by up to 100 bytes. `--dice 3` in `build_roms.sh` is the order that fits now. After a change, `--tries 8` lays them eight times, takes the smallest and says which dice that were. If it says "cannot jump to ... at $40xx", it is too big. `--size 32768` tells by how much.
 - **Most of what is packed costs less than it looks.** A letter of the library is 0.37 bytes, a byte of the core 0.8, a byte of machine code 1. So a new predicate goes into `LIBRARY.PL`.
 - **In `LIBRARY.PL`, call only names that a program will not define,** or the ones with a `$`. A program may have its own `write`: the dialogue uses `$p`.
 - **A cut in every loop of the library,** or a first argument that tells the clauses apart. What is left open keeps memory.
@@ -105,20 +112,35 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 ## The ZX81
 
 - **`banks/shared/z80.asm` is ROM bank 9's too.** What only the ZX81 wants goes in by the macros `JUMPED`, `LANDED`, `BLOCKED` and `PORTBC`, which each ROM has its own of. After a change, ROM bank 9 has to come out the same to the byte.
+- **It is built with `--tight` too:** the assembler then cuts a piece where it loses least. Without it the pieces do not fit in the holes between the places.
 - **It is built with `--set SMALL`.** Then the 190 codes after `$ED` that no Z80 has are a crash, and not nothing. That frees 190 small places all over the ROM. Without it the rest hardly fits, and the assembler takes minutes.
 - **`SHARE` and `FRAMEC` are the speed,** and both are measured, not reckoned: `python3 tools/test_zx81.py time` says how BASIC does against a second ZX81. More in `FRAMEC` makes a frame longer.
 - Page `TX2` of what it says is full to the last byte. `TX3` has room.
-- **Known, and left:** FAST is half as fast as a real one. Hi-res programs show nothing but a note. A capital in a game is SHIFT with that key, so with Caps Lock on a game does not know its keys.
+- **Known, and left:** FAST is little more than half as fast as a real one. Hi-res programs show nothing but a note. A capital in a game is SHIFT with that key, so with Caps Lock on a game does not know its keys.
 
 ## The spreadsheet
 
-- **Most of it is short instructions, `ops.asm`, unpacked into RAM up to `SHEND`.** That has to stay below `SCR`: `tools/test_sheet.py` looks. Past it, the screen's copy is run as a program.
+- **Most of it is short instructions, `ops.asm`, and they come from the card:** `SHEET.SYS`, which `tools/build_sheet.py` makes from what stands between `CARD` and `ENDS` in `sheet.asm`. It lies in RAM up to `SYSEND`, and behind it what `FUNCTION.TXT` has. All that has to stay below `SCR`: `tools/test_sheet.py` looks. Past it, the screen's copy is run as a program. If it gets too long, move `SCR` and all behind it up by a page: that takes 256 bytes from the cells.
+- **The ROM and `SHEET.SYS` have to be of one build,** for each knows where the other's routines are. A sum of the ROM is in the file, and the ROM looks. So whoever changes the ROM puts the new file on the card.
+- **A row is never changed where it stands,** and its sum in front of it says that it is whole: `recover.asm`. Whatever writes into a row, as working out the formulas does, must leave the sum right, or be one of the two things that are not in it.
 - **In `names.asm` a function that is a formula has its length in front of it,** which is that of its text and 2 more. If one is wrong, all that stand behind it are gone, and say `#NAME?`.
 - **A macro takes what it is given as text.** `SUBN WIDE-1` takes 1 off the wrong way. Give the difference a name of its own.
 - **`POLL` at least every 10,240 steps,** or a key is lost: that is 16 of them on the line. Every test looks. A loop over rows, cells or letters has one in it.
 - Routines share the cells for their ways back. The assembler works out which ones may, but it can't see which ones a function's short instructions call in the middle of `EVAL`. `WITHIN` in `formulas.asm` lists them, and a new one goes on that list.
 - **`tools/ref_sheet.py` shares nothing with the ROM.** If the two differ, find out first which one is right.
 - A new function that can be a formula belongs in `FUNCTION.TXT`, and costs no ROM.
+
+## The menus
+
+`banks/shared/menu.asm` has them for every program that owns the whole screen, some 400 bytes without the words. [`keys.md`](keys.md) is the rule for letters and keys. How a program gets them:
+
+1. **Give it what the top of `menu.asm` lists:** some cells, a copy of the screen in RAM, and seven macros, such as `MENUROW` (a row as it is on the screen) and `MENUSEND` (send it). `banks/workshop/files/screen.asm` is the shortest to read, `banks/workshop/editor/edit.asm` does more, and `banks/workshop/sheet/menus.asm` that of a ROM with short instructions.
+2. **Write the words** with `MENUNAME`, `MENULAST` and `MENULINE`: `banks/workshop/sheet/menu-words.asm`. The first letter of each is the one that is typed. A line's code is that of its Ctrl key, or a number from `$A0` up. No comma may stand in the words, because the assembler takes it for the end of what the macro is given.
+3. **`INCLUDE` it, and jump to `MENU` at Esc.** It comes back at `MENUGO` with the line's code in `MKEY`, which goes where that key always went. **Begin `MENUGO` with a `CALL POLL`:** the box has just been laid out, and what follows may take long too.
+4. Take a letter that `keys.md` has for the same thing, and write a new one into it.
+5. `tools/ref_menus.py` is a second menu in Python for the tests. It types at each line by its letters and by the arrows.
+
+**Smalltalk's editor for methods has the same menus, but not this code:** it is written in Smalltalk, in the class `Editor` of `LIBRARY.ST`, from `menus` on. If the look or a rule changes here, change it there too. Its test uses the same `ref_menus.py`.
 
 ## CHIP-8
 
@@ -149,5 +171,5 @@ How it works is in [`6809.md`](6809.md). When bytes are added, the assembler may
 
 ## The test ROM
 
-- **A part may only use what the parts before it have proved.** `tools/test_rom.js` checks that, and that all 228 instructions run before it says `All good`.
+- **A part may only use what the parts before it have proved.** `tools/test_rom.js` checks that, and that all 244 instructions run before it says `All good`.
 - After any change to the GALs, run `tools/break.py` and `tools/faults.py` again: `docs/faults.md` and `docs/power-up.md` hold their numbers.

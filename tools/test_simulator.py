@@ -33,11 +33,13 @@
    is copied. Both send the same characters and leave the same card. And keys that come when nobody asks: a key that no program wants does not
    stand in the way of Ctrl-C, Ctrl-S holds and Ctrl-Q goes on, and of 40 lines that come at the line's full speed none is lost.
 
+    python3 tools/test_simulator.py random      only the random bytes: every instruction, and none of our programs
     python3 tools/test_simulator.py pascal      only the p-System
     python3 tools/test_simulator.py flex        only FLEX
     python3 tools/test_simulator.py kim1        only the KIM-1
     python3 tools/test_simulator.py pdp11       only the PDP-11
     python3 tools/test_simulator.py pdp8        only the PDP-8
+    python3 tools/test_simulator.py apple1      only the Apple 1. And zork: only Zork
 """
 import base64
 import json
@@ -178,6 +180,15 @@ fs.writeFileSync(1, Buffer.from(m.out));
 '''
 
 
+def node(args, **how):
+    """Run one of the scripts here on the page's machine. What the ROM sends begins with a clean screen, Escape and c (banks/shared/clean.asm).
+    tools/model.c takes that off, so it is taken off here too. (tools/test_clean.js looks whether it comes)"""
+    done = subprocess.run(['node', *args], **how)
+    if done.stdout:
+        done.stdout = done.stdout.replace(*((b'\x1bc', b'') if isinstance(done.stdout, bytes) else ('\x1bc', '')))
+    return done
+
+
 def zork(path, machine):
     """Zork on the page's machine and on the model, and the page's way with files of more than 64K."""
     rom = places.rom('zork.bin')
@@ -195,7 +206,7 @@ def zork(path, machine):
     keys = b''.join(len(k).to_bytes(2, 'big') + k for k in lines)
     env = dict(os.environ, MODEL_CARD=path('zork.img'), MODEL_CARD_OUT=path('zork-c.img'), MODEL_QUIET='30000000')
     c = subprocess.run([path('model'), 'bursts', rom, '640', '0'], check=True, capture_output=True, env=env, input=keys)
-    js = subprocess.run(['node', path('zork.js'), machine, rom, path('zork.img'), path('zork-js.img'), path('zork-made.img')],
+    js = node([path('zork.js'), machine, rom, path('zork.img'), path('zork-js.img'), path('zork-made.img')],
                         check=True, capture_output=True, input=keys)
     lost, wrong, said, no = js.stderr.decode().split('|')
     c_card, js_card = (cardfile.Card.load(path(n)) for n in ('zork-c.img', 'zork-js.img'))
@@ -237,7 +248,7 @@ def cpm(path, machine, clone):
     keys = b''.join(len(k).to_bytes(2, 'big') + k for k in (b'DIR\r', b'PIP B:=A:PIP.COM[V]\r', b'DIR B:\r', b'STAT B:\r'))
     env = dict(os.environ, MODEL_CARD=path('cpm.img'), MODEL_CARD_OUT=path('cpm-c.img'), MODEL_QUIET='60000000')
     c = subprocess.run([path('model'), 'bursts', rom, '640', '0'], check=True, capture_output=True, env=env, input=keys)
-    js = subprocess.run(['node', path('cpm.js'), machine, rom, path('cpm.img'), path('cpm-js.img'), path('cpm-made.img')],
+    js = node([path('cpm.js'), machine, rom, path('cpm.img'), path('cpm-js.img'), path('cpm-made.img')],
                         check=True, capture_output=True, input=keys)
     lost, wrong, said, no, hello, big = js.stderr.decode().split('|')
     c_card, js_card = (cardfile.Card.load(path(n)) for n in ('cpm-c.img', 'cpm-js.img'))
@@ -282,7 +293,7 @@ def z80(path, machine, clone):
     keys = b''.join(len(k).to_bytes(2, 'big') + k for k in (b'DIR D:\r', b'BBCBASIC\r', b'PRINT SIN(1)\r', b'*BYE\r', b'PIP B:=D:B8SZ.COM[V]\r'))
     env = dict(os.environ, MODEL_CARD=path('z80.img'), MODEL_CARD_OUT=path('z80-c.img'), MODEL_QUIET='60000000')
     c = subprocess.run([path('model'), 'bursts', rom, '640', '0'], check=True, capture_output=True, env=env, input=keys)
-    js = subprocess.run(['node', path('cpm.js'), machine, rom, path('z80.img'), path('z80-js.img'), path('cpm-made.img')], check=True, capture_output=True, input=keys)
+    js = node([path('cpm.js'), machine, rom, path('z80.img'), path('z80-js.img'), path('cpm-made.img')], check=True, capture_output=True, input=keys)
     lost, wrong = js.stderr.decode().split('|')[:2]
     c_card, js_card = (cardfile.Card.load(path(n)) for n in ('z80-c.img', 'z80-js.img'))
     if (js.stdout != c.stdout or lost != '0' or wrong or b'card:' in c.stderr or c_card.sectors != js_card.sectors
@@ -301,11 +312,11 @@ def apple1(path, machine):
     open(path('apple.js'), 'w').write(IMAGES + CPM.split('// and the page\'s buttons')[0] + "fs.writeSync(2, `${m.lost}|${m.card.wrong.join(';')}`);\nfs.writeFileSync(1, Buffer.from(m.out));\n")
     for name, lines, want in (('apple1', (b'FF00.FF0F\r', b'300: A9 C1 20 EF FF 4C 1F FF\r', b'300R\r', b'C100R\r', b'BASIC\r', b'BD61R\r', b'\r', b'\r', b'PRINT SQR(2)\r', b'10 PRINT 7*6\r', b'SAVE "X"\r', b'NEW\r',
                                           b'LOAD "X"\r', b'RUN\r'), (b'1.41421356', b'\r\n 42')),
-                              ('files', (b'F A1\r', b'L\r', b'D BASIC.A1\r', b'y', b'L\r'), (b'B8SCRIPT.A1',))):
+                              ('files', (b'F A1\r', b'\x1b', b'\x1b[C\x1b', b'D BASIC.A1\r', b'L'), (b'B8SCRIPT.A1',))):
         rom, keys = places.rom(name + '.bin'), b''.join(len(k).to_bytes(2, 'big') + k for k in lines)
         env = dict(os.environ, MODEL_CARD=path('apple.img'), MODEL_CARD_OUT=path('apple-c.img'), MODEL_QUIET='60000000')
         c = subprocess.run([path('model'), 'bursts', rom, '640', '0'], check=True, capture_output=True, env=env, input=keys)
-        js = subprocess.run(['node', path('apple.js'), machine, rom, path('apple.img'), path('apple-js.img')], check=True, capture_output=True, input=keys)
+        js = node([path('apple.js'), machine, rom, path('apple.img'), path('apple-js.img')], check=True, capture_output=True, input=keys)
         lost, wrong = js.stderr.decode().split('|')
         c_card, js_card = (cardfile.Card.load(path(n)) for n in ('apple-c.img', 'apple-js.img'))
         # (what $0300 held before is whatever RAM woke up with)
@@ -333,7 +344,7 @@ for (const line of fs.readFileSync(0, 'utf8').trim().split('\\n')) {
   else if (word === 'poke') Buffer.from(more, 'hex').forEach((b, i) => { m.ram[parseInt(n, 16) + i] = b; });
   else if (word === 'type') m.send(Buffer.from(n, 'hex'));
   else if (word === 'digits') answer = Buffer.from(m.panel.digits()).toString('hex').toUpperCase();
-  else if (word === 'said') { answer = Buffer.from(m.out.slice(said)).toString('hex').toUpperCase(); said = m.out.length; }
+  else if (word === 'said') { answer = Buffer.from(m.out.slice(said)).toString('hex').toUpperCase().replace('1B63', ''); said = m.out.length; }
   console.log(answer);
 }
 // The chip's faults, one after the other: [steps since the last store, what is stored], and what it has to say of them
@@ -368,10 +379,11 @@ def kim1(path, machine):
         for key in keys:
             if isinstance(key, int): lines.append(f'run {key * 1000}')
             elif panel: lines += [f'down {kim1_.KEYS[key]}', 'run 60000', 'up', 'run 60000', 'digits']
-            else: lines += ['type ' + kim1_.TYPED[key].encode().hex(), 'run 270000', 'said']
+            else: lines += ['type ' + kim1_.TYPED[key].encode().hex(), 'run 270000', 'said', 'run 7000', 'said', 'run 7000', 'said']
+            #       (three looks: a game changes its digits all the time, and one may be caught half drawn)
         text = '\n'.join(lines) + '\n'
         c = subprocess.run([os.path.join(kim1_.B, 'kim1_bench'), kim1_.ROM], check=True, capture_output=True, text=True, input=text, env=dict(os.environ, MODEL_CARD=path('kim1.img'), MODEL_CARD_OUT=path('kim1-c.img')))
-        js = subprocess.run(['node', path('kim1.js'), machine, kim1_.ROM, path('kim1.img')], check=True, capture_output=True, text=True, input=text)
+        js = node([path('kim1.js'), machine, kim1_.ROM, path('kim1.img')], check=True, capture_output=True, text=True, input=text)
         lost, wrong, missed = js.stderr.split('|')
         ours, theirs = js.stdout.split('\n'), [re.sub(r' \d+$', '', line) for line in c.stdout.split('\n')]     # (the bench also counts the lights' bytes)
         if lost != '0' or wrong or missed or c.stderr:
@@ -380,14 +392,16 @@ def kim1(path, machine):
             # And a character comes a few steps sooner in the one than in the other: so while the count runs, and where ST
             # catches it, they need not agree. From the second GO to the address 17F9 they are not held together
             second = keys.index('GO', keys.index('GO') + 1)
-            typed = [i for i, line in enumerate(lines) if line == 'said'][1:]
-            loose = range(typed[second], typed[second + 6])
+            typed = [i + 2 for i, line in enumerate(lines) if line.startswith('type ')]         # the first look after each key
+            loose = {i + look for i in typed[second:second + 6] for look in (0, 2, 4)}
             for sent in ours, theirs:
                 screen = kim1_.Screen()
                 for i, line in enumerate(sent):
                     if line != 'ok':
                         screen.put(bytes.fromhex(line).decode('latin-1'))
                         sent[i] = screen.text()
+            for i in typed:                                 # it is enough if they agree in one of the three
+                if any(ours[i + look] == theirs[i + look] for look in (0, 2, 4)): loose |= {i, i + 2, i + 4}
         for n, (a, b) in enumerate(zip(ours, theirs, strict=True)):
             if a != b and (panel or n not in loose):
                 sys.exit(f'the KIM-1, panel {panel}: after "{lines[n - 2][:40]}", line {n}, the page shows {a} and the model {b}')
@@ -424,7 +438,7 @@ def pascal(path, machine):
     env = dict(os.environ, MODEL_CARD=path('pascal.img'), MODEL_CARD_OUT=path('pascal-c.img'), MODEL_QUIET='20000000')
     text = b'PROGRAM X;\r\n  BEGIN\n\tEND.\n' + b''.join(b'%*d\n' % (i % 90 + 1, i) for i in range(300)) + b'\nlast'
     c = subprocess.run([path('model'), 'bursts', rom, '640', '0'], check=True, capture_output=True, env=env, input=keys)
-    js = subprocess.run(['node', path('pascal.js'), machine, rom, path('pascal.img'), path('pascal-js.img'), path('pascal-made.img'), base64.b64encode(text).decode()],
+    js = node([path('pascal.js'), machine, rom, path('pascal.img'), path('pascal-js.img'), path('pascal-made.img'), base64.b64encode(text).decode()],
                         check=True, capture_output=True, input=keys)
     lost, wrong, no, back, free, whole, there = js.stderr.decode().split('|')
     c_card, js_card = (cardfile.Card.load(path(n)) for n in ('pascal-c.img', 'pascal-js.img'))
@@ -495,7 +509,7 @@ def flex(path, machine, clone):
     keys = b''.join(len(k).to_bytes(2, 'big') + k for k in (b'', b'12,29,26\r', b'CAT\r', b'\x1b', b'\x1b', b'\x1b', b'COPY 0.CAT.CMD 1.CAT.CMD\r', b'CAT 1\r', b'B8S 1.HI\r'))
     env = dict(os.environ, MODEL_CARD=path('flex.img'), MODEL_CARD_OUT=path('flex-c.img'), MODEL_QUIET='30000000')
     c = subprocess.run([path('model'), 'bursts', rom, '640', '0'], check=True, capture_output=True, env=env, input=keys)
-    js = subprocess.run(['node', path('flex.js'), machine, rom, path('flex.img'), path('flex-js.img'), path('short.dsk')],
+    js = node([path('flex.js'), machine, rom, path('flex.img'), path('flex-js.img'), path('short.dsk')],
                         check=True, capture_output=True, input=keys)
     out = json.loads(js.stderr)
     with open(path('flex-c.img'), 'rb') as f:
@@ -577,7 +591,7 @@ def pdp8(path, machine):
     keys = b''.join(len(k).to_bytes(2, 'big') + k for k in (b'', b'dix\b\br hello.*\r', b'EXE HELLO.PA\r', b'', b'COPY MINE.BA<HELLO.BA\r', b'TYPE MINE.BA\r', b'DIR\r'))
     env = dict(os.environ, MODEL_CARD=path('os8.img'), MODEL_CARD_OUT=path('os8-c.img'), MODEL_QUIET='40000000')
     c = subprocess.run([path('model'), 'bursts', places.rom('pdp8.bin'), '640', '0'], check=True, capture_output=True, env=env, input=keys)
-    js = subprocess.run(['node', path('pdp8.js'), machine, places.rom('pdp8.bin'), path('os8.img'), path('os8-js.img')], check=True, capture_output=True, input=keys)
+    js = node([path('pdp8.js'), machine, places.rom('pdp8.bin'), path('os8.img'), path('os8-js.img')], check=True, capture_output=True, input=keys)
     out = json.loads(js.stderr)
     with open(path('os8-c.img'), 'rb') as f:
         f.seek(os8.FIRST * 512)
@@ -586,7 +600,7 @@ def pdp8(path, machine):
             or out['sectors'] != os8.SECTORS or b'HELLO FROM PAL8' not in js.stdout or b'MINE  .BA   1' not in js.stdout or b'PRINT "HELLO' not in js.stdout):
         sys.exit(f'The PDP-8: the page and the model do not do the same\n{out}\n{c.stderr[:200]!r}\n{js.stdout[-900:]!r}\n{c.stdout[-900:]!r}')
     open(path('keys8.js'), 'w').write(IMAGES + PDP8_KEYS)
-    keys = subprocess.run(['node', path('keys8.js'), machine, places.rom('pdp8.bin'), path('os8.img')], capture_output=True, text=True)
+    keys = node([path('keys8.js'), machine, places.rom('pdp8.bin'), path('os8.img')], capture_output=True, text=True)
     if keys.returncode:
         sys.exit('The PDP-8: ' + keys.stderr)
     print(f'The PDP-8, OS/8: the same on the page as in the model: {len(js.stdout):,} characters, and the same card')
@@ -608,7 +622,7 @@ def pdp11(path, machine):
         keys = b''.join(len(k).to_bytes(2, 'big') + k for k in keys)
         env = dict(os.environ, MODEL_CARD=path('rk.img'), MODEL_CARD_OUT=path('rk-c.img'), MODEL_QUIET='40000000')
         c = subprocess.run([path('model'), 'bursts', rom, '640', '0'], check=True, capture_output=True, env=env, input=keys)
-        js = subprocess.run(['node', path('pdp11.js'), machine, rom, path('rk.img'), path('rk-js.img')], check=True, capture_output=True, input=keys)
+        js = node([path('pdp11.js'), machine, rom, path('rk.img'), path('rk-js.img')], check=True, capture_output=True, input=keys)
         out = json.loads(js.stderr)
         with open(path('rk-c.img'), 'rb') as f:
             f.seek(rk05.FIRST * 512)
@@ -628,6 +642,7 @@ def main():
     there = build_simulator.banks()                             # (a ROM that is in no ROM bank yet has nothing to be held against)
     with tempfile.TemporaryDirectory() as tmp:
         path = lambda name: os.path.join(tmp, name)
+        steps_.write_header()                   # (the model takes the table from there)
         subprocess.run(['cc', '-O2', '-o', path('model'), os.path.join(HERE, 'model.c')], check=True)
         if 'pascal' in sys.argv:
             return pascal(path, machine)
@@ -639,6 +654,10 @@ def main():
             return pdp11(path, machine)
         if 'pdp8' in sys.argv:
             return pdp8(path, machine)
+        if 'apple1' in sys.argv:
+            return apple1(path, machine)
+        if 'zork' in sys.argv:
+            return zork(path, machine)
         open(path('trace.js'), 'w').write(IMAGES + TRACE)
         open(path('talk.js'), 'w').write(IMAGES + TALK)
         rng = random.Random(1)
@@ -648,7 +667,7 @@ def main():
             open(path('ram'), 'wb').write(rng.randbytes(65536))
             args = [path('rom'), path('ram'), str(STEPS), 'some keys to read'] + [str(rng.randrange(k)) for k in (65536, 256, 2)]
             c = subprocess.run([path('model'), 'trace'] + args, check=True, capture_output=True, text=True).stdout.split('\n')
-            js = subprocess.run(['node', path('trace.js'), machine] + args, check=True, capture_output=True, text=True).stdout.split('\n')
+            js = node([path('trace.js'), machine] + args, check=True, capture_output=True, text=True).stdout.split('\n')
             ends = 0
             for line in js[:-1]:
                 steps, pc, mar, a, cy = map(int, line.split())
@@ -663,13 +682,15 @@ def main():
                 sys.exit(f'random ROM {n}: the instructions do not take the same steps')
             checked += ends
         print(f'random ROMs: {checked:,} instructions the same')
+        if 'random' in sys.argv:
+            return
 
         rom = places.rom('b8script.bin')
         program = ''.join(f'"line {i}"$\r\n' for i in range(300)) + '1 2+#\r\n'
         keys = b'\x12' + program.encode() + b'\x1a\x07\x17'
         c = subprocess.run([path('model'), 'bursts', rom, '640', '0'], check=True, capture_output=True,
                            input=len(keys).to_bytes(2, 'big') + keys)
-        js = subprocess.run(['node', path('talk.js'), machine, rom], check=True, capture_output=True, input=keys)
+        js = node([path('talk.js'), machine, rom], check=True, capture_output=True, input=keys)
         lost, speed = js.stderr.split()
         start = c.stdout.find(b'>') + 1                         # model.c has what was sent at power-on too
         if js.stdout.strip() not in c.stdout or program.encode() not in js.stdout or lost != b'0':
@@ -697,7 +718,7 @@ def main():
             env = dict(os.environ, MODEL_CARD=path('blank.img'), MODEL_CARD_OUT=path('c.img'), MODEL_QUIET='60000000')
             c = subprocess.run([path('model'), 'bursts', rom, '640', '0'], check=True, capture_output=True, env=env,
                                input=len(keys).to_bytes(2, 'big') + keys)
-            js = subprocess.run(['node', path('card.js'), machine, rom, path('blank.img'), path('js.img'), path('made.img'), path('made2.img')],
+            js = node([path('card.js'), machine, rom, path('blank.img'), path('js.img'), path('made.img'), path('made2.img')],
                                 check=True, capture_output=True, input=keys)
             lost, wrong, said, no = js.stderr.decode().split('|')
             # (the files, not the images: after a file's last byte its last sector holds what RAM happened to)

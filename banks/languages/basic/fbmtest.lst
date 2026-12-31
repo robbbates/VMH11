@@ -160,206 +160,206 @@
                                  ENDM
 
                          ; ---- unpack W into FA ----
-0003  61 5D 00 00        UNPW:   STC FAG,#0,#0
-0007  18 3A                      LDA WE
-0009  3A 24                      JZ  UNPW1
-000B  5B 58                      STA FAE         ; a decimal number: put its first 1 back
-000D  60 59 00                   STC FAEH,#0
-0010  18 39                      LDA WX
+0003  55 5D 00 00        UNPW:   STC FAG,#0,#0
+0007  68 3A                      LDA WE
+0009  12 24                      JZ  UNPW1
+000B  50 58                      STA FAE         ; a decimal number: put its first 1 back
+000D  54 59 00                   STC FAEH,#0
+0010  68 39                      LDA WX
 0012  09 80                      AND #$80
-0014  5B 57                      STA FAS
-0016  18 39                      LDA WX
+0014  50 57                      STA FAS
+0016  68 39                      LDA WX
 0018  0A 80                      OR  #$80
-001A  5B 5A                      STA FA2
+001A  50 5A                      STA FA2
 001C  83                         LDA WH
-001D  5B 5B                      STA FA1
+001D  50 5B                      STA FA1
 001F  82                         LDA WL
-0020  5B 5C                      STA FA0
-0022  63 64                      RET UNPW
-0024  60 59 00           UNPW1:  STC FAEH,#0     ; a whole number: its size first,
+0020  50 5C                      STA FA0
+0022  1A 64                      RET UNPW
+0024  54 59 00           UNPW1:  STC FAEH,#0     ; a whole number: its size first,
 0027  83                         LDA WH
 0028  09 80                      AND #$80
-002A  5B 57                      STA FAS
-002C  3A 3C                      JZ  UNPW2
+002A  50 57                      STA FAS
+002C  12 3C                      JZ  UNPW2
 002E  08 00                      LDA #0          ;   which is 0 - W if it is less than 0 (-32768 gives 32768: $8000)
-0030  1E 02                      SUB WL
-0032  5B 5C                      STA FA0
+0030  6E 02                      SUB WL
+0032  50 5C                      STA FA0
 0034  08 00                      LDA #0
-0036  1F 03                      SBB WH
-0038  5B 5B                      STA FA1
-003A  38 42                      JMP UNPW3
+0036  6F 03                      SBB WH
+0038  50 5B                      STA FA1
+003A  10 42                      JMP UNPW3
 003C  82                 UNPW2:  LDA WL
-003D  5B 5C                      STA FA0
+003D  50 5C                      STA FA0
 003F  83                         LDA WH
-0040  5B 5B                      STA FA1
-0042  18 5B              UNPW3:  LDA FA1         ; FA1:FA0 is the size. Put its top byte into FA2:
-0044  3B 56                      JNZ UNPW4
-0046  18 5C                      LDA FA0
+0040  50 5B                      STA FA1
+0042  68 5B              UNPW3:  LDA FA1         ; FA1:FA0 is the size. Put its top byte into FA2:
+0044  13 56                      JNZ UNPW4
+0046  68 5C                      LDA FA0
 0048  32 06 B5                   JZ  UNPW8       ; (it is 0)
-004B  5B 5A                      STA FA2         ; below 256: it is the one byte. Then FA2 x 2^8 is the number,
-004D  61 5B 00 00                STC FA1,#0,#0   ;   so 0.FA2 x 2^8, and E is 128+8
-0051  60 58 88                   STC FAE,#136
-0054  38 62                      JMP UNPW5
-0056  5B 5A              UNPW4:  STA FA2         ; 256 up: FA2 FA1 x 2^16 is the number
-0058  18 5C                      LDA FA0
-005A  5B 5B                      STA FA1
-005C  60 5C 00                   STC FA0,#0
-005F  60 58 90                   STC FAE,#144
-0062  18 5A              UNPW5:  LDA FA2         ; then shift it up until its first bit is 1
+004B  50 5A                      STA FA2         ; below 256: it is the one byte. Then FA2 x 2^8 is the number,
+004D  55 5B 00 00                STC FA1,#0,#0   ;   so 0.FA2 x 2^8, and E is 128+8
+0051  54 58 88                   STC FAE,#136
+0054  10 62                      JMP UNPW5
+0056  50 5A              UNPW4:  STA FA2         ; 256 up: FA2 FA1 x 2^16 is the number
+0058  68 5C                      LDA FA0
+005A  50 5B                      STA FA1
+005C  54 5C 00                   STC FA0,#0
+005F  54 58 90                   STC FAE,#144
+0062  68 5A              UNPW5:  LDA FA2         ; then shift it up until its first bit is 1
 0064  36 07 1C                   JN  UNPW7
 0067                             SHL FA1
-0067  18 5B                        + LDA FA1
-0069  2C                           + ADDS M+
+0067  68 5B                        + LDA FA1
+0069  3C                           + ADDS M+
 006A                             ROL FA2
-006A  18 5A                        + LDA FA2
-006C  2D                           + ADCS M+
+006A  68 5A                        + LDA FA2
+006C  3D                           + ADCS M+
 006D  21 58                      DEC FAE
-006F  38 62                      JMP UNPW5
+006F  10 62                      JMP UNPW5
 071C                             LOOSE
 06B5                             LOOSE
 
                          ; ---- unpack T into FB: the same, for T ----
-0071  61 80 00 00        UNPT:   STC FBG,#0,#0
-0075  18 38                      LDA TE
-0077  3A 8F                      JZ  UNPT1
-0079  5B 60                      STA FBE
-007B  18 37                      LDA TX
+0071  55 80 00 00        UNPT:   STC FBG,#0,#0
+0075  68 38                      LDA TE
+0077  12 8F                      JZ  UNPT1
+0079  50 60                      STA FBE
+007B  68 37                      LDA TX
 007D  09 80                      AND #$80
-007F  5B 5F                      STA FBS
-0081  18 37                      LDA TX
+007F  50 5F                      STA FBS
+0081  68 37                      LDA TX
 0083  0A 80                      OR  #$80
-0085  5B 61                      STA FB2
+0085  50 61                      STA FB2
 0087  81                         LDA TH
-0088  5B 62                      STA FB1
+0088  50 62                      STA FB1
 008A  80                         LDA TL
-008B  5B 63                      STA FB0
-008D  63 64                      RET UNPT
+008B  50 63                      STA FB0
+008D  1A 64                      RET UNPT
 008F  81                 UNPT1:  LDA TH
 0090  09 80                      AND #$80
-0092  5B 5F                      STA FBS
-0094  3A A4                      JZ  UNPT2
+0092  50 5F                      STA FBS
+0094  12 A4                      JZ  UNPT2
 0096  08 00                      LDA #0
-0098  1E 00                      SUB TL
-009A  5B 63                      STA FB0
+0098  6E 00                      SUB TL
+009A  50 63                      STA FB0
 009C  08 00                      LDA #0
-009E  1F 01                      SBB TH
-00A0  5B 62                      STA FB1
-00A2  38 AA                      JMP UNPT3
+009E  6F 01                      SBB TH
+00A0  50 62                      STA FB1
+00A2  10 AA                      JMP UNPT3
 00A4  80                 UNPT2:  LDA TL
-00A5  5B 63                      STA FB0
+00A5  50 63                      STA FB0
 00A7  81                         LDA TH
-00A8  5B 62                      STA FB1
-00AA  18 62              UNPT3:  LDA FB1
-00AC  3B BD                      JNZ UNPT4
-00AE  18 63                      LDA FB0
-00B0  3A D9                      JZ  UNPT8
-00B2  5B 61                      STA FB2
-00B4  61 62 00 00                STC FB1,#0,#0
-00B8  60 60 88                   STC FBE,#136
-00BB  38 C9                      JMP UNPT5
-00BD  5B 61              UNPT4:  STA FB2
-00BF  18 63                      LDA FB0
-00C1  5B 62                      STA FB1
-00C3  60 63 00                   STC FB0,#0
-00C6  60 60 90                   STC FBE,#144
-00C9  18 61              UNPT5:  LDA FB2
-00CB  3E D7                      JN  UNPT7
+00A8  50 62                      STA FB1
+00AA  68 62              UNPT3:  LDA FB1
+00AC  13 BD                      JNZ UNPT4
+00AE  68 63                      LDA FB0
+00B0  12 D9                      JZ  UNPT8
+00B2  50 61                      STA FB2
+00B4  55 62 00 00                STC FB1,#0,#0
+00B8  54 60 88                   STC FBE,#136
+00BB  10 C9                      JMP UNPT5
+00BD  50 61              UNPT4:  STA FB2
+00BF  68 63                      LDA FB0
+00C1  50 62                      STA FB1
+00C3  54 63 00                   STC FB0,#0
+00C6  54 60 90                   STC FBE,#144
+00C9  68 61              UNPT5:  LDA FB2
+00CB  16 D7                      JN  UNPT7
 00CD                             SHL FB1
-00CD  18 62                        + LDA FB1
-00CF  2C                           + ADDS M+
+00CD  68 62                        + LDA FB1
+00CF  3C                           + ADDS M+
 00D0                             ROL FB2
-00D0  18 61                        + LDA FB2
-00D2  2D                           + ADCS M+
+00D0  68 61                        + LDA FB2
+00D2  3D                           + ADCS M+
 00D3  21 60                      DEC FBE
-00D5  38 C9                      JMP UNPT5
-00D7  63 64              UNPT7:  RET UNPT
-00D9  61 61 00 00        UNPT8:  STC FB2,#0,#0
-00DD  60 63 00                   STC FB0,#0
-00E0  60 60 00                   STC FBE,#0
-00E3  63 64                      RET UNPT
+00D5  10 C9                      JMP UNPT5
+00D7  1A 64              UNPT7:  RET UNPT
+00D9  55 61 00 00        UNPT8:  STC FB2,#0,#0
+00DD  54 63 00                   STC FB0,#0
+00E0  54 60 00                   STC FBE,#0
+00E3  1A 64                      RET UNPT
 
                          ; ---- pack FA into T, rounded to nearest. ?OV if it is too big ----
-00E5  18 5A              FPACK:  LDA FA2
-00E7  1A 5B                      OR  FA1
-00E9  1A 5C                      OR  FA0
-00EB  1A 5D                      OR  FAG
+00E5  68 5A              FPACK:  LDA FA2
+00E7  6A 5B                      OR  FA1
+00E9  6A 5C                      OR  FA0
+00EB  6A 5D                      OR  FAG
 00ED  32 01 6F                   JZ  FPK9        ; the answer is 0
-00F0  18 5A              FPK1:   LDA FA2         ; Normalize: move the mantissa up until FA2's top bit is 1. Whole
+00F0  68 5A              FPK1:   LDA FA2         ; Normalize: move the mantissa up until FA2's top bit is 1. Whole
 00F2  33 01 11                   JNZ FPK2        ;   bytes first (only a subtraction can need more than one bit)
-00F5  18 5B                      LDA FA1
-00F7  5B 5A                      STA FA2
-00F9  18 5C                      LDA FA0
-00FB  5B 5B                      STA FA1
-00FD  18 5D                      LDA FAG
-00FF  5B 5C                      STA FA0
-0101  60 5D 00                   STC FAG,#0
-0104  18 58                      LDA FAE         ; each byte is 8 off the exponent
+00F5  68 5B                      LDA FA1
+00F7  50 5A                      STA FA2
+00F9  68 5C                      LDA FA0
+00FB  50 5B                      STA FA1
+00FD  68 5D                      LDA FAG
+00FF  50 5C                      STA FA0
+0101  54 5D 00                   STC FAG,#0
+0104  68 58                      LDA FAE         ; each byte is 8 off the exponent
 0106  0E 08                      SUB #8
-0108  58                         STA M+
-0109  18 59                      LDA FAEH
+0108  41                         STA M+
+0109  68 59                      LDA FAEH
 010B  0F 00                      SBB #0
-010D  58                         STA M+
+010D  41                         STA M+
 010E  30 00 F0                   JMP FPK1
-0111  18 5A              FPK2:   LDA FA2         ; then bits
-0113  3E 2D                      JN  FPK3
+0111  68 5A              FPK2:   LDA FA2         ; then bits
+0113  16 2D                      JN  FPK3
 0115                             SHL FAG
-0115  18 5D                        + LDA FAG
-0117  2C                           + ADDS M+
+0115  68 5D                        + LDA FAG
+0117  3C                           + ADDS M+
 0118                             ROL FA0
-0118  18 5C                        + LDA FA0
-011A  2D                           + ADCS M+
+0118  68 5C                        + LDA FA0
+011A  3D                           + ADCS M+
 011B                             ROL FA1
-011B  18 5B                        + LDA FA1
-011D  2D                           + ADCS M+
+011B  68 5B                        + LDA FA1
+011D  3D                           + ADCS M+
 011E                             ROL FA2
-011E  18 5A                        + LDA FA2
-0120  2D                           + ADCS M+
-0121  18 58                      LDA FAE
+011E  68 5A                        + LDA FA2
+0120  3D                           + ADCS M+
+0121  68 58                      LDA FAE
 0123  0E 01                      SUB #1
-0125  58                         STA M+
-0126  18 59                      LDA FAEH
+0125  41                         STA M+
+0126  68 59                      LDA FAEH
 0128  0F 00                      SBB #0
-012A  58                         STA M+
-012B  38 11                      JMP FPK2
-012D  18 5D              FPK3:   LDA FAG         ; Round. The guard byte below $80: less than half, keep the 24 bits
-012F  3F 52                      JNN FPK5
+012A  41                         STA M+
+012B  10 11                      JMP FPK2
+012D  68 5D              FPK3:   LDA FAG         ; Round. The guard byte below $80: less than half, keep the 24 bits
+012F  17 52                      JNN FPK5
 0131  09 7F                      AND #$7F        ; more than just $80, or any sticky bit: more than half, round up
-0133  1A 5E                      OR  FAK
-0135  3B 3D                      JNZ FPK4
-0137  18 5C                      LDA FA0         ; just half: up only if that makes the last bit 0
+0133  6A 5E                      OR  FAK
+0135  13 3D                      JNZ FPK4
+0137  68 5C                      LDA FA0         ; just half: up only if that makes the last bit 0
 0139  09 01                      AND #1
-013B  3A 52                      JZ  FPK5
+013B  12 52                      JZ  FPK5
 013D  20 5C              FPK4:   INC FA0         ; up by one in the last bit
-013F  3B 52                      JNZ FPK5
+013F  13 52                      JNZ FPK5
 0141  20 5B                      INC FA1
-0143  3B 52                      JNZ FPK5
+0143  13 52                      JNZ FPK5
 0145  20 5A                      INC FA2
-0147  3B 52                      JNZ FPK5
-0149  60 5A 80                   STC FA2,#$80    ; $FFFFFF went to $1000000: that is 0.1 binary, one power of 2 up
+0147  13 52                      JNZ FPK5
+0149  54 5A 80                   STC FA2,#$80    ; $FFFFFF went to $1000000: that is 0.1 binary, one power of 2 up
 014C  20 58                      INC FAE
-014E  3B 52                      JNZ FPK5
+014E  13 52                      JNZ FPK5
 0150  20 59                      INC FAEH
-0152  18 59              FPK5:   LDA FAEH        ; The exponent must be 1 to 255.
-0154  3E 6F                      JN  FPK9        ;   Below 1: too small to be told from 0, and the answer is 0
+0152  68 59              FPK5:   LDA FAEH        ; The exponent must be 1 to 255.
+0154  16 6F                      JN  FPK9        ;   Below 1: too small to be told from 0, and the answer is 0
 0156  33 07 7C                   JNZ E_OV        ;   256 up: too big
-0159  18 58                      LDA FAE
-015B  3A 6F                      JZ  FPK9
-015D  5B 38                      STA TE          ; pack: the first 1 goes, and the sign takes its place
-015F  18 5A                      LDA FA2
+0159  68 58                      LDA FAE
+015B  12 6F                      JZ  FPK9
+015D  50 38                      STA TE          ; pack: the first 1 goes, and the sign takes its place
+015F  68 5A                      LDA FA2
 0161  09 7F                      AND #$7F
-0163  1A 57                      OR  FAS
-0165  5B 37                      STA TX
-0167  18 5B                      LDA FA1
+0163  6A 57                      OR  FAS
+0165  50 37                      STA TX
+0167  68 5B                      LDA FA1
 0169  91                         STA TH
-016A  18 5C                      LDA FA0
+016A  68 5C                      LDA FA0
 016C  90                         STA TL
-016D  63 64                      RET FPACK
+016D  1A 64                      RET FPACK
 016F  08 00              FPK9:   LDA #0          ; 0, which is whole
 0171  90                         STA TL
 0172  91                         STA TH
-0173  5B 37                      STA TX
-0175  5B 38                      STA TE
-0177  63 64                      RET FPACK
+0173  50 37                      STA TX
+0175  50 38                      STA TE
+0177  1A 64                      RET FPACK
 
                          ; ============================================================
                          ;  Adding and subtracting: T = W + T, T = W - T
@@ -379,168 +379,168 @@
                          ; already the nearest answer.
 
 0179  08 80              FSUB:   LDA #$80        ; (CALL FADD/FSUB) W - T is W + (-T)
-017B  38 7F                      JMP FAD1
+017B  10 7F                      JMP FAD1
 017D  08 00              FADD:   LDA #0
-017F  5B 3B              FAD1:   STA D3
-0181  62 64 01 87 00 03          CALL UNPW
-0187  62 64 01 8D 00 71          CALL UNPT
-018D  18 3B                      LDA D3          ; T's sign turns over, or not
+017F  50 3B              FAD1:   STA D3
+0181  1D 64 01 87 00 03          CALL UNPW
+0187  1D 64 01 8D 00 71          CALL UNPT
+018D  68 3B                      LDA D3          ; T's sign turns over, or not
 018F  23 5F                      XORS FBS
-0191  18 60                      LDA FBE         ; FA + FB into T
+0191  68 60                      LDA FBE         ; FA + FB into T
 0193  32 02 A1                   JZ  FSM9        ; B is 0: the answer is A
-0196  18 58                      LDA FAE
-0198  3B B1                      JNZ FSM1
-019A  18 5F                      LDA FBS         ; A is 0: the answer is B
-019C  5B 57                      STA FAS
-019E  18 60                      LDA FBE
-01A0  5B 58                      STA FAE
-01A2  18 61                      LDA FB2
-01A4  5B 5A                      STA FA2
-01A6  18 62                      LDA FB1
-01A8  5B 5B                      STA FA1
-01AA  18 63                      LDA FB0
-01AC  5B 5C                      STA FA0
+0196  68 58                      LDA FAE
+0198  13 B1                      JNZ FSM1
+019A  68 5F                      LDA FBS         ; A is 0: the answer is B
+019C  50 57                      STA FAS
+019E  68 60                      LDA FBE
+01A0  50 58                      STA FAE
+01A2  68 61                      LDA FB2
+01A4  50 5A                      STA FA2
+01A6  68 62                      LDA FB1
+01A8  50 5B                      STA FA1
+01AA  68 63                      LDA FB0
+01AC  50 5C                      STA FA0
 01AE  30 02 A1                   JMP FSM9
-01B1  18 58              FSM1:   LDA FAE         ; Let A be the one with the bigger exponent: swap them if B's is
-01B3  1E 60                      SUB FBE
-01B5  3D ED                      JNC FSM2
-01B7  18 57                      LDA FAS
+01B1  68 58              FSM1:   LDA FAE         ; Let A be the one with the bigger exponent: swap them if B's is
+01B3  6E 60                      SUB FBE
+01B5  15 ED                      JNC FSM2
+01B7  68 57                      LDA FAS
 01B9  97                         STA D
-01BA  18 5F                      LDA FBS
-01BC  5B 57                      STA FAS
+01BA  68 5F                      LDA FBS
+01BC  50 57                      STA FAS
 01BE  87                         LDA D
-01BF  5B 5F                      STA FBS
-01C1  18 58                      LDA FAE
+01BF  50 5F                      STA FBS
+01C1  68 58                      LDA FAE
 01C3  97                         STA D
-01C4  18 60                      LDA FBE
-01C6  5B 58                      STA FAE
+01C4  68 60                      LDA FBE
+01C6  50 58                      STA FAE
 01C8  87                         LDA D
-01C9  5B 60                      STA FBE
-01CB  18 5A                      LDA FA2
+01C9  50 60                      STA FBE
+01CB  68 5A                      LDA FA2
 01CD  97                         STA D
-01CE  18 61                      LDA FB2
-01D0  5B 5A                      STA FA2
+01CE  68 61                      LDA FB2
+01D0  50 5A                      STA FA2
 01D2  87                         LDA D
-01D3  5B 61                      STA FB2
-01D5  18 5B                      LDA FA1
+01D3  50 61                      STA FB2
+01D5  68 5B                      LDA FA1
 01D7  97                         STA D
-01D8  18 62                      LDA FB1
-01DA  5B 5B                      STA FA1
+01D8  68 62                      LDA FB1
+01DA  50 5B                      STA FA1
 01DC  87                         LDA D
-01DD  5B 62                      STA FB1
-01DF  18 5C                      LDA FA0
+01DD  50 62                      STA FB1
+01DF  68 5C                      LDA FA0
 01E1  97                         STA D
-01E2  18 63                      LDA FB0
-01E4  5B 5C                      STA FA0
+01E2  68 63                      LDA FB0
+01E4  50 5C                      STA FA0
 01E6  87                         LDA D
-01E7  5B 63                      STA FB0
-01E9  18 58                      LDA FAE
-01EB  1E 60                      SUB FBE
-01ED  5B 8C              FSM2:   STA FCNT        ; how many bits B moves down
+01E7  50 63                      STA FB0
+01E9  68 58                      LDA FAE
+01EB  6E 60                      SUB FBE
+01ED  50 8C              FSM2:   STA FCNT        ; how many bits B moves down
 01EF  0E 1A                      SUB #26
 01F1  35 02 A1                   JNC FSM9        ; 26 or more: B is too small to change A
-01F4  18 8C              FSM3:   LDA FCNT        ; B moves down: by whole bytes while it can,
+01F4  68 8C              FSM3:   LDA FCNT        ; B moves down: by whole bytes while it can,
 01F6  0E 08                      SUB #8
 01F8  34 02 13                   JC  FSM4
-01FB  5B 8C                      STA FCNT
-01FD  18 80                      LDA FBG         ;   what leaves the guard byte goes into the sticky bit
+01FB  50 8C                      STA FCNT
+01FD  68 80                      LDA FBG         ;   what leaves the guard byte goes into the sticky bit
 01FF  22 81                      ORS FBK
-0201  18 63                      LDA FB0
-0203  5B 80                      STA FBG
-0205  18 62                      LDA FB1
-0207  5B 63                      STA FB0
-0209  18 61                      LDA FB2
-020B  5B 62                      STA FB1
-020D  60 61 00                   STC FB2,#0
+0201  68 63                      LDA FB0
+0203  50 80                      STA FBG
+0205  68 62                      LDA FB1
+0207  50 63                      STA FB0
+0209  68 61                      LDA FB2
+020B  50 62                      STA FB1
+020D  54 61 00                   STC FB2,#0
 0210  30 01 F4                   JMP FSM3
-0213  18 8C              FSM4:   LDA FCNT        ; then by bits
-0215  3A 32                      JZ  FSM6
+0213  68 8C              FSM4:   LDA FCNT        ; then by bits
+0215  12 32                      JZ  FSM6
 0217                     FSM5:   SHR0 FB2
-0217  18 61                        + LDA FB2
+0217  68 61                        + LDA FB2
 0219  0C 00                        + ADD #0
 021B  00                           + SHR A
-021C  58                           + STA M+
+021C  41                           + STA M+
 021D                             ROR FB1
-021D  18 62                        + LDA FB1
+021D  68 62                        + LDA FB1
 021F  00                           + SHR A
-0220  58                           + STA M+
+0220  41                           + STA M+
 0221                             ROR FB0
-0221  18 63                        + LDA FB0
+0221  68 63                        + LDA FB0
 0223  00                           + SHR A
-0224  58                           + STA M+
+0224  41                           + STA M+
 0225                             ROR FBG
-0225  18 80                        + LDA FBG
+0225  68 80                        + LDA FBG
 0227  00                           + SHR A
-0228  58                           + STA M+
-0229  3D 2E                      JNC FSM55
-022B  60 81 01                   STC FBK,#1      ; a 1 left the guard byte: sticky
+0228  41                           + STA M+
+0229  15 2E                      JNC FSM55
+022B  54 81 01                   STC FBK,#1      ; a 1 left the guard byte: sticky
 022E  21 8C              FSM55:  DEC FCNT
-0230  3B 17                      JNZ FSM5
-0232  18 81              FSM6:   LDA FBK         ; the sticky bit is the answer's
-0234  5B 5E                      STA FAK
-0236  18 57                      LDA FAS
-0238  1B 5F                      XOR FBS
-023A  3E 6B                      JN  FSM7
-023C  18 80                      LDA FBG         ; The same sign: add the mantissas
-023E  5B 5D                      STA FAG
-0240  18 63                      LDA FB0
+0230  13 17                      JNZ FSM5
+0232  68 81              FSM6:   LDA FBK         ; the sticky bit is the answer's
+0234  50 5E                      STA FAK
+0236  68 57                      LDA FAS
+0238  6B 5F                      XOR FBS
+023A  16 6B                      JN  FSM7
+023C  68 80                      LDA FBG         ; The same sign: add the mantissas
+023E  50 5D                      STA FAG
+0240  68 63                      LDA FB0
 0242  24 5C                      ADDS FA0
-0244  18 62                      LDA FB1
+0244  68 62                      LDA FB1
 0246  25 5B                      ADCS FA1
-0248  18 61                      LDA FB2
+0248  68 61                      LDA FB2
 024A  25 5A                      ADCS FA2
-024C  3D A1                      JNC FSM9
+024C  15 A1                      JNC FSM9
 024E                             ROR FA2         ; It carried out at the top: one bit down, the carry coming in at
-024E  18 5A                        + LDA FA2
+024E  68 5A                        + LDA FA2
 0250  00                           + SHR A
-0251  58                           + STA M+
+0251  41                           + STA M+
 0252                             ROR FA1
-0252  18 5B                        + LDA FA1
+0252  68 5B                        + LDA FA1
 0254  00                           + SHR A
-0255  58                           + STA M+
+0255  41                           + STA M+
 0256                             ROR FA0
-0256  18 5C                        + LDA FA0
+0256  68 5C                        + LDA FA0
 0258  00                           + SHR A
-0259  58                           + STA M+
+0259  41                           + STA M+
 025A                             ROR FAG
-025A  18 5D                        + LDA FAG
+025A  68 5D                        + LDA FAG
 025C  00                           + SHR A
-025D  58                           + STA M+
-025E  3D 63                      JNC FSM65
-0260  60 5E 01                   STC FAK,#1
+025D  41                           + STA M+
+025E  15 63                      JNC FSM65
+0260  54 5E 01                   STC FAK,#1
 0263  20 58              FSM65:  INC FAE
-0265  3B A1                      JNZ FSM9
+0265  13 A1                      JNZ FSM9
 0267  20 59                      INC FAEH
-0269  38 A1                      JMP FSM9
-026B  18 81              FSM7:   LDA FBK         ; Signs that differ: A - B. If B has a sticky bit, it is a little more
-026D  3A 75                      JZ  FSM71       ;   than its bytes say: so take one more off at the bottom (borrow in),
+0269  10 A1                      JMP FSM9
+026B  68 81              FSM7:   LDA FBK         ; Signs that differ: A - B. If B has a sticky bit, it is a little more
+026D  12 75                      JZ  FSM71       ;   than its bytes say: so take one more off at the bottom (borrow in),
 026F  08 00                      LDA #0          ;   and what that one is too much by is what A - B has below its bytes
 0271  0E 01                      SUB #1          ;   (the carry, for a borrow)
-0273  38 77                      JMP FSM72
+0273  10 77                      JMP FSM72
 0275  0C 00              FSM71:  ADD #0          ; (A is 0: no borrow)
 0277  08 00              FSM72:  LDA #0
-0279  1F 80                      SBB FBG
-027B  5B 5D                      STA FAG
-027D  18 5C                      LDA FA0
-027F  1F 63                      SBB FB0
-0281  5B 5C                      STA FA0
-0283  18 5B                      LDA FA1
-0285  1F 62                      SBB FB1
-0287  5B 5B                      STA FA1
-0289  18 5A                      LDA FA2
-028B  1F 61                      SBB FB2
-028D  5B 5A                      STA FA2
-028F  3D A1                      JNC FSM9
+0279  6F 80                      SBB FBG
+027B  50 5D                      STA FAG
+027D  68 5C                      LDA FA0
+027F  6F 63                      SBB FB0
+0281  50 5C                      STA FA0
+0283  68 5B                      LDA FA1
+0285  6F 62                      SBB FB1
+0287  50 5B                      STA FA1
+0289  68 5A                      LDA FA2
+028B  6F 61                      SBB FB2
+028D  50 5A                      STA FA2
+028F  15 A1                      JNC FSM9
 0291  08 00                      LDA #0          ; It borrowed at the top: B was bigger. (Then the exponents were the
 0293  26 5C                      SUBS FA0        ;   same, B did not move, and the guard byte is 0.) Turn the answer
 0295  08 00                      LDA #0
 0297  27 5B                      SBBS FA1
 0299  08 00                      LDA #0
 029B  27 5A                      SBBS FA2
-029D  18 5F                      LDA FBS         ;   and it has B's sign
-029F  5B 57                      STA FAS
-02A1  62 64 02 A7 00 E5  FSM9:   CALL FPACK
-02A7  63 6A                      RET FADD
+029D  68 5F                      LDA FBS         ;   and it has B's sign
+029F  50 57                      STA FAS
+02A1  1D 64 02 A7 00 E5  FSM9:   CALL FPACK
+02A7  1A 6A                      RET FADD
 
                          ; ============================================================
                          ;  Multiplying: T = W * T
@@ -556,95 +556,95 @@
                          ; may be 0, and then FPACK moves it up one. Its exponent is E(A) + E(B) - 128. Its top 24 bits
                          ; are the mantissa, the next 8 the guard byte, and the last 16 only the sticky bit.
 
-02A9  62 64 02 AF 00 03  FMUL:   CALL UNPW
-02AF  62 64 02 B5 00 71          CALL UNPT
-02B5  18 58                      LDA FAE
+02A9  1D 64 02 AF 00 03  FMUL:   CALL UNPW
+02AF  1D 64 02 B5 00 71          CALL UNPT
+02B5  68 58                      LDA FAE
 02B7  32 06 68                   JZ  FPRZ        ; A is 0
-02BA  18 60                      LDA FBE
+02BA  68 60                      LDA FBE
 02BC  32 06 68                   JZ  FPRZ        ; B is 0
-02BF  18 5F                      LDA FBS         ; the sign: - if they differ
+02BF  68 5F                      LDA FBS         ; the sign: - if they differ
 02C1  23 57                      XORS FAS
-02C3  18 60                      LDA FBE         ; the exponent: E(A) + E(B) - 128, in 16 bits
+02C3  68 60                      LDA FBE         ; the exponent: E(A) + E(B) - 128, in 16 bits
 02C5  24 58                      ADDS FAE
 02C7  08 00                      LDA #0
 02C9  0D 00                      ADC #0
-02CB  5B 59                      STA FAEH
-02CD  18 58                      LDA FAE
+02CB  50 59                      STA FAEH
+02CD  68 58                      LDA FAE
 02CF  0E 80                      SUB #128
-02D1  58                         STA M+
-02D2  18 59                      LDA FAEH
+02D1  41                         STA M+
+02D2  68 59                      LDA FAEH
 02D4  0F 00                      SBB #0
-02D6  58                         STA M+
-02D7  61 85 00 00                STC P3,#0,#0    ; the sum so far: 0
-02DB  60 87 00                   STC P5,#0
-02DE  60 8C 03                   STC FCNT,#3     ; B's three bytes
-02E1  18 63              FPR1:   LDA FB0
+02D6  41                         STA M+
+02D7  55 85 00 00                STC P3,#0,#0    ; the sum so far: 0
+02DB  54 87 00                   STC P5,#0
+02DE  54 8C 03                   STC FCNT,#3     ; B's three bytes
+02E1  68 63              FPR1:   LDA FB0
 02E3  33 03 00                   JNZ FPR3
-02E6  18 62                      LDA FB1         ; this byte of B is 0: all six move down a byte
-02E8  5B 63                      STA FB0
-02EA  18 61                      LDA FB2
-02EC  5B 62                      STA FB1
-02EE  18 85                      LDA P3
-02F0  5B 61                      STA FB2
-02F2  18 86                      LDA P4
-02F4  5B 85                      STA P3
-02F6  18 87                      LDA P5
-02F8  5B 86                      STA P4
-02FA  60 87 00                   STC P5,#0
+02E6  68 62                      LDA FB1         ; this byte of B is 0: all six move down a byte
+02E8  50 63                      STA FB0
+02EA  68 61                      LDA FB2
+02EC  50 62                      STA FB1
+02EE  68 85                      LDA P3
+02F0  50 61                      STA FB2
+02F2  68 86                      LDA P4
+02F4  50 85                      STA P3
+02F6  68 87                      LDA P5
+02F8  50 86                      STA P4
+02FA  54 87 00                   STC P5,#0
 02FD  30 03 35                   JMP FPR6
-0300  60 8F 08           FPR3:   STC BI,#8       ; its 8 bits
-0303  18 63              FPR4:   LDA FB0
+0300  54 8F 08           FPR3:   STC BI,#8       ; its 8 bits
+0303  68 63              FPR4:   LDA FB0
 0305  09 01                      AND #1
-0307  3A 17                      JZ  FPR45
-0309  18 5C                      LDA FA0         ; a 1: add A in
+0307  12 17                      JZ  FPR45
+0309  68 5C                      LDA FA0         ; a 1: add A in
 030B  24 85                      ADDS P3
-030D  18 5B                      LDA FA1
+030D  68 5B                      LDA FA1
 030F  25 86                      ADCS P4
-0311  18 5A                      LDA FA2
+0311  68 5A                      LDA FA2
 0313  25 87                      ADCS P5
-0315  38 19                      JMP FPR5        ; (the carry out of that comes in at the top as all move down)
+0315  10 19                      JMP FPR5        ; (the carry out of that comes in at the top as all move down)
 0317  0C 00              FPR45:  ADD #0          ; (A is 0: nothing comes in at the top)
 0319                     FPR5:   ROR P5          ; all six down one bit
-0319  18 87                        + LDA P5
+0319  68 87                        + LDA P5
 031B  00                           + SHR A
-031C  58                           + STA M+
+031C  41                           + STA M+
 031D                             ROR P4
-031D  18 86                        + LDA P4
+031D  68 86                        + LDA P4
 031F  00                           + SHR A
-0320  58                           + STA M+
+0320  41                           + STA M+
 0321                             ROR P3
-0321  18 85                        + LDA P3
+0321  68 85                        + LDA P3
 0323  00                           + SHR A
-0324  58                           + STA M+
+0324  41                           + STA M+
 0325                             ROR FB2
-0325  18 61                        + LDA FB2
+0325  68 61                        + LDA FB2
 0327  00                           + SHR A
-0328  58                           + STA M+
+0328  41                           + STA M+
 0329                             ROR FB1
-0329  18 62                        + LDA FB1
+0329  68 62                        + LDA FB1
 032B  00                           + SHR A
-032C  58                           + STA M+
+032C  41                           + STA M+
 032D                             ROR FB0
-032D  18 63                        + LDA FB0
+032D  68 63                        + LDA FB0
 032F  00                           + SHR A
-0330  58                           + STA M+
+0330  41                           + STA M+
 0331  21 8F                      DEC BI
-0333  3B 03                      JNZ FPR4
+0333  13 03                      JNZ FPR4
 0335  21 8C              FPR6:   DEC FCNT
 0337  33 02 E1                   JNZ FPR1
-033A  18 87                      LDA P5          ; the product: P5 P4 P3, then the guard byte, then the sticky bit
-033C  5B 5A                      STA FA2
-033E  18 86                      LDA P4
-0340  5B 5B                      STA FA1
-0342  18 85                      LDA P3
-0344  5B 5C                      STA FA0
-0346  18 61                      LDA FB2
-0348  5B 5D                      STA FAG
-034A  18 62                      LDA FB1
-034C  1A 63                      OR  FB0
-034E  5B 5E                      STA FAK
-0350  62 64 03 56 00 E5          CALL FPACK
-0356  63 6A                      RET FMUL
+033A  68 87                      LDA P5          ; the product: P5 P4 P3, then the guard byte, then the sticky bit
+033C  50 5A                      STA FA2
+033E  68 86                      LDA P4
+0340  50 5B                      STA FA1
+0342  68 85                      LDA P3
+0344  50 5C                      STA FA0
+0346  68 61                      LDA FB2
+0348  50 5D                      STA FAG
+034A  68 62                      LDA FB1
+034C  6A 63                      OR  FB0
+034E  50 5E                      STA FAK
+0350  1D 64 03 56 00 E5          CALL FPACK
+0356  1A 6A                      RET FMUL
 0668                             LOOSE
 
                          ; ============================================================
@@ -667,114 +667,114 @@
                          ; bit is then 0), so each byte is turned over as it is stored. The bytes go to FA2, FA1, FA0 and
                          ; FAG, in that order, through FCNT.
 
-0358  62 64 03 5E 00 03  FDIV:   CALL UNPW
-035E  62 64 03 64 00 71          CALL UNPT
-0364  18 60                      LDA FBE
+0358  1D 64 03 5E 00 03  FDIV:   CALL UNPW
+035E  1D 64 03 64 00 71          CALL UNPT
+0364  68 60                      LDA FBE
 0366  32 07 80                   JZ  E_DZ        ; B is 0
-0369  18 58                      LDA FAE
-036B  3A E6                      JZ  FQ9         ; A is 0: so is the answer (UNPW made its mantissa 0)
-036D  18 5F                      LDA FBS         ; the sign
+0369  68 58                      LDA FAE
+036B  12 E6                      JZ  FQ9         ; A is 0: so is the answer (UNPW made its mantissa 0)
+036D  68 5F                      LDA FBS         ; the sign
 036F  23 57                      XORS FAS
-0371  18 58                      LDA FAE         ; the exponent: E(A) - E(B) + 129, in 16 bits
-0373  1E 60                      SUB FBE
-0375  5B 58                      STA FAE
+0371  68 58                      LDA FAE         ; the exponent: E(A) - E(B) + 129, in 16 bits
+0373  6E 60                      SUB FBE
+0375  50 58                      STA FAE
 0377  08 00                      LDA #0
 0379  0F 00                      SBB #0
-037B  5B 59                      STA FAEH
+037B  50 59                      STA FAEH
 037D  08 81                      LDA #129
 037F  24 58                      ADDS FAE
 0381  08 00                      LDA #0
 0383  25 59                      ADCS FAEH
-0385  18 5C                      LDA FA0         ; R = A's mantissa
-0387  5B 82                      STA P0
-0389  18 5B                      LDA FA1
-038B  5B 83                      STA P1
-038D  18 5A                      LDA FA2
-038F  5B 84                      STA P2
-0391  60 85 00                   STC P3,#0
-0394  60 8C 5A                   STC FCNT,#FA2   ; where the answer's first byte goes
+0385  68 5C                      LDA FA0         ; R = A's mantissa
+0387  50 82                      STA P0
+0389  68 5B                      LDA FA1
+038B  50 83                      STA P1
+038D  68 5A                      LDA FA2
+038F  50 84                      STA P2
+0391  54 85 00                   STC P3,#0
+0394  54 8C 5A                   STC FCNT,#FA2   ; where the answer's first byte goes
 0397  D7 01                      STC D,#1
-0399  18 82              FQ1:    LDA P0          ; R - B, tentatively
-039B  1E 63                      SUB FB0
-039D  5B 3B                      STA D3
-039F  18 83                      LDA P1
-03A1  1F 62                      SBB FB1
-03A3  5B 3C                      STA D4
-03A5  18 84                      LDA P2
-03A7  1F 61                      SBB FB2
-03A9  5B 8F                      STA BI
-03AB  18 85                      LDA P3
+0399  68 82              FQ1:    LDA P0          ; R - B, tentatively
+039B  6E 63                      SUB FB0
+039D  50 3B                      STA D3
+039F  68 83                      LDA P1
+03A1  6F 62                      SBB FB1
+03A3  50 3C                      STA D4
+03A5  68 84                      LDA P2
+03A7  6F 61                      SBB FB2
+03A9  50 8F                      STA BI
+03AB  68 85                      LDA P3
 03AD  0F 00                      SBB #0
-03AF  3C BD                      JC  FQ2         ; it borrowed: R is less than B, and the bit is 0
-03B1  18 3B                      LDA D3          ; else R = R - B, and the bit is 1. (The carry is 0)
-03B3  5B 82                      STA P0
-03B5  18 3C                      LDA D4
-03B7  5B 83                      STA P1
-03B9  18 8F                      LDA BI
-03BB  5B 84                      STA P2
+03AF  14 BD                      JC  FQ2         ; it borrowed: R is less than B, and the bit is 0
+03B1  68 3B                      LDA D3          ; else R = R - B, and the bit is 1. (The carry is 0)
+03B3  50 82                      STA P0
+03B5  68 3C                      LDA D4
+03B7  50 83                      STA P1
+03B9  68 8F                      LDA BI
+03BB  50 84                      STA P2
 03BD  87                 FQ2:    LDA D           ; the bit, upside down, into D
 03BE  F7                         ADCS D
-03BF  3D CD                      JNC FQ3
+03BF  15 CD                      JNC FQ3
 03C1  0B FF                      XOR #$FF        ; a byte is done
-03C3  5F 8C                      STA (FCNT)
+03C3  19 8C                      STA (FCNT)
 03C5  D7 01                      STC D,#1
 03C7  20 8C                      INC FCNT
 03C9  0E 5E                      SUB #FAK
-03CB  3A DE                      JZ  FQ4         ; all four
+03CB  12 DE                      JZ  FQ4         ; all four
 03CD                     FQ3:    SHL P0          ; R doubles. (R was less than B, so P3 was 0: now it is the carry)
-03CD  18 82                        + LDA P0
-03CF  2C                           + ADDS M+
+03CD  68 82                        + LDA P0
+03CF  3C                           + ADDS M+
 03D0                             ROL P1
-03D0  18 83                        + LDA P1
-03D2  2D                           + ADCS M+
+03D0  68 83                        + LDA P1
+03D2  3D                           + ADCS M+
 03D3                             ROL P2
-03D3  18 84                        + LDA P2
-03D5  2D                           + ADCS M+
+03D3  68 84                        + LDA P2
+03D5  3D                           + ADCS M+
 03D6  08 00                      LDA #0
 03D8  0D 00                      ADC #0
-03DA  5B 85                      STA P3
-03DC  38 99                      JMP FQ1
-03DE  18 82              FQ4:    LDA P0          ; anything left: sticky
-03E0  1A 83                      OR  P1
-03E2  1A 84                      OR  P2
-03E4  5B 5E                      STA FAK
-03E6  62 64 03 EC 00 E5  FQ9:    CALL FPACK
-03EC  63 6A                      RET FDIV
+03DA  50 85                      STA P3
+03DC  10 99                      JMP FQ1
+03DE  68 82              FQ4:    LDA P0          ; anything left: sticky
+03E0  6A 83                      OR  P1
+03E2  6A 84                      OR  P2
+03E4  50 5E                      STA FAK
+03E6  1D 64 03 EC 00 E5  FQ9:    CALL FPACK
+03EC  1A 6A                      RET FDIV
 
                          ; ============================================================
                          ;  Comparing W with T. A = 1 if W < T, 2 if W = T, 4 if W > T
                          ; ============================================================
-03EE  62 64 03 F4 00 03  FCMP:   CALL UNPW
-03F4  62 64 03 FA 00 71          CALL UNPT
-03FA  18 57                      LDA FAS
-03FC  1B 5F                      XOR FBS
+03EE  1D 64 03 F4 00 03  FCMP:   CALL UNPW
+03F4  1D 64 03 FA 00 71          CALL UNPT
+03FA  68 57                      LDA FAS
+03FC  6B 5F                      XOR FBS
 03FE  32 04 07                   JZ  FC2
-0401  18 57                      LDA FAS         ; the signs differ: the one with - is the less. (0 has +, and no
-0403  3E 31                      JN  FCLT        ;   decimal number is 0, so -0 never comes)
-0405  38 29                      JMP FCGT
-0407  18 58              FC2:    LDA FAE         ; The same sign: the sizes. A bigger exponent is a bigger size (and 0
-0409  1E 60                      SUB FBE         ;   has the least, 0), then the mantissas from the top byte down
-040B  3B 23                      JNZ FC3
-040D  18 5A                      LDA FA2
-040F  1E 61                      SUB FB2
-0411  3B 23                      JNZ FC3
-0413  18 5B                      LDA FA1
-0415  1E 62                      SUB FB1
-0417  3B 23                      JNZ FC3
-0419  18 5C                      LDA FA0
-041B  1E 63                      SUB FB0
-041D  3B 23                      JNZ FC3
+0401  68 57                      LDA FAS         ; the signs differ: the one with - is the less. (0 has +, and no
+0403  16 31                      JN  FCLT        ;   decimal number is 0, so -0 never comes)
+0405  10 29                      JMP FCGT
+0407  68 58              FC2:    LDA FAE         ; The same sign: the sizes. A bigger exponent is a bigger size (and 0
+0409  6E 60                      SUB FBE         ;   has the least, 0), then the mantissas from the top byte down
+040B  13 23                      JNZ FC3
+040D  68 5A                      LDA FA2
+040F  6E 61                      SUB FB2
+0411  13 23                      JNZ FC3
+0413  68 5B                      LDA FA1
+0415  6E 62                      SUB FB1
+0417  13 23                      JNZ FC3
+0419  68 5C                      LDA FA0
+041B  6E 63                      SUB FB0
+041D  13 23                      JNZ FC3
 041F  08 02                      LDA #2
-0421  63 68                      RET FCMP
-0423  3C 2D              FC3:    JC  FC5         ; (it borrowed: W's size is the less)
-0425  18 57                      LDA FAS         ; W's size is the bigger: W is the greater if they are +
-0427  3E 31                      JN  FCLT
+0421  1A 68                      RET FCMP
+0423  14 2D              FC3:    JC  FC5         ; (it borrowed: W's size is the less)
+0425  68 57                      LDA FAS         ; W's size is the bigger: W is the greater if they are +
+0427  16 31                      JN  FCLT
 0429  08 04              FCGT:   LDA #4
-042B  63 68                      RET FCMP
-042D  18 57              FC5:    LDA FAS
-042F  3E 29                      JN  FCGT
+042B  1A 68                      RET FCMP
+042D  68 57              FC5:    LDA FAS
+042F  16 29                      JN  FCGT
 0431  08 01              FCLT:   LDA #1
-0433  63 68                      RET FCMP
+0433  1A 68                      RET FCMP
 
                          ; ============================================================
                          ;  Whole numbers from decimal ones
@@ -786,54 +786,54 @@
                          ; point: its 24 bits of mantissa, moved down 24-k bits, leave those. If k is 24 or more there is
                          ; no fraction, FB is left as it is, and A is 1.
 09E1                             LOOSE
-0435  18 8C              FTR2:   LDA FCNT        ; then bits
-0437  3A 50                      JZ  FTR4
+0435  68 8C              FTR2:   LDA FCNT        ; then bits
+0437  12 50                      JZ  FTR4
 0439                     FTR25:  SHR0 FB2
-0439  18 61                        + LDA FB2
+0439  68 61                        + LDA FB2
 043B  0C 00                        + ADD #0
 043D  00                           + SHR A
-043E  58                           + STA M+
+043E  41                           + STA M+
 043F                             ROR FB1
-043F  18 62                        + LDA FB1
+043F  68 62                        + LDA FB1
 0441  00                           + SHR A
-0442  58                           + STA M+
+0442  41                           + STA M+
 0443                             ROR FB0
-0443  18 63                        + LDA FB0
+0443  68 63                        + LDA FB0
 0445  00                           + SHR A
-0446  58                           + STA M+
-0447  3D 4C                      JNC FTR26
-0449  60 81 01                   STC FBK,#1
+0446  41                           + STA M+
+0447  15 4C                      JNC FTR26
+0449  54 81 01                   STC FBK,#1
 044C  21 8C              FTR26:  DEC FCNT
-044E  3B 39                      JNZ FTR25
-0450  18 61              FTR4:   LDA FB2
-0452  63 68                      RET FTRUNC
+044E  13 39                      JNZ FTR25
+0450  68 61              FTR4:   LDA FB2
+0452  1A 68                      RET FTRUNC
 0678                             LOOSE
 073C                             LOOSE
 
                          ; ---- T = T as a whole number, the fraction dropped (towards 0). ?FC unless -32768 to 32767 ----
-0454  18 38              TOINT:  LDA TE
-0456  3A 85                      JZ  TOI9        ; whole already
-0458  62 68 04 5E 09 E1          CALL FTRUNC
+0454  68 38              TOINT:  LDA TE
+0456  12 85                      JZ  TOI9        ; whole already
+0458  1D 68 04 5E 09 E1          CALL FTRUNC
 045E  33 07 84                   JNZ E_FC
-0461  18 5F                      LDA FBS
-0463  3E 70                      JN  TOI3
-0465  18 62                      LDA FB1         ; + : 32767 at most
+0461  68 5F                      LDA FBS
+0463  16 70                      JN  TOI3
+0465  68 62                      LDA FB1         ; + : 32767 at most
 0467  36 07 84                   JN  E_FC
 046A  91                         STA TH
-046B  18 63                      LDA FB0
+046B  68 63                      LDA FB0
 046D  90                         STA TL
-046E  38 81                      JMP TOI8
+046E  10 81                      JMP TOI8
 0470  08 00              TOI3:   LDA #0          ; - : 0 - the size, which must be 32768 at most
-0472  1E 63                      SUB FB0
+0472  6E 63                      SUB FB0
 0474  90                         STA TL
 0475  08 00                      LDA #0
-0477  1F 62                      SBB FB1
+0477  6F 62                      SBB FB1
 0479  91                         STA TH
-047A  3E 81                      JN  TOI8        ; -1 to -32768
-047C  1A 00                      OR  TL
+047A  16 81                      JN  TOI8        ; -1 to -32768
+047C  6A 00                      OR  TL
 047E  33 07 84                   JNZ E_FC        ; a size of 32769 or more. (-0.5 drops to 0, which is all right)
-0481  61 37 00 00        TOI8:   STC TX,#0,#0
-0485  63 66              TOI9:   RET TOINT
+0481  55 37 00 00        TOI8:   STC TX,#0,#0
+0485  1A 66              TOI9:   RET TOINT
 
                          ; ---- if T is decimal and its value is a whole number from -32768 to 32767, make it whole ----
 0A17                             LOOSE
@@ -960,30 +960,30 @@
                          ; ---- W = constant A. CALL KW/GETN: number A of the table in page PG ----
                          ; A number's four bytes are $40 places apart, L first. PG is the cell after BJ: so when BJ has been
                          ; named, or added to, LMP finds the page there.
-0487  60 9F 07           KW:     STC PG,#>KONS
-048A  5B 9E              GETN:   STA BJ
+0487  54 9F 07           KW:     STC PG,#>KONS
+048A  50 9E              GETN:   STA BJ
 048C  5A                         INM
-048D  5C                         LMPA
+048D  56                         LMPA
 048E  92                         STA WL
 048F  08 40                      LDA #$40
 0491  24 9E                      ADDS BJ
-0493  5C                         LMPA
+0493  56                         LMPA
 0494  93                         STA WH
 0495  08 40                      LDA #$40
 0497  24 9E                      ADDS BJ
-0499  5C                         LMPA
-049A  5B 39                      STA WX
+0499  56                         LMPA
+049A  50 39                      STA WX
 049C  08 40                      LDA #$40
 049E  24 9E                      ADDS BJ
-04A0  5C                         LMPA
-04A1  5B 3A                      STA WE
-04A3  63 6A                      RET KW
+04A0  56                         LMPA
+04A1  50 3A                      STA WE
+04A3  1A 6A                      RET KW
                          ; ---- T = constant A, and W = what T was. CALL KT/TENT: T = 10 to the power A, A from 0 to 38 ----
 06DB                             LOOSE
-04A5  60 9F 07           KT:     STC PG,#>KONS
-04A8  62 6A 04 AE 04 8A  KT1:    CALL KW/GETN
-04AE  62 6A 04 B4 0C A0          CALL SWAPWT
-04B4  63 64                      RET KT
+04A5  54 9F 07           KT:     STC PG,#>KONS
+04A8  1D 6A 04 AE 04 8A  KT1:    CALL KW/GETN
+04AE  1D 6A 04 B4 0C A0          CALL SWAPWT
+04B4  1A 64                      RET KT
                          ; ---- W and T change places ----
 0CA0                             LOOSE
 
@@ -997,21 +997,21 @@
                          ;      high half, or one more) ----
 0744                             LOOSE
 04B6  20 88              QNEXT:  INC QP          ; on to the next row
-04B8  3B BC                      JNZ QGO
+04B8  13 BC                      JNZ QGO
 04BA  20 89                      INC QH
-04BC  18 89              QGO:    LDA QH
+04BC  68 89              QGO:    LDA QH
 04BE  0E 5E                      SUB #>FORMS
-04C0  3B C7                      JNZ QGO2
-04C2  4F 88 5E                   LML QP,#>FORMS
-04C5  38 CA                      JMP QGO3
-04C7  4F 88 5F           QGO2:   LML QP,#>FORMS2
-04CA  40                         DISP            ; (to one of the ops in fbseq.asm, which are places: they have to be in
+04C0  13 C7                      JNZ QGO2
+04C2  1E 88 5E                   LML QP,#>FORMS
+04C5  10 CA                      JMP QGO3
+04C7  1E 88 5F           QGO2:   LML QP,#>FORMS2
+04CA  28                         DISP            ; (to one of the ops in fbseq.asm, which are places: they have to be in
                                                  ;   the lower 8K, so a ROM includes that file where its places are)
                          ; ---- A = the row's second byte, the constant's number ----
 0CEE                             LOOSE
-04CB  4F 88 5F           QA2:    LML QP,#>FORMS2
-04CE  10                         LDA M+
-04CF  63 64                      RET QARG
+04CB  1E 88 5F           QA2:    LML QP,#>FORMS2
+04CE  60                         LDA M+
+04CF  1A 64                      RET QARG
 
                          ; ---- the octant of x: SIN, COS and TAN. x is in S_X and in T, 0 or more. j = x x 4/pi with the
                          ;      fraction dropped, and made even if it is odd: FOCT = j, and S_Y = j as a number. ?FC if j
@@ -1023,125 +1023,125 @@
                          ; one, and the sign, go by the octant j: SIN(x + pi/2) = COS(x), and SIN(x + pi) = -SIN(x).
 06C1                             LOOSE
 04D1  08 00              FSIN:   LDA #0
-04D3  5B 9D              FSC:    STA FCOSF
-04D5  62 68 04 DB 0A 68          CALL TODEC
-04DB  18 37                      LDA TX
+04D3  50 9D              FSC:    STA FCOSF
+04D5  1D 68 04 DB 0A 68          CALL TODEC
+04DB  68 37                      LDA TX
 04DD  09 80                      AND #$80
-04DF  5B 8D                      STA FMIN        ; SIN(-x) = -SIN(x),
-04E1  18 9D                      LDA FCOSF
-04E3  3A E8                      JZ  FSC1
-04E5  60 8D 00                   STC FMIN,#0     ;   and COS(-x) = COS(x)
-04E8  18 37              FSC1:   LDA TX
+04DF  50 8D                      STA FMIN        ; SIN(-x) = -SIN(x),
+04E1  68 9D                      LDA FCOSF
+04E3  12 E8                      JZ  FSC1
+04E5  54 8D 00                   STC FMIN,#0     ;   and COS(-x) = COS(x)
+04E8  68 37              FSC1:   LDA TX
 04EA  09 7F                      AND #$7F
-04EC  58                         STA M+
+04EC  41                         STA M+
 04ED  08 00                      LDA #S_X
-04EF  62 64 04 F5 0C C2          CALL KS
-04F5  62 6C 04 FB 0D 01          CALL OCTANT
-04FB  18 8E                      LDA FOCT
+04EF  1D 64 04 F5 0C C2          CALL KS
+04F5  1D 6C 04 FB 0D 01          CALL OCTANT
+04FB  68 8E                      LDA FOCT
 04FD  09 07                      AND #7
 04FF  0E 04                      SUB #4
-0501  3C 0B                      JC  FSC2
-0503  5B 8E                      STA FOCT        ; octants 4 to 7: the sign turns, and they are 0 to 3
+0501  14 0B                      JC  FSC2
+0503  50 8E                      STA FOCT        ; octants 4 to 7: the sign turns, and they are 0 to 3
 0505  08 80                      LDA #$80
 0507  23 8D                      XORS FMIN
-0509  38 0F                      JMP FSC3
+0509  10 0F                      JMP FSC3
 050B  0C 04              FSC2:   ADD #4
-050D  5B 8E                      STA FOCT
-050F  18 9D              FSC3:   LDA FCOSF       ; COS in octants 2 and 3: the sign turns
-0511  3A 1D                      JZ  FSC4
-0513  18 8E                      LDA FOCT
+050D  50 8E                      STA FOCT
+050F  68 9D              FSC3:   LDA FCOSF       ; COS in octants 2 and 3: the sign turns
+0511  12 1D                      JZ  FSC4
+0513  68 8E                      LDA FOCT
 0515  0E 02                      SUB #2
-0517  3C 1D                      JC  FSC4
+0517  14 1D                      JC  FSC4
 0519  08 80                      LDA #$80
 051B  23 8D                      XORS FMIN
-051D  61 88 60 5E        FSC4:   STC QP,#<F_RED,#>F_RED
-0521  62 68 05 27 07 44          CALL FSEQ
-0527  18 8E                      LDA FOCT        ; the series for COS in octants 1 and 2, or for SIN; the other way for COS
+051D  55 88 60 5E        FSC4:   STC QP,#<F_RED,#>F_RED
+0521  1D 68 05 27 07 44          CALL FSEQ
+0527  68 8E                      LDA FOCT        ; the series for COS in octants 1 and 2, or for SIN; the other way for COS
 0529  0E 01                      SUB #1
 052B  0E 02                      SUB #2          ; (it borrows for 1 and 2)
-052D  18 9D                      LDA FCOSF
-052F  3D 33                      JNC FSC5
+052D  68 9D                      LDA FCOSF
+052F  15 33                      JNC FSC5
 0531  0B 01                      XOR #1
-0533  3A 3B              FSC5:   JZ  FSC6
-0535  61 88 8E 5E                STC QP,#<F_COSP,#>F_COSP
-0539  38 3F                      JMP FSC7
-053B  61 88 7D 5E        FSC6:   STC QP,#<F_SINP,#>F_SINP
-053F  62 68 05 45 07 44  FSC7:   CALL FSEQ
-0545  18 8D                      LDA FMIN
-0547  3A 4F                      JZ  FSC9
-0549  62 64 05 4F 07 5C          CALL FNEG
-054F  63 66              FSC9:   RET FSIN
+0533  12 3B              FSC5:   JZ  FSC6
+0535  55 88 8E 5E                STC QP,#<F_COSP,#>F_COSP
+0539  10 3F                      JMP FSC7
+053B  55 88 7D 5E        FSC6:   STC QP,#<F_SINP,#>F_SINP
+053F  1D 68 05 45 07 44  FSC7:   CALL FSEQ
+0545  68 8D                      LDA FMIN
+0547  12 4F                      JZ  FSC9
+0549  1D 64 05 4F 07 5C          CALL FNEG
+054F  1A 66              FSC9:   RET FSIN
 
                          ; ---- T = TAN(T). In even octants a series for TAN, in odd ones one for -1/TAN ----
 0D4B                             LOOSE
-0551  61 88 A7 5E        FTN1:   STC QP,#<F_TANP,#>F_TANP
-0555  62 68 05 5B 07 44  FTN2:   CALL FSEQ
-055B  18 8D                      LDA FMIN
-055D  3A 65                      JZ  FTN9
-055F  62 64 05 65 07 5C          CALL FNEG
-0565  63 66              FTN9:   RET FTAN
+0551  55 88 A7 5E        FTN1:   STC QP,#<F_TANP,#>F_TANP
+0555  1D 68 05 5B 07 44  FTN2:   CALL FSEQ
+055B  68 8D                      LDA FMIN
+055D  12 65                      JZ  FTN9
+055F  1D 64 05 65 07 5C          CALL FNEG
+0565  1A 66              FTN9:   RET FTAN
 
                          ; ---- T = ATN(T). Above tan 3pi/8 it is pi/2 - ATN(1/x), above tan pi/8 it is pi/4 + ATN of
                          ;      (x-1)/(x+1); and then a series ----
 0D82                             LOOSE
 0567  08 00              FAT1:   LDA #S_X
-0569  62 64 05 6F 04 A5          CALL KT
+0569  1D 64 05 6F 04 A5          CALL KT
 056F  08 2F                      LDA #K_TP8
-0571  62 64 05 77 04 A5          CALL KT
-0577  62 68 05 7D 03 EE          CALL FCMP
+0571  1D 64 05 77 04 A5          CALL KT
+0577  1D 68 05 7D 03 EE          CALL FCMP
 057D  0E 04                      SUB #4
-057F  3B 87                      JNZ FAT2
-0581  61 88 EA 5E                STC QP,#<F_ATN2,#>F_ATN2
-0585  38 8B                      JMP FAT3
-0587  61 88 01 5F        FAT2:   STC QP,#<F_ATN3,#>F_ATN3
-058B  62 68 05 91 07 44  FAT3:   CALL FSEQ
-0591  61 88 08 5F                STC QP,#<F_ATN,#>F_ATN
-0595  62 68 05 9B 07 44          CALL FSEQ
-059B  18 8D                      LDA FMIN
-059D  3A A5                      JZ  FAT9
-059F  62 64 05 A5 07 5C          CALL FNEG
-05A5  63 66              FAT9:   RET FATN
+057F  13 87                      JNZ FAT2
+0581  55 88 EA 5E                STC QP,#<F_ATN2,#>F_ATN2
+0585  10 8B                      JMP FAT3
+0587  55 88 01 5F        FAT2:   STC QP,#<F_ATN3,#>F_ATN3
+058B  1D 68 05 91 07 44  FAT3:   CALL FSEQ
+0591  55 88 08 5F                STC QP,#<F_ATN,#>F_ATN
+0595  1D 68 05 9B 07 44          CALL FSEQ
+059B  68 8D                      LDA FMIN
+059D  12 A5                      JZ  FAT9
+059F  1D 64 05 A5 07 5C          CALL FNEG
+05A5  1A 66              FAT9:   RET FATN
 
                          ; ---- T = LOG(T), to the base e. ?FC unless T is more than 0 ----
                          ; T is x x 2^e, x from 1/2 to 1. Below the root of 1/2, x is doubled and e is one less: then
                          ; x - 1 is between -0.3 and 0.4. LOG(T) = LOG(x) + e ln 2, and LOG(x) comes from a series in x - 1.
 0DB5                             LOOSE
-05A7  61 88 30 5F        FLG1:   STC QP,#<F_LOGB,#>F_LOGB
-05AB  62 68 05 B1 07 44  FLG2:   CALL FSEQ
-05B1  61 37 00 00                STC TX,#0,#0    ; S_E = e, a whole number
+05A7  55 88 30 5F        FLG1:   STC QP,#<F_LOGB,#>F_LOGB
+05AB  1D 68 05 B1 07 44  FLG2:   CALL FSEQ
+05B1  55 37 00 00                STC TX,#0,#0    ; S_E = e, a whole number
 05B5  D1 00                      STC TH,#0
-05B7  18 8E                      LDA FOCT
+05B7  68 8E                      LDA FOCT
 05B9  90                         STA TL
-05BA  3F BE                      JNN FLG3
+05BA  17 BE                      JNN FLG3
 05BC  D1 FF                      STC TH,#$FF
 05BE  08 3B              FLG3:   LDA #S_E
-05C0  62 64 05 C6 0C C2          CALL KS
-05C6  61 88 37 5F                STC QP,#<F_LOG,#>F_LOG
-05CA  62 68 05 D0 07 44          CALL FSEQ
-05D0  63 66                      RET FLOG
+05C0  1D 64 05 C6 0C C2          CALL KS
+05C6  55 88 37 5F                STC QP,#<F_LOG,#>F_LOG
+05CA  1D 68 05 D0 07 44          CALL FSEQ
+05D0  1A 66                      RET FLOG
 
                          ; ---- T = EXP(T). n = INT(T/ln 2 + 1/2), and EXP(T) = 2^n x EXP(T - n ln 2): a series for that,
                          ;      and n added to its exponent. ?OV if it is too big; too small to be told from 0 is 0 ----
 0DF2                             LOOSE
 05D2  08 3C              FEX0:   LDA #S_V
-05D4  62 64 05 DA 0C C2          CALL KS
+05D4  1D 64 05 DA 0C C2          CALL KS
 05DA  08 17                      LDA #K_L2E
-05DC  62 6A 05 E2 04 87          CALL KW
-05E2  62 6A 05 E8 02 A9          CALL FMUL
+05DC  1D 6A 05 E2 04 87          CALL KW
+05E2  1D 6A 05 E8 02 A9          CALL FMUL
 05E8  08 02                      LDA #K_HALF
-05EA  62 6A 05 F0 04 87          CALL KW
-05F0  62 6A 05 F6 01 7D          CALL FADD
-05F6  62 6C 05 FC 0A 84          CALL FINT
-05FC  18 38                      LDA TE
+05EA  1D 6A 05 F0 04 87          CALL KW
+05F0  1D 6A 05 F6 01 7D          CALL FADD
+05F6  1D 6C 05 FC 0A 84          CALL FINT
+05FC  68 38                      LDA TE
 05FE  32 06 09                   JZ  FEX1
-0601  18 37                      LDA TX          ; n is 32768 or more, or below -32768
+0601  68 37                      LDA TX          ; n is 32768 or more, or below -32768
 0603  36 0E 06                   JN  FEXZ
 0606  30 07 7C                   JMP E_OV
 0609  80                 FEX1:   LDA TL          ; n must be -128 to 128: n + 128 must be 0 to 256
 060A  0C 80                      ADD #128
 060C  81                         LDA TH
 060D  0D 00                      ADC #0
-060F  3A 1F                      JZ  FEX2
+060F  12 1F                      JZ  FEX2
 0611  36 0E 06                   JN  FEXZ
 0614  0E 01                      SUB #1
 0616  33 07 7C                   JNZ E_OV
@@ -1149,25 +1149,25 @@
 061A  0E 80                      SUB #128
 061C  33 07 7C                   JNZ E_OV
 061F  80                 FEX2:   LDA TL          ; FOCT FMIN = n
-0620  5B 8E                      STA FOCT
+0620  50 8E                      STA FOCT
 0622  81                         LDA TH
-0623  5B 8D                      STA FMIN
+0623  50 8D                      STA FMIN
 0625  08 3B                      LDA #S_E
-0627  62 64 06 2D 0C C2          CALL KS
-062D  61 88 7E 5F                STC QP,#<F_EXP,#>F_EXP
-0631  62 68 06 37 07 44          CALL FSEQ
-0637  62 68 06 3D 0A 68          CALL TODEC      ; (EXP(0) comes out as the whole number 1)
-063D  18 38                      LDA TE          ; the exponent plus n must be 1 to 255
-063F  1C 8E                      ADD FOCT
-0641  5B 3B                      STA D3
+0627  1D 64 06 2D 0C C2          CALL KS
+062D  55 88 7E 5F                STC QP,#<F_EXP,#>F_EXP
+0631  1D 68 06 37 07 44          CALL FSEQ
+0637  1D 68 06 3D 0A 68          CALL TODEC      ; (EXP(0) comes out as the whole number 1)
+063D  68 38                      LDA TE          ; the exponent plus n must be 1 to 255
+063F  6C 8E                      ADD FOCT
+0641  50 3B                      STA D3
 0643  08 00                      LDA #0
-0645  1D 8D                      ADC FMIN
+0645  6D 8D                      ADC FMIN
 0647  36 0E 06                   JN  FEXZ
 064A  33 07 7C                   JNZ E_OV
-064D  18 3B                      LDA D3
+064D  68 3B                      LDA D3
 064F  32 0E 06                   JZ  FEXZ
-0652  5B 38                      STA TE
-0654  63 66                      RET FEXP
+0652  50 38                      STA TE
+0654  1A 66                      RET FEXP
 0E06                             LOOSE
 
                          ; ---- make the constants and the formulas: at power-on ----
@@ -1342,654 +1342,654 @@
                          ; have to be in the lower 8K. fbmath.asm is included near the end of a ROM: this file goes where
                          ; the ROM's places are. Each op does T = T op the constant that the row names (see FSEQ), and
                          ; goes on to the next row.
-0656  18 9E              FRD8:   LDA BJ          ; the end of the digits
+0656  68 9E              FRD8:   LDA BJ          ; the end of the digits
 0658  32 10 F9                   JZ  FRD9
-065B  18 3B                      LDA D3          ; there were none
-065D  5B 1A                      STA SI
+065B  68 3B                      LDA D3          ; there were none
+065D  50 1A                      STA SI
 065F  08 01                      LDA #1
-0661  63 66                      RET FREAD
+0661  1A 66                      RET FREAD
 0663  (3 not used)               PLACE
-0666  63 68              Q_END:  RET FSEQ
-0668  61 5A 00 00        FPRZ:   STC FA2,#0,#0   ; 0
-066C  61 5C 00 00                STC FA0,#0,#0
-0670  62 64 06 76 00 E5          CALL FPACK
-0676  63 6A                      RET FMUL
-0678  61 61 00 00        FTR0:   STC FB2,#0,#0
-067C  60 63 00                   STC FB0,#0
-067F  60 81 01                   STC FBK,#1
+0666  1A 68              Q_END:  RET FSEQ
+0668  55 5A 00 00        FPRZ:   STC FA2,#0,#0   ; 0
+066C  55 5C 00 00                STC FA0,#0,#0
+0670  1D 64 06 76 00 E5          CALL FPACK
+0676  1A 6A                      RET FMUL
+0678  55 61 00 00        FTR0:   STC FB2,#0,#0
+067C  54 63 00                   STC FB0,#0
+067F  54 81 01                   STC FBK,#1
 0682  08 00                      LDA #0
-0684  63 68                      RET FTRUNC
+0684  1A 68                      RET FTRUNC
 0686                             PLACE
-0686  62 64 06 8C 0C EE  Q_LD:   CALL QARG
-068C  62 64 06 92 04 A5          CALL KT
+0686  1D 64 06 8C 0C EE  Q_LD:   CALL QARG
+068C  1D 64 06 92 04 A5          CALL KT
 0692  30 04 B6                   JMP QNEXT
 0695  0C 3A              NT16:   ADD #'0'+10               ; what is left is the last digit
-0697  5B 87                      STA P5
-0699  60 8E 87                   STC DCNT,#P5
-069C  63 64                      RET NTTAKE
+0697  50 87                      STA P5
+0699  54 8E 87                   STC DCNT,#P5
+069C  1A 64                      RET NTTAKE
 069E                     NTDBL:  SHL D3
-069E  18 3B                        + LDA D3
-06A0  2C                           + ADDS M+
+069E  68 3B                        + LDA D3
+06A0  3C                           + ADDS M+
 06A1                             ROL D4
-06A1  18 3C                        + LDA D4
-06A3  2D                           + ADCS M+
-06A4  63 64                      RET NTDBL
+06A1  68 3C                        + LDA D4
+06A3  3D                           + ADCS M+
+06A4  1A 64                      RET NTDBL
 06A6                             PLACE
-06A6  62 64 06 AC 0C EE  Q_ST:   CALL QARG
-06AC  62 64 06 B2 0C C2          CALL KS
+06A6  1D 64 06 AC 0C EE  Q_ST:   CALL QARG
+06AC  1D 64 06 B2 0C C2          CALL KS
 06B2  30 04 B6                   JMP QNEXT
-06B5  61 5A 00 00        UNPW8:  STC FA2,#0,#0   ; 0: exponent 0, and the mantissa all 0
-06B9  60 5C 00                   STC FA0,#0
-06BC  60 58 00                   STC FAE,#0
-06BF  63 64                      RET UNPW
+06B5  55 5A 00 00        UNPW8:  STC FA2,#0,#0   ; 0: exponent 0, and the mantissa all 0
+06B9  54 5C 00                   STC FA0,#0
+06BC  54 58 00                   STC FAE,#0
+06BF  1A 64                      RET UNPW
 06C1  08 01              FCOS:   LDA #1          ; (CALL FSIN/FCOS)
 06C3  30 04 D3                   JMP FSC
 06C6                             PLACE
-06C6  62 64 06 CC 0C EE  Q_MUL:  CALL QARG
-06CC  62 6A 06 D2 04 87          CALL KW
-06D2  62 6A 06 D8 02 A9          CALL FMUL       ; T = W x T: the same as T x W, rounded the same
+06C6  1D 64 06 CC 0C EE  Q_MUL:  CALL QARG
+06CC  1D 6A 06 D2 04 87          CALL KW
+06D2  1D 6A 06 D8 02 A9          CALL FMUL       ; T = W x T: the same as T x W, rounded the same
 06D8  30 04 B6                   JMP QNEXT
-06DB  60 9F 57           TENT:   STC PG,#>TENS
+06DB  54 9F 57           TENT:   STC PG,#>TENS
 06DE  30 04 A8                   JMP KT1
-06E1  1C 8F              FRD171: ADD BI
+06E1  6C 8F              FRD171: ADD BI
 06E3  30 11 6E                   JMP FRD19
 06E6                             PLACE
-06E6  62 64 06 EC 0C EE  Q_ADD:  CALL QARG
-06EC  62 6A 06 F2 04 87          CALL KW
-06F2  62 6A 06 F8 01 7D          CALL FADD
+06E6  1D 64 06 EC 0C EE  Q_ADD:  CALL QARG
+06EC  1D 6A 06 F2 04 87          CALL KW
+06F2  1D 6A 06 F8 01 7D          CALL FADD
 06F8  30 04 B6                   JMP QNEXT
 06FB  0C 26              SCL5:   ADD #38         ; less than 0: divide
 06FD  34 0C 7D                   JC  SCL6
-0700  5B 8D                      STA DEXP        ; -39 or less: by 10^38 now
+0700  50 8D                      STA DEXP        ; -39 or less: by 10^38 now
 0702  08 26                      LDA #38
 0704  30 0C 84                   JMP SCL7
 0707                             PLACE
-0707  62 64 07 0D 0C EE  Q_RSB:  CALL QARG
-070D  62 6A 07 13 04 87          CALL KW
-0713  62 6A 07 19 01 79          CALL FADD/FSUB       ; T = W - T
+0707  1D 64 07 0D 0C EE  Q_RSB:  CALL QARG
+070D  1D 6A 07 13 04 87          CALL KW
+0713  1D 6A 07 19 01 79          CALL FADD/FSUB       ; T = W - T
 0719  30 04 B6                   JMP QNEXT
-071C  63 64              UNPW7:  RET UNPW
+071C  1A 64              UNPW7:  RET UNPW
 071E  97                 NTPUT:  STA D
 071F  21 35                      DEC BP
 0721  87                         LDA D
-0722  4B 35                      LML BP
-0724  58                         STA M+
-0725  63 64                      RET NTPUT
+0722  57 35                      LML BP
+0724  41                         STA M+
+0725  1A 64                      RET NTPUT
 0727                             PLACE
-0727  62 64 07 2D 0C EE  Q_SUB:  CALL QARG
-072D  62 64 07 33 04 A5          CALL KT         ; (W = what T was)
-0733  62 6A 07 39 01 79          CALL FADD/FSUB
+0727  1D 64 07 2D 0C EE  Q_SUB:  CALL QARG
+072D  1D 64 07 33 04 A5          CALL KT         ; (W = what T was)
+0733  1D 6A 07 39 01 79          CALL FADD/FSUB
 0739  30 04 B6                   JMP QNEXT
 073C  08 01              FTR3:   LDA #1
-073E  63 68                      RET FTRUNC
-0740  63 66              MKT9:   RET MKTENS
-0742  63 68              SCL9:   RET SCALE
+073E  1A 68                      RET FTRUNC
+0740  1A 66              MKT9:   RET MKTENS
+0742  1A 68              SCL9:   RET SCALE
 0744  30 04 BC           FSEQ:   JMP QGO
 0747                             PLACE
-0747  62 64 07 4D 0C EE  Q_RDV:  CALL QARG
-074D  62 6A 07 53 04 87          CALL KW
-0753  62 6A 07 59 03 58          CALL FDIV       ; T = W / T
+0747  1D 64 07 4D 0C EE  Q_RDV:  CALL QARG
+074D  1D 6A 07 53 04 87          CALL KW
+0753  1D 6A 07 59 03 58          CALL FDIV       ; T = W / T
 0759  30 04 B6                   JMP QNEXT
-075C  18 38              FNEG:   LDA TE
-075E  3A 64                      JZ  FNG9
+075C  68 38              FNEG:   LDA TE
+075E  12 64                      JZ  FNG9
 0760  08 80                      LDA #$80
 0762  23 37                      XORS TX
-0764  63 64              FNG9:   RET FNEG
+0764  1A 64              FNG9:   RET FNEG
 0766  (1 not used)               PLACE
-0767  62 64 07 6D 0C EE  Q_DIV:  CALL QARG
-076D  62 64 07 73 04 A5          CALL KT
-0773  62 6A 07 79 03 58          CALL FDIV
+0767  1D 64 07 6D 0C EE  Q_DIV:  CALL QARG
+076D  1D 64 07 73 04 A5          CALL KT
+0773  1D 6A 07 79 03 58          CALL FDIV
 0779  30 04 B6                   JMP QNEXT
 
 
 077C  08 4F              E_OV:   LDA #'O'
-077E  38 86                      JMP ERR
+077E  10 86                      JMP ERR
 0780  08 44              E_DZ:   LDA #'D'
-0782  38 86                      JMP ERR
+0782  10 86                      JMP ERR
 0784  08 46              E_FC:   LDA #'F'
-0786  5B 36              ERR:    STA D2
+0786  50 36              ERR:    STA D2
 0788  08 EE                      LDA #$EE
-078A  62 64 07 90 09 D3          CALL EMIT
-0790  18 36                      LDA D2
-0792  62 64 07 98 09 D3          CALL EMIT
-0798  38 BC                      JMP MAIN
+078A  1D 64 07 90 09 D3          CALL EMIT
+0790  68 36                      LDA D2
+0792  1D 64 07 98 09 D3          CALL EMIT
+0798  10 BC                      JMP MAIN
 
 079A  08 83              START:  LDA #$83
-079C  5B FB                      STA LCR
-079E  5B FA                      STA FCR
+079C  50 FB                      STA LCR
+079E  50 FA                      STA FCR
 07A0  08 04                      LDA #4
-07A2  5B F8                      STA RBR
+07A2  50 F8                      STA RBR
 07A4  08 00                      LDA #0
-07A6  5B F9                      STA DLM
+07A6  50 F9                      STA DLM
 07A8  08 03                      LDA #$03
-07AA  5B FB                      STA LCR
+07AA  50 FB                      STA LCR
 07AC  08 22                      LDA #$22
-07AE  5B FC                      STA MCR
-07B0  62 66 07 B6 0B A2          CALL MKTENS
-07B6  62 64 07 BC 0E 10          CALL MKKONS
-07BC  62 64 07 C2 09 AF  MAIN:   CALL KEY
-07C2  5B 3D                      STA OPC
+07AE  50 FC                      STA MCR
+07B0  1D 66 07 B6 0B A2          CALL MKTENS
+07B6  1D 64 07 BC 0E 10          CALL MKKONS
+07BC  1D 64 07 C2 09 AF  MAIN:   CALL KEY
+07C2  50 3D                      STA OPC
 07C4  32 09 3C                   JZ  DONE
 07C7  0E 06                      SUB #6
 07C9  35 08 1E                   JNC MAIN2       ; 6 up: one number, or none
-07CC  62 68 07 D2 09 6F          CALL GETW
-07D2  62 68 07 D8 09 8F          CALL GETT
-07D8  18 3D                      LDA OPC
+07CC  1D 68 07 D2 09 6F          CALL GETW
+07D2  1D 68 07 D8 09 8F          CALL GETT
+07D8  68 3D                      LDA OPC
 07DA  0E 01                      SUB #1
-07DC  3B E7                      JNZ MAIN11
-07DE  62 6A 07 E4 01 7D          CALL FADD
+07DC  13 E7                      JNZ MAIN11
+07DE  1D 6A 07 E4 01 7D          CALL FADD
 07E4  30 09 3E                   JMP PUTT
 07E7  0E 01              MAIN11: SUB #1
-07E9  3B F4                      JNZ MAIN12
-07EB  62 6A 07 F1 01 79          CALL FADD/FSUB
+07E9  13 F4                      JNZ MAIN12
+07EB  1D 6A 07 F1 01 79          CALL FADD/FSUB
 07F1  30 09 3E                   JMP PUTT
 07F4  0E 01              MAIN12: SUB #1
 07F6  33 08 02                   JNZ MAIN13
-07F9  62 6A 07 FF 02 A9          CALL FMUL
+07F9  1D 6A 07 FF 02 A9          CALL FMUL
 07FF  30 09 3E                   JMP PUTT
 0802  0E 01              MAIN13: SUB #1
-0804  3B 0F                      JNZ MAIN14
-0806  62 6A 08 0C 03 58          CALL FDIV
+0804  13 0F                      JNZ MAIN14
+0806  1D 6A 08 0C 03 58          CALL FDIV
 080C  30 09 3E                   JMP PUTT
-080F  62 68 08 15 03 EE  MAIN14: CALL FCMP
-0815  62 64 08 1B 09 D3          CALL EMIT
+080F  1D 68 08 15 03 EE  MAIN14: CALL FCMP
+0815  1D 64 08 1B 09 D3          CALL EMIT
 081B  30 07 BC                   JMP MAIN
-081E  3B 2F              MAIN2:  JNZ MAIN3
-0820  62 68 08 26 09 8F          CALL GETT       ; 6
-0826  62 66 08 2C 04 54          CALL TOINT
+081E  13 2F              MAIN2:  JNZ MAIN3
+0820  1D 68 08 26 09 8F          CALL GETT       ; 6
+0826  1D 66 08 2C 04 54          CALL TOINT
 082C  30 09 3E                   JMP PUTT
 082F  0E 01              MAIN3:  SUB #1
-0831  3B 42                      JNZ MAIN4
-0833  62 68 08 39 09 8F          CALL GETT       ; 7
-0839  62 6A 08 3F 0A 17          CALL MKWHOLE
+0831  13 42                      JNZ MAIN4
+0833  1D 68 08 39 09 8F          CALL GETT       ; 7
+0839  1D 6A 08 3F 0A 17          CALL MKWHOLE
 083F  30 09 3E                   JMP PUTT
 0842  0E 01              MAIN4:  SUB #1
-0844  3B 6E                      JNZ MAIN5
-0846  62 68 08 4C 09 8F          CALL GETT       ; 8
-084C  62 66 08 52 11 F1          CALL NUMTXT
+0844  13 6E                      JNZ MAIN5
+0846  1D 68 08 4C 09 8F          CALL GETT       ; 8
+084C  1D 66 08 52 11 F1          CALL NUMTXT
 0852  08 9C                      LDA #BUFEND
-0854  1E 35                      SUB BP
-0856  62 64 08 5C 09 D3          CALL EMIT
-085C  4B 35              MAIN41: LML BP
-085E  10                         LDA M+
-085F  62 64 08 65 09 D3          CALL EMIT
+0854  6E 35                      SUB BP
+0856  1D 64 08 5C 09 D3          CALL EMIT
+085C  57 35              MAIN41: LML BP
+085E  60                         LDA M+
+085F  1D 64 08 65 09 D3          CALL EMIT
 0865  20 35                      INC BP
 0867  0E 9C                      SUB #BUFEND
-0869  3B 5C                      JNZ MAIN41
+0869  13 5C                      JNZ MAIN41
 086B  30 07 BC                   JMP MAIN
 086E  0E 01              MAIN5:  SUB #1
-0870  3B B0                      JNZ MAIN6
-0872  62 64 08 78 09 AF          CALL KEY        ; 9: the text into LBUF, and a 0 after it
-0878  5B 3E                      STA CNT
-087A  60 1A 00                   STC SI,#0
-087D  18 3E              MAIN51: LDA CNT
-087F  3A 91                      JZ  MAIN52
-0881  62 64 08 87 09 AF          CALL KEY
-0887  4F 1A 01                   LML SI,#>LBUF   ; (LML leaves A as it is)
-088A  58                         STA M+
+0870  13 B0                      JNZ MAIN6
+0872  1D 64 08 78 09 AF          CALL KEY        ; 9: the text into LBUF, and a 0 after it
+0878  50 3E                      STA CNT
+087A  54 1A 00                   STC SI,#0
+087D  68 3E              MAIN51: LDA CNT
+087F  12 91                      JZ  MAIN52
+0881  1D 64 08 87 09 AF          CALL KEY
+0887  1E 1A 01                   LML SI,#>LBUF   ; (LML leaves A as it is)
+088A  41                         STA M+
 088B  20 1A                      INC SI
 088D  21 3E                      DEC CNT
-088F  38 7D                      JMP MAIN51
-0891  4F 1A 01           MAIN52: LML SI,#>LBUF
-0894  59 00                      STI #0
-0896  60 1A 00                   STC SI,#0
-0899  62 66 08 9F 10 8C          CALL FREAD
-089F  62 64 08 A5 09 D3          CALL EMIT
-08A5  18 1A                      LDA SI
-08A7  62 64 08 AD 09 D3          CALL EMIT
+088F  10 7D                      JMP MAIN51
+0891  1E 1A 01           MAIN52: LML SI,#>LBUF
+0894  44 00                      STI #0
+0896  54 1A 00                   STC SI,#0
+0899  1D 66 08 9F 10 8C          CALL FREAD
+089F  1D 64 08 A5 09 D3          CALL EMIT
+08A5  68 1A                      LDA SI
+08A7  1D 64 08 AD 09 D3          CALL EMIT
 08AD  30 09 3E                   JMP PUTT
 08B0  0E 01              MAIN6:  SUB #1
-08B2  3B CE                      JNZ MAIN7
-08B4  60 3E 00                   STC CNT,#0      ; 10
-08B7  18 3E              MAIN61: LDA CNT
-08B9  62 64 08 BF 06 DB          CALL KT/TENT
-08BF  62 66 08 C5 09 4F          CALL PUTT4
+08B2  13 CE                      JNZ MAIN7
+08B4  54 3E 00                   STC CNT,#0      ; 10
+08B7  68 3E              MAIN61: LDA CNT
+08B9  1D 64 08 BF 06 DB          CALL KT/TENT
+08BF  1D 66 08 C5 09 4F          CALL PUTT4
 08C5  20 3E                      INC CNT
 08C7  0E 27                      SUB #39
-08C9  3B B7                      JNZ MAIN61
+08C9  13 B7                      JNZ MAIN61
 08CB  30 07 BC                   JMP MAIN
 08CE  0E 01              MAIN7:  SUB #1          ; 11 up: a function of one number. CNT = the operation less 11
-08D0  5B 3E                      STA CNT
-08D2  62 68 08 D8 09 8F          CALL GETT
-08D8  18 3E                      LDA CNT
-08DA  3B E5                      JNZ MAIN72
-08DC  62 6C 08 E2 0A 84          CALL FINT
+08D0  50 3E                      STA CNT
+08D2  1D 68 08 D8 09 8F          CALL GETT
+08D8  68 3E                      LDA CNT
+08DA  13 E5                      JNZ MAIN72
+08DC  1D 6C 08 E2 0A 84          CALL FINT
 08E2  30 09 3E                   JMP PUTT
 08E5  0E 01              MAIN72: SUB #1
-08E7  3B F2                      JNZ MAIN73
-08E9  62 66 08 EF 0A BB          CALL FSQR
+08E7  13 F2                      JNZ MAIN73
+08E9  1D 66 08 EF 0A BB          CALL FSQR
 08EF  30 09 3E                   JMP PUTT
 08F2  0E 01              MAIN73: SUB #1
-08F4  3B FF                      JNZ MAIN74
-08F6  62 66 08 FC 04 D1          CALL FSIN
+08F4  13 FF                      JNZ MAIN74
+08F6  1D 66 08 FC 04 D1          CALL FSIN
 08FC  30 09 3E                   JMP PUTT
 08FF  0E 01              MAIN74: SUB #1
-0901  3B 0B                      JNZ MAIN75
-0903  62 66 09 09 06 C1          CALL FSIN/FCOS
-0909  38 3E                      JMP PUTT
+0901  13 0B                      JNZ MAIN75
+0903  1D 66 09 09 06 C1          CALL FSIN/FCOS
+0909  10 3E                      JMP PUTT
 090B  0E 01              MAIN75: SUB #1
-090D  3B 17                      JNZ MAIN76
-090F  62 66 09 15 0D 4B          CALL FTAN
-0915  38 3E                      JMP PUTT
+090D  13 17                      JNZ MAIN76
+090F  1D 66 09 15 0D 4B          CALL FTAN
+0915  10 3E                      JMP PUTT
 0917  0E 01              MAIN76: SUB #1
-0919  3B 23                      JNZ MAIN77
-091B  62 66 09 21 0D 82          CALL FATN
-0921  38 3E                      JMP PUTT
+0919  13 23                      JNZ MAIN77
+091B  1D 66 09 21 0D 82          CALL FATN
+0921  10 3E                      JMP PUTT
 0923  0E 01              MAIN77: SUB #1
-0925  3B 2F                      JNZ MAIN78
-0927  62 66 09 2D 0D B5          CALL FLOG
-092D  38 3E                      JMP PUTT
+0925  13 2F                      JNZ MAIN78
+0927  1D 66 09 2D 0D B5          CALL FLOG
+092D  10 3E                      JMP PUTT
 092F  0E 01              MAIN78: SUB #1
 0931  33 07 BC                   JNZ MAIN
-0934  62 66 09 3A 0D F2          CALL FEXP
-093A  38 3E                      JMP PUTT
-093C  38 3C              DONE:   JMP DONE
+0934  1D 66 09 3A 0D F2          CALL FEXP
+093A  10 3E                      JMP PUTT
+093C  10 3C              DONE:   JMP DONE
 
 093E  08 01              PUTT:   LDA #1          ; a number comes after a 1, and an error after $EE
-0940  62 64 09 46 09 D3          CALL EMIT
-0946  62 66 09 4C 09 4F          CALL PUTT4
+0940  1D 64 09 46 09 D3          CALL EMIT
+0946  1D 66 09 4C 09 4F          CALL PUTT4
 094C  30 07 BC                   JMP MAIN
 094F  80                 PUTT4:  LDA TL
-0950  62 64 09 56 09 D3          CALL EMIT
+0950  1D 64 09 56 09 D3          CALL EMIT
 0956  81                         LDA TH
-0957  62 64 09 5D 09 D3          CALL EMIT
-095D  18 37                      LDA TX
-095F  62 64 09 65 09 D3          CALL EMIT
-0965  18 38                      LDA TE
-0967  62 64 09 6D 09 D3          CALL EMIT
-096D  63 66                      RET PUTT4
+0957  1D 64 09 5D 09 D3          CALL EMIT
+095D  68 37                      LDA TX
+095F  1D 64 09 65 09 D3          CALL EMIT
+0965  68 38                      LDA TE
+0967  1D 64 09 6D 09 D3          CALL EMIT
+096D  1A 66                      RET PUTT4
 
-096F  62 64 09 75 09 AF  GETW:   CALL KEY
+096F  1D 64 09 75 09 AF  GETW:   CALL KEY
 0975  92                         STA WL
-0976  62 64 09 7C 09 AF          CALL KEY
+0976  1D 64 09 7C 09 AF          CALL KEY
 097C  93                         STA WH
-097D  62 64 09 83 09 AF          CALL KEY
-0983  5B 39                      STA WX
-0985  62 64 09 8B 09 AF          CALL KEY
-098B  5B 3A                      STA WE
-098D  63 68                      RET GETW
-098F  62 64 09 95 09 AF  GETT:   CALL KEY
+097D  1D 64 09 83 09 AF          CALL KEY
+0983  50 39                      STA WX
+0985  1D 64 09 8B 09 AF          CALL KEY
+098B  50 3A                      STA WE
+098D  1A 68                      RET GETW
+098F  1D 64 09 95 09 AF  GETT:   CALL KEY
 0995  90                         STA TL
-0996  62 64 09 9C 09 AF          CALL KEY
+0996  1D 64 09 9C 09 AF          CALL KEY
 099C  91                         STA TH
-099D  62 64 09 A3 09 AF          CALL KEY
-09A3  5B 37                      STA TX
-09A5  62 64 09 AB 09 AF          CALL KEY
-09AB  5B 38                      STA TE
-09AD  63 68                      RET GETT
+099D  1D 64 09 A3 09 AF          CALL KEY
+09A3  50 37                      STA TX
+09A5  1D 64 09 AB 09 AF          CALL KEY
+09AB  50 38                      STA TE
+09AD  1A 68                      RET GETT
 
                          ; A byte comes as two keys, its high half and then its low half, each as a letter A to P (A is 0, P is 15).
                          ; (The model takes a key of 0 to mean that no key is there, so a byte cannot be sent as itself.)
-09AF  62 66 09 B5 09 C9  KEY:    CALL KEY0
+09AF  1D 66 09 B5 09 C9  KEY:    CALL KEY0
 09B5  0E 41                      SUB #'A'
 09B7  04                         ADD A
 09B8  04                         ADD A
 09B9  04                         ADD A
 09BA  04                         ADD A
-09BB  5B 3F                      STA KB
-09BD  62 66 09 C3 09 C9          CALL KEY0
+09BB  50 3F                      STA KB
+09BD  1D 66 09 C3 09 C9          CALL KEY0
 09C3  0E 41                      SUB #'A'
-09C5  1A 3F                      OR  KB
-09C7  63 64                      RET KEY
+09C5  6A 3F                      OR  KB
+09C7  1A 64                      RET KEY
 
-09C9  18 FD              KEY0:   LDA LSR
+09C9  68 FD              KEY0:   LDA LSR
 09CB  09 01                      AND #$01
-09CD  3A C9                      JZ  KEY0
-09CF  18 F8                      LDA RBR
-09D1  63 66                      RET KEY0
+09CD  12 C9                      JZ  KEY0
+09CF  68 F8                      LDA RBR
+09D1  1A 66                      RET KEY0
 
-09D3  5B 1C              EMIT:   STA CH
-09D5  18 FD              EMIT0:  LDA LSR
+09D3  50 1C              EMIT:   STA CH
+09D5  68 FD              EMIT0:  LDA LSR
 09D7  09 20                      AND #$20
-09D9  3A D5                      JZ  EMIT0
-09DB  18 1C                      LDA CH
-09DD  5B F8                      STA RBR
-09DF  63 64                      RET EMIT
+09D9  12 D5                      JZ  EMIT0
+09DB  68 1C                      LDA CH
+09DD  50 F8                      STA RBR
+09DF  1A 64                      RET EMIT
 
-09E1  62 64 09 E7 00 71  FTRUNC: CALL UNPT
-09E7  60 81 00                   STC FBK,#0
-09EA  18 60                      LDA FBE
+09E1  1D 64 09 E7 00 71  FTRUNC: CALL UNPT
+09E7  54 81 00                   STC FBK,#0
+09EA  68 60                      LDA FBE
 09EC  0E 81                      SUB #129
 09EE  34 06 78                   JC  FTR0        ; less than 1
 09F1  0E 17                      SUB #23
 09F3  35 07 3C                   JNC FTR3        ; 2^23 or more: k is 24 or more
 09F6  08 98                      LDA #152        ; 24-k bits to move down, and 24-k is 152-E: 1 to 23
-09F8  1E 60                      SUB FBE
-09FA  5B 8C                      STA FCNT
-09FC  18 8C              FTR1:   LDA FCNT        ; whole bytes first,
+09F8  6E 60                      SUB FBE
+09FA  50 8C                      STA FCNT
+09FC  68 8C              FTR1:   LDA FCNT        ; whole bytes first,
 09FE  0E 08                      SUB #8
 0A00  34 04 35                   JC  FTR2
-0A03  5B 8C                      STA FCNT
-0A05  18 63                      LDA FB0         ; (what goes off the bottom is the fraction)
+0A03  50 8C                      STA FCNT
+0A05  68 63                      LDA FB0         ; (what goes off the bottom is the fraction)
 0A07  22 81                      ORS FBK
-0A09  18 62                      LDA FB1
-0A0B  5B 63                      STA FB0
-0A0D  18 61                      LDA FB2
-0A0F  5B 62                      STA FB1
-0A11  60 61 00                   STC FB2,#0
+0A09  68 62                      LDA FB1
+0A0B  50 63                      STA FB0
+0A0D  68 61                      LDA FB2
+0A0F  50 62                      STA FB1
+0A11  54 61 00                   STC FB2,#0
 0A14  30 09 FC                   JMP FTR1
 0A17                     MKWHOLE:
-0A17  18 38                      LDA TE
-0A19  3A 4D                      JZ  MKW9
-0A1B  62 68 0A 21 09 E1          CALL FTRUNC
-0A21  3B 4D                      JNZ MKW9        ; too big
-0A23  18 81                      LDA FBK
-0A25  3B 4D                      JNZ MKW9        ; a fraction
-0A27  18 5F                      LDA FBS
-0A29  3E 39                      JN  MKW3
-0A2B  18 62                      LDA FB1
-0A2D  3E 4D                      JN  MKW9
+0A17  68 38                      LDA TE
+0A19  12 4D                      JZ  MKW9
+0A1B  1D 68 0A 21 09 E1          CALL FTRUNC
+0A21  13 4D                      JNZ MKW9        ; too big
+0A23  68 81                      LDA FBK
+0A25  13 4D                      JNZ MKW9        ; a fraction
+0A27  68 5F                      LDA FBS
+0A29  16 39                      JN  MKW3
+0A2B  68 62                      LDA FB1
+0A2D  16 4D                      JN  MKW9
 0A2F  91                         STA TH
-0A30  18 63                      LDA FB0
+0A30  68 63                      LDA FB0
 0A32  90                         STA TL
-0A33  61 37 00 00                STC TX,#0,#0
-0A37  63 6A                      RET MKWHOLE
+0A33  55 37 00 00                STC TX,#0,#0
+0A37  1A 6A                      RET MKWHOLE
 0A39  08 00              MKW3:   LDA #0
-0A3B  1E 63                      SUB FB0
-0A3D  5B 3B                      STA D3
+0A3B  6E 63                      SUB FB0
+0A3D  50 3B                      STA D3
 0A3F  08 00                      LDA #0
-0A41  1F 62                      SBB FB1
-0A43  3F 4D                      JNN MKW9        ; below -32768 (no decimal number is 0, so this is not a 0 either)
+0A41  6F 62                      SBB FB1
+0A43  17 4D                      JNN MKW9        ; below -32768 (no decimal number is 0, so this is not a 0 either)
 0A45  91                         STA TH
-0A46  18 3B                      LDA D3
+0A46  68 3B                      LDA D3
 0A48  90                         STA TL
-0A49  61 37 00 00                STC TX,#0,#0
-0A4D  63 6A              MKW9:   RET MKWHOLE
-0A4F  18 5F              FBTOFA: LDA FBS
-0A51  5B 57                      STA FAS
-0A53  18 61                      LDA FB2
-0A55  5B 5A                      STA FA2
-0A57  18 62                      LDA FB1
-0A59  5B 5B                      STA FA1
-0A5B  18 63                      LDA FB0
-0A5D  5B 5C                      STA FA0
-0A5F  61 5D 00 00                STC FAG,#0,#0   ; (FAG and FAK)
-0A63  60 59 00                   STC FAEH,#0
-0A66  63 64                      RET FBTOFA
-0A68  18 38              TODEC:  LDA TE
-0A6A  3B 82                      JNZ TOD9
-0A6C  62 64 0A 72 00 71          CALL UNPT
-0A72  62 64 0A 78 0A 4F          CALL FBTOFA
-0A78  18 60                      LDA FBE
-0A7A  5B 58                      STA FAE
-0A7C  62 64 0A 82 00 E5          CALL FPACK
-0A82  63 68              TOD9:   RET TODEC
-0A84  18 38              FINT:   LDA TE
-0A86  3A B9                      JZ  FINT9       ; whole: it is its own INT
+0A49  55 37 00 00                STC TX,#0,#0
+0A4D  1A 6A              MKW9:   RET MKWHOLE
+0A4F  68 5F              FBTOFA: LDA FBS
+0A51  50 57                      STA FAS
+0A53  68 61                      LDA FB2
+0A55  50 5A                      STA FA2
+0A57  68 62                      LDA FB1
+0A59  50 5B                      STA FA1
+0A5B  68 63                      LDA FB0
+0A5D  50 5C                      STA FA0
+0A5F  55 5D 00 00                STC FAG,#0,#0   ; (FAG and FAK)
+0A63  54 59 00                   STC FAEH,#0
+0A66  1A 64                      RET FBTOFA
+0A68  68 38              TODEC:  LDA TE
+0A6A  13 82                      JNZ TOD9
+0A6C  1D 64 0A 72 00 71          CALL UNPT
+0A72  1D 64 0A 78 0A 4F          CALL FBTOFA
+0A78  68 60                      LDA FBE
+0A7A  50 58                      STA FAE
+0A7C  1D 64 0A 82 00 E5          CALL FPACK
+0A82  1A 68              TOD9:   RET TODEC
+0A84  68 38              FINT:   LDA TE
+0A86  12 B9                      JZ  FINT9       ; whole: it is its own INT
 0A88  0E 98                      SUB #152
-0A8A  3D B9                      JNC FINT9       ; 2^23 or more: it has no fraction
-0A8C  62 68 0A 92 09 E1          CALL FTRUNC
-0A92  18 5F                      LDA FBS
-0A94  3F A4                      JNN FINT2
-0A96  18 81                      LDA FBK
-0A98  3A A4                      JZ  FINT2
+0A8A  15 B9                      JNC FINT9       ; 2^23 or more: it has no fraction
+0A8C  1D 68 0A 92 09 E1          CALL FTRUNC
+0A92  68 5F                      LDA FBS
+0A94  17 A4                      JNN FINT2
+0A96  68 81                      LDA FBK
+0A98  12 A4                      JZ  FINT2
 0A9A  20 63                      INC FB0         ; (below 2^23: this cannot go past 24 bits)
-0A9C  3B A4                      JNZ FINT2
+0A9C  13 A4                      JNZ FINT2
 0A9E  20 62                      INC FB1
-0AA0  3B A4                      JNZ FINT2
+0AA0  13 A4                      JNZ FINT2
 0AA2  20 61                      INC FB2
-0AA4  62 64 0A AA 0A 4F  FINT2:  CALL FBTOFA     ; FB2 FB1 FB0 is a whole number: 0.1 binary x 2^24 is the 24 bits' top one
-0AAA  60 58 98                   STC FAE,#152
-0AAD  62 64 0A B3 00 E5          CALL FPACK
-0AB3  62 6A 0A B9 0A 17          CALL MKWHOLE
-0AB9  63 6C              FINT9:  RET FINT
-0ABB  62 68 0A C1 0A 68  FSQR:   CALL TODEC
-0AC1  18 38                      LDA TE
+0AA4  1D 64 0A AA 0A 4F  FINT2:  CALL FBTOFA     ; FB2 FB1 FB0 is a whole number: 0.1 binary x 2^24 is the 24 bits' top one
+0AAA  54 58 98                   STC FAE,#152
+0AAD  1D 64 0A B3 00 E5          CALL FPACK
+0AB3  1D 6A 0A B9 0A 17          CALL MKWHOLE
+0AB9  1A 6C              FINT9:  RET FINT
+0ABB  1D 68 0A C1 0A 68  FSQR:   CALL TODEC
+0AC1  68 38                      LDA TE
 0AC3  32 0B A0                   JZ  FSQ9        ; 0
-0AC6  18 37                      LDA TX
+0AC6  68 37                      LDA TX
 0AC8  36 07 84                   JN  E_FC
-0ACB  62 64 0A D1 00 71          CALL UNPT       ; FB2 FB1 FB0 = m, and FBG = 0
-0AD1  61 82 00 00                STC P0,#0,#0
-0AD5  61 84 00 00                STC P2,#0,#0
-0AD9  61 88 00 00                STC MA,#0,#0
-0ADD  61 8A 00 00                STC ML,#0,#0
-0AE1  18 60                      LDA FBE
+0ACB  1D 64 0A D1 00 71          CALL UNPT       ; FB2 FB1 FB0 = m, and FBG = 0
+0AD1  55 82 00 00                STC P0,#0,#0
+0AD5  55 84 00 00                STC P2,#0,#0
+0AD9  55 88 00 00                STC MA,#0,#0
+0ADD  55 8A 00 00                STC ML,#0,#0
+0AE1  68 60                      LDA FBE
 0AE3  09 01                      AND #1
-0AE5  3A F9                      JZ  FSQ1
+0AE5  12 F9                      JZ  FSQ1
 0AE7                             SHR0 FB2        ; E odd: a nought first. (ADD #0 clears the carry, which SHR brings in
-0AE7  18 61                        + LDA FB2
+0AE7  68 61                        + LDA FB2
 0AE9  0C 00                        + ADD #0
 0AEB  00                           + SHR A
-0AEC  58                           + STA M+
+0AEC  41                           + STA M+
 0AED                             ROR FB1
-0AED  18 62                        + LDA FB1
+0AED  68 62                        + LDA FB1
 0AEF  00                           + SHR A
-0AF0  58                           + STA M+
+0AF0  41                           + STA M+
 0AF1                             ROR FB0
-0AF1  18 63                        + LDA FB0
+0AF1  68 63                        + LDA FB0
 0AF3  00                           + SHR A
-0AF4  58                           + STA M+
+0AF4  41                           + STA M+
 0AF5                             ROR FBG
-0AF5  18 80                        + LDA FBG
+0AF5  68 80                        + LDA FBG
 0AF7  00                           + SHR A
-0AF8  58                           + STA M+
-0AF9  60 8C 19           FSQ1:   STC FCNT,#25
-0AFC  60 8F 02           FSQ2:   STC BI,#2       ; REM = 4 REM + N's next two bits: N and REM move up one bit, twice
+0AF8  41                           + STA M+
+0AF9  54 8C 19           FSQ1:   STC FCNT,#25
+0AFC  54 8F 02           FSQ2:   STC BI,#2       ; REM = 4 REM + N's next two bits: N and REM move up one bit, twice
 0AFF                     FSQ3:   SHL FBG
-0AFF  18 80                        + LDA FBG
-0B01  2C                           + ADDS M+
+0AFF  68 80                        + LDA FBG
+0B01  3C                           + ADDS M+
 0B02                             ROL FB0
-0B02  18 63                        + LDA FB0
-0B04  2D                           + ADCS M+
+0B02  68 63                        + LDA FB0
+0B04  3D                           + ADCS M+
 0B05                             ROL FB1
-0B05  18 62                        + LDA FB1
-0B07  2D                           + ADCS M+
+0B05  68 62                        + LDA FB1
+0B07  3D                           + ADCS M+
 0B08                             ROL FB2
-0B08  18 61                        + LDA FB2
-0B0A  2D                           + ADCS M+
+0B08  68 61                        + LDA FB2
+0B0A  3D                           + ADCS M+
 0B0B                             ROL P0
-0B0B  18 82                        + LDA P0
-0B0D  2D                           + ADCS M+
+0B0B  68 82                        + LDA P0
+0B0D  3D                           + ADCS M+
 0B0E                             ROL P1
-0B0E  18 83                        + LDA P1
-0B10  2D                           + ADCS M+
+0B0E  68 83                        + LDA P1
+0B10  3D                           + ADCS M+
 0B11                             ROL P2
-0B11  18 84                        + LDA P2
-0B13  2D                           + ADCS M+
+0B11  68 84                        + LDA P2
+0B13  3D                           + ADCS M+
 0B14                             ROL P3
-0B14  18 85                        + LDA P3
-0B16  2D                           + ADCS M+
+0B14  68 85                        + LDA P3
+0B16  3D                           + ADCS M+
 0B17  21 8F                      DEC BI
 0B19  33 0A FF                   JNZ FSQ3
 0B1C                             SHL MA          ; R = 2R,
-0B1C  18 88                        + LDA MA
-0B1E  2C                           + ADDS M+
+0B1C  68 88                        + LDA MA
+0B1E  3C                           + ADDS M+
 0B1F                             ROL MB
-0B1F  18 89                        + LDA MB
-0B21  2D                           + ADCS M+
+0B1F  68 89                        + LDA MB
+0B21  3D                           + ADCS M+
 0B22                             ROL ML
-0B22  18 8A                        + LDA ML
-0B24  2D                           + ADCS M+
+0B22  68 8A                        + LDA ML
+0B24  3D                           + ADCS M+
 0B25                             ROL MH
-0B25  18 8B                        + LDA MH
-0B27  2D                           + ADCS M+
-0B28  18 88                      LDA MA          ;   and 4R + 1 (the old R's) is the new R, doubled, and 1
+0B25  68 8B                        + LDA MH
+0B27  3D                           + ADCS M+
+0B28  68 88                      LDA MA          ;   and 4R + 1 (the old R's) is the new R, doubled, and 1
 0B2A  04                         ADD A
 0B2B  0A 01                      OR  #1          ; (OR leaves the carry as it is)
-0B2D  5B 3B                      STA D3
-0B2F  18 89                      LDA MB
+0B2D  50 3B                      STA D3
+0B2F  68 89                      LDA MB
 0B31  05                         ADC A
-0B32  5B 3C                      STA D4
-0B34  18 8A                      LDA ML
+0B32  50 3C                      STA D4
+0B34  68 8A                      LDA ML
 0B36  05                         ADC A
-0B37  5B 86                      STA P4
-0B39  18 8B                      LDA MH
+0B37  50 86                      STA P4
+0B39  68 8B                      LDA MH
 0B3B  05                         ADC A
-0B3C  5B 87                      STA P5
-0B3E  18 82                      LDA P0          ; REM less that,
-0B40  1E 3B                      SUB D3
-0B42  5B 5D                      STA FAG
-0B44  18 83                      LDA P1
-0B46  1F 3C                      SBB D4
-0B48  5B 5C                      STA FA0
-0B4A  18 84                      LDA P2
-0B4C  1F 86                      SBB P4
-0B4E  5B 5B                      STA FA1
-0B50  18 85                      LDA P3
-0B52  1F 87                      SBB P5
-0B54  3C 66                      JC  FSQ4        ;   which will not go: the bit is 0
-0B56  5B 85                      STA P3          ; it will go: REM = what is left, and the bit is 1
-0B58  18 5B                      LDA FA1
-0B5A  5B 84                      STA P2
-0B5C  18 5C                      LDA FA0
-0B5E  5B 83                      STA P1
-0B60  18 5D                      LDA FAG
-0B62  5B 82                      STA P0
+0B3C  50 87                      STA P5
+0B3E  68 82                      LDA P0          ; REM less that,
+0B40  6E 3B                      SUB D3
+0B42  50 5D                      STA FAG
+0B44  68 83                      LDA P1
+0B46  6F 3C                      SBB D4
+0B48  50 5C                      STA FA0
+0B4A  68 84                      LDA P2
+0B4C  6F 86                      SBB P4
+0B4E  50 5B                      STA FA1
+0B50  68 85                      LDA P3
+0B52  6F 87                      SBB P5
+0B54  14 66                      JC  FSQ4        ;   which will not go: the bit is 0
+0B56  50 85                      STA P3          ; it will go: REM = what is left, and the bit is 1
+0B58  68 5B                      LDA FA1
+0B5A  50 84                      STA P2
+0B5C  68 5C                      LDA FA0
+0B5E  50 83                      STA P1
+0B60  68 5D                      LDA FAG
+0B62  50 82                      STA P0
 0B64  20 88                      INC MA          ; (MA's last bit was 0)
 0B66  21 8C              FSQ4:   DEC FCNT
 0B68  33 0A FC                   JNZ FSQ2
-0B6B  18 8B                      LDA MH          ; R, 25 bits, is the mantissa: FPACK moves it up to its place. Its
-0B6D  5B 5A                      STA FA2         ;   exponent: R x 2^q is R/2^32 x 2^(q+32), and q+32 is FAE-128, so
-0B6F  18 8A                      LDA ML          ;   FAE = 160 + q = (E+1)/2 + 71, the half dropped
-0B71  5B 5B                      STA FA1
-0B73  18 89                      LDA MB
-0B75  5B 5C                      STA FA0
-0B77  18 88                      LDA MA
-0B79  5B 5D                      STA FAG
-0B7B  18 82                      LDA P0          ; anything left over: sticky
-0B7D  1A 83                      OR  P1
-0B7F  1A 84                      OR  P2
-0B81  1A 85                      OR  P3
-0B83  5B 5E                      STA FAK
-0B85  60 57 00                   STC FAS,#0
-0B88  60 59 00                   STC FAEH,#0
-0B8B  18 60                      LDA FBE
+0B6B  68 8B                      LDA MH          ; R, 25 bits, is the mantissa: FPACK moves it up to its place. Its
+0B6D  50 5A                      STA FA2         ;   exponent: R x 2^q is R/2^32 x 2^(q+32), and q+32 is FAE-128, so
+0B6F  68 8A                      LDA ML          ;   FAE = 160 + q = (E+1)/2 + 71, the half dropped
+0B71  50 5B                      STA FA1
+0B73  68 89                      LDA MB
+0B75  50 5C                      STA FA0
+0B77  68 88                      LDA MA
+0B79  50 5D                      STA FAG
+0B7B  68 82                      LDA P0          ; anything left over: sticky
+0B7D  6A 83                      OR  P1
+0B7F  6A 84                      OR  P2
+0B81  6A 85                      OR  P3
+0B83  50 5E                      STA FAK
+0B85  54 57 00                   STC FAS,#0
+0B88  54 59 00                   STC FAEH,#0
+0B8B  68 60                      LDA FBE
 0B8D  0C 01                      ADD #1          ; (256 for E = 255: SHR brings the carry back in at the top)
 0B8F  00                         SHR A
 0B90  0C 47                      ADD #71
-0B92  5B 58                      STA FAE
-0B94  62 64 0B 9A 00 E5          CALL FPACK
-0B9A  62 6A 0B A0 0A 17          CALL MKWHOLE
-0BA0  63 66              FSQ9:   RET FSQR
-0BA2  60 60 81           MKTENS: STC FBE,#129    ; 1: 0.1 binary x 2^1
-0BA5  61 61 80 00                STC FB2,#$80,#0
-0BA9  60 63 00                   STC FB0,#0
-0BAC  60 80 00                   STC FBG,#0
-0BAF  60 8F 00                   STC BI,#0
-0BB2  18 60              MKT1:   LDA FBE         ; this power, rounded, into the table
-0BB4  5B 58                      STA FAE
-0BB6  60 59 00                   STC FAEH,#0
-0BB9  60 57 00                   STC FAS,#0
-0BBC  18 61                      LDA FB2
-0BBE  5B 5A                      STA FA2
-0BC0  18 62                      LDA FB1
-0BC2  5B 5B                      STA FA1
-0BC4  18 63                      LDA FB0
-0BC6  5B 5C                      STA FA0
-0BC8  18 80                      LDA FBG
-0BCA  5B 5D                      STA FAG
-0BCC  60 5E 00                   STC FAK,#0
-0BCF  62 64 0B D5 00 E5          CALL FPACK
+0B92  50 58                      STA FAE
+0B94  1D 64 0B 9A 00 E5          CALL FPACK
+0B9A  1D 6A 0B A0 0A 17          CALL MKWHOLE
+0BA0  1A 66              FSQ9:   RET FSQR
+0BA2  54 60 81           MKTENS: STC FBE,#129    ; 1: 0.1 binary x 2^1
+0BA5  55 61 80 00                STC FB2,#$80,#0
+0BA9  54 63 00                   STC FB0,#0
+0BAC  54 80 00                   STC FBG,#0
+0BAF  54 8F 00                   STC BI,#0
+0BB2  68 60              MKT1:   LDA FBE         ; this power, rounded, into the table
+0BB4  50 58                      STA FAE
+0BB6  54 59 00                   STC FAEH,#0
+0BB9  54 57 00                   STC FAS,#0
+0BBC  68 61                      LDA FB2
+0BBE  50 5A                      STA FA2
+0BC0  68 62                      LDA FB1
+0BC2  50 5B                      STA FA1
+0BC4  68 63                      LDA FB0
+0BC6  50 5C                      STA FA0
+0BC8  68 80                      LDA FBG
+0BCA  50 5D                      STA FAG
+0BCC  54 5E 00                   STC FAK,#0
+0BCF  1D 64 0B D5 00 E5          CALL FPACK
 0BD5  80                         LDA TL          ; The value goes into A first, and MAR is pointed after it: loading
-0BD6  4F 8F 57                   LML BI,#>TENS   ;   A from a cell points MAR at that cell, and LML leaves A as it is
-0BD9  58                         STA M+
-0BDA  18 8F                      LDA BI
+0BD6  1E 8F 57                   LML BI,#>TENS   ;   A from a cell points MAR at that cell, and LML leaves A as it is
+0BD9  41                         STA M+
+0BDA  68 8F                      LDA BI
 0BDC  0A 40                      OR  #$40
-0BDE  5B 9E                      STA BJ
+0BDE  50 9E                      STA BJ
 0BE0  81                         LDA TH
-0BE1  4F 9E 57                   LML BJ,#>TENS
-0BE4  58                         STA M+
-0BE5  18 8F                      LDA BI
+0BE1  1E 9E 57                   LML BJ,#>TENS
+0BE4  41                         STA M+
+0BE5  68 8F                      LDA BI
 0BE7  0A 80                      OR  #$80
-0BE9  5B 9E                      STA BJ
-0BEB  18 37                      LDA TX
-0BED  4F 9E 57                   LML BJ,#>TENS
-0BF0  58                         STA M+
-0BF1  18 8F                      LDA BI
+0BE9  50 9E                      STA BJ
+0BEB  68 37                      LDA TX
+0BED  1E 9E 57                   LML BJ,#>TENS
+0BF0  41                         STA M+
+0BF1  68 8F                      LDA BI
 0BF3  0A C0                      OR  #$C0
-0BF5  5B 9E                      STA BJ
-0BF7  18 38                      LDA TE
-0BF9  4F 9E 57                   LML BJ,#>TENS
-0BFC  58                         STA M+
+0BF5  50 9E                      STA BJ
+0BF7  68 38                      LDA TE
+0BF9  1E 9E 57                   LML BJ,#>TENS
+0BFC  41                         STA M+
 0BFD  20 8F                      INC BI
 0BFF  0E 27                      SUB #39
 0C01  32 07 40                   JZ  MKT9
-0C04  18 61                      LDA FB2         ; a quarter of it into P3 P2 P1 P0,
+0C04  68 61                      LDA FB2         ; a quarter of it into P3 P2 P1 P0,
 0C06  0C 00                      ADD #0
 0C08  00                         SHR A
-0C09  5B 85                      STA P3
-0C0B  18 62                      LDA FB1
+0C09  50 85                      STA P3
+0C0B  68 62                      LDA FB1
 0C0D  00                         SHR A
-0C0E  5B 84                      STA P2
-0C10  18 63                      LDA FB0
+0C0E  50 84                      STA P2
+0C10  68 63                      LDA FB0
 0C12  00                         SHR A
-0C13  5B 83                      STA P1
-0C15  18 80                      LDA FBG
+0C13  50 83                      STA P1
+0C15  68 80                      LDA FBG
 0C17  00                         SHR A
-0C18  5B 82                      STA P0
+0C18  50 82                      STA P0
 0C1A                             SHR0 P3
-0C1A  18 85                        + LDA P3
+0C1A  68 85                        + LDA P3
 0C1C  0C 00                        + ADD #0
 0C1E  00                           + SHR A
-0C1F  58                           + STA M+
+0C1F  41                           + STA M+
 0C20                             ROR P2
-0C20  18 84                        + LDA P2
+0C20  68 84                        + LDA P2
 0C22  00                           + SHR A
-0C23  58                           + STA M+
+0C23  41                           + STA M+
 0C24                             ROR P1
-0C24  18 83                        + LDA P1
+0C24  68 83                        + LDA P1
 0C26  00                           + SHR A
-0C27  58                           + STA M+
+0C27  41                           + STA M+
 0C28                             ROR P0
-0C28  18 82                        + LDA P0
+0C28  68 82                        + LDA P0
 0C2A  00                           + SHR A
-0C2B  58                           + STA M+
-0C2C  18 82                      LDA P0          ;   and added to it
+0C2B  41                           + STA M+
+0C2C  68 82                      LDA P0          ;   and added to it
 0C2E  24 80                      ADDS FBG
-0C30  18 83                      LDA P1
+0C30  68 83                      LDA P1
 0C32  25 63                      ADCS FB0
-0C34  18 84                      LDA P2
+0C34  68 84                      LDA P2
 0C36  25 62                      ADCS FB1
-0C38  18 85                      LDA P3
+0C38  68 85                      LDA P3
 0C3A  25 61                      ADCS FB2
-0C3C  3D 4F                      JNC MKT2
+0C3C  15 4F                      JNC MKT2
 0C3E  00                         SHR A           ; a carry: all down one bit, and one more power of 2
-0C3F  5B 61                      STA FB2
+0C3F  50 61                      STA FB2
 0C41                             ROR FB1
-0C41  18 62                        + LDA FB1
+0C41  68 62                        + LDA FB1
 0C43  00                           + SHR A
-0C44  58                           + STA M+
+0C44  41                           + STA M+
 0C45                             ROR FB0
-0C45  18 63                        + LDA FB0
+0C45  68 63                        + LDA FB0
 0C47  00                           + SHR A
-0C48  58                           + STA M+
+0C48  41                           + STA M+
 0C49                             ROR FBG
-0C49  18 80                        + LDA FBG
+0C49  68 80                        + LDA FBG
 0C4B  00                           + SHR A
-0C4C  58                           + STA M+
+0C4C  41                           + STA M+
 0C4D  20 60                      INC FBE
 0C4F  08 03              MKT2:   LDA #3          ; times 8
 0C51  24 60                      ADDS FBE
 0C53  30 0B B2                   JMP MKT1
-0C56  18 8D              SCALE:  LDA DEXP
+0C56  68 8D              SCALE:  LDA DEXP
 0C58  32 07 42                   JZ  SCL9
 0C5B  36 06 FB                   JN  SCL5
 0C5E  0E 27                      SUB #39
-0C60  3C 6A                      JC  SCL2
-0C62  5B 8D                      STA DEXP        ; 39 or more: 38 now
+0C60  14 6A                      JC  SCL2
+0C62  50 8D                      STA DEXP        ; 39 or more: 38 now
 0C64  20 8D                      INC DEXP
 0C66  08 26                      LDA #38
-0C68  38 6F                      JMP SCL3
-0C6A  18 8D              SCL2:   LDA DEXP
-0C6C  60 8D 00                   STC DEXP,#0
-0C6F  62 64 0C 75 06 DB  SCL3:   CALL KT/TENT    ; W = T, and T = 10^A
-0C75  62 6A 0C 7B 02 A9          CALL FMUL
-0C7B  38 56                      JMP SCALE
+0C68  10 6F                      JMP SCL3
+0C6A  68 8D              SCL2:   LDA DEXP
+0C6C  54 8D 00                   STC DEXP,#0
+0C6F  1D 64 0C 75 06 DB  SCL3:   CALL KT/TENT    ; W = T, and T = 10^A
+0C75  1D 6A 0C 7B 02 A9          CALL FMUL
+0C7B  10 56                      JMP SCALE
 0C7D  08 00              SCL6:   LDA #0
-0C7F  1E 8D                      SUB DEXP
-0C81  60 8D 00                   STC DEXP,#0
-0C84  62 64 0C 8A 06 DB  SCL7:   CALL KT/TENT
-0C8A  62 6A 0C 90 03 58          CALL FDIV
-0C90  38 56                      JMP SCALE
+0C7F  6E 8D                      SUB DEXP
+0C81  54 8D 00                   STC DEXP,#0
+0C84  1D 64 0C 8A 06 DB  SCL7:   CALL KT/TENT
+0C8A  1D 6A 0C 90 03 58          CALL FDIV
+0C90  10 56                      JMP SCALE
 0C92  80                 TTOW:   LDA TL
 0C93  92                         STA WL
 0C94  81                         LDA TH
 0C95  93                         STA WH
-0C96  18 37                      LDA TX
-0C98  5B 39                      STA WX
-0C9A  18 38                      LDA TE
-0C9C  5B 3A                      STA WE
-0C9E  63 64                      RET TTOW
+0C96  68 37                      LDA TX
+0C98  50 39                      STA WX
+0C9A  68 38                      LDA TE
+0C9C  50 3A                      STA WE
+0C9E  1A 64                      RET TTOW
 0CA0  80                 SWAPWT: LDA TL
 0CA1  97                         STA D
 0CA2  82                         LDA WL
@@ -2002,146 +2002,146 @@
 0CA9  91                         STA TH
 0CAA  87                         LDA D
 0CAB  93                         STA WH
-0CAC  18 37                      LDA TX
+0CAC  68 37                      LDA TX
 0CAE  97                         STA D
-0CAF  18 39                      LDA WX
-0CB1  5B 37                      STA TX
+0CAF  68 39                      LDA WX
+0CB1  50 37                      STA TX
 0CB3  87                         LDA D
-0CB4  5B 39                      STA WX
-0CB6  18 38                      LDA TE
+0CB4  50 39                      STA WX
+0CB6  68 38                      LDA TE
 0CB8  97                         STA D
-0CB9  18 3A                      LDA WE
-0CBB  5B 38                      STA TE
+0CB9  68 3A                      LDA WE
+0CBB  50 38                      STA TE
 0CBD  87                         LDA D
-0CBE  5B 3A                      STA WE
-0CC0  63 6A                      RET SWAPWT
-0CC2  5B 9E              KS:     STA BJ
+0CBE  50 3A                      STA WE
+0CC0  1A 6A                      RET SWAPWT
+0CC2  50 9E              KS:     STA BJ
 0CC4  80                         LDA TL
-0CC5  4F 9E 07                   LML BJ,#>KONS
-0CC8  58                         STA M+
-0CC9  18 9E                      LDA BJ
+0CC5  1E 9E 07                   LML BJ,#>KONS
+0CC8  41                         STA M+
+0CC9  68 9E                      LDA BJ
 0CCB  0A 40                      OR  #$40
-0CCD  5B 3B                      STA D3
+0CCD  50 3B                      STA D3
 0CCF  81                         LDA TH
-0CD0  4F 3B 07                   LML D3,#>KONS
-0CD3  58                         STA M+
-0CD4  18 9E                      LDA BJ
+0CD0  1E 3B 07                   LML D3,#>KONS
+0CD3  41                         STA M+
+0CD4  68 9E                      LDA BJ
 0CD6  0A 80                      OR  #$80
-0CD8  5B 3B                      STA D3
-0CDA  18 37                      LDA TX
-0CDC  4F 3B 07                   LML D3,#>KONS
-0CDF  58                         STA M+
-0CE0  18 9E                      LDA BJ
+0CD8  50 3B                      STA D3
+0CDA  68 37                      LDA TX
+0CDC  1E 3B 07                   LML D3,#>KONS
+0CDF  41                         STA M+
+0CE0  68 9E                      LDA BJ
 0CE2  0A C0                      OR  #$C0
-0CE4  5B 3B                      STA D3
-0CE6  18 38                      LDA TE
-0CE8  4F 3B 07                   LML D3,#>KONS
-0CEB  58                         STA M+
-0CEC  63 64                      RET KS
+0CE4  50 3B                      STA D3
+0CE6  68 38                      LDA TE
+0CE8  1E 3B 07                   LML D3,#>KONS
+0CEB  41                         STA M+
+0CEC  1A 64                      RET KS
 0CEE  20 88              QARG:   INC QP
-0CF0  3B F4                      JNZ QA1
+0CF0  13 F4                      JNZ QA1
 0CF2  20 89                      INC QH
-0CF4  18 89              QA1:    LDA QH
+0CF4  68 89              QA1:    LDA QH
 0CF6  0E 5E                      SUB #>FORMS
 0CF8  33 04 CB                   JNZ QA2
-0CFB  4F 88 5E                   LML QP,#>FORMS
-0CFE  10                         LDA M+
-0CFF  63 64                      RET QARG
-0D01  18 38              OCTANT: LDA TE          ; (65536 or more can only be ?FC: and x 4/pi might not fit)
+0CFB  1E 88 5E                   LML QP,#>FORMS
+0CFE  60                         LDA M+
+0CFF  1A 64                      RET QARG
+0D01  68 38              OCTANT: LDA TE          ; (65536 or more can only be ?FC: and x 4/pi might not fit)
 0D03  0E 91                      SUB #145
 0D05  35 07 84                   JNC E_FC
 0D08  08 03                      LDA #K_FOPI
-0D0A  62 6A 0D 10 04 87          CALL KW
-0D10  62 6A 0D 16 02 A9          CALL FMUL
-0D16  62 68 0D 1C 09 E1          CALL FTRUNC
+0D0A  1D 6A 0D 10 04 87          CALL KW
+0D10  1D 6A 0D 16 02 A9          CALL FMUL
+0D16  1D 68 0D 1C 09 E1          CALL FTRUNC
 0D1C  33 07 84                   JNZ E_FC
-0D1F  18 63                      LDA FB0
+0D1F  68 63                      LDA FB0
 0D21  09 01                      AND #1
-0D23  3A 2E                      JZ  OCT1
+0D23  12 2E                      JZ  OCT1
 0D25  20 63                      INC FB0
-0D27  3B 2E                      JNZ OCT1
+0D27  13 2E                      JNZ OCT1
 0D29  20 62                      INC FB1
 0D2B  32 07 84                   JZ  E_FC        ; 65535 is odd, and 65536 is too big
-0D2E  18 63              OCT1:   LDA FB0
-0D30  5B 8E                      STA FOCT
-0D32  62 64 0D 38 0A 4F          CALL FBTOFA
-0D38  60 58 98                   STC FAE,#152
-0D3B  62 64 0D 41 00 E5          CALL FPACK
+0D2E  68 63              OCT1:   LDA FB0
+0D30  50 8E                      STA FOCT
+0D32  1D 64 0D 38 0A 4F          CALL FBTOFA
+0D38  54 58 98                   STC FAE,#152
+0D3B  1D 64 0D 41 00 E5          CALL FPACK
 0D41  08 39                      LDA #S_Y
-0D43  62 64 0D 49 0C C2          CALL KS
-0D49  63 6C                      RET OCTANT
-0D4B  62 68 0D 51 0A 68  FTAN:   CALL TODEC
-0D51  18 37                      LDA TX
+0D43  1D 64 0D 49 0C C2          CALL KS
+0D49  1A 6C                      RET OCTANT
+0D4B  1D 68 0D 51 0A 68  FTAN:   CALL TODEC
+0D51  68 37                      LDA TX
 0D53  09 80                      AND #$80
-0D55  5B 8D                      STA FMIN
-0D57  18 37                      LDA TX
+0D55  50 8D                      STA FMIN
+0D57  68 37                      LDA TX
 0D59  09 7F                      AND #$7F
-0D5B  58                         STA M+
+0D5B  41                         STA M+
 0D5C  08 00                      LDA #S_X
-0D5E  62 64 0D 64 0C C2          CALL KS
-0D64  62 6C 0D 6A 0D 01          CALL OCTANT
-0D6A  61 88 60 5E                STC QP,#<F_RED,#>F_RED
-0D6E  62 68 0D 74 07 44          CALL FSEQ
-0D74  18 8E                      LDA FOCT
+0D5E  1D 64 0D 64 0C C2          CALL KS
+0D64  1D 6C 0D 6A 0D 01          CALL OCTANT
+0D6A  55 88 60 5E                STC QP,#<F_RED,#>F_RED
+0D6E  1D 68 0D 74 07 44          CALL FSEQ
+0D74  68 8E                      LDA FOCT
 0D76  09 02                      AND #2
 0D78  32 05 51                   JZ  FTN1
-0D7B  61 88 C4 5E                STC QP,#<F_COT,#>F_COT
+0D7B  55 88 C4 5E                STC QP,#<F_COT,#>F_COT
 0D7F  30 05 55                   JMP FTN2
-0D82  62 68 0D 88 0A 68  FATN:   CALL TODEC
-0D88  18 37                      LDA TX
+0D82  1D 68 0D 88 0A 68  FATN:   CALL TODEC
+0D88  68 37                      LDA TX
 0D8A  09 80                      AND #$80
-0D8C  5B 8D                      STA FMIN
-0D8E  18 37                      LDA TX
+0D8C  50 8D                      STA FMIN
+0D8E  68 37                      LDA TX
 0D90  09 7F                      AND #$7F
-0D92  58                         STA M+
+0D92  41                         STA M+
 0D93  08 00                      LDA #S_X
-0D95  62 64 0D 9B 0C C2          CALL KS
+0D95  1D 64 0D 9B 0C C2          CALL KS
 0D9B  08 2E                      LDA #K_T3P8     ; (W = x)
-0D9D  62 64 0D A3 04 A5          CALL KT
-0DA3  62 68 0D A9 03 EE          CALL FCMP       ; (4: W, which is x, is the greater)
+0D9D  1D 64 0D A3 04 A5          CALL KT
+0DA3  1D 68 0D A9 03 EE          CALL FCMP       ; (4: W, which is x, is the greater)
 0DA9  0E 04                      SUB #4
 0DAB  33 05 67                   JNZ FAT1
-0DAE  61 88 D9 5E                STC QP,#<F_ATN1,#>F_ATN1
+0DAE  55 88 D9 5E                STC QP,#<F_ATN1,#>F_ATN1
 0DB2  30 05 8B                   JMP FAT3
-0DB5  62 68 0D BB 0A 68  FLOG:   CALL TODEC
-0DBB  18 38                      LDA TE
+0DB5  1D 68 0D BB 0A 68  FLOG:   CALL TODEC
+0DBB  68 38                      LDA TE
 0DBD  32 07 84                   JZ  E_FC        ; 0
-0DC0  18 37                      LDA TX
+0DC0  68 37                      LDA TX
 0DC2  36 07 84                   JN  E_FC
-0DC5  18 38                      LDA TE
+0DC5  68 38                      LDA TE
 0DC7  0E 80                      SUB #128
-0DC9  5B 8E                      STA FOCT        ; e
-0DCB  60 38 80                   STC TE,#128     ; and T is x
+0DC9  50 8E                      STA FOCT        ; e
+0DCB  54 38 80                   STC TE,#128     ; and T is x
 0DCE  08 00                      LDA #S_X
-0DD0  62 64 0D D6 0C C2          CALL KS
+0DD0  1D 64 0D D6 0C C2          CALL KS
 0DD6  08 29                      LDA #K_SQRTH    ; (W = x)
-0DD8  62 64 0D DE 04 A5          CALL KT
-0DDE  62 68 0D E4 03 EE          CALL FCMP
+0DD8  1D 64 0D DE 04 A5          CALL KT
+0DDE  1D 68 0D E4 03 EE          CALL FCMP
 0DE4  0E 01                      SUB #1
 0DE6  33 05 A7                   JNZ FLG1
 0DE9  21 8E                      DEC FOCT        ; (1: x is the less)
-0DEB  61 88 27 5F                STC QP,#<F_LOGA,#>F_LOGA
+0DEB  55 88 27 5F                STC QP,#<F_LOGA,#>F_LOGA
 0DEF  30 05 AB                   JMP FLG2
-0DF2  62 68 0D F8 0A 68  FEXP:   CALL TODEC
-0DF8  18 38                      LDA TE          ; 128 or more: too big, or too small (and x / ln 2 might not fit)
+0DF2  1D 68 0D F8 0A 68  FEXP:   CALL TODEC
+0DF8  68 38                      LDA TE          ; 128 or more: too big, or too small (and x / ln 2 might not fit)
 0DFA  0E 88                      SUB #136
 0DFC  34 05 D2                   JC  FEX0        ; (it borrowed: less than 128)
-0DFF  18 37                      LDA TX
-0E01  3E 06                      JN  FEXZ
+0DFF  68 37                      LDA TX
+0E01  16 06                      JN  FEXZ
 0E03  30 07 7C                   JMP E_OV
-0E06  61 00 00 00        FEXZ:   STC TL,#0,#0
-0E0A  61 37 00 00                STC TX,#0,#0
-0E0E  63 66                      RET FEXP
+0E06  55 00 00 00        FEXZ:   STC TL,#0,#0
+0E0A  55 37 00 00                STC TX,#0,#0
+0E0E  1A 66                      RET FEXP
 0E10                     MKKONS: AT   KONS
-0E10  4D 00 07                     + LML #<KONS,#>KONS
+0E10  1C 00 07                     + LML #<KONS,#>KONS
 0E13                             BYTES 0,1,0,131,0,0,105,249,158,163,206,26,165,59,156,181
-0E13  59 00                        + STI #0
-0E15  5D 01                        + STI #1
+0E13  44 00                        + STI #0
+0E15  42 01                        + STI #1
 0E17  00                           + STI #0
-0E18  5D 83                        + STI #131
+0E18  42 83                        + STI #131
 0E1A  00                           + STI #0
-0E1B  59 00                        + STI #0
-0E1D  5D 69                        + STI #105
+0E1B  44 00                        + STI #0
+0E1D  42 69                        + STI #105
 0E1F  F9                           + STI #249
 0E20  9E                           + STI #158
 0E21  A3                           + STI #163
@@ -2161,7 +2161,7 @@
 0E2E  9F                           + STI #159
 0E2F  3B                           + STI #59
 0E30  00                           + STI #0
-0E31  5D 83                        + STI #131
+0E31  42 83                        + STI #131
 0E33  67                           + STI #103
 0E34  CE                           + STI #206
 0E35  08                           + STI #8
@@ -2169,7 +2169,7 @@
 0E37  AA                           + STI #170
 0E38  00                           + STI #0
                                  BYTES 187,184,26,79,191,80,172,252,170,243,209,133,95,42,122,205
-0E39  5D BB                        + STI #187
+0E39  42 BB                        + STI #187
 0E3B  B8                           + STI #184
 0E3C  1A                           + STI #26
 0E3D  4F                           + STI #79
@@ -2192,14 +2192,14 @@
 0E4D  2E                           + STI #46
 0E4E  00                           + STI #0
                                  AT   KONS+$40
-0E4F  4D 40 07                     + LML #<KONS+$40,#>KONS+$40
+0E4F  1C 40 07                     + LML #<KONS+$40,#>KONS+$40
 0E52                             BYTES 0,0,0,249,0,160,33,161,131,170,245,6,170,197,119,33
-0E52  59 00                        + STI #0
-0E54  59 00                        + STI #0
-0E56  59 00                        + STI #0
-0E58  5D F9                        + STI #249
+0E52  44 00                        + STI #0
+0E54  44 00                        + STI #0
+0E56  44 00                        + STI #0
+0E58  42 F9                        + STI #249
 0E5A  00                           + STI #0
-0E5B  5D A0                        + STI #160
+0E5B  42 A0                        + STI #160
 0E5D  21                           + STI #33
 0E5E  A1                           + STI #161
 0E5F  83                           + STI #131
@@ -2228,7 +2228,7 @@
 0E75  AA                           + STI #170
 0E76  00                           + STI #0
                                  BYTES 33,209,37,93,233,174,206,255,170,4,240,27,146,170,130,19
-0E77  5D 21                        + STI #33
+0E77  42 21                        + STI #33
 0E79  D1                           + STI #209
 0E7A  25                           + STI #37
 0E7B  5D                           + STI #93
@@ -2251,12 +2251,12 @@
 0E8B  BD                           + STI #189
 0E8C  00                           + STI #0
                                  AT   KONS+$80
-0E8D  4D 80 07                     + LML #<KONS+$80,#>KONS+$80
+0E8D  1C 80 07                     + LML #<KONS+$80,#>KONS+$80
 0E90                             BYTES 0,0,0,34,73,125,34,204,8,170,76,182,42,25,76,72
-0E90  59 00                        + STI #0
-0E92  59 00                        + STI #0
-0E94  59 00                        + STI #0
-0E96  5D 22                        + STI #34
+0E90  44 00                        + STI #0
+0E92  44 00                        + STI #0
+0E94  44 00                        + STI #0
+0E96  42 22                        + STI #34
 0E98  49                           + STI #73
 0E99  7D                           + STI #125
 0E9A  22                           + STI #34
@@ -2287,7 +2287,7 @@
 0EB2  2A                           + STI #42
 0EB3  00                           + STI #0
                                  BYTES 16,235,111,254,17,170,76,255,42,53,36,142,76,170,26,84
-0EB4  5D 10                        + STI #16
+0EB4  42 10                        + STI #16
 0EB6  EB                           + STI #235
 0EB7  6F                           + STI #111
 0EB8  FE                           + STI #254
@@ -2310,11 +2310,11 @@
 0EC8  BB                           + STI #187
 0EC9  00                           + STI #0
                                  AT   KONS+$C0
-0ECA  4D C0 07                     + LML #<KONS+$C0,#>KONS+$C0
+0ECA  1C C0 07                     + LML #<KONS+$C0,#>KONS+$C0
 0ECD                             BYTES 0,0,128,129,128,116,104,116,122,126,113,119,124,122,120,123
-0ECD  59 00                        + STI #0
-0ECF  59 00                        + STI #0
-0ED1  5D 80                        + STI #128
+0ECD  44 00                        + STI #0
+0ECF  44 00                        + STI #0
+0ED1  42 80                        + STI #128
 0ED3  81                           + STI #129
 0ED4  80                           + STI #128
 0ED5  74                           + STI #116
@@ -2370,39 +2370,39 @@
 0F04  00                           + STI #0
                          ; The formulas. Each line is a row or a few: what it does is beside it, as Cephes has it
                                  AT   FORMS
-0F05  4D 60 5E                     + LML #<FORMS,#>FORMS
+0F05  1C 60 5E                     + LML #<FORMS,#>FORMS
                          F_RED   = HERE          ; x = x - y pi/4, in three parts so that no bit is lost; z = x^2
 0F08                             BYTES @Q_LD,S_Y,@Q_MUL,K_DP,@Q_RSB,S_X,@Q_ST,S_X
-0F08  5D 86                        + STI #@Q_LD
+0F08  42 86                        + STI #@Q_LD
 0F0A  39                           + STI #S_Y
 0F0B  C6                           + STI #@Q_MUL
 0F0C  04                           + STI #K_DP
 0F0D  07                           + STI #@Q_RSB
 0F0E  00                           + STI #S_X
-0F0F  5D A6                        + STI #@Q_ST
+0F0F  42 A6                        + STI #@Q_ST
 0F11  00                           + STI #S_X
                                  BYTES @Q_LD,S_Y,@Q_MUL,K_DP+1,@Q_RSB,S_X,@Q_ST,S_X
-0F12  5D 86                        + STI #@Q_LD
+0F12  42 86                        + STI #@Q_LD
 0F14  39                           + STI #S_Y
 0F15  C6                           + STI #@Q_MUL
 0F16  05                           + STI #K_DP+1
 0F17  07                           + STI #@Q_RSB
 0F18  00                           + STI #S_X
-0F19  5D A6                        + STI #@Q_ST
+0F19  42 A6                        + STI #@Q_ST
 0F1B  00                           + STI #S_X
                                  BYTES @Q_LD,S_Y,@Q_MUL,K_DP+2,@Q_RSB,S_X,@Q_ST,S_X
-0F1C  5D 86                        + STI #@Q_LD
+0F1C  42 86                        + STI #@Q_LD
 0F1E  39                           + STI #S_Y
 0F1F  C6                           + STI #@Q_MUL
 0F20  06                           + STI #K_DP+2
 0F21  07                           + STI #@Q_RSB
 0F22  00                           + STI #S_X
-0F23  5D A6                        + STI #@Q_ST
+0F23  42 A6                        + STI #@Q_ST
 0F25  00                           + STI #S_X
                                  BYTES @Q_MUL,S_X,@Q_ST,S_Z,@Q_END
-0F26  5D C6                        + STI #@Q_MUL
+0F26  42 C6                        + STI #@Q_MUL
 0F28  00                           + STI #S_X
-0F29  5D A6                        + STI #@Q_ST
+0F29  42 A6                        + STI #@Q_ST
 0F2B  3A                           + STI #S_Z
 0F2C  66                           + STI #@Q_END
                          F_SINP  = HERE          ; SIN x = x + x z (s0 z^2 + s1 z + s2)
@@ -2422,9 +2422,9 @@
 0F38  3A                           + STI #S_Z
 0F39  C6                           + STI #@Q_MUL
 0F3A  00                           + STI #S_X
-0F3B  5D E6                        + STI #@Q_ADD
+0F3B  42 E6                        + STI #@Q_ADD
 0F3D  00                           + STI #S_X
-0F3E  5D 66                        + STI #@Q_END
+0F3E  42 66                        + STI #@Q_END
                          F_COSP  = HERE          ; COS x = 1 - z/2 + z^2 (c0 z^2 + c1 z + c2)
                                  BYTES @Q_LD,K_COSC,@Q_MUL,S_Z,@Q_ADD,K_COSC+1,@Q_MUL,S_Z,@Q_ADD,K_COSC+2
 0F40  86                           + STI #@Q_LD
@@ -2484,9 +2484,9 @@
 0F70  3A                           + STI #S_Z
 0F71  C6                           + STI #@Q_MUL
 0F72  00                           + STI #S_X
-0F73  5D E6                        + STI #@Q_ADD
+0F73  42 E6                        + STI #@Q_ADD
 0F75  00                           + STI #S_X
-0F76  5D 66                        + STI #@Q_END
+0F76  42 66                        + STI #@Q_END
                          F_COT   = HERE          ; -1/TAN x = (z R(z) - 1) / x: R has four terms
                                  BYTES @Q_LD,K_COTC,@Q_MUL,S_Z,@Q_ADD,K_COTC+1,@Q_MUL,S_Z,@Q_ADD,K_COTC+2
 0F78  86                           + STI #@Q_LD
@@ -2510,19 +2510,19 @@
 0F89  01                           + STI #K_ONE
 0F8A  67                           + STI #@Q_DIV
 0F8B  00                           + STI #S_X
-0F8C  5D 66                        + STI #@Q_END
+0F8C  42 66                        + STI #@Q_END
                          F_ATN1  = HERE          ; above tan 3pi/8: x = -1/x, and pi/2 is to be added
                                  BYTES @Q_LD,S_X,@Q_RDV,K_ONE,@Q_RSB,K_ZERO,@Q_ST,S_X
 0F8E  86                           + STI #@Q_LD
 0F8F  00                           + STI #S_X
-0F90  5D 47                        + STI #@Q_RDV
+0F90  42 47                        + STI #@Q_RDV
 0F92  01                           + STI #K_ONE
 0F93  07                           + STI #@Q_RSB
 0F94  34                           + STI #K_ZERO
 0F95  A6                           + STI #@Q_ST
 0F96  00                           + STI #S_X
                                  BYTES @Q_LD,K_P2H,@Q_ST,S_YH,@Q_LD,K_P2L,@Q_ST,S_LO,@Q_END
-0F97  5D 86                        + STI #@Q_LD
+0F97  42 86                        + STI #@Q_LD
 0F99  32                           + STI #K_P2H
 0F9A  A6                           + STI #@Q_ST
 0F9B  3D                           + STI #S_YH
@@ -2535,20 +2535,20 @@
                                  BYTES @Q_LD,S_X,@Q_ADD,K_ONE,@Q_ST,S_Y,@Q_LD,S_X,@Q_SUB,K_ONE,@Q_DIV,S_Y,@Q_ST,S_X
 0FA1  86                           + STI #@Q_LD
 0FA2  00                           + STI #S_X
-0FA3  5D E6                        + STI #@Q_ADD
+0FA3  42 E6                        + STI #@Q_ADD
 0FA5  01                           + STI #K_ONE
 0FA6  A6                           + STI #@Q_ST
 0FA7  39                           + STI #S_Y
 0FA8  86                           + STI #@Q_LD
 0FA9  00                           + STI #S_X
-0FAA  5D 27                        + STI #@Q_SUB
+0FAA  42 27                        + STI #@Q_SUB
 0FAC  01                           + STI #K_ONE
 0FAD  67                           + STI #@Q_DIV
 0FAE  39                           + STI #S_Y
 0FAF  A6                           + STI #@Q_ST
 0FB0  00                           + STI #S_X
                                  BYTES @Q_LD,K_P4H,@Q_ST,S_YH,@Q_LD,K_P4L,@Q_ST,S_LO,@Q_END
-0FB1  5D 86                        + STI #@Q_LD
+0FB1  42 86                        + STI #@Q_LD
 0FB3  30                           + STI #K_P4H
 0FB4  A6                           + STI #@Q_ST
 0FB5  3D                           + STI #S_YH
@@ -2570,9 +2570,9 @@
                                  BYTES @Q_LD,S_X,@Q_MUL,S_X,@Q_ST,S_Z
 0FC2  86                           + STI #@Q_LD
 0FC3  00                           + STI #S_X
-0FC4  5D C6                        + STI #@Q_MUL
+0FC4  42 C6                        + STI #@Q_MUL
 0FC6  00                           + STI #S_X
-0FC7  5D A6                        + STI #@Q_ST
+0FC7  42 A6                        + STI #@Q_ST
 0FC9  3A                           + STI #S_Z
                                  BYTES @Q_LD,K_ATNC,@Q_MUL,S_Z,@Q_ADD,K_ATNC+1,@Q_MUL,S_Z,@Q_ADD,K_ATNC+2,@Q_MUL,S_Z,@Q_ADD,K_ATNC+3
 0FCA  86                           + STI #@Q_LD
@@ -2594,82 +2594,82 @@
 0FD9  3A                           + STI #S_Z
 0FDA  C6                           + STI #@Q_MUL
 0FDB  00                           + STI #S_X
-0FDC  5D E6                        + STI #@Q_ADD
+0FDC  42 E6                        + STI #@Q_ADD
 0FDE  3E                           + STI #S_LO
 0FDF  E6                           + STI #@Q_ADD
 0FE0  00                           + STI #S_X
-0FE1  5D E6                        + STI #@Q_ADD
+0FE1  42 E6                        + STI #@Q_ADD
 0FE3  3D                           + STI #S_YH
 0FE4  66                           + STI #@Q_END
                          F_LOGA  = HERE          ; x below the root of 1/2: x = 2x - 1
                                  BYTES @Q_LD,S_X,@Q_ADD,S_X,@Q_SUB,K_ONE,@Q_ST,S_X,@Q_END
 0FE5  86                           + STI #@Q_LD
 0FE6  00                           + STI #S_X
-0FE7  5D E6                        + STI #@Q_ADD
+0FE7  42 E6                        + STI #@Q_ADD
 0FE9  00                           + STI #S_X
-0FEA  5D 27                        + STI #@Q_SUB
+0FEA  42 27                        + STI #@Q_SUB
 0FEC  01                           + STI #K_ONE
 0FED  A6                           + STI #@Q_ST
 0FEE  00                           + STI #S_X
-0FEF  5D 66                        + STI #@Q_END
+0FEF  42 66                        + STI #@Q_END
                          F_LOGB  = HERE          ; or x = x - 1
                                  BYTES @Q_LD,S_X,@Q_SUB,K_ONE,@Q_ST,S_X,@Q_END
 0FF1  86                           + STI #@Q_LD
 0FF2  00                           + STI #S_X
-0FF3  5D 27                        + STI #@Q_SUB
+0FF3  42 27                        + STI #@Q_SUB
 0FF5  01                           + STI #K_ONE
 0FF6  A6                           + STI #@Q_ST
 0FF7  00                           + STI #S_X
-0FF8  5D 66                        + STI #@Q_END
+0FF8  42 66                        + STI #@Q_END
                          F_LOG   = HERE          ; LOG = x + (x z P(x) + e C2 - z/2) + e C1, with z = x^2: P has nine terms
                                  BYTES @Q_LD,S_X,@Q_MUL,S_X,@Q_ST,S_Z
 0FFA  86                           + STI #@Q_LD
 0FFB  00                           + STI #S_X
-0FFC  5D C6                        + STI #@Q_MUL
+0FFC  42 C6                        + STI #@Q_MUL
 0FFE  00                           + STI #S_X
-0FFF  5D A6                        + STI #@Q_ST
+0FFF  42 A6                        + STI #@Q_ST
 1001  3A                           + STI #S_Z
                                  BYTES @Q_LD,K_LOGC,@Q_MUL,S_X,@Q_ADD,K_LOGC+1,@Q_MUL,S_X,@Q_ADD,K_LOGC+2,@Q_MUL,S_X,@Q_ADD,K_LOGC+3
 1002  86                           + STI #@Q_LD
 1003  20                           + STI #K_LOGC
 1004  C6                           + STI #@Q_MUL
 1005  00                           + STI #S_X
-1006  5D E6                        + STI #@Q_ADD
+1006  42 E6                        + STI #@Q_ADD
 1008  21                           + STI #K_LOGC+1
 1009  C6                           + STI #@Q_MUL
 100A  00                           + STI #S_X
-100B  5D E6                        + STI #@Q_ADD
+100B  42 E6                        + STI #@Q_ADD
 100D  22                           + STI #K_LOGC+2
 100E  C6                           + STI #@Q_MUL
 100F  00                           + STI #S_X
-1010  5D E6                        + STI #@Q_ADD
+1010  42 E6                        + STI #@Q_ADD
 1012  23                           + STI #K_LOGC+3
                                  BYTES @Q_MUL,S_X,@Q_ADD,K_LOGC+4,@Q_MUL,S_X,@Q_ADD,K_LOGC+5,@Q_MUL,S_X,@Q_ADD,K_LOGC+6
 1013  C6                           + STI #@Q_MUL
 1014  00                           + STI #S_X
-1015  5D E6                        + STI #@Q_ADD
+1015  42 E6                        + STI #@Q_ADD
 1017  24                           + STI #K_LOGC+4
 1018  C6                           + STI #@Q_MUL
 1019  00                           + STI #S_X
-101A  5D E6                        + STI #@Q_ADD
+101A  42 E6                        + STI #@Q_ADD
 101C  25                           + STI #K_LOGC+5
 101D  C6                           + STI #@Q_MUL
 101E  00                           + STI #S_X
-101F  5D E6                        + STI #@Q_ADD
+101F  42 E6                        + STI #@Q_ADD
 1021  26                           + STI #K_LOGC+6
                                  BYTES @Q_MUL,S_X,@Q_ADD,K_LOGC+7,@Q_MUL,S_X,@Q_ADD,K_LOGC+8
 1022  C6                           + STI #@Q_MUL
 1023  00                           + STI #S_X
-1024  5D E6                        + STI #@Q_ADD
+1024  42 E6                        + STI #@Q_ADD
 1026  27                           + STI #K_LOGC+7
 1027  C6                           + STI #@Q_MUL
 1028  00                           + STI #S_X
-1029  5D E6                        + STI #@Q_ADD
+1029  42 E6                        + STI #@Q_ADD
 102B  28                           + STI #K_LOGC+8
                                  BYTES @Q_MUL,S_X,@Q_MUL,S_Z,@Q_ST,S_Y
 102C  C6                           + STI #@Q_MUL
 102D  00                           + STI #S_X
-102E  5D C6                        + STI #@Q_MUL
+102E  42 C6                        + STI #@Q_MUL
 1030  3A                           + STI #S_Z
 1031  A6                           + STI #@Q_ST
 1032  39                           + STI #S_Y
@@ -2691,7 +2691,7 @@
 1040  39                           + STI #S_Y
 1041  E6                           + STI #@Q_ADD
 1042  00                           + STI #S_X
-1043  5D A6                        + STI #@Q_ST
+1043  42 A6                        + STI #@Q_ST
 1045  39                           + STI #S_Y
                                  BYTES @Q_LD,S_E,@Q_MUL,K_C1,@Q_ADD,S_Y,@Q_END
 1046  86                           + STI #@Q_LD
@@ -2712,221 +2712,221 @@
 1053  A6                           + STI #@Q_ST
 1054  00                           + STI #S_X
                                  BYTES @Q_LD,S_E,@Q_MUL,K_C2,@Q_RSB,S_X,@Q_ST,S_X,@Q_MUL,S_X,@Q_ST,S_Z
-1055  5D 86                        + STI #@Q_LD
+1055  42 86                        + STI #@Q_LD
 1057  3B                           + STI #S_E
 1058  C6                           + STI #@Q_MUL
 1059  19                           + STI #K_C2
 105A  07                           + STI #@Q_RSB
 105B  00                           + STI #S_X
-105C  5D A6                        + STI #@Q_ST
+105C  42 A6                        + STI #@Q_ST
 105E  00                           + STI #S_X
-105F  5D C6                        + STI #@Q_MUL
+105F  42 C6                        + STI #@Q_MUL
 1061  00                           + STI #S_X
-1062  5D A6                        + STI #@Q_ST
+1062  42 A6                        + STI #@Q_ST
 1064  3A                           + STI #S_Z
                                  BYTES @Q_LD,K_EXPC,@Q_MUL,S_X,@Q_ADD,K_EXPC+1,@Q_MUL,S_X,@Q_ADD,K_EXPC+2,@Q_MUL,S_X,@Q_ADD,K_EXPC+3
 1065  86                           + STI #@Q_LD
 1066  1A                           + STI #K_EXPC
 1067  C6                           + STI #@Q_MUL
 1068  00                           + STI #S_X
-1069  5D E6                        + STI #@Q_ADD
+1069  42 E6                        + STI #@Q_ADD
 106B  1B                           + STI #K_EXPC+1
 106C  C6                           + STI #@Q_MUL
 106D  00                           + STI #S_X
-106E  5D E6                        + STI #@Q_ADD
+106E  42 E6                        + STI #@Q_ADD
 1070  1C                           + STI #K_EXPC+2
 1071  C6                           + STI #@Q_MUL
 1072  00                           + STI #S_X
-1073  5D E6                        + STI #@Q_ADD
+1073  42 E6                        + STI #@Q_ADD
 1075  1D                           + STI #K_EXPC+3
                                  BYTES @Q_MUL,S_X,@Q_ADD,K_EXPC+4,@Q_MUL,S_X,@Q_ADD,K_EXPC+5
 1076  C6                           + STI #@Q_MUL
 1077  00                           + STI #S_X
-1078  5D E6                        + STI #@Q_ADD
+1078  42 E6                        + STI #@Q_ADD
 107A  1E                           + STI #K_EXPC+4
 107B  C6                           + STI #@Q_MUL
 107C  00                           + STI #S_X
-107D  5D E6                        + STI #@Q_ADD
+107D  42 E6                        + STI #@Q_ADD
 107F  1F                           + STI #K_EXPC+5
                                  BYTES @Q_MUL,S_Z,@Q_ADD,S_X,@Q_ADD,K_ONE,@Q_END
 1080  C6                           + STI #@Q_MUL
 1081  3A                           + STI #S_Z
 1082  E6                           + STI #@Q_ADD
 1083  00                           + STI #S_X
-1084  59 E6                        + STI #@Q_ADD
-1086  59 01                        + STI #K_ONE
-1088  59 66                        + STI #@Q_END
-108A  63 64                      RET MKKONS
-108C  18 1A              FREAD:  LDA SI
-108E  5B 3B                      STA D3          ; (where it started)
-1090  61 88 00 00                STC MA,#0,#0
-1094  61 8A 00 00                STC ML,#0,#0
-1098  61 8D 00 00                STC DEXP,#0,#0  ; DEXP and DCNT
-109C  60 9D 00                   STC RSG,#0      ; (RSG: 1 once the point has been passed)
-109F  60 9E 01                   STC BJ,#1       ; (BJ: 0 once a digit has been seen)
-10A2  4F 1A 01           FRD1:   LML SI,#>LBUF
-10A5  10                         LDA M+
+1084  44 E6                        + STI #@Q_ADD
+1086  44 01                        + STI #K_ONE
+1088  44 66                        + STI #@Q_END
+108A  1A 64                      RET MKKONS
+108C  68 1A              FREAD:  LDA SI
+108E  50 3B                      STA D3          ; (where it started)
+1090  55 88 00 00                STC MA,#0,#0
+1094  55 8A 00 00                STC ML,#0,#0
+1098  55 8D 00 00                STC DEXP,#0,#0  ; DEXP and DCNT
+109C  54 9D 00                   STC RSG,#0      ; (RSG: 1 once the point has been passed)
+109F  54 9E 01                   STC BJ,#1       ; (BJ: 0 once a digit has been seen)
+10A2  1E 1A 01           FRD1:   LML SI,#>LBUF
+10A5  60                         LDA M+
 10A6  0E 2E                      SUB #'.'
-10A8  3B B5                      JNZ FRD2
-10AA  18 9D                      LDA RSG         ; a point. A second one ends the number
+10A8  13 B5                      JNZ FRD2
+10AA  68 9D                      LDA RSG         ; a point. A second one ends the number
 10AC  33 06 56                   JNZ FRD8
 10AF  20 9D                      INC RSG
 10B1  20 1A                      INC SI
-10B3  38 A2                      JMP FRD1
+10B3  10 A2                      JMP FRD1
 10B5  0E 02              FRD2:   SUB #'0'-'.'    ; (A is now the character - '0')
 10B7  97                         STA D
 10B8  0E 0A                      SUB #10
 10BA  35 06 56                   JNC FRD8        ; not a digit
 10BD  20 1A                      INC SI
-10BF  60 9E 00                   STC BJ,#0
-10C2  18 8E                      LDA DCNT
-10C4  3B CF                      JNZ FRD4
+10BF  54 9E 00                   STC BJ,#0
+10C2  68 8E                      LDA DCNT
+10C4  13 CF                      JNZ FRD4
 10C6  87                         LDA D
-10C7  3B CF                      JNZ FRD4
-10C9  18 9D                      LDA RSG         ; a 0 with no other digit before it: nothing goes into M, but after
-10CB  3A A2                      JZ  FRD1        ;   the point it is one more place down
-10CD  38 E1                      JMP FRD5
-10CF  18 8E              FRD4:   LDA DCNT
+10C7  13 CF                      JNZ FRD4
+10C9  68 9D                      LDA RSG         ; a 0 with no other digit before it: nothing goes into M, but after
+10CB  12 A2                      JZ  FRD1        ;   the point it is one more place down
+10CD  10 E1                      JMP FRD5
+10CF  68 8E              FRD4:   LDA DCNT
 10D1  0E 09                      SUB #9
-10D3  3D EB                      JNC FRD6        ; M has 9 digits already
+10D3  15 EB                      JNC FRD6        ; M has 9 digits already
 10D5  20 8E                      INC DCNT
-10D7  62 64 10 DD 11 A4          CALL M10        ; M = 10 M + the digit
-10DD  18 9D                      LDA RSG
-10DF  3A A2                      JZ  FRD1
-10E1  18 8D              FRD5:   LDA DEXP        ; a digit after the point: one power of ten down, as far as -128
+10D7  1D 64 10 DD 11 A4          CALL M10        ; M = 10 M + the digit
+10DD  68 9D                      LDA RSG
+10DF  12 A2                      JZ  FRD1
+10E1  68 8D              FRD5:   LDA DEXP        ; a digit after the point: one power of ten down, as far as -128
 10E3  0E 80                      SUB #$80
-10E5  3A A2                      JZ  FRD1
+10E5  12 A2                      JZ  FRD1
 10E7  21 8D                      DEC DEXP
-10E9  38 A2                      JMP FRD1
-10EB  18 9D              FRD6:   LDA RSG         ; a digit after the 9th: before the point it is one power of ten
-10ED  3B A2                      JNZ FRD1        ;   more (as far as 100), and after the point it is dropped
-10EF  18 8D                      LDA DEXP
+10E9  10 A2                      JMP FRD1
+10EB  68 9D              FRD6:   LDA RSG         ; a digit after the 9th: before the point it is one power of ten
+10ED  13 A2                      JNZ FRD1        ;   more (as far as 100), and after the point it is dropped
+10EF  68 8D                      LDA DEXP
 10F1  0E 64                      SUB #100
-10F3  3A A2                      JZ  FRD1
+10F3  12 A2                      JZ  FRD1
 10F5  20 8D                      INC DEXP
-10F7  38 A2                      JMP FRD1
-10F9  4F 1A 01           FRD9:   LML SI,#>LBUF   ; Then an E? It is part of the number only if a digit comes after it,
-10FC  10                         LDA M+          ;   or a sign and a digit
+10F7  10 A2                      JMP FRD1
+10F9  1E 1A 01           FRD9:   LML SI,#>LBUF   ; Then an E? It is part of the number only if a digit comes after it,
+10FC  60                         LDA M+          ;   or a sign and a digit
 10FD  0E 45                      SUB #'E'
-10FF  3B 70                      JNZ FRD20
-1101  60 8C 01                   STC FCNT,#1     ; FCNT: 1 for +, 0 for -
-1104  60 8F 01                   STC BI,#1       ; BI: how far after SI the first digit is
-1107  18 1A                      LDA SI          ; the character after the E
+10FF  13 70                      JNZ FRD20
+1101  54 8C 01                   STC FCNT,#1     ; FCNT: 1 for +, 0 for -
+1104  54 8F 01                   STC BI,#1       ; BI: how far after SI the first digit is
+1107  68 1A                      LDA SI          ; the character after the E
 1109  0C 01                      ADD #1
-110B  4C 01                      LML A,#>LBUF
-110D  10                         LDA M+
+110B  5C 01                      LML A,#>LBUF
+110D  60                         LDA M+
 110E  0E 2B                      SUB #'+'
-1110  3A 19                      JZ  FRD10
+1110  12 19                      JZ  FRD10
 1112  0E 02                      SUB #'-'-'+'
-1114  3B 1B                      JNZ FRD11
-1116  60 8C 00                   STC FCNT,#0
+1114  13 1B                      JNZ FRD11
+1116  54 8C 00                   STC FCNT,#0
 1119  20 8F              FRD10:  INC BI          ; a sign: the digit is one further on
-111B  18 1A              FRD11:  LDA SI
-111D  1C 8F                      ADD BI
-111F  4C 01                      LML A,#>LBUF
-1121  10                         LDA M+
+111B  68 1A              FRD11:  LDA SI
+111D  6C 8F                      ADD BI
+111F  5C 01                      LML A,#>LBUF
+1121  60                         LDA M+
 1122  0E 30                      SUB #'0'
 1124  0E 0A                      SUB #10
-1126  3D 70                      JNC FRD20       ; no digit: the E is not part of the number
-1128  18 8F                      LDA BI          ; SI moves to the digit
+1126  15 70                      JNC FRD20       ; no digit: the E is not part of the number
+1128  68 8F                      LDA BI          ; SI moves to the digit
 112A  24 1A                      ADDS SI
-112C  60 8F 00                   STC BI,#0       ; BI = the E's number, no more than 99
-112F  4F 1A 01           FRD15:  LML SI,#>LBUF
-1132  10                         LDA M+
+112C  54 8F 00                   STC BI,#0       ; BI = the E's number, no more than 99
+112F  1E 1A 01           FRD15:  LML SI,#>LBUF
+1132  60                         LDA M+
 1133  0E 30                      SUB #'0'
 1135  97                         STA D
 1136  0E 0A                      SUB #10
-1138  3D 4F                      JNC FRD17       ; not a digit: the number ends
+1138  15 4F                      JNC FRD17       ; not a digit: the number ends
 113A  20 1A                      INC SI
-113C  18 8F                      LDA BI
+113C  68 8F                      LDA BI
 113E  0E 0A                      SUB #10
-1140  3D 2F                      JNC FRD15       ; 10 or more already: the next digit would make it 100 or more
-1142  18 8F                      LDA BI          ; BI = 10 BI + the digit: (4 BI + BI) x 2 + the digit
+1140  15 2F                      JNC FRD15       ; 10 or more already: the next digit would make it 100 or more
+1142  68 8F                      LDA BI          ; BI = 10 BI + the digit: (4 BI + BI) x 2 + the digit
 1144  04                         ADD A
 1145  04                         ADD A
-1146  1C 8F                      ADD BI
+1146  6C 8F                      ADD BI
 1148  04                         ADD A
-1149  1C 07                      ADD D
-114B  5B 8F                      STA BI
-114D  38 2F                      JMP FRD15
-114F  18 8C              FRD17:  LDA FCNT        ; DEXP = DEXP + BI, or - BI. DEXP is from -128 to 100 and BI from 0
-1151  3A 60                      JZ  FRD18       ;   to 99, so the answer can be too big for a byte: then it is
-1153  18 8D                      LDA DEXP        ;   127 or -128, which makes the number too big (?OV) or 0, as it is
+1149  6C 07                      ADD D
+114B  50 8F                      STA BI
+114D  10 2F                      JMP FRD15
+114F  68 8C              FRD17:  LDA FCNT        ; DEXP = DEXP + BI, or - BI. DEXP is from -128 to 100 and BI from 0
+1151  12 60                      JZ  FRD18       ;   to 99, so the answer can be too big for a byte: then it is
+1153  68 8D                      LDA DEXP        ;   127 or -128, which makes the number too big (?OV) or 0, as it is
 1155  36 06 E1                   JN  FRD171
-1158  1C 8F                      ADD BI
-115A  3F 6E                      JNN FRD19
+1158  6C 8F                      ADD BI
+115A  17 6E                      JNN FRD19
 115C  08 7F                      LDA #127
-115E  38 6E                      JMP FRD19
-1160  18 8D              FRD18:  LDA DEXP
-1162  3F 6C                      JNN FRD181
-1164  1E 8F                      SUB BI
-1166  3E 6E                      JN  FRD19
+115E  10 6E                      JMP FRD19
+1160  68 8D              FRD18:  LDA DEXP
+1162  17 6C                      JNN FRD181
+1164  6E 8F                      SUB BI
+1166  16 6E                      JN  FRD19
 1168  08 80                      LDA #$80
-116A  38 6E                      JMP FRD19
-116C  1E 8F              FRD181: SUB BI
-116E  5B 8D              FRD19:  STA DEXP
-1170  18 8B              FRD20:  LDA MH          ; Now T = M, rounded to 24 bits: as a decimal number with 32 bits of
-1172  5B 5A                      STA FA2         ;   mantissa it is 0.M x 2^32, and FPACK rounds it. (0 comes out 0)
-1174  18 8A                      LDA ML
-1176  5B 5B                      STA FA1
-1178  18 89                      LDA MB
-117A  5B 5C                      STA FA0
-117C  18 88                      LDA MA
-117E  5B 5D                      STA FAG
-1180  60 5E 00                   STC FAK,#0
-1183  60 57 00                   STC FAS,#0
-1186  61 58 A0 00                STC FAE,#160,#0
-118A  62 64 11 90 00 E5          CALL FPACK
-1190  18 38                      LDA TE
-1192  3A A0                      JZ  FRD21       ; 0 stays 0
-1194  62 68 11 9A 0C 56          CALL SCALE      ; and times 10^DEXP
-119A  62 6A 11 A0 0A 17          CALL MKWHOLE
+116A  10 6E                      JMP FRD19
+116C  6E 8F              FRD181: SUB BI
+116E  50 8D              FRD19:  STA DEXP
+1170  68 8B              FRD20:  LDA MH          ; Now T = M, rounded to 24 bits: as a decimal number with 32 bits of
+1172  50 5A                      STA FA2         ;   mantissa it is 0.M x 2^32, and FPACK rounds it. (0 comes out 0)
+1174  68 8A                      LDA ML
+1176  50 5B                      STA FA1
+1178  68 89                      LDA MB
+117A  50 5C                      STA FA0
+117C  68 88                      LDA MA
+117E  50 5D                      STA FAG
+1180  54 5E 00                   STC FAK,#0
+1183  54 57 00                   STC FAS,#0
+1186  55 58 A0 00                STC FAE,#160,#0
+118A  1D 64 11 90 00 E5          CALL FPACK
+1190  68 38                      LDA TE
+1192  12 A0                      JZ  FRD21       ; 0 stays 0
+1194  1D 68 11 9A 0C 56          CALL SCALE      ; and times 10^DEXP
+119A  1D 6A 11 A0 0A 17          CALL MKWHOLE
 11A0  08 00              FRD21:  LDA #0
-11A2  63 66                      RET FREAD
-11A4  18 88              M10:    LDA MA          ; P = 2 M
+11A2  1A 66                      RET FREAD
+11A4  68 88              M10:    LDA MA          ; P = 2 M
 11A6  04                         ADD A
-11A7  5B 82                      STA P0
-11A9  18 89                      LDA MB
+11A7  50 82                      STA P0
+11A9  68 89                      LDA MB
 11AB  05                         ADC A
-11AC  5B 83                      STA P1
-11AE  18 8A                      LDA ML
+11AC  50 83                      STA P1
+11AE  68 8A                      LDA ML
 11B0  05                         ADC A
-11B1  5B 84                      STA P2
-11B3  18 8B                      LDA MH
+11B1  50 84                      STA P2
+11B3  68 8B                      LDA MH
 11B5  05                         ADC A
-11B6  5B 85                      STA P3
+11B6  50 85                      STA P3
 11B8                             SHL P0          ; P = 4 M
-11B8  18 82                        + LDA P0
-11BA  2C                           + ADDS M+
+11B8  68 82                        + LDA P0
+11BA  3C                           + ADDS M+
 11BB                             ROL P1
-11BB  18 83                        + LDA P1
-11BD  2D                           + ADCS M+
+11BB  68 83                        + LDA P1
+11BD  3D                           + ADCS M+
 11BE                             ROL P2
-11BE  18 84                        + LDA P2
-11C0  2D                           + ADCS M+
+11BE  68 84                        + LDA P2
+11C0  3D                           + ADCS M+
 11C1                             ROL P3
-11C1  18 85                        + LDA P3
-11C3  2D                           + ADCS M+
-11C4  18 82                      LDA P0          ; M = M + P: 5 M
+11C1  68 85                        + LDA P3
+11C3  3D                           + ADCS M+
+11C4  68 82                      LDA P0          ; M = M + P: 5 M
 11C6  24 88                      ADDS MA
-11C8  18 83                      LDA P1
+11C8  68 83                      LDA P1
 11CA  25 89                      ADCS MB
-11CC  18 84                      LDA P2
+11CC  68 84                      LDA P2
 11CE  25 8A                      ADCS ML
-11D0  18 85                      LDA P3
+11D0  68 85                      LDA P3
 11D2  25 8B                      ADCS MH
 11D4                             SHL MA          ; M = 2 M + D
-11D4  18 88                        + LDA MA
-11D6  2C                           + ADDS M+
+11D4  68 88                        + LDA MA
+11D6  3C                           + ADDS M+
 11D7                             ROL MB
-11D7  18 89                        + LDA MB
-11D9  2D                           + ADCS M+
+11D7  68 89                        + LDA MB
+11D9  3D                           + ADCS M+
 11DA                             ROL ML
-11DA  18 8A                        + LDA ML
-11DC  2D                           + ADCS M+
+11DA  68 8A                        + LDA ML
+11DC  3D                           + ADCS M+
 11DD                             ROL MH
-11DD  18 8B                        + LDA MH
-11DF  2D                           + ADCS M+
+11DD  68 8B                        + LDA MH
+11DF  3D                           + ADCS M+
 11E0  87                         LDA D
 11E1  24 88                      ADDS MA
 11E3  08 00                      LDA #0
@@ -2935,312 +2935,312 @@
 11E9  25 8A                      ADCS ML
 11EB  08 00                      LDA #0
 11ED  25 8B                      ADCS MH
-11EF  63 64                      RET M10
-11F1  18 37              NUMTXT: LDA TX          ; the size
+11EF  1A 64                      RET M10
+11F1  68 37              NUMTXT: LDA TX          ; the size
 11F3  09 7F                      AND #$7F
-11F5  58                         STA M+
-11F6  60 9D 00                   STC RSG,#0      ; RSG: what to add to k at the end
-11F9  18 38                      LDA TE
+11F5  41                         STA M+
+11F6  54 9D 00                   STC RSG,#0      ; RSG: what to add to k at the end
+11F9  68 38                      LDA TE
 11FB  0E 20                      SUB #32
 11FD  35 12 11                   JNC NT1
 1200  08 26                      LDA #38         ; under 2^-96: times 10^38 first
-1202  62 64 12 08 06 DB          CALL KT/TENT
-1208  62 6A 12 0E 02 A9          CALL FMUL
-120E  60 9D DA                   STC RSG,#-38+256
+1202  1D 64 12 08 06 DB          CALL KT/TENT
+1208  1D 6A 12 0E 02 A9          CALL FMUL
+120E  54 9D DA                   STC RSG,#-38+256
 1211  80                 NT1:    LDA TL          ; keep x in M
-1212  5B 88                      STA MA
+1212  50 88                      STA MA
 1214  81                         LDA TH
-1215  5B 89                      STA MB
-1217  18 37                      LDA TX
-1219  5B 8A                      STA ML
-121B  18 38                      LDA TE
-121D  5B 8B                      STA MH
+1215  50 89                      STA MB
+1217  68 37                      LDA TX
+1219  50 8A                      STA ML
+121B  68 38                      LDA TE
+121D  50 8B                      STA MH
 121F  0E 01                      SUB #1          ; Guess k: with u = E-1, k = (77 u + 384) / 256 - 39. u x 77 is
-1221  5B 3B                      STA D3          ;   ((u x 8 + u) x 2 + u) x 4 + u, in D4:D3
-1223  5B 8F                      STA BI
-1225  60 3C 00                   STC D4,#0
-1228  60 8C 03                   STC FCNT,#3
+1221  50 3B                      STA D3          ;   ((u x 8 + u) x 2 + u) x 4 + u, in D4:D3
+1223  50 8F                      STA BI
+1225  54 3C 00                   STC D4,#0
+1228  54 8C 03                   STC FCNT,#3
 122B                     NT2:    SHL D3          ; x 8
-122B  18 3B                        + LDA D3
-122D  2C                           + ADDS M+
+122B  68 3B                        + LDA D3
+122D  3C                           + ADDS M+
 122E                             ROL D4
-122E  18 3C                        + LDA D4
-1230  2D                           + ADCS M+
+122E  68 3C                        + LDA D4
+1230  3D                           + ADCS M+
 1231  21 8C                      DEC FCNT
-1233  3B 2B                      JNZ NT2
-1235  62 64 12 3B 14 C3          CALL NTADU      ; + u
-123B  62 64 12 41 06 9E          CALL NTDBL      ; x 2
-1241  62 64 12 47 14 C3          CALL NTADU      ; + u
-1247  62 64 12 4D 06 9E          CALL NTDBL      ; x 4
-124D  62 64 12 53 06 9E          CALL NTDBL
-1253  62 64 12 59 14 C3          CALL NTADU      ; + u
-1259  18 3B                      LDA D3          ; + 384
+1233  13 2B                      JNZ NT2
+1235  1D 64 12 3B 14 C3          CALL NTADU      ; + u
+123B  1D 64 12 41 06 9E          CALL NTDBL      ; x 2
+1241  1D 64 12 47 14 C3          CALL NTADU      ; + u
+1247  1D 64 12 4D 06 9E          CALL NTDBL      ; x 4
+124D  1D 64 12 53 06 9E          CALL NTDBL
+1253  1D 64 12 59 14 C3          CALL NTADU      ; + u
+1259  68 3B                      LDA D3          ; + 384
 125B  0C 80                      ADD #$80
-125D  18 3C                      LDA D4
+125D  68 3C                      LDA D4
 125F  0D 01                      ADC #1
 1261  0E 27                      SUB #39
-1263  5B 8D                      STA DEXP        ; k
-1265  18 88              NT3:    LDA MA          ; T = x
+1263  50 8D                      STA DEXP        ; k
+1265  68 88              NT3:    LDA MA          ; T = x
 1267  90                         STA TL
-1268  18 89                      LDA MB
+1268  68 89                      LDA MB
 126A  91                         STA TH
-126B  18 8A                      LDA ML
-126D  5B 37                      STA TX
-126F  18 8B                      LDA MH
-1271  5B 38                      STA TE
+126B  68 8A                      LDA ML
+126D  50 37                      STA TX
+126F  68 8B                      LDA MH
+1271  50 38                      STA TE
 1273  08 06                      LDA #6          ; times 10^(6-k)
-1275  1E 8D                      SUB DEXP
-1277  3E 87                      JN  NT4
-1279  62 64 12 7F 06 DB          CALL KT/TENT
-127F  62 6A 12 85 02 A9          CALL FMUL
-1285  38 98                      JMP NT5
+1275  6E 8D                      SUB DEXP
+1277  16 87                      JN  NT4
+1279  1D 64 12 7F 06 DB          CALL KT/TENT
+127F  1D 6A 12 85 02 A9          CALL FMUL
+1285  10 98                      JMP NT5
 1287  97                 NT4:    STA D           ; (or divided by 10^(k-6))
 1288  08 00                      LDA #0
-128A  1E 07                      SUB D
-128C  62 64 12 92 06 DB          CALL KT/TENT
-1292  62 6A 12 98 03 58          CALL FDIV
-1298  62 64 12 9E 00 71  NT5:    CALL UNPT       ; Round it to a whole number, N in FB2 FB1 FB0. Its mantissa is a
-129E  18 60                      LDA FBE         ;   whole number of 24 bits, and the number is that x 2^(E-152): so
+128A  6E 07                      SUB D
+128C  1D 64 12 92 06 DB          CALL KT/TENT
+1292  1D 6A 12 98 03 58          CALL FDIV
+1298  1D 64 12 9E 00 71  NT5:    CALL UNPT       ; Round it to a whole number, N in FB2 FB1 FB0. Its mantissa is a
+129E  68 60                      LDA FBE         ;   whole number of 24 bits, and the number is that x 2^(E-152): so
 12A0  0E 98                      SUB #152        ;   it moves down 152-E bits, and the last bit out says whether to
-12A2  3C A8                      JC  NT6         ;   round up. (E is 152 or more: N is 2^23 or more, far too big)
+12A2  14 A8                      JC  NT6         ;   round up. (E is 152 or more: N is 2^23 or more, far too big)
 12A4  20 8D                      INC DEXP
-12A6  38 65                      JMP NT3
+12A6  10 65                      JMP NT3
 12A8  08 98              NT6:    LDA #152
-12AA  1E 60                      SUB FBE
-12AC  5B 8C                      STA FCNT
+12AA  6E 60                      SUB FBE
+12AC  50 8C                      STA FCNT
 12AE                     NT7:    SHR0 FB2
-12AE  18 61                        + LDA FB2
+12AE  68 61                        + LDA FB2
 12B0  0C 00                        + ADD #0
 12B2  00                           + SHR A
-12B3  58                           + STA M+
+12B3  41                           + STA M+
 12B4                             ROR FB1
-12B4  18 62                        + LDA FB1
+12B4  68 62                        + LDA FB1
 12B6  00                           + SHR A
-12B7  58                           + STA M+
+12B7  41                           + STA M+
 12B8                             ROR FB0
-12B8  18 63                        + LDA FB0
+12B8  68 63                        + LDA FB0
 12BA  00                           + SHR A
-12BB  58                           + STA M+
+12BB  41                           + STA M+
 12BC  21 8C                      DEC FCNT        ; (DEC leaves the carry as it is)
-12BE  3B AE                      JNZ NT7
+12BE  13 AE                      JNZ NT7
 12C0  08 00                      LDA #0          ; + the last bit out
 12C2  25 63                      ADCS FB0
 12C4  08 00                      LDA #0
 12C6  25 62                      ADCS FB1
 12C8  08 00                      LDA #0
 12CA  25 61                      ADCS FB2
-12CC  18 63                      LDA FB0         ; N less than 100000: k was one too big
+12CC  68 63                      LDA FB0         ; N less than 100000: k was one too big
 12CE  0E A0                      SUB #$A0
-12D0  18 62                      LDA FB1
+12D0  68 62                      LDA FB1
 12D2  0F 86                      SBB #$86
-12D4  18 61                      LDA FB2
+12D4  68 61                      LDA FB2
 12D6  0F 01                      SBB #$01
-12D8  3D DE                      JNC NT8
+12D8  15 DE                      JNC NT8
 12DA  21 8D                      DEC DEXP
-12DC  38 65                      JMP NT3
-12DE  18 63              NT8:    LDA FB0         ; N more than 1000000: k was one too small
+12DC  10 65                      JMP NT3
+12DE  68 63              NT8:    LDA FB0         ; N more than 1000000: k was one too small
 12E0  0E 41                      SUB #$41
-12E2  18 62                      LDA FB1
+12E2  68 62                      LDA FB1
 12E4  0F 42                      SBB #$42
-12E6  18 61                      LDA FB2
+12E6  68 61                      LDA FB2
 12E8  0F 0F                      SBB #$0F
-12EA  3C F0                      JC  NT9
+12EA  14 F0                      JC  NT9
 12EC  20 8D                      INC DEXP
-12EE  38 65                      JMP NT3
-12F0  18 63              NT9:    LDA FB0         ; N just 1000000: it is 100000, and k one more
+12EE  10 65                      JMP NT3
+12F0  68 63              NT9:    LDA FB0         ; N just 1000000: it is 100000, and k one more
 12F2  0B 40                      XOR #$40
 12F4  33 13 0D                   JNZ NT10
-12F7  18 62                      LDA FB1
+12F7  68 62                      LDA FB1
 12F9  0B 42                      XOR #$42
 12FB  33 13 0D                   JNZ NT10
-12FE  18 61                      LDA FB2
+12FE  68 61                      LDA FB2
 1300  0B 0F                      XOR #$0F
-1302  3B 0D                      JNZ NT10
-1304  61 61 01 86                STC FB2,#$01,#$86
-1308  60 63 A0                   STC FB0,#$A0
+1302  13 0D                      JNZ NT10
+1304  55 61 01 86                STC FB2,#$01,#$86
+1308  54 63 A0                   STC FB0,#$A0
 130B  20 8D                      INC DEXP
-130D  18 9D              NT10:   LDA RSG         ; k as it is for x itself
+130D  68 9D              NT10:   LDA RSG         ; k as it is for x itself
 130F  24 8D                      ADDS DEXP
-1311  62 64 13 AF 13 17          CALL NTTAKE,NT17
-1317  61 82 30 30        NTTAKE: STC P0,#'0',#'0' ; The six digits, into P0 to P5: each starts as a 0, and counts how
-131B  61 84 30 30                STC P2,#'0',#'0' ;   often its power of ten goes into N
-131F  60 86 30                   STC P4,#'0'
-1322  18 63              NT11:   LDA FB0                   ; 100000, which is $0186A0
+1311  1D 64 13 AF 13 17          CALL NTTAKE,NT17
+1317  55 82 30 30        NTTAKE: STC P0,#'0',#'0' ; The six digits, into P0 to P5: each starts as a 0, and counts how
+131B  55 84 30 30                STC P2,#'0',#'0' ;   often its power of ten goes into N
+131F  54 86 30                   STC P4,#'0'
+1322  68 63              NT11:   LDA FB0                   ; 100000, which is $0186A0
 1324  0E A0                      SUB #$A0
-1326  5B 3B                      STA D3
-1328  18 62                      LDA FB1
+1326  50 3B                      STA D3
+1328  68 62                      LDA FB1
 132A  0F 86                      SBB #$86
-132C  5B 3C                      STA D4
-132E  18 61                      LDA FB2
+132C  50 3C                      STA D4
+132E  68 61                      LDA FB2
 1330  0F 01                      SBB #$01
-1332  3C 42                      JC  NT12
-1334  5B 61                      STA FB2
-1336  18 3C                      LDA D4
-1338  5B 62                      STA FB1
-133A  18 3B                      LDA D3
-133C  5B 63                      STA FB0
+1332  14 42                      JC  NT12
+1334  50 61                      STA FB2
+1336  68 3C                      LDA D4
+1338  50 62                      STA FB1
+133A  68 3B                      LDA D3
+133C  50 63                      STA FB0
 133E  20 82                      INC P0
-1340  38 22                      JMP NT11
+1340  10 22                      JMP NT11
 1342                     NT12:   TAKEF 10000,NT13
-1342  18 63                        + LDA FB0
+1342  68 63                        + LDA FB0
 1344  0E 10                        + SUB #<10000
-1346  5B 3B                        + STA D3
-1348  18 62                        + LDA FB1
+1346  50 3B                        + STA D3
+1348  68 62                        + LDA FB1
 134A  0F 27                        + SBB #>10000
-134C  5B 3C                        + STA D4
-134E  18 61                        + LDA FB2
+134C  50 3C                        + STA D4
+134E  68 61                        + LDA FB2
 1350  0F 00                        + SBB #0
-1352  3C 62                        + JC NT13
-1354  5B 61                        + STA FB2
-1356  18 3C                        + LDA D4
-1358  5B 62                        + STA FB1
-135A  18 3B                        + LDA D3
-135C  5B 63                        + STA FB0
+1352  14 62                        + JC NT13
+1354  50 61                        + STA FB2
+1356  68 3C                        + LDA D4
+1358  50 62                        + STA FB1
+135A  68 3B                        + LDA D3
+135C  50 63                        + STA FB0
 135E  20 83                      INC P1
-1360  38 42                      JMP NT12
+1360  10 42                      JMP NT12
 1362                     NT13:   TAKEF 1000,NT14
-1362  18 63                        + LDA FB0
+1362  68 63                        + LDA FB0
 1364  0E E8                        + SUB #<1000
-1366  5B 3B                        + STA D3
-1368  18 62                        + LDA FB1
+1366  50 3B                        + STA D3
+1368  68 62                        + LDA FB1
 136A  0F 03                        + SBB #>1000
-136C  5B 3C                        + STA D4
-136E  18 61                        + LDA FB2
+136C  50 3C                        + STA D4
+136E  68 61                        + LDA FB2
 1370  0F 00                        + SBB #0
-1372  3C 82                        + JC NT14
-1374  5B 61                        + STA FB2
-1376  18 3C                        + LDA D4
-1378  5B 62                        + STA FB1
-137A  18 3B                        + LDA D3
-137C  5B 63                        + STA FB0
+1372  14 82                        + JC NT14
+1374  50 61                        + STA FB2
+1376  68 3C                        + LDA D4
+1378  50 62                        + STA FB1
+137A  68 3B                        + LDA D3
+137C  50 63                        + STA FB0
 137E  20 84                      INC P2
-1380  38 62                      JMP NT13
+1380  10 62                      JMP NT13
 1382                     NT14:   TAKEF 100,NT15
-1382  18 63                        + LDA FB0
+1382  68 63                        + LDA FB0
 1384  0E 64                        + SUB #<100
-1386  5B 3B                        + STA D3
-1388  18 62                        + LDA FB1
+1386  50 3B                        + STA D3
+1388  68 62                        + LDA FB1
 138A  0F 00                        + SBB #>100
-138C  5B 3C                        + STA D4
-138E  18 61                        + LDA FB2
+138C  50 3C                        + STA D4
+138E  68 61                        + LDA FB2
 1390  0F 00                        + SBB #0
-1392  3C A2                        + JC NT15
-1394  5B 61                        + STA FB2
-1396  18 3C                        + LDA D4
-1398  5B 62                        + STA FB1
-139A  18 3B                        + LDA D3
-139C  5B 63                        + STA FB0
+1392  14 A2                        + JC NT15
+1394  50 61                        + STA FB2
+1396  68 3C                        + LDA D4
+1398  50 62                        + STA FB1
+139A  68 3B                        + LDA D3
+139C  50 63                        + STA FB0
 139E  20 85                      INC P3
-13A0  38 82                      JMP NT14
-13A2  18 63              NT15:   LDA FB0                   ; 10
+13A0  10 82                      JMP NT14
+13A2  68 63              NT15:   LDA FB0                   ; 10
 13A4  0E 0A                      SUB #10
 13A6  34 06 95                   JC  NT16
-13A9  5B 63                      STA FB0
+13A9  50 63                      STA FB0
 13AB  20 86                      INC P4
-13AD  38 A2                      JMP NT15
-13AF  4B 8E              NT17:   LML DCNT        ; DCNT: where the last digit is that is not a 0
-13B1  10                         LDA M+
+13AD  10 A2                      JMP NT15
+13AF  57 8E              NT17:   LML DCNT        ; DCNT: where the last digit is that is not a 0
+13B1  60                         LDA M+
 13B2  0E 30                      SUB #'0'
-13B4  3B BA                      JNZ NT18
+13B4  13 BA                      JNZ NT18
 13B6  21 8E                      DEC DCNT
-13B8  38 AF                      JMP NT17        ; (P0 is never 0)
-13BA  60 35 9C           NT18:   STC BP,#BUFEND  ; Now the text, from its end back
-13BD  18 8D                      LDA DEXP        ; k from -1 to 6: written plainly
+13B8  10 AF                      JMP NT17        ; (P0 is never 0)
+13BA  54 35 9C           NT18:   STC BP,#BUFEND  ; Now the text, from its end back
+13BD  68 8D                      LDA DEXP        ; k from -1 to 6: written plainly
 13BF  0C 01                      ADD #1
 13C1  36 14 34                   JN  NTE
 13C4  0E 08                      SUB #8
 13C6  37 14 34                   JNN NTE
-13C9  18 8E                      LDA DCNT        ; how many digits: DCNT - P0 + 1
+13C9  68 8E                      LDA DCNT        ; how many digits: DCNT - P0 + 1
 13CB  0E 81                      SUB #P0-1
-13CD  5B 3B                      STA D3
-13CF  18 8D                      LDA DEXP        ; k - that: 0 or more, and there are that many 0s after them
-13D1  1E 3B                      SUB D3
-13D3  3E E2                      JN  NT20
-13D5  5B 8F                      STA BI
-13D7  62 68 13 DD 14 B1          CALL NTZER
-13DD  18 8E                      LDA DCNT
+13CD  50 3B                      STA D3
+13CF  68 8D                      LDA DEXP        ; k - that: 0 or more, and there are that many 0s after them
+13D1  6E 3B                      SUB D3
+13D3  16 E2                      JN  NT20
+13D5  50 8F                      STA BI
+13D7  1D 68 13 DD 14 B1          CALL NTZER
+13DD  68 8E                      LDA DCNT
 13DF  30 14 04                   JMP NT21
-13E2  18 8D              NT20:   LDA DEXP        ; k from 1: the digits after the point, the point, then those before
+13E2  68 8D              NT20:   LDA DEXP        ; k from 1: the digits after the point, the point, then those before
 13E4  32 14 11                   JZ  NT22
 13E7  36 14 11                   JN  NT22
 13EA  0C 82                      ADD #P0
-13EC  5B 8C                      STA FCNT
-13EE  18 8E                      LDA DCNT
-13F0  5B 9E                      STA BJ
-13F2  62 68 13 F8 14 9C          CALL NTDGS
+13EC  50 8C                      STA FCNT
+13EE  68 8E                      LDA DCNT
+13F0  50 9E                      STA BJ
+13F2  1D 68 13 F8 14 9C          CALL NTDGS
 13F8  08 2E                      LDA #'.'
-13FA  62 64 14 00 07 1E          CALL NTPUT
-1400  18 8D                      LDA DEXP
+13FA  1D 64 14 00 07 1E          CALL NTPUT
+1400  68 8D                      LDA DEXP
 1402  0C 81                      ADD #P0-1
-1404  5B 9E              NT21:   STA BJ
-1406  60 8C 82                   STC FCNT,#P0
-1409  62 68 14 0F 14 9C          CALL NTDGS
-140F  63 66                      RET NUMTXT
-1411  18 8E              NT22:   LDA DCNT        ; k 0 or -1: the digits, -k 0s, and the point
-1413  5B 9E                      STA BJ
-1415  60 8C 82                   STC FCNT,#P0
-1418  62 68 14 1E 14 9C          CALL NTDGS
+1404  50 9E              NT21:   STA BJ
+1406  54 8C 82                   STC FCNT,#P0
+1409  1D 68 14 0F 14 9C          CALL NTDGS
+140F  1A 66                      RET NUMTXT
+1411  68 8E              NT22:   LDA DCNT        ; k 0 or -1: the digits, -k 0s, and the point
+1413  50 9E                      STA BJ
+1415  54 8C 82                   STC FCNT,#P0
+1418  1D 68 14 1E 14 9C          CALL NTDGS
 141E  08 00                      LDA #0
-1420  1E 8D                      SUB DEXP
-1422  5B 8F                      STA BI
-1424  62 68 14 2A 14 B1          CALL NTZER
+1420  6E 8D                      SUB DEXP
+1422  50 8F                      STA BI
+1424  1D 68 14 2A 14 B1          CALL NTZER
 142A  08 2E                      LDA #'.'
-142C  62 64 14 32 07 1E          CALL NTPUT
-1432  63 66                      RET NUMTXT
-1434  18 8D              NTE:    LDA DEXP        ; d1.d2d3E+nn, nn = k-1: its two digits first
+142C  1D 64 14 32 07 1E          CALL NTPUT
+1432  1A 66                      RET NUMTXT
+1434  68 8D              NTE:    LDA DEXP        ; d1.d2d3E+nn, nn = k-1: its two digits first
 1436  0E 01                      SUB #1
-1438  5B 3B                      STA D3
-143A  60 3C 2B                   STC D4,#'+'
-143D  3F 46                      JNN NTE1
-143F  60 3C 2D                   STC D4,#'-'
+1438  50 3B                      STA D3
+143A  54 3C 2B                   STC D4,#'+'
+143D  17 46                      JNN NTE1
+143F  54 3C 2D                   STC D4,#'-'
 1442  08 00                      LDA #0
 1444  26 3B                      SUBS D3
-1446  60 8F 30           NTE1:   STC BI,#'0'     ; BI: the tens
-1449  18 3B              NTE2:   LDA D3
+1446  54 8F 30           NTE1:   STC BI,#'0'     ; BI: the tens
+1449  68 3B              NTE2:   LDA D3
 144B  0E 0A                      SUB #10
-144D  3C 55                      JC  NTE3
-144F  5B 3B                      STA D3
+144D  14 55                      JC  NTE3
+144F  50 3B                      STA D3
 1451  20 8F                      INC BI
-1453  38 49                      JMP NTE2
-1455  18 3B              NTE3:   LDA D3
+1453  10 49                      JMP NTE2
+1455  68 3B              NTE3:   LDA D3
 1457  0C 30                      ADD #'0'
-1459  62 64 14 5F 07 1E          CALL NTPUT
-145F  18 8F                      LDA BI
-1461  62 64 14 67 07 1E          CALL NTPUT
-1467  18 3C                      LDA D4
-1469  62 64 14 6F 07 1E          CALL NTPUT
+1459  1D 64 14 5F 07 1E          CALL NTPUT
+145F  68 8F                      LDA BI
+1461  1D 64 14 67 07 1E          CALL NTPUT
+1467  68 3C                      LDA D4
+1469  1D 64 14 6F 07 1E          CALL NTPUT
 146F  08 45                      LDA #'E'
-1471  62 64 14 77 07 1E          CALL NTPUT
-1477  18 8E                      LDA DCNT        ; the digits after the first, and the point, if there are any
+1471  1D 64 14 77 07 1E          CALL NTPUT
+1477  68 8E                      LDA DCNT        ; the digits after the first, and the point, if there are any
 1479  0E 82                      SUB #P0
-147B  3A 92                      JZ  NTE4
-147D  18 8E                      LDA DCNT
-147F  5B 9E                      STA BJ
-1481  60 8C 83                   STC FCNT,#P1
-1484  62 68 14 8A 14 9C          CALL NTDGS
+147B  12 92                      JZ  NTE4
+147D  68 8E                      LDA DCNT
+147F  50 9E                      STA BJ
+1481  54 8C 83                   STC FCNT,#P1
+1484  1D 68 14 8A 14 9C          CALL NTDGS
 148A  08 2E                      LDA #'.'
-148C  62 64 14 92 07 1E          CALL NTPUT
-1492  18 82              NTE4:   LDA P0
-1494  62 64 14 9A 07 1E          CALL NTPUT
-149A  63 66                      RET NUMTXT
-149C  4B 9E              NTDGS:  LML BJ
-149E  10                         LDA M+
-149F  62 64 14 A5 07 1E          CALL NTPUT
-14A5  18 9E                      LDA BJ
-14A7  1E 8C                      SUB FCNT
-14A9  3A AF                      JZ  NTDG9
+148C  1D 64 14 92 07 1E          CALL NTPUT
+1492  68 82              NTE4:   LDA P0
+1494  1D 64 14 9A 07 1E          CALL NTPUT
+149A  1A 66                      RET NUMTXT
+149C  57 9E              NTDGS:  LML BJ
+149E  60                         LDA M+
+149F  1D 64 14 A5 07 1E          CALL NTPUT
+14A5  68 9E                      LDA BJ
+14A7  6E 8C                      SUB FCNT
+14A9  12 AF                      JZ  NTDG9
 14AB  21 9E                      DEC BJ
-14AD  38 9C                      JMP NTDGS
-14AF  63 68              NTDG9:  RET NTDGS
-14B1  18 8F              NTZER:  LDA BI
-14B3  3A C1                      JZ  NTZ9
+14AD  10 9C                      JMP NTDGS
+14AF  1A 68              NTDG9:  RET NTDGS
+14B1  68 8F              NTZER:  LDA BI
+14B3  12 C1                      JZ  NTZ9
 14B5  08 30                      LDA #'0'
-14B7  62 64 14 BD 07 1E          CALL NTPUT
+14B7  1D 64 14 BD 07 1E          CALL NTPUT
 14BD  21 8F                      DEC BI
-14BF  38 B1                      JMP NTZER
-14C1  63 68              NTZ9:   RET NTZER
-14C3  18 8F              NTADU:  LDA BI
+14BF  10 B1                      JMP NTZER
+14C1  1A 68              NTZ9:   RET NTZER
+14C3  68 8F              NTADU:  LDA BI
 14C5  24 3B                      ADDS D3
 14C7  08 00                      LDA #0
 14C9  25 3C                      ADCS D4
-14CB  63 64                      RET NTADU
+14CB  1A 64                      RET NTADU

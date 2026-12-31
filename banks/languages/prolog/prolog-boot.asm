@@ -44,6 +44,7 @@ RESET:  LDA #$83        ; UART: 115,200 baud, 8 bits, no parity. (Always store t
         STA LCR
         LDA #$22        ; flow control on: the UART works RTS and minds CTS by itself. With 8
         STA MCR         ;   characters waiting it tells the terminal to stop
+        INCLUDE ../../shared/clean.asm  ; a clean screen
 
 ; ROM cannot be read as data, so everything that is not code is stored into RAM here. All of it is packed: see SQUEEZE in tools/asm.py, and UNPACK below
         SQUEEZE PACKED

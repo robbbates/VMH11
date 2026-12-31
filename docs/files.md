@@ -5,14 +5,20 @@ CP/M's drives are another part of the card, and it does not go there: CP/M has [
 
 Set the ROM bank switches to 24 (+16 and +8 on, the others off) and press reset.
 
-| Type | |
+The whole screen is the list of one folder, with the lengths of its files. **The arrows go through it, and Esc opens [the menus](keys.md).**
+
+| Key | |
 |---|---|
-| `F BAS` | Go to the folder `BAS`. The prompt always says where you are. `F` alone names all twelve |
-| `L` | List the folder's files, with their lengths, three on a line. When the screen is full it waits for a key, and Esc ends it |
-| `R NAME` | Receive a file by XMODEM, and keep it as NAME |
-| `R` | Receive files by YMODEM, one or many. The PC says what they are called |
-| `S NAME` | Send a file by XMODEM |
-| `D NAME` | Delete a file |
+| Arrows, PgUp, PgDn, Home, End | Choose a file |
+| Tab | The next folder |
+| Esc, or Enter | The menus: File, and Go to folder, which has all twelve and says what each is for |
+| `R` | Receive. Enter: files by YMODEM, one or many, and the PC says what they are called. Or type a name: one file by XMODEM, kept as that |
+| `S` | Send the chosen file by XMODEM |
+| `D`, or Delete | Delete the chosen file |
+| `F` | Go to the folder that you type, `BAS` for one |
+| `L` | Look at the card again, after another one was put in |
+
+**`R`, `S`, `D` and `F` ask in the bottom line, and nothing happens before Enter.** `S` and `D` have the name of the chosen file there already. If you type another name, that one counts. So `D GAME.BAS` and Enter does what it says too, wherever you are. Esc goes back.
 
 After `R` or `S` it says when to start the PC's side. Ctrl-C stops it while it waits.
 
@@ -32,27 +38,35 @@ on into a sector's buffer, which goes to the card whenever it is full. Only then
 
 The CRC is worked out bit by bit, some 200 steps for a byte. A byte takes 640 to come.
 
+The folder's list is in RAM, 20 bytes for each file, and so is a copy of the screen. To draw is to lay out each row anew and to send only what is different from the copy: [`screen.asm`](../banks/workshop/files/screen.asm). An arrow takes 23 ms, the menu 92, and a folder with 255 files 0.7 s.
+The menus are those of the text editor and the spreadsheet.
+
+It leaves the RAM alone where [the text editor](editor.md) has its text. So you can go here in the middle of a text and come back.
+
 ## Sizes
 
-2,998 bytes of 16,384.
+5,170 bytes of 16,384. 3,020 of them were there before there was a screen, with a prompt and a list.
 
 | | Bytes |
 |---|---|
-| The card: `sd.asm`, as in every ROM | 442 |
-| Which folder a name goes in | 104 |
-| Power-on, and all the texts | 398 |
-| The line that is typed, and names | 228 |
-| `F` | 84 |
-| `D` and `L` | 314 |
-| Receiving XMODEM | 397 |
-| YMODEM's block with the name and the length | 155 |
-| Giving a file its end, its length and its name | 224 |
-| `S` | 361 |
-| What both ways share: the CRC, waiting for a byte, a sector, sending one | 283 |
+| Power-on, all the texts, and the menus' words | 856 |
+| What each key does, and `F` | 295 |
+| The folder's list | 317 |
+| The bottom line: what it says, and what it asks | 300 |
+| Drawing | 674 |
+| The keys | 198 |
+| The menus | 491 |
+| `D`, and a file's length | 102 |
+| Receiving: XMODEM, YMODEM's block with the name and the length, and giving a file its end, its length and its name | 784 |
+| `S` | 313 |
+| What both ways share, the card, and which folder a name goes in | 840 |
 
 So another ROM that has the card already could have receiving alone for some 800 bytes, and both ways for some 1,100.
 
 ## Tests
 
-`python3 tools/test_files.py` has the fast model talk to `sx`, `sb` and `rx` of lrzsz, programs that other people wrote, and takes the card apart afterwards. Files of every awkward length, both sizes of block, a CRC and a plain sum, six runs over a line that
+`python3 tools/test_files.py` does all of it, in some three minutes, or one part: `python3 tools/test_files.py screen`.
+
+- **The screen** is held against a second file manager in Python, after every key: each line of the menus by its letters and by the arrows, and random keys with the menus among them, on cards with up to 255 files in a folder. A text of 45,000 characters in the editor is still there after a visit.
+- **The transfers.** The fast model talks to `sx`, `sb` and `rx` of lrzsz, programs that other people wrote, and takes the card apart afterwards. Files of every awkward length, both sizes of block, a CRC and a plain sum, six runs over a line that
 spoils one byte in 3,000 in both directions, a full card, a card that is not ours, and none. Nothing is lost and no byte is wrong. No real card and no real terminal program has been tried.

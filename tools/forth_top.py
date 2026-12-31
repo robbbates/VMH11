@@ -13,9 +13,8 @@ import sys
 import asm                                            
 
 CELLS = 'TL=$00;TH=$01;SL=$02;SH=$03;WL=$04;WH=$05;DSP=$08;IPL=$0A;IPH=$0B'     # T is the top cell, S the one below it
-NEXT = 'INC IPL;LMPD JNZ'
-NEXT2 = 'LDA #2;ADDS IPL;LMPD JNC'                  # after a word with one byte behind it,
-NEXT3 = 'LDA #3;ADDS IPL;LMPD JNC'                  # and with two
+NEXT = 'NXD IPL'
+NEXT3 = 'LDA #3;ADDS IPL;LMPD JNC'                  # after a word with two bytes behind it
 
 
 def push(x):
@@ -44,7 +43,7 @@ WAYS = {
         'OVER': [push('T'), 'SUB #4;LML A;LDA M+;STA TH;LDA DSP;SUB #3;LML A;LDA M+;STA TL'],
         'SWAP': ['POP DSP;STA WL;LDA TL;STA (DSP);LDA WL;STA TL;POP DSP;STA WL;LDA TH;STA (DSP);LDA WL;STA TH;LDA #2;ADDS DSP'],
         '@': [FETCH],
-        'a number': ['LDA M+;STA WL', push('T'), 'LDA WL;STA TL;STC TH,#0', NEXT2],
+        'a number': [push('T'), 'NXA IPL;STA TL;STC TH,#0'],
         'IF': ['LDA TL+;OR M+;JZ X', pop('T'), NEXT3],
         '!': [STORE1, 'POP DSP', STORE2, 'INC TL;JZ X;POP DSP', STORE2, pop('T')]},
     'two': {
@@ -54,7 +53,7 @@ WAYS = {
         'OVER': [push('S'), SWAP2],
         'SWAP': [SWAP2],
         '@': [FETCH],
-        'a number': ['LDA M+;STA WL', push('S'), move('T', 'S'), 'LDA WL;STA TL;STC TH,#0', NEXT2],
+        'a number': [push('S'), move('T', 'S'), 'NXA IPL;STA TL;STC TH,#0'],
         'IF': ['LDA TL+;OR M+;JZ X', move('S', 'T'), pop('S'), NEXT3],
         '!': [STORE1, 'LDA SL', STORE2, 'INC TL;JZ X;LDA SH', STORE2, pop('T'), pop('S')]},
     'none': {
@@ -65,7 +64,7 @@ WAYS = {
         'SWAP': ['POP DSP;STA WL;LML DSP;INM;LDA M+;STA (DSP);LDA WL;LML DSP;INM;STA M+', HI, 'LDA M+;STA WL;LDA M+', HI,
                  'STA M+;LDA WL', HI, 'INM;STA M+;INC DSP'],
         '@': ['LML DSP;LDA M+;STA TL', HI, 'LDA M+;STA TH;LDA TL+;LMPA;STA (DSP);INC TL;JZ X;LMPA', HI, 'STA M+'],
-        'a number': ['LDA M+;LML DSP;INM;STA M+', HI, 'INM;STI #0;INC DSP', NEXT2],
+        'a number': ['NXA IPL;LML DSP;INM;STA M+', HI, 'INM;STI #0;INC DSP'],
         'IF': ['LML DSP;LDA M+', HI, 'OR M+;JZ X;DEC DSP', NEXT3],
         '!': ['LML DSP;LDA M+;STA TL', HI, 'LDA M+;LML TL,#$FF;STA M+;STA M+;POP DSP', STORE2, 'INC TL;JZ X', HI, 'LDA M+', STORE2,
               'DEC DSP']}}

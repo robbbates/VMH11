@@ -51,7 +51,7 @@ def every():
     for c in steps.codes():
         for byte in range(c.first, c.last + 1):
             f, r, w = byte & 7, byte & 15, c.written
-            r = r & 7 if ' v' in w else r           # (v is a register from 0 to 7, i one from 8 to 15)
+            r = r & 7 if ' v' in w else r | 8 if w[:2] == 'NX' else r           # (v is a register from 0 to 7, i one from 8 to 15)
             if w == 'Jcc label':
                 line, rest = f'{JUMPS[f]} FAR', ['far']
             elif w == 'Jcc label (short)':
@@ -64,6 +64,8 @@ def every():
                 line, rest = 'CALL FAR', ['call']
             elif w == 'RET X':
                 line, rest = 'RET FAR', [0x40]
+            elif w[:2] == 'NX':                         # these two only have a register's form
+                line, rest = f'{w[:3]} {r}', []
             elif byte >= 0x80:                          # a register, asked for as such where that matters
                 line = re.sub(r'(?<=[ (])[rvi]\b', str(r), w).replace('#n', '#$5A').replace('#p', '#$07')
                 line += '+' if w in ('LDA r', 'STA r', 'XOR v') else ''
@@ -248,7 +250,7 @@ STOPS = [('LDAS X', 'no LDAS'), ('ANDS X', 'no ANDS'), ('JMP A', 'goes to a labe
          ('LDA #256', 'does not fit'), ('JMP NOWHERE', 'unknown name'), ('STA #5', 'no such instruction'), ('INC A', 'no such instruction'),
          ('POP M+', 'no such instruction'), ('JMP E\n ORG $2000\nF: JMP F\n PLACE\nH: INM', 'lower 8K'),
          ('INM\n WAYS E\n INM', 'just before a DISP'), ('RET NOBODY', 'unknown name'),
-         ('LMPD JZ', 'LMPD JNZ or LMPD JNC')]
+         ('LMPD JZ', 'LMPD JNZ or LMPD JNC'), ('NXA X', 'a register from $08'), ('NXD Y', 'a register from $08'), ('NXA', 'needs an operand')]
 
 
 def prefixes():
@@ -260,8 +262,8 @@ def prefixes():
             fail(f'the place of {name} is ${out.symbols[name]:04X}, not ${want:04X}')
     none = out.symbols['NONE']
     for code in [*range(0x38, 0x3F), 0x41]:
-        at = ((code & 7) ^ 0x27) << 8 | code
-        if list(out.rom[at:at + 3]) != [0x30, none >> 8, none & 255]:
+        place = ((code & 7) ^ 0x27) << 8 | code
+        if list(out.rom[place:place + 3]) != [at('Jcc label').first, none >> 8, none & 255]:
             fail(f'the code ${code:02X} after $CB, which has no PLACE, does not go to NONE')
     for text, want in ((' PLACE $CB,$01\n JMP S\n', 'PREFIX'),):
         try:

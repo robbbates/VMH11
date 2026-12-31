@@ -317,8 +317,9 @@ STATUS  = HERE
         IFZ  STAT1
         MOVD QL,MSGL
         NATAT WORDN,WORDS
-        LD   MSGL
-        IFNOT <M_BIG,STAT9
+        LDNN M_BIG
+        FROMD MSGL
+        IFNZ STAT9
         MOVD N0,BIG0            ; (how big it is)
         MOV  N2,BIG2
         SET  NBP,NB

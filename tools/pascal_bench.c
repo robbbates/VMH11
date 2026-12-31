@@ -13,7 +13,7 @@
    PASCAL_ALONE=1 leaves the second machine out. PASCAL_MAX is the most steps, and PASCAL_COUNT=1 prints, for each p-code,
    how often it came and how many steps it took. PASCAL_WALK=n writes every instruction of the ROM for the nth p-code to walk.txt.
 
-   How the ROM is checked. DISP is what starts every p-code (or LMPD, which ends in the same two steps), and the ROM uses it for nothing else. So
+   How the ROM is checked. DISP is what starts every p-code (or LMPD or NXD, which end in the same step), and the ROM uses it for nothing else. So
    each time a DISP is about to jump, one p-code is done. The second machine then does it too, and the two must agree: the
    program counter, the stack of sums word for word, the frame, the main program's frame, the stack in RAM, the heap, the
    segment and the procedure; every byte that the second machine stored; and every 64 p-codes all of the RAM that a
@@ -211,7 +211,7 @@ int main(int argc, char **argv) {
             at = cur = pc; walk_at = pc + 1; walk_from = steps;
             if (profile) prof_times[cur]++;
         }
-        if (s == DISP_PAGE && jump_taken()) {           /* a p-code is about to begin: the first step of a DISP that will go */
+        if (s == DISP && jump_taken()) {           /* a p-code is about to begin: the last step of a DISP that will go */
             if (!started) {
                 started = 1;
                 if (!alone) {

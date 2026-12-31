@@ -369,7 +369,7 @@ line number if a program line was running. After either, `OK` is printed.
 
 ## What is not in the ROM
 
-17 bytes were free when this list was made, and 92 are now, and so these are not in. Their words are not keywords, so their letters are read as names.
+17 bytes were free when this list was made, and 357 are now, and so these are not in. Their words are not keywords, so their letters are read as names.
 
 | | About how many bytes |
 |---|---|
@@ -544,21 +544,19 @@ dropped, it puts spaces round the words by rule.
 ## How a statement is run
 
 `TP` points at the byte being looked at, and the register `C` holds that byte. To go on by one is the
-**fetch**, 11 steps, and it is written out wherever it is wanted often:
+**fetch**, 8 steps, and it is written out wherever it is wanted often:
 
 | | Steps | |
 |---|---|---|
-| `INC TPL` | 3 | TP goes on by one |
-| `JNZ` | 2 | One time in 256 the high half has to go on too |
-| `LMPA` | 4 | MAR = TP. `INC` left A = the low half, and MAR on the cell after it, which is the high half. And A = the byte there |
+| `NXA TPL` | 6 | TP goes on by one, both halves of it, MAR = TP, and A = the byte there |
 | `STA C` | 2 | |
 
-Where a value must come next, `LML A,#>OPND` and `DISP` stand in place of `STA C`: 15 steps from an
+Where a value must come next, `LML A,#>OPND` and `DISP` stand in place of `STA C`: 11 steps from an
 operator to the code for the value after it.
 
 `STMT` notes where the statement starts, for `CONT`, and asks the UART whether a key has come. If one
 has, it is put in `KBUF`, unless it is Ctrl-C. Then a token goes through the table `STAB`: `LML D,#>STAB`,
-`DISP`, 6 steps to any statement. A letter is a `LET`. Every statement ends at `ENDST`,
+`DISP`, 5 steps to any statement. A letter is a `LET`. Every statement ends at `ENDST`,
 which wants a `:` or the end of the line. The next line is simply the bytes after this line's 0.
 
 A `LET` to a number with a name of one letter is written out in the loop, for that is what most
@@ -681,8 +679,8 @@ them not the true value to six digits (the last digit one off); 75,038 read as t
 `2.5` is read once, when the line is typed. When the line runs, the four bytes are taken as they are, and the
 text is stepped over.
 
-With `B` = 3, the statement took 1,721 steps when this was counted (it takes 1,587 now), where `A=5*7`, two
-whole numbers, takes 586. Where they went, routine by routine:
+With `B` = 3, the statement took 1,721 steps when this was counted (it takes 1,488 now), where `A=5*7`, two
+whole numbers, took 586. Where they went, routine by routine:
 
 | Routine | Steps | What it does |
 |---|---|---|
@@ -766,7 +764,7 @@ Each is explained again in the source where it is used.
 
 ## Sizes
 
-BASIC is 16,292 of the 16,384 bytes in its ROM bank, and 92 are free. What the larger parts took when they went in:
+BASIC is 16,027 of the 16,384 bytes in its ROM bank, and 357 are free. What the larger parts took when they went in:
 
 | What | Bytes, about |
 |---|---|
@@ -791,37 +789,39 @@ Rugg and Feldman's benchmarks, with `tools/bench_basic.py`, from `RUN` to `OK`. 
 
 | Benchmark | Steps | This BASIC | IBM PC | Apple II, Applesoft |
 |---|---|---|---|---|
-| 1 | 279,374 | 0.04 | 1.5 | 1.3 |
-| 2 | 991,135 | 0.13 | 5.2 | 8.5 |
-| 3 | 2,658,543 | 0.36 | 12.1 | 16.0 |
-| 4 | 4,728,856 | 0.64 | 12.6 | 17.8 |
-| 5 | 5,104,212 | 0.69 | 13.6 | 19.1 |
-| 6 | 6,936,634 | 0.94 | 23.5 | 28.6 |
-| 7 | 10,461,685 | 1.42 | 37.4 | 44.8 |
+| 1 | 271,398 | 0.04 | 1.5 | 1.3 |
+| 2 | 921,192 | 0.12 | 5.2 | 8.5 |
+| 3 | 2,549,608 | 0.35 | 12.1 | 16.0 |
+| 4 | 4,586,401 | 0.62 | 12.6 | 17.8 |
+| 5 | 4,930,757 | 0.67 | 13.6 | 19.1 |
+| 6 | 6,690,143 | 0.91 | 23.5 | 28.6 |
+| 7 | 10,120,194 | 1.37 | 37.4 | 44.8 |
+| [`SIEVE.BAS`](../banks/languages/basic/programs/SIEVE.BAS), BYTE's ten turns | 466,936,016 | 63.3 | 1,950 | 2,806 |
+| [`MANDEL.BAS`](../banks/languages/basic/programs/MANDEL.BAS), the Mandelbrot set | 215,610,158 | 29.2 | | |
 
-Number 7 is 26 times as fast as the IBM PC. The BYTE sieve (Gilbreath, 1981), with
-`DIM F%(8191)`, finds 1899 primes in 46.4 million steps, 6.3 seconds.
+Number 7 is 27 times as fast as the IBM PC, and the sieve 31 times. The Mandelbrot set is nearly all decimal arithmetic, and is ten
+times as fast as [on a Z80 at 4 MHz](benchmarks.md#the-mandelbrot-set-in-basic).
 
 What a statement takes, with the colon after it, in a `FOR` loop. B, C and D are whole; E is 1.5 and F 2.25:
 
 | | Steps |
 |---|---|
-| `A=1` | 207 |
-| `A=B` | 219 |
-| `A=B+C` | 438 |
-| `A=(B+C)*D` | 896 |
-| `A1=B1+C1` | 687 |
-| `A(3)=B(4)` | 1,020 |
-| `A=5*7` | 580 |
-| `A=1000/8` | 582 |
-| `A=1000/7` | 4,155 |
-| `A$="AB"+"CD"` | 1,057 |
-| `A=2.5` | 296 |
-| `A=B*2.5` | 1,577 |
-| `A=E+F` | 823 |
-| `A=E*F` | 1,337 |
-| `A=E/F` | 3,231 |
-| `A=B/7` | 3,987 |
+| `A=1` | 184 |
+| `A=B` | 205 |
+| `A=B+C` | 417 |
+| `A=(B+C)*D` | 859 |
+| `A1=B1+C1` | 654 |
+| `A(3)=B(4)` | 948 |
+| `A=5*7` | 539 |
+| `A=1000/8` | 544 |
+| `A=1000/7` | 4,136 |
+| `A$="AB"+"CD"` | 965 |
+| `A=2.5` | 207 |
+| `A=B*2.5` | 1,479 |
+| `A=E+F` | 800 |
+| `A=E*F` | 1,314 |
+| `A=E/F` | 3,215 |
+| `A=B/7` | 3,977 |
 
 A sum of whole numbers takes half as long as one of decimals, and a division that comes out even a seventh of one that does not.
 

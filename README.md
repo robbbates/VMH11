@@ -60,7 +60,7 @@ Three ideas:
 
 The name says it twice: a **V**irtual **M**achine **H**ybrid on **11** chips, and **V**on Neumann, **M**ove, **H**arvard.
 
-It moves a byte in nearly every tick, some 7 million in a second. By the count of its steps, that is enough to be a Z80 at about 2 MHz, or nearly nine tenths of an Apple 1. [`benchmarks.md`](docs/benchmarks.md) has the comparisons.
+It moves a byte in nearly every tick, some 7 million in a second. By the count of its steps, that is enough to be a Z80 at about 2 MHz, or an Apple 1 at nearly its full speed. [`benchmarks.md`](docs/benchmarks.md) has the comparisons.
 
 | | |
 |---|---|
@@ -69,7 +69,7 @@ It moves a byte in nearly every tick, some 7 million in a second. By the count o
 | Memory | 64K of RAM, and 16K of ROM at a time |
 | Screen and keyboard | A terminal, or a PC, on a serial cable at 115,200 baud |
 | Storage | An SD card module, on spare pins of the UART |
-| Instructions | 228 codes. Most are 1 to 4 bytes long, and a call is 6. [All of them on one page](docs/cheat-sheet.md) |
+| Instructions | 244 codes. Most are 1 to 4 bytes long, and a call is 6. [All of them on one page](docs/cheat-sheet.md) |
 
 ## Where to read on
 

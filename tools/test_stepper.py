@@ -16,6 +16,7 @@ import sys
 import tempfile
 
 import places
+import steps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -50,6 +51,7 @@ def main():
     rom = bytes(json.load(open(places.rom('b8script-plain.json')))['rom']).ljust(16384, b'\xff')
     with tempfile.TemporaryDirectory() as tmp:
         path = lambda name: os.path.join(tmp, name)
+        steps.write_header()                    # (the model takes the table from there)
         subprocess.run(['cc', '-O2', '-o', path('model'), os.path.join(HERE, 'model.c')], check=True)
         for name, data in (('page.js', script.encode()), ('shell.js', SHELL.encode()), ('rom', rom), ('ram', bytes(65536))):
             open(path(name), 'wb').write(data)

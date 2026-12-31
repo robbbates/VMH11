@@ -17,7 +17,7 @@
    byte that the instruction stored. Every so often all of memory is compared too, up to $DFFF.
 
    Where is one instruction done and the next begun? The ROM goes to every instruction with DISP, and to nothing else but its
-   own made-up instructions in the page SYSP (pdp11.asm). So the second step of a DISP that jumps is the start of an
+   own made-up instructions in the page SYSP (pdp11.asm). So the last step of a DISP that jumps is the start of an
    instruction: the word's address is in the cells PCL and PCH.
 
    CFG is a text file of name=value lines, which tools/test_pdp11.py writes from the ROM's names. */
@@ -268,7 +268,7 @@ static int run_fuzz(int argc, char **argv) {
         pc = go; s = FETCH;
         a = rnd() & 255; cy = rnd() & 1;
         for (int n = 0; ; step()) {
-            if (s == DISP_LOW && jump_taken() && cell(c_r[7] + 1) != k_sysp && ++n == 2) break;
+            if (s == DISP && jump_taken() && cell(c_r[7] + 1) != k_sysp && ++n == 2) break;
             if ((s == FETCH && pc == halt) || steps - t0 > 100000) {
                 fprintf(stderr, "WRONG: %06o %06o %06o at %06o never ends\n", word, code[skip ? 0 : 2] | code[skip ? 1 : 3] << 8, code[skip ? 2 : 4] | code[skip ? 3 : 5] << 8, at);
                 say_state("before", &start); say_state("reference", &R);
@@ -327,7 +327,7 @@ static int run_one(int argc, char **argv) {
     for (;; step()) {
         if (s == FETCH) { if (on && n) printf("%04X %d\n", at, n); at = pc; n = 0; }
         n++;
-        if (s == DISP_LOW && jump_taken() && cell(c_r[7] + 1) != k_sysp) { if (on) { printf("%04X %d\n", at, n); return 0; } on = 1; n = -1; }
+        if (s == DISP && jump_taken() && cell(c_r[7] + 1) != k_sysp) { if (on) { printf("%04X %d\n", at, n); return 0; } on = 1; n = -1; }
         if (steps > 3000000) return 1;
     }
 }
@@ -467,7 +467,7 @@ static int run_script(int argc, char **argv) {
             if (have == 3 && steps >= pass_to) have = 0;
             if (steps - since > max) { fprintf(stderr, "WRONG: nothing comes of \"%s\"\n", text); stuck = 1; break; }
         }
-        if (s == DISP_LOW && jump_taken() && cell(c_r[7] + 1) != k_sysp) { if (noref) instr++; else boundary(); }
+        if (s == DISP && jump_taken() && cell(c_r[7] + 1) != k_sysp) { if (noref) instr++; else boundary(); }
         if (by_address) { prof_steps[s == FETCH ? pc : at]++; if (s == FETCH) prof_times[pc]++; }
         step();
     }

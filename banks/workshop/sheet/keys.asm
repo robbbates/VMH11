@@ -255,6 +255,7 @@ TOMAIN  = HERE
 ;      87 millionths of a second, or, over USB, in some thousandths. Nobody types that fast. So after ESC this waits 50 thousandths for another
 ;      byte. None: it was the key
 WAITK   = HERE
+        SET  HALFWAY,0          ; (what the last key did is done: see recover.asm)
         NAT  KEYQ
         IFNZ WAITK1
         LD   DRAWN
@@ -592,12 +593,15 @@ KPASTC  = HERE
         INCD SRCL
         GO   KPAST7
 KUNDO   = HERE
-        LD   CANUNDO
-        IFZ  KUNDO1
         NAT  UNDO
-        OK
-KUNDO1  = HERE
+        IFNZ KUNDO1
         SAYS M_NOUNDO
+KUNDO1  = HERE
+        OK
+KREDO   = HERE
+        NAT  REDO
+        IFNZ KUNDO1
+        SAYS M_NOREDO
         OK
 
 ; ============================================================
@@ -661,7 +665,7 @@ KINO2   = HERE                  ; and the last one is empty
         NAT  STOREP
         GO   KINO3
 KROOM1  = HERE
-        NAT  UNDO
+        NAT  RESTOR
 KROOM   = HERE
         SAYS M_ROOM
         OK
@@ -974,6 +978,50 @@ CELLHAS = HERE
         MOVD PL,SAVP
         LD   T
         OK
+; ============================================================
+;  The menus: what menus.asm wants done in short instructions
+; ============================================================
+KESC    = HERE                  ; Esc opens them
+        CODEAT MENU
+PMDRAW  = HERE                  ; what is below them. (The bottom line says what the keys do, there and then already)
+        SAYS A_ESC
+        DO   DRAW
+        CODEAT MENUD
+PMSEND  = HERE                  ; row ROW
+        LD   ROW
+        DO   OUT
+        CODEAT MSENDX
+PMASK   = HERE                  ; a key. DRAWN stays as it is, for only the light line may be another one now
+        SAYS A_ESC
+        DO   STATUS
+        MOV  ROW,CROW
+        MOV  COL,CCOL
+        DO   GOTO
+        MOV  MC,DRAWN
+        DO   WAITK
+        MOV  DRAWN,MC
+        CODEAT MENUA
+PMDO    = HERE                  ; do what the letter MKEY does behind /
+        LDN  T_M
+        GO   PMKEY1
+PMKEY   = HERE                  ; do what the key MKEY does
+        LDN  T_K
+PMKEY1  = HERE
+        ST   MC
+        LDN  0
+        ST   DRAWN
+        ST   MSGH
+        DO   DRAW               ; first the menu goes, for some of them take their time
+        LDN  0
+        ST   DRAWN
+        MOV  CH,MKEY
+        IFIS 27,PMKEY2
+        LD   MC
+        DO   KEYDO
+        FAR  PMAIN
+PMKEY2  = HERE                  ; Esc: only that, and nothing is marked any more
+        DO   KUNMRK
+        FAR  PMAIN
 ; ---- / : the bottom line shows the rarer commands
 KMENU   = HERE
         SAYS A_MENU

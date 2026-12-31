@@ -5,11 +5,12 @@
     python3 tools/asm.py banks/languages/b8script/b8script.asm --name banks/languages/b8script/b8script-checked --set CHECKED
 
 Writes .lst (listing with every byte), .bin (for the flash: 16,384 bytes, or 8,192 if that is enough) and .json (for the other
-tools). --pairs shows where LMPD or LMPA could stand: see there. --name gives them another name than the source's. --set NAME makes NAME 1, for IF (below).
+tools). --pairs shows where LMPD, LMPA, NXD or NXA could stand: see there. --name gives them another name than the source's. --set NAME makes NAME 1, for IF (below).
 --size N lets the program be N bytes, to see how big something is that does not fit. No .bin
 is written for one that is too big. --pack looks much longer for where the LOOSE pieces
 go, and leaves fewer bytes unused before the places (see anneal). It takes some seconds.
 --tries N does that N times in N ways, and takes the smallest.
+--tight is for a program that is laid out by PLACE, and whose holes are too small: it cuts a piece where that loses least.
 
 The instructions are in docs/cheat-sheet.md, and are written here as they are there. Their codes
 come from gal/steps.txt, by way of tools/steps.py: there is no list of codes in this file.
@@ -53,7 +54,7 @@ Three things are written by this program, not by you:
 
         STI #1                  ; a row of STI lines is stored as a block wherever that is shorter:
         STI #2                  ;   its code, then the bytes, up to and with one that is 0. The
-        STI #0                  ;   machine stores them one after another. These three are 5D 01 02 00
+        STI #0                  ;   machine stores them one after another. These three are 42 01 02 00
         LDM CUR                 ; LDM and then STI is STC, "store in a cell"
         STI #5                  ;   (with a second STI it is the STC that stores two bytes)
         PUSH SP                 ; push A on the stack that SP points to: STA (SP) and INC SP.
@@ -115,6 +116,7 @@ The ROM's program can jump to those by itself: it stores a page and a low byte i
         PLACE $CB,$3F           ; the piece that stands at the place of the code $3F after $CB
         OTHERS $CB,$80,$9F,NONE ; every code after $CB from $80 to $9F that has no PLACE of its own gets
                                 ;   one, and a JMP NONE in it
+        OTHERS $80,$FF,NONE     ; the same for the first 256 places, which have no prefix
 
 z80.asm is such a source: every one of the first 256 places is the handler of a Z80's code. First
 each PLACE's piece goes to its place, as much of it as fits. Then what did not fit, and the
@@ -157,7 +159,7 @@ Pieces that do the same can stand in several pages, for the jumps to them to be 
         TWINS NEXTC,NEXTC1,NEXTC2   ; a jump to NEXTC goes to the one of these labels that is in the
                                 ;   jump's own page, and to NEXTC itself if none is. The source writes
                                 ;   each of them out, and has to see to it that they do the same.
-                                ;   (JMP NEXTC= goes to NEXTC itself)
+                                ;   (JMP NEXTC= goes to NEXTC itself. More lines for NEXTC add more labels)
 
 A macro is a name for a few lines that are written out in full wherever the name is used:
 
@@ -180,9 +182,21 @@ One source can make several builds:
         ...
         ENDIF
 
-LMP and then DISP, DISP JNZ or DISP JNC is one instruction, LMPD, and LMP and then LDA M+ is LMPA: a byte less and a step less. This
-program never makes one out of the two by itself: a source shows what the machine does. But at the end it says how many such pairs there
-are that nothing jumps into the middle of, and with --pairs it says where.
+LMP and then DISP, DISP JNZ or DISP JNC is one instruction, LMPD, and LMP and then LDA M+ is LMPA: a byte less and a step less.
+
+NXA and NXD walk along a pointer of two bytes. Its low half is in a register from $08 to $0F, and its high half in the cell after it:
+
+        NXA IPL                 ; add 1 to the pointer, carry and all, and take the byte that it then points at to A. MAR is behind it.
+                                ;   This is INC IPL, JZ (somewhere that does INC IPH, LMH A and LML #0), LMPA
+        NXD IPL                 ; the same, but go on to the place that the byte names, as INC IPL, LMPD JNZ does. If the pointer went over
+                                ;   the end of a page, it goes nowhere: then it has done what NXA does, and the program goes on
+        LDA IPL+                ;   here, once in 256 times
+        LMPD
+
+F is 0 in both, so the carry stays as it was.
+
+This program never puts one of these four in place of what it could stand for: a source shows what the machine does. But at the end it says how many
+places there are where one could stand, that nothing jumps into the middle of, and with --pairs it says where.
 
 CALL X/Y calls X at its other entry point Y: the return address still goes in X's cells.
 
@@ -234,7 +248,7 @@ CARD is for a ROM that does nothing without a file from its card. What such a fi
         CARD $1900              ; what the lines from here to ENDS would store, in one row from $1900 up, goes into a file with .card behind
         STI  #1                 ;   the source's name, and not into the ROM. Whatever makes the card's file takes it from there, and the ROM
         ...                     ;   has to load it. It may hold addresses of the ROM's code. So file and ROM have to be of the same day:
-        ENDS                    ;   CARDSUM is a sum over all its bytes, of 16 bits, for the ROM to compare
+        ENDS                    ;   CARDSUM is a sum over all its bytes, of 16 bits, for the ROM to compare. An AT can go up, and the bytes between are 0
 
 Three more things help with tables in RAM, and count where in RAM the storing has got to:
 
@@ -267,7 +281,9 @@ A block ends at a 0, and some of the bytes in a block are addresses, which move 
 gets shorter. So the program is gone through until nothing moves. If a row never settles,
 the bytes of it that keep changing are each stored by an STI of their own.
 """
+import bisect
 import functools
+import itertools
 import json
 import os
 import re
@@ -379,9 +395,9 @@ def choose_pairs(texts):
 
 
 class Assembler:
-    def __init__(self, source, flags=(), size=ROM_SIZE, folder='.', pack=False, dice=1):
+    def __init__(self, source, flags=(), size=ROM_SIZE, folder='.', pack=False, dice=1, tight=False):
         self.size = size
-        self.pack, self.dice = pack, dice
+        self.pack, self.dice, self.tight = pack, dice, tight
         self.folder = folder
         self.flags = dict.fromkeys(flags, 1)
         self.lines = self.others(self.write_out(self.choose(self.include(source.split('\n')))))
@@ -503,15 +519,15 @@ class Assembler:
         words = [strip_comment(line).split(None, 1) for line in lines]
         operands = lambda name: [[part.strip() for part in w[1].split(',')] for w in words if len(w) == 2 and w[0] == name]
         self.prefixes = {number(p[0]): (number(p[1]), number(p[2]) if len(p) > 2 else 7) for p in operands('PREFIX')}
-        taken = {tuple(map(number, place)) for place in operands('PLACE') if len(place) == 2}
+        taken = {tuple(map(number, place)) for place in operands('PLACE') if re.match(r'[$\d]', place[0])}    # (a code by itself, or a prefix and a code)
         out = []
         for line, w in zip(lines, words):
             out.append(line)
             if w[:1] == ['OTHERS']:
-                prefix, first, last, name = [part.strip() for part in w[1].split(',')]
+                *prefix, first, last, name = [part.strip() for part in w[1].split(',')]
                 for code in range(number(first), number(last) + 1):
-                    if (number(prefix), code) not in taken:
-                        out += [f'        PLACE {prefix},${code:02X}', f'        JMP {name}']
+                    if (*map(number, prefix), code) not in taken:
+                        out += [f'        PLACE {",".join(prefix + [f"${code:02X}"])}', f'        JMP {name}']
         return out
 
     def place(self, text):
@@ -561,7 +577,7 @@ class Assembler:
                 raise SystemExit(f'LMPD {operand}: it is LMPD alone, LMPD JNZ or LMPD JNC')
             return [code_of(f'LMPD {operand}' if operand in ('JNZ', 'JNC') else 'LMPD')]
         if not operand and op != 'DISP':
-            raise SystemExit(f'{op}: ' + ('it needs an operand' if op in FUNCTION or op in CONDITION or op in AND_STORES else 'unknown instruction'))
+            raise SystemExit(f'{op}: ' + ('it needs an operand' if op in FUNCTION or op in CONDITION or op in AND_STORES or op in ('NXA', 'NXD') else 'unknown instruction'))
         if op == 'CALL':                                    # CALL X  CALL X,Y  CALL X/Y  CALL X/Y,Z
             routine, _, then = operand.partition(',')
             routine, _, entry = routine.partition('/')
@@ -576,6 +592,11 @@ class Assembler:
             if operand and operand not in CONDITION:
                 raise SystemExit(f'DISP {operand}: it is DISP alone, or DISP and the name of a jump')
             return [code_of('DISP', CONDITION[operand or 'JMP'])]
+        if op in ('NXA', 'NXD'):                            # they only have a register's form: the low half of a pointer, in register 8 to 15
+            code = register(f'{op} cell', self.cell(operand, final))
+            if code is None and final:
+                raise SystemExit(f'{op} {operand}: it adds to a pointer whose low half is in a register from $08 to $0F')
+            return [code or 0]
         if op in GONE:
             raise SystemExit(f'{op} {operand}: there is no {op} any more: {GONE[op]}')
         if op in CONDITION:
@@ -897,7 +918,7 @@ class Assembler:
                 continue
             if first == ['TWINS']:                      # labels that do the same: see aim
                 names = [part.strip() for part in code.split(None, 1)[1].split(',')]
-                self.twins[names[0]] = names
+                self.twins.setdefault(names[0], [names[0]]).extend(names[1:])
                 add((None, [], line, 'source'))
                 continue
             if first == ['WITHIN']:                     # routines that a program which is not machine code calls from here: see share
@@ -999,11 +1020,15 @@ class Assembler:
                 if where in self.why:
                     text = f'{text:47} ; ({self.why[where]})'
                 if ways_here:
-                    if small_op not in ('DISP', 'LMPD'):
+                    if small_op not in ('DISP', 'LMPD', 'NXD'):
                         raise SystemExit(f'WAYS stands just before a DISP, not before {small_op} {small_operand}'.rstrip())
                     self.ways_of[len(self.flow)], ways_here = ways_here, []
                 if parts is not None:
-                    if small_op == 'LML' and not card:
+                    if small_op == 'LML' and card:          # further up in the one row, with zeros between
+                        if op != 'AT' or self.here < parts[0][0] + len(parts[0][1]):
+                            raise SystemExit(f'{line.strip()}: between CARD and ENDS an AT can only go up')
+                        parts[0][1].extend(bytes(self.here - parts[0][0] - len(parts[0][1])))
+                    elif small_op == 'LML':
                         to = self.here if op == 'AT' else 0
                         if not parts or not 0 <= to - parts[-1][0] - len(parts[-1][1]) < 64:
                             parts.append([to, bytearray()])
@@ -1197,10 +1222,10 @@ class Assembler:
             self.ways_of[i] = [name for g in given for name in (sorted(p for p in placed if p.startswith(g[:-1])) if g.endswith('*') else [g])]
         ways, into, lost = [], {}, set()                # lost: it cannot be told where these go
         for i, (_, op, operand) in enumerate(flow):
-            to = [] if op == 'RET' or op == 'JMP' or op in ('DISP', 'LMPD') and not operand else [i + 1]
+            to = [] if op == 'RET' or op == 'JMP' or op in ('DISP', 'LMPD') and not operand else [i + 1]        # (NXD goes on, too, once in 256 times)
             if op in CONDITION:
                 to.append(goes_to(operand.rstrip('= ')))
-            elif op in ('DISP', 'LMPD'):
+            elif op in ('DISP', 'LMPD', 'NXD'):
                 to += [goes_to(name) for name in self.ways_of[i]] if i in self.ways_of else places
             elif op == 'CALL':
                 routine, _, then = operand.partition(',')
@@ -1319,7 +1344,7 @@ class Assembler:
                 on = ended = True
                 continue
             in_macro = in_macro or words[:1] == ['MACRO']
-            if on and words and not in_macro and words[0] not in ('RETURNS', 'TWINS') and not re.match(r'^\w+\s*=', line):
+            if on and words and not in_macro and words[0] not in ('RETURNS', 'TWINS', 'PREFIX', 'OTHERS') and not re.match(r'^\w+\s*=', line):
                 if words[0] in ('LOOSE', 'PLACE'):
                     ended = False
                 elif ended:
@@ -1397,7 +1422,7 @@ class Assembler:
         left between two such cuts is a lump. Each PLACE's piece goes to its place, as many
         lumps as fit. What does not fit, and the LOOSE pieces, then go in, the longest first:
         whole where one fits, into the place it fills best, and otherwise as much as fits
-        into the place with most room, with a jump to the rest. The rest goes into the same page
+        into the place with most room (with --tight: where the least is lost, see tightest), with a jump to the rest. The rest goes into the same page
         if it fits there whole, for then the jump to it is a short one. A piece with a lump that
         then finds no place big enough goes before all the others, and it is done again.
 
@@ -1466,6 +1491,19 @@ class Assembler:
                     count += 1
                 return count
 
+            def tightest(lumps, most):
+                """--tight: where to put the beginning of a piece that fits nowhere whole. Not where the most room is, but where the
+                least is lost for each byte that goes in: the jump to the rest, and what stays empty behind it."""
+                sums = list(itertools.accumulate(size for _, size in lumps))
+                best, place = None, most
+                for b, bytes_ in zip(order, free):
+                    count = bisect.bisect_right(sums, bytes_ - 3)       # as in fitting
+                    if count:
+                        lost = (bytes_ - sums[count - 1]) / sums[count - 1]
+                        if best is None or lost < best:
+                            best, place = lost, b
+                return place
+
             floating = list(loose)
             for place in order:
                 head, lumps, away = fixed[place]
@@ -1487,6 +1525,8 @@ class Assembler:
                     raise SystemExit(f'line {origin + 1} of what is assembled: ' + (f'page ${pages[origin]:02X} has' if pages[origin] >= 0 else 'no place has')
                                      + f' no room for these {total} bytes')
                 place = min(whole, key=lambda b: (page not in (None, b >> 8), free[spot[b]], b)) if whole else order[free.index(most)]
+                if self.tight and not whole:
+                    place = tightest(lumps, place)
                 count = len(lumps) if whole else fitting(lumps, free[spot[place]])
                 if count:
                     floating = put(place, origin, lead, lumps, count) + floating
@@ -1733,16 +1773,24 @@ class Assembler:
 
 
     def two_in_one(self):
-        """Every LMP that could be an LMPD or an LMPA: (its address, what would stand there). Not one with a label between the two,
-        for something may jump there."""
+        """Where one instruction could do the work of two or three: (the address of the first of them, what would stand there). Not
+        where something jumps in between. For NXA and NXD the way over the end of a page has to be looked at by hand."""
         at = {key: address for key, (address, _, _, _) in zip(self.owner, self.unsorted)}
         entered, out = set(self.label_at.values()), []
-        for i, ((key, op, _), (_, then, operand)) in enumerate(zip(self.flow, self.flow[1:])):
-            if op == 'LMP' and i + 1 not in entered:
-                if then == 'DISP' and operand in ('', 'JMP', 'JNZ', 'JNC'):
-                    out.append((at[key], f'LMPD {operand}'.strip()))
-                elif (then, operand) == ('LDA', 'M+'):
+        row = self.flow + [(None, '', '')] * 2
+        for i, (key, op, operand) in enumerate(self.flow):
+            nobody = lambda n: not any(i + k in entered for k in range(1, n + 1))      # does nobody jump to the n instructions behind this one?
+            (_, second, what), (_, third, _) = row[i + 1:i + 3]
+            if op == 'LMP' and nobody(1):
+                if second == 'DISP' and what in ('', 'JMP', 'JNZ', 'JNC'):
+                    out.append((at[key], f'LMPD {what}'.strip()))
+                elif (second, what) == ('LDA', 'M+'):
                     out.append((at[key], 'LMPA'))
+            elif op == 'INC' and operand != 'M+' and register('NXA cell', self.cell(operand.rstrip('+='), True)):
+                if second == 'LMPA' and nobody(1) or second == 'JZ' and third == 'LMPA' and nobody(2):
+                    out.append((at[key], f'NXA {operand}'))
+                elif second == 'LMPD' and nobody(1):
+                    out.append((at[key], f'NXD {operand}'))
         return sorted(out)
 
 
@@ -1789,7 +1837,7 @@ if __name__ == '__main__':
     elif tries > 1:
         result = smallest(source, flags, size, os.path.dirname(path), tries)
     else:
-        result = Assembler(source, flags, size, os.path.dirname(path), pack='--pack' in args)
+        result = Assembler(source, flags, size, os.path.dirname(path), pack='--pack' in args, tight='--tight' in args)
         result.watch, result.two = result.chosen(), result.two_in_one()
     base = args[args.index('--name') + 1] if '--name' in args else path[:-4]
     with open(base + '.lst', 'w') as f:
@@ -1811,6 +1859,6 @@ if __name__ == '__main__':
     json.dump(dict(rom=result.rom, symbols=result.symbols, listing=result.listing, watch=result.watch), open(base + '.json', 'w'))
     left = ROM_SIZE - len(result.rom) + result.unused
     print(f'{base}: {ROM_SIZE - left} bytes, ' + (f'{left} free' if left >= 0 else f'{-left} more than the ROM holds')
-          + (f'. {len(result.two)} times LMP has a DISP or LDA M+ behind it that could be one with it: see --pairs' if result.two else ''))
+          + (f'. {len(result.two)} times one instruction could do the work of two or three: see --pairs' if result.two else ''))
     if '--pairs' in args:
         print('\n'.join(f'  ${address:04X}  {one}' for address, one in result.two))

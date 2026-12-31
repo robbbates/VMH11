@@ -5671,6 +5671,7 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see $00)
         LDA #$22                ; flow control on: with 8 characters waiting, the UART tells
         STA MCR                 ;   the terminal to stop
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         CALL TABLES
         LDA #>DW1               ; the pages that RET DW and the other two go to
         STA R_DW
@@ -5731,11 +5732,11 @@ CLRFL:  STC PSW,#$E0            ; (RKDO used the registers that the flags are in
 
         LOOSE
 NOCARD: LML #0,#>SDBUF
-        TEXT "\r\nNo card. Put one in and press a key\0"
+        TEXT "No card. Put one in and press a key\r\n\0"
         JMP NODISK1
         LOOSE
 NODISK: LML #0,#>SDBUF
-        TEXT "\r\nNo disk on drive 0, so there is no Unix to start. To get it:\r\n\r\n"
+        TEXT "No disk on drive 0, so there is no Unix to start. To get it:\r\n\r\n"
         TEXT "1. Save this file. (On the simulator's page: click it.)\r\n"
         TEXT "   https://www.tuhs.org/Archive/Distributions/USDL/Mini-Unix/tape1.bin.gz\r\n\0"
         CALL SAY                ; (it takes 255 characters at a time)

@@ -7,13 +7,13 @@
 ;  (banks/shared/z80.asm, the one of ROM bank 9), and what was around the Z80: the keys, the picture, the time and the tape.
 ;  docs/zx81.md says how to use it, and follows one frame, and one key, from beginning to end.
 ;
-;  THE ZX81'S ROM IS NOT CHANGED TO FIT, but for the tape. It says itself what it wants, by five instructions:
+;  THE ZX81'S ROM IS NOT CHANGED TO FIT, but for the tape and one byte. It says itself what it wants, by five instructions:
 ;     OUT ($FE)   the program may go on now, until the picture is due again       NMIS, in ports.asm
 ;     OUT ($FD)   and now not                                                     ports.asm
 ;     EI, JP (HL) this is the place for the picture. HL is the screen             SHOW
 ;     IN          which keys are down?                                            PORTIN
 ;     HALT        wait for the end of a line                                      nothing to do
-;  LOAD and SAVE would listen to a tape. So where the ROM begins to do that, there are two bytes of ours: see PATCH.
+;  LOAD and SAVE would listen to a tape. So where the ROM begins to do that, there are two bytes of ours: see PATCH, and one more there.
 ;
 ;  ONE FRAME, a 50th of a second, 147,456 steps:
 ;     1. SHOW. It first waits until the time has come. The serial line is the clock: in a 50th of a second it carries
@@ -1760,6 +1760,7 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see NOP)
         LDA #$22                ; flow control on, both ways
         STA MCR
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         STC N,#TLO              ; all of our cells start as 0, but for N itself, which counts here
 COLD2:  LML N
         STI #0
@@ -1790,6 +1791,10 @@ COLD4:  STC DSTL,#0,#0
         AT  $02FF
         STI #$ED
         STI #$81
+; and at $0237, where the ROM counts its frames down, there is an LD B,(HL) that only passes the time. HL is the count. Once in 11 minutes, and
+; 5 seconds after a start, that is the address of RBR: a key that had just come would be read there, and be gone. So it is LD B,H now
+        AT  $0237
+        STI #$44
         STC BOOTED,#1
         STC SAVPH,#>SHADOW
         STC REFL,#0,#>SHADOW

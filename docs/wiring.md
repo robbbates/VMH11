@@ -22,27 +22,27 @@ The ROM, RAM and UART have their usual pins, and the equations go by name.
 | Pin | PCL | PCH | MARL | MARH | SEQ | CTL | ALUL | ALUH |
 |---|---|---|---|---|---|---|---|---|
 | 1 | CLKD | CLKD | CLKD | CLKD | CLKD | CLK | CLKD | CLKD |
-| 2 | PC_LD | P1 | MARL_LD | H5X | INTR | S0 | /A_OE | ZL |
-| 3 | /RD | P0 | MAR_CNT | D7 | /RST | S1 | D4 | F2 |
-| 4 | /ROM_OE | PCC | D7 | D6 | D7 | S2 | D3 | D7 |
-| 5 | D6 | PC6 | D6 | D5 | D6 | S3 | F2 | D6 |
-| 6 | D5 | D7 | D5 | D4 | D5 | S4 | D2 | F1 |
+| 2 | PC_LD | P4 | MARL_LD | H5X | INTR | S0 | /A_OE | ZL |
+| 3 | /ROM_OE | PCC | MAR_CNT | D7 | /RST | S1 | D4 | F2 |
+| 4 | D7 | PC_LD | D7 | D6 | D7 | S2 | D3 | D7 |
+| 5 | D6 | S1 | D6 | D5 | D6 | S3 | F2 | D6 |
+| 6 | D5 | /RD | D5 | D4 | D5 | S4 | D2 | F1 |
 | 7 | D4 | D4 | D4 | D3 | D4 | S5 | F1 | F0 |
 | 8 | D3 | D3 | D3 | D2 | D3 | /RST | D0 | D5 |
 | 9 | D2 | D2 | D2 | D1 | D2 |  | D1 | D4 |
-| 10 | D1 | PC_LD | D1 | D0 | D1 |  | F0 | S0 |
-| 11 | D0 | P5 | D0 | CARRY | D0 | T | A_LD | C4 |
-| 13 |  | S1 |  | MARH_LD | /IRQ |  | CY | A_LD |
-| 14 | **PC0** | **P2** | **A0** | **IO** | **F0** | **/WR** | S0 | **C7** |
-| 15 | **PC1** | **P3** | **A1** | **A10** | **F1** | **/RD** | **C3** | **CY** |
-| 16 | **PC2** | **P4** | **A2** | **A11** | **S5** | **MARH_LD** | **D1** | **D7** |
-| 17 | **PC3** | **PC13** | **A3** | **A9** | **S4** | **MARL_LD** | **D0** | **D5** |
-| 18 | **PC4** | **PC12** | **A4** | **A8** | **S3** | **MAR_CNT** | **C2** | **C6** |
-| 19 | **PC5** | **PC11** | **A5** | **A13** | **S2** | **A_LD** | **C4** | **T** |
-| 20 | **PC6** | **PC10** | **A6** | **A14** | **S1** | **/A_OE** | **D2** | **D4** |
-| 21 | **PCC** | **PC9** | **A7** | **A15** | **S0** | **CLKD** | **D3** | **D6** |
-| 22 | **P0** | **PC8** | **H5X** | **A12** | **F2** | **/ROM_OE** | **C1** | **C5** |
-| 23 | **P1** | **PC7** | **CARRY** | MARL_LD | **P5** | **PC_LD** | **ZL** | /A_OE |
+| 10 | D1 | D1 | D1 | D0 | D1 |  | F0 | S0 |
+| 11 | D0 | D0 | D0 | CARRY | D0 | T | A_LD | C4 |
+| 13 | /RD | P5 | MARH_LD | MARH_LD | /IRQ |  | CY | A_LD |
+| 14 | **PC0** | **P3** | **A0** | **IO** | **F0** | **/WR** | S0 | **C7** |
+| 15 | **PC1** | **P2** | **A1** | **A10** | **F1** | **/RD** | **C3** | **CY** |
+| 16 | **PC2** | **P1** | **A2** | **A11** | **S5** | **MARH_LD** | **D1** | **D7** |
+| 17 | **PC3** | **PC13** | **A3** | **A9** | **S3** | **MARL_LD** | **D0** | **D5** |
+| 18 | **PC4** | **PC12** | **A4** | **A8** | **S4** | **MAR_CNT** | **C2** | **C6** |
+| 19 | **PC5** | **PC11** | **A5** | **A13** | **S1** | **A_LD** | **C4** | **T** |
+| 20 | **PC6** | **PC10** | **A7** | **A14** | **S2** | **/A_OE** | **D2** | **D4** |
+| 21 | **PC7** | **PC9** | **A6** | **A15** | **S0** | **CLKD** | **D3** | **D6** |
+| 22 | **PCC** | **PC8** | **H5X** | **A12** | **F2** | **/ROM_OE** | **C1** | **C5** |
+| 23 | **P4** | **P0** | **CARRY** | MARL_LD | **P5** | **PC_LD** | **ZL** | /A_OE |
 
 Bold is an output. Each ALU chip meets the data bus twice: once on input pins, and once on
 the outputs of A, which only drive the bus while `/A_OE` is low. The `.pld` files call those Q0 to Q7.
@@ -52,13 +52,13 @@ the outputs of A, which only drive the bus while `/A_OE` is low. The `.pld` file
 | | Also to | Because |
 |---|---|---|
 | S0 | ALUL, ALUH | It tells `opS`, INC and DEC from a plain op |
-| S1 | PCH | With PC_LD it says that a jump is a short one |
+| S1 | PCH | With PC_LD it says that there was no page before this byte: a short jump if ROM talks, and a DISP if RAM does |
 
 SEQ has one line to PCH that has nothing to do with steps: P5, the sixth bit of a jump's page.
 
 These wires only run between two GALs: C1-C3 and C5-C7 do not leave their chip at all, C4,
-CY and ZL join the two ALU chips, CARRY and H5X join the two MAR chips, and PCC,
-P0 and P1 join the two PC chips. PC6 does too, on its way to the ROM. P2 to P4 do not leave PCH.
+CY and ZL join the two ALU chips, CARRY and H5X join the two MAR chips, and PCC and
+P4 join the two PC chips. P0 to P3 do not leave PCH.
 
 ## ROM: SST39SF040-55, in a PLCC-32
 
@@ -229,7 +229,7 @@ J4, a 2 x 12 header, for a chip of your own at `$FEF0` to `$FEF7`. [The panel](p
 seven GALs. A chip here can count it: that is a timer, which VMH11 has none of.
 
 **/IRQ is for asking to be heard.** It is high, by 10k in RN1, and a chip pulls it low with an open-drain output, so several can share it. It ends at SEQ's pin 13.
-**While it is low, a `DISP` or `LMPD` with `JNZ` or `JNC` does not go,** and the program runs on behind it. So a ROM has to be written for it: today's would think that
+**While it is low, an `LMPD` with `JNZ` or `JNC` does not go,** and the program runs on behind it. So a ROM has to be written for it: today's would think that
 PC had crossed a page. A chip that changes it with CLKD changes it just after the clock rises, so it stands still by the time that SEQ looks.
 
 A second UART fits: CS0 to IO, CS1 to A4, /CS2 to A3, and its clock from CLKD, for 7.3728 MHz makes every usual baud rate. A chip here must let go of the bus when `/RD` goes high,
@@ -245,7 +245,7 @@ button is pressed. /RST goes to SEQ and to CTL, and to no other GAL. The UART wa
 spell a step that writes. That could have put a sliver on /WR and spoilt a byte of RAM, which a reset is meant to keep. /RST gets to CTL before
 SEQ's outputs move. `tools/test_gals.py` tries every number.
 
-**INTR and /IRQ ask to be heard.** The UART's interrupt line goes to pin 2 of SEQ, and the expansion header's to pin 13. A `DISP JNZ` or `DISP JNC` that is about to go
+**INTR and /IRQ ask to be heard.** The UART's interrupt line goes to pin 2 of SEQ, and the expansion header's to pin 13. An `LMPD JNZ` or `LMPD JNC` that is about to go
 looks at both, [at no cost in steps](hardware.md#jumps). Nothing asks today. With a chip that does, the emulated processors could have interrupts. **They go to SEQ and not to CTL,** for they change at any
 moment. A register of SEQ's looks once, at the clock's edge. If the two steps that can follow differ in one bit, whatever it caught is one of the two.
 

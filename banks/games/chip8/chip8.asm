@@ -252,6 +252,7 @@ COL0    = 9
         STA LCR
         LDA #$22
         STA MCR
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         LDM HEAD
         STI #0
         STI #0                  ; (TAIL)
@@ -284,14 +285,10 @@ NEXT:   ADDS TIME
         JC  TICKED
 NEXT1:  INC COUNT               ; has this frame had all that it gets?
         JZ  COUNT0
-NEXT2:  INC PCL                 ; the first byte
-        JZ  PAGE1
-        LMPA
-NEXT3A: STA T
-        INC PCL                 ; the second
-        JZ  PAGE2
-        LMPA
-NEXT4A: STA NN
+NEXT2:  NXA PCL                 ; the first byte. (NXA: PC = PC + 1, all 16 bits of it, and A = the byte there)
+        STA T
+        NXA PCL                 ; the second
+        STA NN
         LDA T
         AND #15                 ; the first byte's second digit is mostly the number of a register
         OR  #V
@@ -301,12 +298,6 @@ NEXT4A: STA NN
         WAYS H_0,H_JP,H_CALL,H_SE,H_SNE,H_SER,H_LD,H_ADD
         WAYS H_SUM,H_SNER,H_LDI,H_JPV,H_RND,H_DRW,H_KEY,H_F
         DISP                    ; X and NN are ready, and nothing else is needed
-PAGE1:  INC PCH                 ; (PCL came round to 0)
-        GET PCL
-        JMP NEXT3A
-PAGE2:  INC PCH
-        GET PCL
-        JMP NEXT4A
 COUNT0: INC COUNTH
         JNZ NEXT2
 ; ---- Nothing more to do in this frame. Rest, and count: eight steps each time round
@@ -384,7 +375,7 @@ H_0:    LDA X                   ; 00E0 and 00EE. (Any other was a call of the 18
         STA PCL
         POP CSP
         STA PCH
-        DONE 48
+        DONE 45
 
         PLACE
 H_JP:   LDA NN                  ; 1NNN: go to NNN. PC is always on the last byte that was read, so it gets NNN - 1
@@ -393,7 +384,7 @@ H_JP:   LDA NN                  ; 1NNN: go to NNN. PC is always on the last byte
         LDA X                   ; (X is V and the digit)
         SBB #V
         STA PCH
-        DONE 33
+        DONE 30
 
         PLACE
 H_CALL: LDA PCH                 ; 2NNN: the same, and PC goes on the stack
@@ -408,18 +399,18 @@ H_CALL: LDA PCH                 ; 2NNN: the same, and PC goes on the stack
         LDA X
         SBB #V
         STA PCH
-        DONE 46
+        DONE 43
 
         PLACE
 H_SE:   VX                      ; 3XNN: skip the next one if VX = NN
         XOR NN
         JZ  SKIP
-        DONE 32
+        DONE 29
         PLACE
 H_SNE:  VX                      ; 4XNN: skip if they are not the same
         XOR NN
         JNZ SKIP
-        DONE 32
+        DONE 29
         PLACE
 H_SER:  LDA NN                  ; 5XY0: skip if VX = VY
         AND #15
@@ -429,7 +420,7 @@ H_SER:  LDA NN                  ; 5XY0: skip if VX = VY
         LML Y
         XOR M+
         JZ  SKIPR
-        DONE 44
+        DONE 41
         PLACE
 H_SNER: LDA NN                  ; 9XY0: skip if they are not
         AND #15
@@ -447,19 +438,19 @@ SKIP:   LDA #2
         ADDS PCL
         JNC SKIP1
         INC PCH
-SKIP1:  DONE 35
-SNER1:  DONE 44
+SKIP1:  DONE 32
+SNER1:  DONE 41
 
         PLACE
 H_LD:   LDA NN                  ; 6XNN: VX = NN
         LML X
         STA M+
-        DONE 31
+        DONE 28
         PLACE
 H_ADD:  LDA NN                  ; 7XNN: VX = VX + NN. (No flag)
         LML X
         ADDS M+
-        DONE 31
+        DONE 28
 
         PLACE
 H_LDI:  LDA NN                  ; ANNN: I = NNN
@@ -467,7 +458,7 @@ H_LDI:  LDA NN                  ; ANNN: I = NNN
         LDA X
         AND #15
         STA IH
-        DONE 34
+        DONE 31
 
         PLACE
 H_JPV:  LDA QJUMP               ; BNNN: go to NNN + V0
@@ -485,14 +476,14 @@ JPV2:   ADD NN
         JNZ JPV3
         DEC PCH
 JPV3:   DEC PCL
-        DONE 42
+        DONE 39
 
         PLACE
 H_RND:  CALL RANDOM             ; CXNN: a random number, and only the bits of it that are 1 in NN
         AND NN
         LML X
         STA M+
-        DONE 52
+        DONE 49
 
 ; ---- 8XYN: sums. The last digit says which. The flag goes into VF after the answer: if X is F, the flag stays
         PLACE
@@ -507,7 +498,7 @@ S_LD:   LML Y                   ; 8XY0: VX = VY
         LDA M+
         LML X
         STA M+
-        DONE 45
+        DONE 42
         PLACE
 S_OR:   LML Y                   ; 8XY1
         LDA M+
@@ -531,7 +522,7 @@ LOGIC:  LDA QLOGIC              ; the first interpreter lost VF here, and some g
         JZ  LOGIC1
         LDM VF
         STI #0
-LOGIC1: DONE 49
+LOGIC1: DONE 46
         PLACE
 S_ADD:  LML Y                   ; 8XY4: VF = 1 if the sum is over 255
         LDA M+
@@ -540,7 +531,7 @@ S_ADD:  LML Y                   ; 8XY4: VF = 1 if the sum is over 255
 FLAG:   LDA #0
         ADC #0                  ; the carry, as a number
         STA VF
-        DONE 50
+        DONE 47
         PLACE
 S_SUB:  LML X                   ; 8XY5: VX = VX - VY. VF = 1 if it did not have to borrow
         LDA M+
@@ -551,7 +542,7 @@ S_SUB:  LML X                   ; 8XY5: VX = VX - VY. VF = 1 if it did not have 
 NOFLAG: LDA #1
         SBB #0                  ; 1 less the borrow
         STA VF
-        DONE 50
+        DONE 47
         PLACE
 S_SUBN: LML Y                   ; 8XY7: VX = VY - VX
         LDA M+
@@ -592,10 +583,10 @@ H_KEY:  VX
         JNZ BAD
         LDA T
         JZ  KEYSK               ; EXA1: skip if it is up
-        DONE 58
+        DONE 55
 KEY1:   LDA T
         JNZ KEYSK               ; EX9E: skip if it is down
-        DONE 55
+        DONE 52
 KEYSK:  LDA #29
         JMP SKIPT
 ; A = a key: 0 to 15. (Its upper four bits do not count.) A = 0 if it is up. PK0 to PK2 hold six keys each
@@ -625,15 +616,15 @@ H_F:    LDA NN
 F_07:   LDA DT                  ; VX = the delay timer
         LML X
         STA M+
-        DONE 35
+        DONE 32
         PLACE
 F_15:   VX                      ; the delay timer = VX
         STA DT
-        DONE 35
+        DONE 32
         PLACE
 F_18:   VX                      ; the sound timer = VX
         STA ST
-        DONE 35
+        DONE 32
         PLACE
 F_1E:   VX                      ; I = I + VX
         ADDS IL
@@ -641,7 +632,7 @@ F_1E:   VX                      ; I = I + VX
         ADC #0
         AND #15
         STA IH
-        DONE 41
+        DONE 38
         PLACE
 F_29:   VX                      ; I = where the picture of the digit VX is: 5 bytes for each, from 0 on
         AND #15
@@ -652,7 +643,7 @@ F_29:   VX                      ; I = where the picture of the digit VX is: 5 by
         STA IL
         LDM IH
         STI #0
-        DONE 42
+        DONE 39
 
 ; ---- FX0A: wait for a key. It counts when it is let go, as in 1977
         PLACE
@@ -685,7 +676,7 @@ F0A3:   SUB #1
         STA M+
         LDM WAITK
         STI #0
-        DONE 62
+        DONE 59
 STAY:   LDA PCL                 ; not yet: this instruction again, in the next frame
         SUB #2
         STA PCL
@@ -721,7 +712,7 @@ F334:   CALL PUTU
         LDA T
         STA U
         CALL PUTU
-        DONE 110
+        DONE 107
 ; the digit in U goes to Q, and Q moves on. U = 0
         LOOSE
 PUTU:   PUTQ U
@@ -772,7 +763,7 @@ MANY1:  LDA QLOAD
         LDA QH
         AND #15
         STA IH
-MANY2:  DONE 52
+MANY2:  DONE 49
         LOOSE
 MANY:   LDM Y
         STI #V
@@ -946,12 +937,12 @@ DRAWN:  LDA HIT
 DRAWN1: STA VF
         LDA QWAIT
         JNZ RESTED              ; the first interpreter waited here for the picture tube
-        DONE 77
+        DONE 74
 
 ; ---- 00E0: every dot that is on flips. 16 characters are looked at in one go
         LOOSE
 CLS:    CALL CLEAR
-        DONE 35
+        DONE 32
         LOOSE
 CLEAR:  LDA #7                  ; (what the looking takes, in ticks)
         ADDS TICK

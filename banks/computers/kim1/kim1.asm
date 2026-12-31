@@ -188,8 +188,8 @@ STOP2:  STC STOPQ,#0
         JMP GO
         LOOSE
 BACKT:  LDA VV                  ; (as after BACK1 in 65c02.asm)
-        SUB #$FF
-        ADCS PCL
+        ADD #1
+        ADDS PCL
         JC  TICKGO
         DEC PCH
         JMP TICKGO
@@ -1419,6 +1419,7 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see BRK)
         LDA #$22                ; flow control on
         STA MCR
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         CALL PNINIT
 ; Has this been running? Then RS was pressed. If not, there is junk in the cells, and in the vectors
         LDA SIG1

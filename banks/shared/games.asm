@@ -128,6 +128,7 @@ UARTON: LDA #$83
         STA LCR
         LDA #$22
         STA MCR
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         LDM RIN
         STI #0
         STI #0                  ; (ROUT)

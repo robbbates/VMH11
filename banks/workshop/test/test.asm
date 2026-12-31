@@ -132,12 +132,13 @@ R_SDDIO = $5C
 R_SDNXT = $5E
 R_SDFND = $2E
 R_SDMNT = $30
+R_STEP  = W1            ; (STEP is a place, and never called: whoever goes there with NXD says here where it is to go on)
 
 HDR     = $F0           ; $F0 to $F7: whatever is on the expansion header
 RBR     = $F8           ; UART: character in, or out. With the speed switch on: the divisor,
 DLM     = $F9           ;   low half here and high half here
-IER     = $F9           ; which interrupts are on: four bits to spare while RAM is not proved. While one of them asks, SEQ does not let a
-                        ;   DISP JNZ or DISP JNC go. Nothing comes to a DISP while this is in use, and a reset makes it 0
+IER     = $F9           ; which interrupts are on: four bits to spare while RAM is not proved. While one of them asks, SEQ does not let an
+                        ;   LMPD JNZ or LMPD JNC go. Nothing comes to an LMPD while this is in use, and a reset makes it 0
 FCR     = $FA           ; its 16-character buffers. Read, it says whether they are on
 LCR     = $FB           ; bit 7 is the speed switch
 MCR     = $FC           ; bit 4: the loop inside. Bits 0, 2, 3: the card's pins. $22: flow control
@@ -719,6 +720,10 @@ E2:     LDA M+
         PLACE
 E3:     LDA M+
         JMP EBACK
+        PLACE
+STEP:   LDA M+          ; NXD's. MAR is behind the byte that brought it here
+        IS  $88,XNXD
+        RET STEP
 
 ; ---- k: every key comes back, with its number. A ! before it: the line status says it came wrong.
 KEYS:   SAY "Type. Esc ends\r\n\0"
@@ -1868,13 +1873,13 @@ MP1:    STA M+
         LML #$80+\1+\1,#$41
         LDA #$5A
         ADD #0
-        CODE $10+\1     ; op M+
+        CODE $60+\1     ; op M+
         IS  \2,XOPM
         LDA M+
         IS  $77,XOPM
         LDA #$5A
         ADD #0
-        CODE $18+\1     ; op cell
+        CODE $68+\1     ; op cell
         CODE W0
         IS  \2,XOPC
         LDA M+          ; (MAR is still on it)
@@ -1937,7 +1942,7 @@ MP1:    STA M+
         ADD #1
         LDA #$5A
         LML #$90
-        CODE $28+\1     ; opS M+
+        CODE $38+\1     ; opS M+
         IS  \2,XOPT
         LDA M+
         IS  $77,XOPT
@@ -2207,9 +2212,11 @@ DBACK:  IS  $99,XDISP
         JMP XLMPD
 EBACK:  IS  $77,XLMPD
 
+        JMP WALKS       ; NXA and NXD, which stand at the end, where there is room
+
 ; ---- The conditions, with every A and both carries. A condition that does not hold adds its own number to
 ;      the sum: 1 for JMP, 2 for JCZ, and so on to 128. The long jumps, and then the short ones.
-        CALL SIG0
+CONDS:  CALL SIG0
 JC0:    CALL LOADAC
         JMP JC1=
         INC SGL
@@ -2433,6 +2440,8 @@ XRPOP:  WRONG "POP i. U3, U7\0"
 XCALL:  WRONG "CALL, RET. U1, U2, U3\0"
 XDISP:  WRONG "DISP. U3, U4\0"
 XLMPD:  WRONG "LMPD. U3, U4\0"
+XNXA:   WRONG "NXA. U3, U4\0"
+XNXD:   WRONG "NXD. U3, U4\0"
 XCOND:  WRONG "a condition. U6\0"
 XSHRT:  WRONG "a short jump. U3, U4\0"
 XCNT:   WRONG "MAR counting. U7, U8\0"
@@ -2582,3 +2591,48 @@ XUSBB:  ALUBAD "SBB\0"
 XUSHR:  ALUBAD "SHR A\0"
 XUINC:  ALUBAD "INC\0"
 XUDEC:  ALUBAD "DEC\0"
+
+; ---- NXA and NXD: part 4 comes by here (there was room). A pointer goes on by one, and its byte is taken. Each of the eight pointers walks over the end of page $41, where the
+;      high half has to count too: once with NXA, and once with NXD, which does not jump then but goes on behind itself. After each, the byte
+;      that MAR is on shows that it moved on. The pointer itself is looked at in the registers.
+        MACRO WALK      ; the pointer
+        STC \1,#$FD,#$41
+        NXA \1          ; $41FE
+        IS  $77,XNXA
+        LDA M+
+        IS  @STEP,XNXA
+        STC R_STEP,#>WA\1,#<WA\1
+        NXD \1          ; $41FF: to STEP, and from there to WA
+        JMP XNXD
+WA\1:   NXD \1          ; $4200, a new page: no jump
+        IS  $88,XNXD
+        LDA M+
+        IS  $99,XNXD
+        LDA \1+         ; is the pointer $4200 now?
+        JNZ XNXD
+        LDA M+
+        IS  $42,XNXD
+        STC \1,#$FF,#$41
+        NXA \1          ; and with NXA
+        IS  $88,XNXA
+        LDA M+
+        IS  $99,XNXA
+        LDA \1+
+        JNZ XNXA
+        LDA M+
+        IS  $42,XNXA
+        ENDM
+WALKS:  LML #$FE,#$41
+        STI #$77        ; $41FE
+        STI #@STEP
+        STI #$88        ; $4200
+        STI #$99
+        WALK 8
+        WALK 9
+        WALK 10
+        WALK 11
+        WALK 12
+        WALK 13
+        WALK 14
+        WALK 15
+        JMP CONDS

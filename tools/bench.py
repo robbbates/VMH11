@@ -142,7 +142,7 @@ def prove():
     import harness_vmh11
     harness_vmh11.build()
     symbols, rng = harness_vmh11.symbols(), random.Random(5)
-    kept = [(0x100 + ord('!'), symbols['H_STORE'] & 255), (0x100 + ord('"'), symbols['H_QUOTE'] & 255)]     # (see compare.py)
+    kept = [(symbols['MARK'], ord('8')), (symbols['MARK'] + 1, ord('S'))]     # (see compare.py)
     codes = [i for i, c in enumerate(steps.by_code()) if c]
     jobs = [('random instructions', bytes(rng.choice(codes) for _ in range(16384)), 'AB', 100_000, b'', 0, ()) for _ in range(20)]
     jobs += [('B8Script', None, typed, 1_000_000, text, symbols['PROG'], kept if text else ())

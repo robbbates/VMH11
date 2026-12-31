@@ -55,24 +55,25 @@ instruction. That is gone once the first step has been chosen.
 ```
 ; name          no.  talks  lines                  then
 FETCH           28   ROM    MARL_LD MAR_CNT        (the code)    ; the instruction. SEQ takes it from the bus
-c_lml_p         36   ROM    MARL_LD MARH_LD        ram_marl_p    ; MAR = the cell. LML cell,#p
-ram_marl_p      50   RAM    MARL_LD                rom_marh      ; the RAM byte to MAR low, and a page follows
-rom_marh        13   ROM    MARH_LD                FETCH         ; the ROM byte to MAR high: every ,#p ends here
+c_lml_p         52   ROM    MARL_LD MARH_LD        ram_marl_p    ; MAR = the cell. LML cell,#p
+ram_marl_p      34   RAM    MARL_LD                rom_marh      ; the RAM byte to MAR low, and a page follows
+rom_marh        29   ROM    MARH_LD                FETCH         ; the ROM byte to MAR high: every ,#p ends here
 ```
 
 and of each code which step is its first:
 
 ```
-$4F         c_lml_p       -    LML cell,#p        3   4
+$1E         c_lml_p       -    LML cell,#p        3   4
 ```
 
 So `LML cell,#p` is FETCH, `c_lml_p`, `ram_marl_p`, `rom_marh`, and back to FETCH: four steps. The last of them is shared by all five
-instructions that end with a page. There are 58 steps for 228 codes, and 6 numbers are free.
+instructions that end with a page. There are 63 steps for 244 codes, and one number is free.
 
 **The step after a step** is worked out in one of two ways:
 
 - After FETCH it depends on the byte on the bus. SEQ has all eight data lines.
-- After any other step it depends on that step alone. One step looks at the bus as well: `block` stays where it is until the byte that goes by is 0.
+- After any other step it depends on that step alone. Four of them look a little further. `block`, `nxa_store` and `nxd_store` look at the bus, and go one of two ways: is the byte that goes by a 0?
+  And `lmpd_marl` looks whether anybody [knocks](#jumps).
 
 **F** is taken at the FETCH too. For most codes it is their last three bits. For a register's instruction SEQ sets it. The ALU takes it as its function,
 or as the condition of a jump.
@@ -105,12 +106,13 @@ A `/` means the line is active when low. CTL makes all nine from S0 to S5, and o
 | `MAR_CNT` | MAR moves on by one |
 | `A_LD` | A takes what the ALU makes of the byte |
 
-Two pairs of lines mean something of their own when both are on. That saves two lines:
+Three pairs of lines mean something of their own when both are on. That saves three lines:
 
 | Both on | Means |
 |---|---|
 | `MARL_LD` and `MARH_LD` | The byte is a cell's address: MAR low takes it, and MAR high becomes `$FE` |
 | `MARL_LD` and `MAR_CNT` | This is a FETCH. If the byte names a register, MAR goes there. If not, MAR stays |
+| `MARH_LD` and `MAR_CNT` | MAR high takes the byte, and MAR low becomes 0: the start of a page |
 
 **Why page `$FE`.** A ROM bank that runs another machine's programs wants that machine's memory where its programs expect it: CP/M keeps its own things
 in page 0, and so does a 6502, which also has its vectors in page `$FF`. So the cells and the
@@ -119,13 +121,13 @@ Z80's memory the same as the RAM, address for address.
 
 ## Registers
 
-`$80` to `$FF` are instructions on a register, and a register is one of the cells `$FE00` to `$FE0F`. It costs no byte and no step to say which, because MAR
+`$70` to `$FF` are instructions on a register, and a register is one of the cells `$FE00` to `$FE0F`. It costs no byte and no step to say which, because MAR
 takes the number from the instruction **while SEQ takes the instruction**:
 
 1. In a FETCH, `MARL_LD` and `MAR_CNT` are both on.
-2. MARL sees the byte on the bus. If D7 is on, it loads D0 to D3, with zeros above them.
+2. MARL sees the byte on the bus. If D7 is on, it loads D0 to D3, with zeros above them. If D7 is off and D6, D5 and D4 are on, which is `NXA` or `NXD`, it loads D0 to D2 and makes bit 3 a 1: a register from 8 to 15.
 3. It says so to MARH on CARRY, which has nothing else to do in that step. MARH becomes `$FE`.
-4. If D7 is off, neither half moves.
+4. For any other byte neither half moves.
 
 From there on it is an instruction on the RAM byte at MAR. `LDA r` goes on as `LDA M+` does, by the same step. Neither CTL nor any step knows about registers.
 
@@ -137,24 +139,49 @@ instructions of them.
 A jump is two bytes, in two steps that follow each other: first the page (address bits 13 to 8), then the low byte.
 
 - **The page needs no line.** P0 to P5 take the low six bits of whatever is on the bus, in every step. So in each step they have the
-  last step's byte. Two are in PCL, three in PCH, and P5 is in SEQ, for the PC chips have no pin left for it.
+  last step's byte. P0 to P3 are in PCH, P4 is in PCL, and P5 in SEQ, for the PC chips have no pin left for it.
 - **The low byte comes with `PC_LD`.** PC loads all 14 bits together: eight from the bus, and six from P0 to P5, which have the page now. Until then PC goes on counting, for the second byte has to be fetched
   from the old page.
-- **A short jump has no page.** Its step has S1 = 1, and that tells PCH to leave bits 8 to 13 as they are. It stays in the page that its own second byte is in.
+- **A short jump has no page.** Its step has S1 = 1, and that tells PCH not to take P0 to P5. The ROM talks, so PCH leaves bits 8 to 13 as they are. It stays in the page that its own second byte is in.
 
-**DISP is both halves from one byte.** It reads the RAM at MAR in two steps, and PC takes the
-same byte each time: its low five bits as the page, and then all of it as the low byte. So
-one byte in a table is a whole jump, to one of [256 places](instruction-set.md#places). They are all in the lower 8K: SEQ keeps P5 at 0 in that step.
+**DISP is both halves from one byte.** It reads the RAM at MAR in one step. PCL takes all eight bits as the low byte, and PCH takes the low five as the page, from the same bus at the same moment. So
+one byte in a table is a whole jump, to one of [256 places](instruction-set.md#places). They are all in the lower 8K, for bit 13 becomes 0. Its step has S1 = 1 like a short jump's, but the RAM talks and not the ROM, and that is how PCH tells the two apart.
 
 **`LMPD` and `LMPA` are two instructions that run on into each other.** An interpreter points MAR at the next byte with `LMP`, and then does `DISP` or `LDA M+` with that byte.
-`LMP` is FETCH and two steps, and so is `DISP`. The second FETCH only brought an instruction that was known beforehand. So `LMPD` has two steps like `LMP`'s, and they go on to `DISP`'s two: five steps in place of six,
-and one byte in place of two. `LMPA` goes on to the last step of `LDA M+` in the same way: four in place of five.
+`LMP` is FETCH and two steps, and `DISP` is FETCH and one. The second FETCH only brought an instruction that was known beforehand. So `LMPD` has two steps like `LMP`'s, and they go on to `DISP`'s one: four steps in place of five,
+and one byte in place of two. `LMPA` goes on to the last step of `LDA M+` in the same way.
 
-**A `DISP` can hear a knock.** The last step of a `DISP` or `LMPD` that goes is `disp_low`. If `/IRQ` is low or the UART's INTR is high at that moment, a `DISP` with F0 on (`JNZ`, `JNC`, `JCZ`, `JNN`) takes the step
-`disp_irq` instead, which moves nothing. So the program goes on behind the `DISP`, as it does when the condition was false. `DISP` alone and `LMPD` alone have F0 off, and always go. It costs no step when nobody asks. **Today
-nobody does:** `/IRQ` is held high, and no ROM turns on an interrupt in the UART. It is there for a card with a timer.
+**An `LMPD` can hear a knock.** Its second step, `lmpd_marl`, comes just before the jump. If `/IRQ` is low or the UART's INTR is high at the end of it, an `LMPD` with F0 on (`JNZ`, `JNC`) goes to the step
+`disp_irq` in place of `disp`, and that moves nothing. So the program goes on behind the `LMPD`, as it does when the condition was false. `LMPD` alone has F0 off, and always goes. It costs no step when nobody asks. **Today
+nobody does:** `/IRQ` is held high, and no ROM turns on an interrupt in the UART. It is there for a card with a timer. **`DISP` and `NXD` do not listen:** a `DISP` comes straight from a FETCH, where SEQ has no room to look at two more lines.
 
 A jump that is not taken has no `PC_LD`, and PC just goes on. A jump can land on any byte of the 16K.
+
+## Walking along a pointer
+
+Every interpreter does one thing more often than any other: add 1 to a pointer of two bytes, and read what it points at. The pointer is in two registers, the low half first. `NXA` does all of it in six steps,
+and `NXD` goes on to the place that the byte names, in six too:
+
+| | Step | What happens |
+|---|---|---|
+| 1 | `FETCH` | The instruction names the register, so MAR is on the pointer's low half |
+| 2 | `cell_nxa` | The low half + 1 to A |
+| 3 | `nxa_store` | A back to the cell. MAR counts, and is on the high half. **SEQ looks at the byte on the bus: is it 0?** |
+| 4 | `lmpa_marh` | No. The high half to MAR high. From here it is an `LMPA`, for A has the low half already |
+| 5 | `lmpa_marl` | A to MAR low |
+| 6 | `op_ram+` | The byte to A, and MAR counts |
+
+If the byte in step 3 is 0, the low half went from `$FF` to 0. The pointer is at the start of the next page, and the high half has to count too. This happens once in 256 times, and takes six steps as well:
+
+| | Step | What happens |
+|---|---|---|
+| 4 | `cell_nxa2` | The high half + 1 to A |
+| 5 | `nxa_store2` | A back to the cell, **and to MAR high. MAR low becomes 0,** which is what the low half is |
+| 6 | `op_ram+` | The byte to A, and MAR counts |
+
+`NXD` has `LMPD`'s steps in place of 4 to 6. Over the end of a page it takes the same way as `NXA`: the byte is in A then, and the program goes on behind the `NXD`. There stands what finishes the job, `LDA i` and `LMPD`.
+
+It needed three things of the machine, and no chip: `MARH_LD` goes to MARL too, on a pin that was free, SEQ looks at the bus in two more steps, and MARL knows two more rows of codes that name a register.
 
 ## Counting
 
@@ -191,19 +218,19 @@ selected for a moment after MAR had left it, and could see a false read.
 
 | GAL | Pins that can be outputs, of 10 | Inputs | Products, of 120 | The fullest line |
 |---|---|---|---|---|
-| PCL | 10 | 11 of 12 | 40 | `PC5`: 8 of 16 |
-| PCH | 10 | 12 of 12 | 58 | `PC13`: 11 of 14 |
-| MARL | 10 | 11 of 12 | 74 | `A7`: 11 of 12 |
+| PCL | 10 | 12 of 12 | 55 | `PC7`: 10 of 12 |
+| PCH | 10 | 12 of 12 | 48 | `PC13`: 9 of 14 |
+| MARL | 10 | 12 of 12 | 97 | `A0`: 8 of 8, `A6`: 12 of 12, and `H5X`: 10 of 10 |
 | MARH | 9 and 1 as an input | 12 of 12 | 69 | `A15`: 12 of 12 |
-| SEQ | 10 | 12 of 12 | 101 | `S1`: 14 of 14, and `S5`: 12 of 12 |
-| CTL | 10 | 9 of 12 | 47 | `ROM_OE`: 8 of 10 |
+| SEQ | 10 | 12 of 12 | 103 | `S0` to `S5`, all six: 84 of 84 |
+| CTL | 10 | 9 of 12 | 64 | `MARH_LD`: 10 of 12 |
 | ALUL | 9 and 1 as an input | 12 of 12 | 99 | `C2`: 16 of 16 |
 | ALUH | 9 and 1 as an input | 12 of 12 | 105 | `C6`: 16 of 16 |
 
-That is 593 products of 960. The ALU is the full one: its sum bits use all the room that their pins have, or nearly. CTL has plenty of room, and SEQ a little: `S1` and `S5` use all
-that their pins have. A new instruction would need another search for numbers.
+That is 640 products of 960. The ALU is full: its sum bits use all the room that their pins have, or nearly. **SEQ is full too, since `NXA` and `NXD`.** The six bits of the step's number
+use every product that their pins have, and one number is left. An instruction made of steps that are there already may still find a place, with another search for numbers. One with steps of its own hardly will.
 
-**What is free:** no output of any GAL that could be a register. Three inputs of CTL (pins 9, 10 and 13), and one each of PCL and MARL. 6 numbers for steps, and 28 codes. `tools/gal.py` stops if an output has more
+**What is free:** no output of any GAL that could be a register. Three inputs of CTL (pins 9, 10 and 13), and no other. One number for a step, and 12 codes. `tools/gal.py` stops if an output has more
 products than its pin has room for.
 
 ## Timing

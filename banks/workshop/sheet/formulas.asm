@@ -431,8 +431,7 @@ EVFUN:  CALL ENEXT
 EVFUN1: GET QL                  ; where its program is
         JZ  EVFUN4
         STA FNB
-        INC QL                  ; (in RAM all these names are in one page)
-        LMPA
+        NXA QL                  ; (in RAM all these names are in one page)
         STA FNB+1
         INC QL
         JNZ EVFUN2

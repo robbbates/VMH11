@@ -25,6 +25,7 @@ D = [f'D{i}' for i in range(8)]
 class Step:
     def __init__(self, name, number, talks, lines, then, words):
         self.name, self.number, self.then, self.words = name, number, then, words
+        self.ways = [] if then == 'code' else then.split('/')       # "a/b": a is next, or b if the byte on the bus is 0
         self.lines = {{'ROM': 'ROM_OE', 'RAM': 'RD', 'A': 'A_OE'}.get(talks, '-')} | {w for w in lines if w[0] != 'F'}
         self.lines.discard('-')
         self.f = next((w for w in lines if w[0] == 'F'), None)      # F+ : keep it. F=0 : make it 0
@@ -153,27 +154,40 @@ def ctl(steps):
     return out
 
 
+KNOCK = 'lmpd_marl'         # the step that looks at /IRQ and INTR as it goes on to disp
+
+
 def seq(steps):
     at = {s.number: s for s in steps.values()}
-    fetch, block = steps['FETCH'], steps['block']
+    fetch, knock = steps['FETCH'], steps[KNOCK]
     all_codes = by_code()
     whole = lambda s: literals(S, (63, s.number))
     out = []
     for b in range(6):
         want = [None] * 64
         for n, s in at.items():
-            nxt = {'code': None, 'block/FETCH': block}.get(s.then, steps.get(s.then))
-            want[n] = 0 if s is fetch else nxt.number >> b & 1
+            to = [steps[w].number >> b & 1 for w in s.ways]
+            if s is knock:                          # one of two steps, too: see below
+                to.append(steps['disp_irq'].number >> b & 1)
+            want[n] = int(all(to)) if to else 0     # (a bit that is on in one of two ways only has products of its own, below)
         terms = [(literals(S, p), 'after ' + few([s.name for n, s in at.items() if n & p[0] == p[1] and want[n]])) for p in shortest(S, want)]
         want = [None if c is None else steps[c[0].step].number >> b & 1 for c in all_codes]
         for p in shortest(D, want):
             terms.append((whole(fetch) + literals(D, p), 'code: ' + few([c[0].written for i, c in enumerate(all_codes) if c and i & p[0] == p[1]])))
-        if fetch.number >> b & 1 and not block.number >> b & 1:
-            terms.append((whole(block) + [f'/D{i}' for i in range(7, -1, -1)], "block: the byte was 0, so it is done"))
-        low, irq = steps['disp_low'].number, steps['disp_irq'].number
-        if (low ^ irq) >> b & 1:                    # the one bit in which the two differ. (check() sees to it that it is one, and on in disp_irq)
-            for line in ('IRQ', 'INTR'):
-                terms.append((whole(steps['disp_page']) + ['F0', line], f'disp_irq: F0 is on, and {line} asks. So do not go'))
+        for s in steps.values():                    # a step that goes one of two ways, by the byte on the bus
+            if len(s.ways) == 2:
+                on, if_0 = [steps[w].number >> b & 1 for w in s.ways]
+                if if_0 and not on:                 # one product finds out that all eight are 0
+                    terms.append((whole(s) + [f'/D{i}' for i in range(7, -1, -1)], f'{s.name}: the byte was 0, so {s.ways[1]} is next'))
+                if on and not if_0:                 # and it takes eight to find out that one of them is not
+                    terms += [(whole(s) + [f'D{i}'], f'{s.name}: the byte was not 0, so {s.ways[0]} is next') for i in range(7, -1, -1)]
+        go, irq = steps['disp'].number, steps['disp_irq'].number
+        if (go ^ irq) >> b & 1:                     # the one bit in which the two differ (check() sees to it that it is one)
+            if irq >> b & 1:
+                terms += [(whole(knock) + ['F0', line], f'disp_irq: F0 is on, and {line} asks. So do not go') for line in ('IRQ', 'INTR')]
+            else:
+                terms.append((whole(knock) + ['/F0'], 'disp: F0 is off, so it goes whoever asks'))
+                terms.append((whole(knock) + ['/IRQ', '/INTR'], 'disp: nobody asks'))
         out.append((f'S{b}.R', terms))
     want = [None] * 64
     for n, s in at.items():
@@ -184,11 +198,7 @@ def seq(steps):
         terms = [(whole(fetch) + literals(D, p), 'code: ' + few([c[0].written for k, c in enumerate(all_codes) if c and c[1] is not None and k & p[0] == p[1]])) for p in shortest(D, w)]
         terms += [(literals(S, p) + [f'F{i}'], 'hold: a later step needs it' if len(hold) < 2 else 'hold, after ' + few([s.name for n, s in at.items() if n & p[0] == p[1] and want[n]])) for p in hold]
         out.append((f'F{i}.R', terms))
-    want = [None] * 64                              # P5: the sixth bit of a page. PCH has no pin to take it in by
-    for n in ('jump_page', 'call_to_page', 'ret_page'):
-        want[steps[n].number] = 1
-    want[steps['disp_page'].number] = 0             # DISP's places are all in the lower 8K
-    out.append(('P5.R', [(literals(S, p) + ['D5'], 'the page of a jump, a CALL or a RET') for p in shortest(S, want)]))
+    out.append(('P5.R', [(['D5'], 'whatever is on the bus: the sixth bit of a page')]))
     return out
 
 
@@ -214,28 +224,38 @@ NC       /WR      /RD      MARH_LD  MARL_LD  MAR_CNT  A_LD     /A_OE    CLKD    
 ; can spell a step that writes. /RST gets here before SEQ's outputs move, so /WR stays off.
 
 """
-SEQ_HEAD = """GAL22V10
+# Which pin of SEQ has which bit. The pins have room for 12, 14, 16, 16, 14 and 12 products, 16 to 21, and the bits that need the most of them
+# sit in the middle. gal.py stops if one has too many. (docs/wiring.md has the same pins)
+SEQ_PINS = ['S5', 'S3', 'S4', 'S1', 'S2', 'S0']                       # pin 16 to pin 21
+SEQ_HEAD = f"""GAL22V10
 SEQ
 
 CLKD     INTR     /RST     D7       D6       D5       D4       D3       D2       D1       D0       GND
-/IRQ     F0       F1       S5       S4       S3       S2       S1       S0       F2       P5       VCC
+/IRQ     F0       F1       {'       '.join(SEQ_PINS)}       F2       P5       VCC
 
 ; Made by tools/steps.py from gal/steps.txt. Change that table, not this file.
 ;
 ; The sequencer: which step is next? S0-S5 are the number of the step that the machine is in.
-; Each line below says when a bit of the NEXT number is 1. It has two kinds of product:
-;   after ...   this step alone says what comes next
-;   code: ...   this step is FETCH, and the instruction is on the bus. Its first step is next
-; P5 is not of the sequencer's. It is the sixth bit of a jump's page, remembered for one step for PCH, which
-; has no pin to take D5 in by.
-; INTR is the UART's interrupt line, and /IRQ the expansion header's. A DISP JNZ or DISP JNC (F0 is on) looks at both as it goes from its first
-; step to its second. If one of them asks, the step that follows is disp_irq and not disp_low, and PC stays. Nobody asks today:
+; Each line below says when a bit of the NEXT number is 1. It has four kinds of product:
+;   after ...            this step alone says what comes next
+;   code: ...            this step is FETCH, and the instruction is on the bus. Its first step is next
+;   the byte was 0       this step can go two ways, and the byte on the bus says which: one product with all eight
+;                        lines of the bus in it is on only for a 0. The block of bytes ends so, and NXA and NXD find out so that they
+;                        went over the end of a page
+;   /IRQ, INTR           the step before a DISP, in an LMPD
+;
+; INTR is the UART's interrupt line, and /IRQ the expansion header's. An LMPD JNZ or LMPD JNC (F0 is on) looks at both in its second step.
+; If one of them asks, the step that follows is disp_irq and not disp, and PC stays. Nobody asks today:
 ; every ROM leaves the UART's interrupts off, and a resistor holds /IRQ high. It is there for a timer on a card.
 ; They come here and not to CTL, for they change at any moment. A register looks once, at the clock's edge. The two steps that can
 ; follow differ in one bit, so whatever it caught is one of the two.
+;
 ; F0-F2 are the function for the ALU, or the condition of a jump. They are taken at a FETCH too.
 ; They are mostly the last three bits of the code. For a register's instruction they are what
 ; gal/steps.txt says.
+;
+; P5 is not of the sequencer's. It is the sixth bit of a jump's page, remembered for one step for PCH, which
+; has no pin to take D5 in by.
 
 """
 
@@ -247,7 +267,7 @@ def files():
     s = SEQ_HEAD + '\n'.join(equation(n, t) for n, t in seq(steps))
     s += '\n; Reset clears all ten: that is step 0, RESET, where the ROM is silent and PC is cleared. /RST may end at any moment, even\n'
     s += '; just as the clock rises. The step after it, WAKE, differs in one bit only. So this chip is\n; in one or in the other, whatever it caught of that edge, and the ROM first talks at the FETCH that follows.\n\nAR = RST\n'
-    s += '\nDESCRIPTION\n   1  CLKD     the clock, from CTL\n   2  INTR     from the UART: high when it asks\n   3  /RST     from the reset chip\n   4  D7       D7-D0: the bus, for the instruction, and for the 0 that ends a block\n  13  /IRQ     from the expansion header: low when a card asks\n  14  F0       F0-F2 to the ALU\n  16  S5       S0-S5 to CTL. Some go on: see docs/wiring.md\n'
+    s += f'\nDESCRIPTION\n   1  CLKD     the clock, from CTL\n   2  INTR     from the UART: high when it asks\n   3  /RST     from the reset chip\n   4  D7       D7-D0: the bus, for the instruction, and for the 0 that ends a block\n  13  /IRQ     from the expansion header: low when a card asks\n  14  F0       F0-F2 to the ALU, and to nobody else\n  16  {SEQ_PINS[0]}       S0-S5 to CTL. S0 and S1 go on: see docs/wiring.md\n  23  P5       to PCH\n'
     return {'CTL': c, 'SEQ': s}
 
 
@@ -257,27 +277,26 @@ def check():
     bit = lambda n, b: steps[n].number >> b & 1
     assert len({s.number for s in steps.values()}) == len(steps), 'two steps have one number'
     assert steps['RESET'].number == 0 and bin(steps['WAKE'].number).count('1') == 1
-    assert not steps['block'].number & ~steps['FETCH'].number and steps['block'].number != steps['FETCH'].number
-    low = ['jump_low', 'jump_short', 'disp_low', 'call_to_low', 'ret_low']
+    low = ['jump_low', 'jump_short', 'disp', 'call_to_low', 'ret_low']
     assert {n for n, s in steps.items() if s.lines & {'PC_LD', 'PC_LD?'}} == set(low)
-    assert all(bit(n, SHORT) == ((n == 'jump_short') == SHORT_IS) for n in low)
+    assert all(bit(n, OWN_PAGE) == (n in ('jump_short', 'disp')) for n in low)
     for n, s in steps.items():
         if 'A_LD' in s.lines:
-            assert bit(n, OPS) == ((n.startswith('cell_')) == OPS_IS), n
+            assert bit(n, OPS) == n.startswith('cell_'), n
         assert not {'MARL_LD', 'MAR_CNT'} <= s.lines or n == 'FETCH', n
         assert len(s.lines & {'ROM_OE', 'RD', 'A_OE'}) == (n not in ('RESET', 'WAKE')), n
-    low, irq = steps['disp_low'].number, steps['disp_irq'].number
-    assert low & irq == low and bin(low ^ irq).count('1') == 1, 'disp_irq has to be disp_low with one bit more'
-    assert steps['disp_page'].then == 'disp_low' and steps['disp_irq'].lines == {'RD'}
+    assert bin(steps['disp'].number ^ steps['disp_irq'].number).count('1') == 1, 'disp_irq has to be one bit from disp'
+    assert steps[KNOCK].then == 'disp' and steps['disp_irq'].lines == {'RD'}
     for c in codes():
         if c.step == 'block':
             continue
-        path, s = [steps['FETCH']], steps[c.step]
-        while s.name != 'FETCH':
-            path.append(s)
-            s = steps[s.then]
-        rom = sum('ROM_OE' in p.lines for p in path)
-        assert (rom, len(path)) == (int(c.bytes), int(c.steps)), (c.written, rom, len(path))
+        for way in (0, -1):                         # where a step can go two ways, both have to be as long
+            path, s = [steps['FETCH']], steps[c.step]
+            while s.name != 'FETCH':
+                path.append(s)
+                s = steps[s.ways[way]]
+            rom = sum('ROM_OE' in p.lines for p in path)
+            assert (rom, len(path)) == (int(c.bytes), int(c.steps)), (c.written, rom, len(path))
     assert not flickers(), f'/RD could flicker: {", ".join(flickers())}'
 
 
@@ -298,7 +317,7 @@ def flickers():
     n = {name: s.number for name, s in steps_.items()}
     products = [(sum(1 << S.index(x.strip('/')) for x in t), sum(1 << S.index(x) for x in t if x[0] != '/')) for t, _ in dict(ctl(steps_))['RD']]
     on = [any(x & care == value for care, value in products) for x in range(64)]
-    ways = {(n[a], n[s.then]) for a, s in steps_.items() if s.then in n and a not in ('RESET', 'WAKE')} | {(n['FETCH'], n[c.step]) for c in codes()} | {(n['disp_page'], n['disp_irq'])}
+    ways = {(n[a], n[w]) for a, s in steps_.items() for w in s.ways if a not in ('RESET', 'WAKE')} | {(n['FETCH'], n[c.step]) for c in codes()} | {(n[KNOCK], n['disp_irq'])}
 
     def between(a, b):
         """a, and every mixture on the way to b."""
@@ -315,24 +334,28 @@ def flickers():
     return [f'{names[a]} to {names[b]}' for a, b in sorted(bad)]
 
 
-# Two bits of the number that other chips look at: which bit, and what it is when the answer is yes.
-SHORT, SHORT_IS, OPS, OPS_IS = 1, 1, 0, 1
+# Two bits of the number that other chips look at. S1 is on in a jump with only one byte, and S0 where a cell is worked on
+OWN_PAGE, OPS = 1, 0
 
 
 def header():
     """The table as C, for tools/model.c: a line for each step, and each code's first step and its F."""
     steps_ = table()
     c = '/* Made by tools/steps.py from gal/steps.txt, for tools/model.c. */\n'
-    c += 'enum { ' + ', '.join(f'IS_{n} = {1 << i}' for i, n in enumerate(LINES + ['PC_LD_IF', 'F_ZERO', 'UNTIL_0', 'SHORT', 'COUNTS', 'LOWER_8K'])) + ' };\n'
-    c += '/* (disp_page and disp_low are for the test benches: an interpreter goes to its next instruction in them, by DISP or by LMPD) */\n'
-    c += 'enum { ' + ', '.join(f'{n.upper()} = {steps_[n].number}' for n in ('FETCH', 'disp_page', 'disp_low')) + ' };\n'
-    c += '/* DO(number, lines, the step after it). SHORT and COUNTS are the two bits of the number that have a second job */\n#define ALL_STEPS'
+    c += 'enum { ' + ', '.join(f'IS_{n} = {1 << i}' for i, n in enumerate(LINES + ['PC_LD_IF', 'F_ZERO', 'SHORT', 'DISP', 'COUNTS'])) + ' };\n'
+    c += '/* (disp is for the test benches: an interpreter goes to its next instruction in it, by DISP, LMPD or NXD) */\n'
+    c += 'enum { ' + ', '.join(f'{n.upper()} = {steps_[n].number}' for n in ('FETCH', 'disp')) + ' };\n'
+    first = {x.written: x.first for x in codes()}
+    c += '/* (and two codes that model.c has to know when it watches a program) */\n'
+    c += f'enum {{ CODE_STI = {first["STI #n"]}, CODE_BLOCK = {first["block"]} }};\n'
+    c += '/* DO(number, lines, the step after it, the step after it if the byte on the bus is 0). SHORT and COUNTS are the two bits of the number that\n'
+    c += '   have a second job. DISP is SHORT with RAM talking */\n#define ALL_STEPS'
     for s in steps_.values():
         if s.then == 'code' or s.name in ('RESET', 'WAKE', 'disp_irq'):       # (nobody pulls /IRQ in the model, so it never gets to disp_irq)
             continue
-        lines = ['PC_LD_IF' if l == 'PC_LD?' else l for l in s.lines] + ['F_ZERO'] * (s.f == 'F=0') + ['UNTIL_0'] * (s.then == 'block/FETCH')
-        lines += ['SHORT'] * (s.name == 'jump_short') + ['COUNTS'] * s.name.startswith('cell_') + ['LOWER_8K'] * (s.name == 'disp_page')
-        c += f' \\\n    DO({s.number}, {" | ".join("IS_" + l for l in sorted(lines)) or 0}, {steps_[s.then.split("/")[0]].number})   /* {s.name} */'
+        lines = ['PC_LD_IF' if l == 'PC_LD?' else l for l in s.lines] + ['F_ZERO'] * (s.f == 'F=0')
+        lines += ['SHORT'] * (s.name == 'jump_short') + ['DISP'] * (s.name == 'disp') + ['COUNTS'] * s.name.startswith('cell_')
+        c += f' \\\n    DO({s.number}, {" | ".join("IS_" + l for l in sorted(lines)) or 0}, {steps_[s.ways[0]].number}, {steps_[s.ways[-1]].number})   /* {s.name} */'
     c += '\n/* each code: its first step (-1: no instruction has it), and F (0 where it does not matter) */\n'
     all_ = by_code()
     c += 'static const signed char code_step[256] = {' + ','.join(str(-1 if x is None else steps_[x[0].step].number) for x in all_) + '};\n'

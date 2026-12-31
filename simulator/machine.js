@@ -213,94 +213,76 @@ class Machine {
       }
       return true;
     };
+    const page = () => { steps++; mar = mar & 0xFF | next() << 8; };                    // a page from the ROM to MAR high
     const lmp = () => { steps++; mar = load() << 8 | a; steps++; };                      // LMP: the byte at MAR is the page, and A the low half
-    const disp = f => {                 // DISP: the byte at MAR is both halves of a jump. (On the board it stays if /IRQ or the UART asks: here nobody does)
+    const disp = f => {                 // DISP: the byte at MAR is both halves of a jump. (On the board an LMPD stays if /IRQ or the UART asks: here nobody does)
       const jump = taken(f);
-      steps++; const page = load();
-      steps++; const low = load();
-      if (jump) pc = (page & 31) << 8 | low;
+      steps++; const place = load();
+      if (jump) pc = (place & 31) << 8 | place;
       on();
     };
+    const walk = () => {                // NXA and NXD: add 1 to the pointer whose low half MAR is on, and point MAR there. Says if it went over the end of a page
+      steps++; a = load() + 1 & 255;
+      steps++; store(a); on();
+      if (a) return false;
+      steps++; a = load() + 1 & 255;
+      steps++; store(a); mar = a << 8;
+      return true;
+    };
+    const loadOn = () => { steps++; a = load(); on(); };        // LDA M+, the last step of LMPA and of NXA
 
     while (steps < until) {
       const code = next(), f = code & 7;
       steps++;
+      if (code >= 0x80) mar = 0xFE00 | code & 15;       // an instruction on a register: its number is in the code
 
-      if (code >= 0x80) {               // an instruction on a register: its number is in the code
-        mar = 0xFE00 | code & 15;
-        const index = (code & 8) > 0;   // $D, $E and $F: one instruction for registers 0 to 7, another for 8 to 15
-        switch (code >> 4) {
-          case 0x8: steps++; a = load(); on(); break;                           // LDA r
-          case 0x9: steps++; store(a); on(); break;                             // STA r
-          case 0xA: back(0); break;                                             // INC r
-          case 0xB: back(4); break;                                             // ADDS r
-          case 0xC: steps++; mar = load(); steps++; mar |= next() << 8; break;  // LML r,#p
-          case 0xD: steps++;
-            if (index) mar = mar & 0xFF00 | load();                             // LML i
-            else { store(next()); on(); }                                       // STC v,#n
-            break;
-          case 0xE:
-            if (index) pop();                                                   // POP i
-            else { steps++; a ^= load(); on(); }                                // XOR v
-            break;
-          case 0xF:
-            if (index) storeAt(); else back(5);                                 // STA (i), or ADCS v
-        }
-        continue;
-      }
-
-      switch (code >> 3) {
-        case 0x0: steps++;                                                      // op A
+      switch (code >> 3) {              // eight codes, or sixteen
+        case 0x00: steps++;                                                           // op A
           if (f === 0) { const t = a >> 1 | cy << 7; cy = a & 1; a = t; } else alu(f, a);
           break;
-        case 0x1: steps++; alu(f, next()); break;                               // op #n
-        case 0x2: steps++; alu(f, load()); on(); break;                         // op M+
-        case 0x3: steps++; cell(); steps++; alu(f, load()); break;              // op cell
-        case 0x4: steps++; cell(); back(f); break;                              // INC, DEC and opS of a cell
-        case 0x5: back(f); break;                                               // the same, of M+
-        case 0x6: {                                                             // a jump, the long form
-          steps += 2;
-          const page = next(), low = next();
-          if (taken(f)) pc = (page & 63) << 8 | low;
-          break;
-        }
-        case 0x7: {                                                             // the short form: it stays in the page of its second byte
+        case 0x01: steps++; alu(f, next()); break;                                    // op #n
+        case 0x02: {                                                                  // the short form: it stays in the page of its second byte
           steps++;
           const page = pc & 0x3F00, low = next();
           if (taken(f)) pc = page | low;
           break;
         }
-        case 0x8: disp(f); break;                                               // DISP
-        case 0x9:                                                               // LML: from A, #n, M+ or a cell, and then the same with ,#p
-          steps++;
-          if ((f & 3) === 3) { cell(); steps++; }
-          mar = mar & 0xFF00 | ((f & 3) === 0 ? a : (f & 3) === 1 ? next() : load());
-          if (f & 4) { steps++; mar = mar & 0xFF | next() << 8; }
+        case 0x04: steps++; cell(); back(f); break;                                   // INC, DEC and opS of a cell
+        case 0x05: disp(f); break;                                                    // DISP
+        case 0x06: {                                                                  // a jump, the long form
+          steps += 2;
+          const page = next(), low = next();
+          if (taken(f)) pc = (page & 63) << 8 | low;
           break;
-        default:
+        }
+        case 0x07: back(f); break;                                                    // the same, of M+
+        case 0x0C: steps++; alu(f, load()); on(); break;                              // op M+
+        case 0x0D: steps++; cell(); steps++; alu(f, load()); break;                   // op cell
+        case 0x0E: mar = 0xFE08 | f; if (walk()) loadOn(); else { lmp(); loadOn(); } break; // NXA i
+        case 0x0F: mar = 0xFE08 | f; if (walk()) loadOn(); else { lmp(); disp(0); } break; // NXD i: over the end of a page it is NXA
+        case 0x10: case 0x11: steps++; a = load(); on(); break;                       // LDA r
+        case 0x12: case 0x13: steps++; store(a); on(); break;                         // STA r
+        case 0x14: case 0x15: back(0); break;                                         // INC r
+        case 0x16: case 0x17: back(4); break;                                         // ADDS r
+        case 0x18: case 0x19: steps++; mar = load(); steps++; mar |= next() << 8; break; // LML r,#p
+        case 0x1A: steps++; store(next()); on(); break;                               // STC v,#n
+        case 0x1B: steps++; mar = mar & 0xFF00 | load(); break;                       // LML i
+        case 0x1C: steps++; a ^= load(); on(); break;                                 // XOR v
+        case 0x1D: pop(); break;                                                      // POP i
+        case 0x1E: back(5); break;                                                    // ADCS v
+        case 0x1F: storeAt(); break;                                                  // STA (i)
+        default:                        // and one code each
           switch (code) {
-            case 0x50: steps++; mar = mar & 0xFF | a << 8; break;               // LMH A
-            case 0x51: steps++; mar = mar & 0xFF | next() << 8; break;          // LMH #n
-            case 0x52: steps++; mar = mar & 0xFF | load() << 8; break;          // LMH M+
-            case 0x53: steps++; cell(); break;                                  // LDM cell
-            case 0x54: lmp(); break;                                            // LMP
-            case 0x55: lmp(); disp(5); break;                                   // LMPD JNC: LMP, and straight on into DISP JNC
-            case 0x56: lmp(); disp(3); break;                                   // LMPD JNZ
-            case 0x57: lmp(); disp(0); break;                                   // LMPD
-            case 0x5C: lmp(); steps++; a = load(); on(); break;                 // LMPA: LMP, and straight on into LDA M+
-            case 0x58: steps++; store(a); on(); break;                          // STA M+
-            case 0x59: steps++; store(next()); on(); break;                     // STI #n
-            case 0x5A: steps++; load(); on(); break;                            // INM
-            case 0x5B: steps++; cell(); steps++; store(a); break;               // STA cell
-            case 0x5D: {                                                        // a block: bytes of ROM to memory, up to and with one that is 0
-              let b;
-              do { steps++; b = next(); store(b); on(); } while (b);
+            case 0x19: steps++; cell(); storeAt(); break;                             // STA (cell)
+            case 0x1A: {                                                              // RET: jump to the address in a cell and the one after it
+              steps++; cell();
+              steps++; const page = load(); on();
+              steps++; const low = load(); on();
+              pc = (page & 63) << 8 | low;
               break;
             }
-            case 0x5F: steps++; cell(); storeAt(); break;                       // STA (cell)
-            case 0x61: steps++; cell(); steps++; store(next()); on(); steps++; store(next()); on(); break;      // STC cell,#a,#b
-            case 0x60: steps++; cell(); steps++; store(next()); on(); break;    // STC cell,#n
-            case 0x62: {                                                        // CALL: a cell, the way back for it, and where to go
+            case 0x1C: steps++; mar = next(); page(); break;                          // LML #n,#p
+            case 0x1D: {                                                              // CALL: a cell, the way back for it, and where to go
               steps++; cell();
               steps++; store(next()); on();
               steps++; store(next()); on();
@@ -309,14 +291,34 @@ class Machine {
               pc = (page & 63) << 8 | low;
               break;
             }
-            case 0x63: {                                                        // RET: jump to the address in a cell and the one after it
-              steps++; cell();
-              steps++; const page = load(); on();
-              steps++; const low = load(); on();
-              pc = (page & 63) << 8 | low;
+            case 0x1E: steps++; cell(); steps++; mar = load(); page(); break;         // LML cell,#p
+            case 0x41: steps++; store(a); on(); break;                                // STA M+
+            case 0x42: {                                                              // a block: bytes of ROM to memory, up to and with one that is 0
+              let b;
+              do { steps++; b = next(); store(b); on(); } while (b);
               break;
             }
-            case 0x64: steps++; cell(); pop(); break;                           // POP cell
+            case 0x44: steps++; store(next()); on(); break;                           // STI #n
+            case 0x45: lmp(); disp(5); break;                                         // LMPD JNC: LMP, and straight on into DISP JNC
+            case 0x46: steps++; mar = mar & 0xFF00 | load(); break;                   // LML M+
+            case 0x47: lmp(); disp(3); break;                                         // LMPD JNZ
+            case 0x49: steps++; mar = mar & 0xFF00 | next(); break;                   // LML #n
+            case 0x4A: steps++; mar = mar & 0xFF | load() << 8; break;                // LMH M+
+            case 0x4D: steps++; mar = mar & 0xFF | a << 8; break;                     // LMH A
+            case 0x4E: steps++; mar = load(); page(); break;                          // LML M+,#p
+            case 0x50: steps++; cell(); steps++; store(a); break;                     // STA cell
+            case 0x52: steps++; mar = mar & 0xFF00 | a; break;                        // LML A
+            case 0x53: steps++; cell(); pop(); break;                                 // POP cell
+            case 0x54: steps++; cell(); steps++; store(next()); on(); break;          // STC cell,#n
+            case 0x55: steps++; cell(); steps++; store(next()); on(); steps++; store(next()); on(); break; // STC cell,#a,#b
+            case 0x56: lmp(); loadOn(); break;                                        // LMPA: LMP, and straight on into LDA M+
+            case 0x57: steps++; cell(); steps++; mar = mar & 0xFF00 | load(); break;  // LML cell
+            case 0x58: page(); break;                                                 // LMH #n
+            case 0x59: steps++; cell(); break;                                        // LDM cell
+            case 0x5A: steps++; load(); on(); break;                                  // INM
+            case 0x5C: steps++; mar = a; page(); break;                               // LML A,#p
+            case 0x5D: lmp(); break;                                                  // LMP
+            case 0x5F: lmp(); disp(0); break;                                         // LMPD
             default:                    // No instruction has this code. What the board would do is not known: here it stops
               this.lostAt = pc - 1 & BANK - 1;
               pc = this.lostAt; steps = Math.max(steps, until);

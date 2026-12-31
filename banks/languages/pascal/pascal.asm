@@ -237,20 +237,20 @@ MSR     = $FE           ; bit 7: the card's data line
 ;  Macros
 ; ============================================================
 
-; ---- The next instruction. 8 steps. A is IPL after INC, and MAR is on IPH: so LMPD points MAR at the
-;      code. If A is 0, the program has gone into its next page and IPH is behind. Then LMPD does not jump,
-;      and NEXTC puts that right: so the test costs no steps
+; ---- The next instruction. 6 steps. NXD puts IP on by one, fetches the code there and goes to its place. If the program has gone into its
+;      next page, NXD has no steps left for the jump. IP is right then too, and the two lines behind it do the jump
         MACRO NEXT1
-        INC IPL
-        LMPD JNZ
-        JMP NEXTC
+        NXD IPL
+        LDA IPL+
+        LMPD
         ENDM
-; ---- The same after an instruction of \1 bytes. 10 steps
+; ---- The same after an instruction of \1 bytes. 9 steps. A is IPL after ADDS, and MAR is on IPH: so LMPD points MAR at the code. If there was a
+;      carry, IPH is behind. Then LMPD does not jump, and NEXTP puts that right: so the test costs no steps
         MACRO NEXT
         LDA #\1
         ADDS IPL
         LMPD JNC
-        JMP NEXTC
+        JMP NEXTP
         ENDM
 ; ---- Push A in the window
         MACRO PUSHA
@@ -343,12 +343,10 @@ MSR     = $FE           ; bit 7: the card's data line
         STA M+
         INC XL
         ENDM
-; ---- X = the address of a variable, the main program's or this procedure's, if its number is below 128 and on this page. If not, go to \1.
+; ---- X = the address of a variable, the main program's or this procedure's, if its number is below 128. If not, go to \1 with its first byte.
 ;      Nearly all are, and this is 30 steps less than CALL XGLOB
         MACRO VARG
-        INC IPL
-        JZ  \1
-        LMPA
+        NXA IPL
         JN  \1
         ADD A
         ADD GL
@@ -358,9 +356,7 @@ MSR     = $FE           ; bit 7: the card's data line
         STA XH
         ENDM
         MACRO VARM
-        INC IPL
-        JZ  \1
-        LMPA
+        NXA IPL
         JN  \1
         ADD A
         ADD ML
@@ -373,10 +369,10 @@ MSR     = $FE           ; bit 7: the card's data line
 ;  The p-codes, by kind. Each is at the place of its own number.
 ; ============================================================
 
-; ---- The program has gone into its next page: IPL is right, and IPH is one behind
+; ---- The program has gone into its next page: IPL is right, and IPH is one behind. (NEXTC: IPH is right too)
         LOOSE
-NEXTC:  INC IPH
-        LDA IPL+
+NEXTP:  INC IPH
+NEXTC:  LDA IPL+
         LMPD
 
 ; ---- The window is full: an error, "stack overflow"
@@ -805,52 +801,39 @@ LOAD:   LOADX
 SINDC:  INC XH
         JMP LOAD
 
-; ---- The next byte of the program: A. It is a parameter of the instruction
-        LOOSE
-NB:     INC IPL
-        JZ  NB1
-        LMPA
-        RET NB
-        LOOSE
-NB1:    INC IPH
-        LDA IPL+
-        LMPA
-        RET NB
-
 ; ---- The parameter that the manual calls "big": below 128 it is one byte. If not, that byte less 128 is the high half
-;      and one more byte is the low. Y = twice that: it nearly always counts words
+;      and one more byte is the low. Y = twice that: it nearly always counts words. (NXA IPL is the next byte of the program)
         LOOSE
-BIG:    CALL NB
+BIG:    NXA IPL
+        JN  BIG1
         STC YH,#0
+        ADD A
         STA YL
-        JNN BIG1
-        AND #$7F
+        RET BIG
+        LOOSE
+BIG1:   CALL BIG2
+        RET BIG
+        LOOSE
+BIG2:   AND #$7F                ; (A is the first byte, and there is one more)
         STA YH
-        CALL NB
+        NXA IPL
         STA YL
-BIG1:   LDA YL
         ADDS YL
         LDA YH
         ADCS YH
-        RET BIG
+        RET BIG2
 
 ; ---- X = the address of the main program's variable, of this procedure's, or of one of those around it. How
 ;      many levels out comes first in the program. A frame's first word is where the frame one level out is
         LOOSE
-XGLOB:  INC IPL                 ; (CALL BIG, written out for two bytes: what stands after a program's large arrays is that far off)
-        JZ  XGLOB1
-        LMPA
-        JNN XGLOB1
-        AND #$7F
+XGLOB:  AND #$7F                ; (A is the first byte, and there is one more. BIG, written out: what stands after a program's large arrays is that far off)
         STA YH
-        INC IPL
-        JZ  XGLOB2
-        LMPA
+        NXA IPL
         STA YL
         ADDS YL
         LDA YH
         ADCS YH
-XGLOB3: LDA GL
+        LDA GL
         ADD YL
         STA XL
         LDA GH
@@ -858,12 +841,7 @@ XGLOB3: LDA GL
         STA XH
         RET XGLOB
         LOOSE
-XGLOB2: DEC IPL
-XGLOB1: DEC IPL
-        CALL BIG
-        JMP XGLOB3
-        LOOSE
-XLOC:   CALL BIG
+XLOC:   CALL BIG2
         LDA ML
         ADD YL
         STA XL
@@ -872,7 +850,7 @@ XLOC:   CALL BIG
         STA XH
         RET XLOC
         LOOSE
-XOUT:   CALL NB
+XOUT:   NXA IPL
         STA CL
         CALL BIG
         LDA ML
@@ -925,15 +903,13 @@ TWORD1: RET TWORD
         VARG LDO1
         JMP LOAD
         LOOSE
-LDO1:   DEC IPL
-        CALL XGLOB
+LDO1:   CALL XGLOB
         JMP LOAD
         PLACE 202               ; LDL: of this procedure
         VARM LDL1
         JMP LOAD
         LOOSE
-LDL1:   DEC IPL
-        CALL XLOC
+LDL1:   CALL XLOC
         JMP LOAD
         PLACE 182               ; LOD: of one around it
         CALL XOUT
@@ -942,15 +918,13 @@ LDL1:   DEC IPL
         VARG LAO1
         JMP PUSHX
         LOOSE
-LAO1:   DEC IPL
-        CALL XGLOB
+LAO1:   CALL XGLOB
         JMP PUSHX
         PLACE 198               ; LLA
         VARM LLA1
         JMP PUSHX
         LOOSE
-LLA1:   DEC IPL
-        CALL XLOC
+LLA1:   CALL XLOC
         JMP PUSHX
         PLACE 178               ; LDA
         CALL XOUT
@@ -959,15 +933,13 @@ LLA1:   DEC IPL
         VARG SRO1
         JMP STORE
         LOOSE
-SRO1:   DEC IPL
-        CALL XGLOB
+SRO1:   CALL XGLOB
         JMP STORE
         PLACE 204               ; STL
         VARM STL1
         JMP STORE
         LOOSE
-STL1:   DEC IPL
-        CALL XLOC
+STL1:   CALL XLOC
         JMP STORE
         PLACE 184               ; STR
         CALL XOUT
@@ -995,24 +967,12 @@ STORET: STOW
         LDA #0
         JMP PUSHN
         PLACE 199               ; LDCI: push the two bytes that follow
-        INC IPL
-        JZ  LDCI2
-        LMPA
+        NXA IPL
         PUSHA
-        INC IPL
-        JZ  LDCI3
-        LMPA
-LDCI1:  PUSHA
+        NXA IPL
+        PUSHA
         ROOM
         NEXT1
-        LOOSE
-LDCI2:  DEC IPL
-        CALL NB
-        PUSHA
-        INC IPL                 ; (as LDCI3 wants it)
-LDCI3:  DEC IPL
-        CALL NB
-        JMP LDCI1
         PLACE 163               ; IND: load the word that is so many words after where the top points
         CALL BIG
         POPW XL,XH
@@ -1030,9 +990,7 @@ LDCI3:  DEC IPL
         ADCS XH
         JMP PUSHX
         PLACE 164               ; IXA: an array: + the top word times the size of an element
-        INC IPL
-        JZ  IXA1
-        LMPA
+        NXA IPL
         XOR #1
         JNZ IXA1
         POPW TL,TH              ; elements of one word
@@ -1046,8 +1004,11 @@ LDCI3:  DEC IPL
         ADCS XH
         JMP PUSHX
         LOOSE
-IXA1:   DEC IPL
-        CALL BIG
+IXA1:   DEC IPL                 ; (one back, for BIG reads it again. IPL is what it was before the NXA, but IPH may be in the next page)
+        XOR #$FF
+        JNZ IXA2
+        DEC IPH
+IXA2:   CALL BIG
         POPW TL,TH
         CALL MUL
         POPW XL,XH
@@ -1375,7 +1336,7 @@ UJP1:   JN  FAR
         ADD #2
         ADDS IPL
         LMPD JNC
-        JMP NEXTC
+        JMP NEXTP
         LOOSE
 JUMP:   LDA IPL+
         LMP
@@ -1393,7 +1354,9 @@ FAR2:   CALL SELF
         STA IPH
         LDA XL
         STA IPL
-GO:     LDA IPL+
+GO:     LDA IPL+                ; (every loop goes back here. This LMPD has a condition because one with a condition listens: it does not jump while
+        LMPD JNZ                ;   somebody knocks at the machine's /IRQ. NXD does not listen. Nothing knocks yet)
+        LDA IPL+
         LMPD
 ; ---- X = X - the word at X. Places in a procedure are written so
         LOOSE
@@ -1528,7 +1491,7 @@ BPT5:   DEC CL
 
 ; ---- Long constants, in the program
         PLACE 179               ; LDC: so many words, at the next even address. The last one is first there
-        CALL NB
+        NXA IPL
         STA CL
         LDA IPL
         OR  #1
@@ -1542,22 +1505,16 @@ BPT5:   DEC CL
         LOOSE
 LDC1:   LDA CL
         JZ  LDC2
-LDC3:   INC IPL                 ; (CALL NB, written out)
-        JZ  LDC5
-        LMPA
-LDC4:   PUSHA
+LDC3:   NXA IPL
+        PUSHA
         ROOM
         DEC CL
         JNZ LDC3
         NEXT1
         LOOSE
-LDC5:   DEC IPL
-        CALL NB
-        JMP LDC4
-        LOOSE
 LDC2:   NEXT1
         PLACE 166               ; LSA: a string. Push where its length is, and step over it
-        CALL NB
+        NXA IPL
         STA CL
         LDA IPL
         STA TL
@@ -1565,7 +1522,7 @@ LDC2:   NEXT1
         STA TH
         JMP LPA1
         PLACE 208               ; LPA: a row of characters. Push where the first one is
-        CALL NB
+        NXA IPL
         STA CL
         LDA IPL
         ADD #1
@@ -1583,7 +1540,7 @@ LPA1:   LDA CL
 
 ; ---- Several words: LDM pushes so many from an address, STM stores so many at one
         PLACE 188
-        CALL NB
+        NXA IPL
         STA CL
         SUB #SMAX+1
         JNC LDML
@@ -1614,7 +1571,7 @@ LDM5:   LDA XL+
         JNZ LDM3
 LDM4:   NEXT1
         PLACE 189               ; STM. The address is under the words
-        CALL NB
+        NXA IPL
         STA CL
         SUB #SMAX+1
         JNC STML
@@ -1728,7 +1685,7 @@ COPY5:  RET COPY
         JC  RANGE
         NEXT1
         PLACE 170               ; SAS: a string goes to where one of so many characters at the most is
-        CALL NB
+        NXA IPL
         STA VV
         POPW XL,XH
         LDA XH
@@ -1768,10 +1725,10 @@ ASTRING:
 
 ; ---- Packed fields. IXP finds one: an array's address and a number become a word's address, how many bits, and from which
         PLACE 192
-        CALL NB                 ; elements in a word,
+        NXA IPL                 ; elements in a word,
         STA YL
         STC YH,#0
-        CALL NB                 ;   and bits in an element
+        NXA IPL                 ;   and bits in an element
         STA K1
         POPW TL,TH
         CALL DIVIDE/UDIV
@@ -2009,7 +1966,7 @@ UNI5:   LML ZP
         LDA RR
         JMP PUSHC
         PLACE 160               ; ADJ: make the set so many words long, and take off how many it had
-        CALL NB
+        NXA IPL
         STA K1
         SUB #SMAX+1
         JNC ADJL
@@ -2321,9 +2278,9 @@ LDCL:   LDA CL
         CALL TWICE
         CALL TAKE
         XPLUST
-LDCL1:  CALL NB
+LDCL1:  NXA IPL
         STA TL
-        CALL NB
+        NXA IPL
         STA TH
         CALL DOWN2
         STOW
@@ -2647,7 +2604,7 @@ ADJL2:  LDA K1
         LDA K1
         SUB #SMAX+1
         JC  ADJL3
-        CALL NB                 ; it has to be stored now. As a parameter it would have to be in the window
+        NXA IPL                 ; it has to be stored now. As a parameter it would have to be in the window
         XOR #189
         JNZ NOTHERE
         LDA IPL+
@@ -2771,7 +2728,7 @@ SRSL3:  PUSHW SPL,SPH
         JMP CMP
         LOOSE
 CMP:    STA OPM
-        CALL NB
+        NXA IPL
         STA VV
         XOR #2
         JZ  CMPREAL
@@ -2982,7 +2939,7 @@ CMPSET5:
         STC HOW,#3
         JMP CALLP
         LOOSE
-CALLP:  CALL NB
+CALLP:  NXA IPL
         STA PN
         STC EXTN,#0
         LDA SGL
@@ -2992,7 +2949,7 @@ CALLP:  CALL NB
         JMP CALL1
         PLACE 205               ; CXP: one in another segment
         STC HOW,#2
-        CALL NB
+        NXA IPL
         STA SNO
         LDA SGL
         LDM SGH
@@ -3001,7 +2958,7 @@ CALLP:  CALL NB
         JZ  CALLP               ; (it is this one)
         JMP CXP1
         LOOSE
-CXP1:   CALL NB
+CXP1:   NXA IPL
         STA PN
 CXP2:   STC EXTN,#1
         LDA SNO
@@ -3379,7 +3336,7 @@ OUTER3: LDA XL+                 ; (CALL XLINK, written out)
         STA GH
         JMP RNP1
         PLACE 173               ; RNP
-RNP1:   CALL NB
+RNP1:   NXA IPL
         STA K1
         LDA ML
         SUB #12
@@ -3585,7 +3542,7 @@ RESULT: STA TL
 ;  The standard procedures: CSP and a number. CSPT has the address of each
 ; ============================================================
         PLACE 158
-        CALL NB
+        NXA IPL
         SUB #41
         JNC NOTHERE
         ADD #41
@@ -5649,6 +5606,7 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see code 0)
         LDA #$22                ; flow control on: with 8 characters waiting, the UART tells
         STA MCR                 ;   the terminal to stop
+        INCLUDE ../../shared/clean.asm  ; a clean screen
         STC ZP,#$10             ; the cells are 0,
 COLD1:  LML ZP
         STI #0
@@ -5913,7 +5871,7 @@ COLD4:  LDA FL
 COLD4A: DEC K1
         JNZ COLD4
         AT  SCR
-        TEXT "\r\nNo SYSTEM.PASCAL\0"
+        TEXT "No SYSTEM.PASCAL\r\n\0"
         JMP NOCARD1
         LOOSE
 COLD5:  LDA FL
@@ -6066,7 +6024,7 @@ COLD6:  LDA FL
 ; ---- No card, or not one with the system: say so, wait for a key, and try again
         LOOSE
 NOCARD: AT  SCR
-        TEXT "\r\nCard?\0"
+        TEXT "Card?\r\n\0"
 NOCARD1:
         STC VV,#0
 NOCARD2:

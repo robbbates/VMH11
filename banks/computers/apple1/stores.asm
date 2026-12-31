@@ -15,4 +15,4 @@ SCREEN: LDA VV
         JNZ NEXT3
         LDA #10                 ; a CR goes out as CR LF
         CALL EMIT
-NEXT3:  NEXT 3
+NEXT3:  NEXT1

@@ -75,27 +75,15 @@ def main():
         ours = kind('FTH')
         bad += cells != [[n, str(8 * (NAMES.index(n) % 300))] for n in ours]
         print(f'{"Forth":14}{len(ours):4} names with their lengths: ' + ('good' if cells == [[n, str(8 * (NAMES.index(n) % 300))] for n in ours] else f'WRONG: {cells[:6]}'))
-        m = test_files.Machine(raw=made)
+        m = test_files.Files(raw=made)
         for folder in cardfile.FOLDERS:
             names = [n for n in NAMES if n != GONE and cardfile.folder_of(n) == folder]
-            assert m.ask('f ' + folder) == '' and m.here.decode() == folder
-            m.type('l')
-            text, pauses = m.until(b'\n'), 0
-            while True:
-                more = b''
-                while not more.endswith((b'-- more, or Esc --', b'> ')):
-                    more += os.read(m.p.stdout.fileno(), 65536)
-                text += more
-                if more.endswith(b'> '):
-                    break
-                pauses += 1
-                m.p.stdin.write(b' ')
-            text = text.decode().split('\n', 1)[1].replace('-- more, or Esc --', '').replace('\r                  \r', '').rpartition('\r\n')[0]
-            lines = [line for line in text.split('\r\n') if line.strip()]
-            cells = [line[i:i + 26].split() for line in lines for i in range(0, len(line), 26) if line[i:i + 26].strip()]
+            m.ask('f ' + folder)
+            assert m.here() == folder
+            cells = [[name, str(length)] for name, length in m.listed()]
             want = [[n, str(8 * (NAMES.index(n) % 300))] for n in names]
-            good = cells == want and all(len(line) < 80 for line in lines) and pauses == len(lines) // 22
-            print(f'{"Files, " + folder:14}{len(names):4} names with their lengths, {pauses} pauses: ' + ('good' if good else f'WRONG: {cells[:5]} {len(cells)}'))
+            good = cells == want
+            print(f'{"Files, " + folder:14}{len(names):4} names with their lengths: ' + ('good' if good else f'WRONG: {cells[:5]} {len(cells)}'))
             bad += not good
         m.p.stdin.close()
         m.p.wait()

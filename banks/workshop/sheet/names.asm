@@ -1,153 +1,4 @@
 ; ============================================================
-;  The names of the functions. For each one where its program is, the high half first, and its name
-; ============================================================
-        AT   $0F00              ; (all of it in one page)
-FNT     = HERE
-        STI #>S_SUM
-        STI #<S_SUM
-        TEXT "SUM\0"
-        STI #>S_COUNT
-        STI #<S_COUNT
-        TEXT "COUNT\0"
-        STI #>S_COUNTA
-        STI #<S_COUNTA
-        TEXT "COUNTA\0"
-        STI #>S_MIN
-        STI #<S_MIN
-        TEXT "MIN\0"
-        STI #>S_MAX
-        STI #<S_MAX
-        TEXT "MAX\0"
-        STI #>S_AVG
-        STI #<S_AVG
-        TEXT "AVERAGE\0"
-        STI #>S_IF
-        STI #<S_IF
-        TEXT "IF\0"
-        STI #>S_ROUND
-        STI #<S_ROUND
-        TEXT "ROUND\0"
-        STI #>S_INT
-        STI #<S_INT
-        TEXT "INT\0"
-        STI #>S_AND
-        STI #<S_AND
-        TEXT "AND\0"
-        STI #>S_OR
-        STI #<S_OR
-        TEXT "OR\0"
-        STI #>S_IFERR
-        STI #<S_IFERR
-        TEXT "IFERROR\0"
-        STI #>S_SUMIF
-        STI #<S_SUMIF
-        TEXT "SUMIF\0"
-        STI #>S_COUNTIF
-        STI #<S_COUNTIF
-        TEXT "COUNTIF\0"
-        STI #>S_VLOOK
-        STI #<S_VLOOK
-        TEXT "VLOOKUP\0"
-        STI #>S_MATCH
-        STI #<S_MATCH
-        TEXT "MATCH\0"
-        STI #>S_INDEX
-        STI #<S_INDEX
-        TEXT "INDEX\0"
-        STI #>S_LEN
-        STI #<S_LEN
-        TEXT "LEN\0"
-        STI #>S_MID
-        STI #<S_MID
-        TEXT "MID\0"
-        STI #>S_FIND
-        STI #<S_FIND
-        TEXT "FIND\0"
-        STI #>S_UPPER
-        STI #<S_UPPER
-        TEXT "UPPER\0"
-        STI #>S_TEXT
-        STI #<S_TEXT
-        TEXT "TEXT\0"
-        STI #>S_YEAR
-        STI #<S_YEAR
-        TEXT "YEAR\0"
-        STI #>S_MONTH
-        STI #<S_MONTH
-        TEXT "MONTH\0"
-        STI #>S_DAY
-        STI #<S_DAY
-        TEXT "DAY\0"
-        STI #>S_S
-        STI #<S_S
-        TEXT "_S\0"
-        STI #>S_P
-        STI #<S_P
-        TEXT "_P\0"
-        STI #0
-SHORTS  = HERE                  ; here the short instructions begin
-; ============================================================
-;  And these are formulas, as those in FUNCTION.TXT, which are read in behind them. For each one its length, and then its text and a 0. A letter takes one
-;  byte of ROM: as a program each of them would be two or three times as long. The names that begin with _ are only for the others
-; ============================================================
-        AT   FUNS
-        STI #23
-        TEXT "ABS(X)=IF(X<0,-X,X+0)\0"
-        STI #25
-        TEXT "NOT(X)=IF(X,FALSE,TRUE)\0"
-        STI #14
-        TEXT "VALUE(X)=X+0\0"
-        STI #14
-        TEXT "SQRT(X)=X^.5\0"
-        STI #37
-        TEXT "DATE(Y,M,D)=_D(Y,M,D,INT((M-1)/12))\0"
-; the first of the month, by way of its text. A month 13 is January
-        STI #41
-        TEXT "_D(Y,M,D,K)=VALUE(M-12*K&"
-        STI #34
-        TEXT "/1/"
-        STI #34
-        TEXT "&Y+K)+D-1"
-        STI #0
-; x^y, if y is not whole
-        STI #34
-W_LINE = HERE
-        TEXT "_W(X,Y)=IF(X,_R(EXP(Y*LN(X))),0)\0"
-; to 11 digits: so the root of 9 is 3
-        STI #25
-        TEXT "_R(X)=ROUND(X,10-_P(X))\0"
-; 10^n times e^z, with z from 0 to 2.3
-        STI #25
-        TEXT "EXP(X)=_E(X,INT(X/2.3))\0"
-        STI #41
-        TEXT "_E(X,N)=10^N*_S(1,X-N*2.302585092994,0)\0"
-; x is 10^n times y, with y from 1 to 10
-        STI #28
-        TEXT "LN(X)=_L(X/10^_P(X),_P(X))\0"
-; 2.30... is ln 10, and 1.09... is ln 3
-        STI #71
-        TEXT "_L(Y,N)=ROUND(N*2.302585092994+1.098612288668+2*_T((Y-3)/(Y+3),1),13)\0"
-        STI #23
-        TEXT "_T(Y,A)=_S(Y,A*Y*Y,1)\0"
-; less n times pi: then it is -pi/2 to pi/2
-        STI #41
-        TEXT "SIN(X)=ROUND(_I(X,INT(X/3.1416+.5)),11)\0"
-; (for an odd n the sign turns)
-        STI #50
-        TEXT "_I(X,N)=_J(X-N*3.14159265359)*(1-2*N+4*INT(N/2))\0"
-        STI #20
-        TEXT "_J(Y)=_S(Y,-Y*Y,3)\0"
-        STI #33
-        TEXT "ATAN(X)=IF(X<0,-1,1)*_A(ABS(X))\0"
-; more than 1: a quarter of a circle less the angle of 1/x
-        STI #29
-        TEXT "_A(X)=_C(X>1,IF(X>1,1/X,X))\0"
-; 0.38... is the angle whose tangent is 0.4: that brings y below 0.43
-        STI #93
-        TEXT "_C(A,Y)=ROUND(IF(A,1.570796326795,0)+IF(A,-1,1)*(.3805063771124+_T((Y-.4)/(1+.4*Y),-1)),13)\0"
-        STI #0
-FUSER   = HERE-1                ; here those of FUNCTION.TXT begin
-; ============================================================
 ;  What EVAL does at a sign, and what the keys do. FINDK says how these tables are made
 ; ============================================================
         AT   TABS*256+4
@@ -275,12 +126,18 @@ T_K     = T_OP+39                ; the keys. $C1 to $C8 are ESC [ A to H, and $B
         STI #26
         STI #<KUNDO
         STI #>KUNDO
+        STI #25
+        STI #<KREDO
+        STI #>KREDO
         STI #11
         STI #<KMARK
         STI #>KMARK
         STI #27
-        STI #<KUNMRK
-        STI #>KUNMRK
+        STI #<KESC
+        STI #>KESC
+        STI #7
+        STI #<KGOTO
+        STI #>KGOTO
         STI #'/'
         STI #<KMENU
         STI #>KMENU
@@ -308,7 +165,7 @@ T_K     = T_OP+39                ; the keys. $C1 to $C8 are ESC [ A to H, and $B
         STI #0
         STI #<KOTHER
         STI #>KOTHER
-T_E     = T_K+90                 ; while a line is typed
+T_E     = T_K+96                 ; while a line is typed
         STI #8
         STI #<EDBACK
         STI #>EDBACK
@@ -339,7 +196,7 @@ T_E     = T_K+90                 ; while a line is typed
         STI #0
         STI #<EDCHAR
         STI #>EDCHAR
-T_M     = T_E+30                 ; behind /
+T_M     = T_E+30                 ; behind /, and the lines of the menus that have no key
         STI #'I'
         STI #<KROWIN
         STI #>KROWIN
@@ -370,10 +227,16 @@ T_M     = T_E+30                 ; behind /
         STI #'F'
         STI #<KFUNS
         STI #>KFUNS
+        STI #'N'
+        STI #<KNEW
+        STI #>KNEW
+        STI #'E'
+        STI #<KCLEAR
+        STI #>KCLEAR
         STI #0
         STI #<KNONE
         STI #>KNONE
-T_L     = T_M+33                 ; in the list of files
+T_L     = T_M+39                 ; in the list of files
         STI #$C1
         STI #<LUP
         STI #>LUP
@@ -395,3 +258,101 @@ T_L     = T_M+33                 ; in the list of files
         STI #0
         STI #<LNONE
         STI #>LNONE
+        INCLUDE texts.asm
+; ============================================================
+;  The names of the functions. For each one where its program is, the high half first, and its name
+; ============================================================
+        AT   $0F00              ; (all of it in one page)
+FNT     = HERE
+        STI #>S_SUM
+        STI #<S_SUM
+        TEXT "SUM\0"
+        STI #>S_COUNT
+        STI #<S_COUNT
+        TEXT "COUNT\0"
+        STI #>S_COUNTA
+        STI #<S_COUNTA
+        TEXT "COUNTA\0"
+        STI #>S_MIN
+        STI #<S_MIN
+        TEXT "MIN\0"
+        STI #>S_MAX
+        STI #<S_MAX
+        TEXT "MAX\0"
+        STI #>S_AVG
+        STI #<S_AVG
+        TEXT "AVERAGE\0"
+        STI #>S_IF
+        STI #<S_IF
+        TEXT "IF\0"
+        STI #>S_ROUND
+        STI #<S_ROUND
+        TEXT "ROUND\0"
+        STI #>S_INT
+        STI #<S_INT
+        TEXT "INT\0"
+        STI #>S_AND
+        STI #<S_AND
+        TEXT "AND\0"
+        STI #>S_OR
+        STI #<S_OR
+        TEXT "OR\0"
+        STI #>S_IFERR
+        STI #<S_IFERR
+        TEXT "IFERROR\0"
+        STI #>S_SUMIF
+        STI #<S_SUMIF
+        TEXT "SUMIF\0"
+        STI #>S_COUNTIF
+        STI #<S_COUNTIF
+        TEXT "COUNTIF\0"
+        STI #>S_VLOOK
+        STI #<S_VLOOK
+        TEXT "VLOOKUP\0"
+        STI #>S_MATCH
+        STI #<S_MATCH
+        TEXT "MATCH\0"
+        STI #>S_INDEX
+        STI #<S_INDEX
+        TEXT "INDEX\0"
+        STI #>S_LEN
+        STI #<S_LEN
+        TEXT "LEN\0"
+        STI #>S_MID
+        STI #<S_MID
+        TEXT "MID\0"
+        STI #>S_FIND
+        STI #<S_FIND
+        TEXT "FIND\0"
+        STI #>S_UPPER
+        STI #<S_UPPER
+        TEXT "UPPER\0"
+        STI #>S_LOWER
+        STI #<S_LOWER
+        TEXT "LOWER\0"
+        STI #>S_TRIM
+        STI #<S_TRIM
+        TEXT "TRIM\0"
+        STI #>S_SUBST
+        STI #<S_SUBST
+        TEXT "SUBSTITUTE\0"
+        STI #>S_TEXT
+        STI #<S_TEXT
+        TEXT "TEXT\0"
+        STI #>S_YEAR
+        STI #<S_YEAR
+        TEXT "YEAR\0"
+        STI #>S_MONTH
+        STI #<S_MONTH
+        TEXT "MONTH\0"
+        STI #>S_DAY
+        STI #<S_DAY
+        TEXT "DAY\0"
+        STI #>S_S
+        STI #<S_S
+        TEXT "_S\0"
+        STI #>S_P
+        STI #<S_P
+        TEXT "_P\0"
+        STI #0
+SHORTS  = HERE                  ; here the short instructions begin

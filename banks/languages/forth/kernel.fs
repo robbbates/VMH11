@@ -522,9 +522,9 @@ SYNONYM FALSE 0
 : _NOFILE 0 _SDNAME 12 + C! TRUE _TAG ! 0 _DIRTY ! 0 _BF ! _BTAG 4 ERASE _FILES 256 ERASE ;
 : _COLD
   HERE _FENCE ! 3 _WIDS ! ONLY DECIMAL _NOFILE _RSP0 0 _DSP! _UNDO
-  CR ." VMH11 Forth  " UNUSED U. ." bytes free" CR
+  ." VMH11 Forth  " UNUSED U. ." bytes free" CR
   ['] _AUTO CATCH DUP -38 = OVER -256 < OR IF DROP ELSE _REPORT THEN QUIT ;     \ (no file or no card: nothing is wrong)
-: _WARM _NOFILE CR ." Reset" CR QUIT ;
+: _WARM _NOFILE ." Reset" CR QUIT ;
 
 \ ============================================================
 \  Files. A file that is open has 32 bytes in _FILES, and their address is its number:

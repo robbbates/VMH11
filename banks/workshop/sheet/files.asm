@@ -7,11 +7,40 @@
 PSTART  = HERE
         SET  SP,$F0
         DO   CLS
+        NAT  RECOVER
+        IFNZ PKEPT
         DO   NEWSHEET
+        SETD T,HDR*256          ; our mark, for RECOVER
+        LDN  'S'
+        PUTB T
+        INCR T
+        LDN  'H'
+        PUTB T
+        INCR T
+        LDN  'T'
+        PUTB T
+        INCR T
+        LDN  '1'
+        PUTB T
         SET  LOADING,2          ; (if there is no card, PBAD does what is needed)
         DO   FUNLOAD
         SET  LOADING,0
         DO   LIST
+        FAR  PMAIN
+PKEPT   = HERE                  ; ---- there is a sheet that was not saved: it goes on with that
+        DO   NEWVIEW
+        LDN  1
+        STD  RWL
+PKEPT1  = HERE
+        NAT  FITROW
+        INCD RWL
+        LDNN MOST+1
+        FROMD RWL
+        IFNEG PKEPT1
+        NAT  CHANGE
+        SET  LOADING,0
+        DO   FUNLOAD
+        SAYS M_KEPT
         FAR  PMAIN
 ; ---- The card's routines found something wrong, and MSG says what. The sheet stays as it is, and not saved if it was not. Only if a new one was
 ;      half read is there none
@@ -33,10 +62,24 @@ PBIG    = HERE
 
 ; ---- an empty sheet with no name
 NEWSHEET = HERE
-        SET  CNT,TENTHS-24      ; ROWS, OLD and CLIP
+        SET  CNT,TENTHS-8
         LDN  >ROWS
         NAT  FILL
         SETD HTL,HEAP
+        SETD T,HDR*256+NAME
+        LDN  0
+        PUTB T
+        DO   NEWVIEW
+UNMOD   = HERE                  ; ---- the sheet is as it is on the card
+        SETD T,HDR*256+MODF
+        LDN  0
+        PUTB T
+        OK
+; ---- All that belongs to a sheet but its rows and its name
+NEWVIEW = HERE
+        SET  CNT,TENTHS-18      ; OLD, CLIP and the log
+        LDN  >OLD
+        NAT  FILL
         NAT  TOPSET
         LDN  1
         STD  CURL
@@ -45,6 +88,8 @@ NEWSHEET = HERE
         ST   LEFTC
         LDN  0
         STD  LASTGC             ; (and CANUNDO)
+        STD  LHEAD              ; (and LCNT)
+        ST   RCNT
         STD  MARKL
         ST   CPC1
         STD  FROZEN             ; (and TABC)
@@ -59,22 +104,23 @@ NEWSH1  = HERE
         DECR T
         IFNOT WID,NEWSH1
         NAT  CHANGE
-        SETD T,HDR*256+NAME
-        LDN  0
-        PUTB T
-UNMOD   = HERE                  ; ---- the sheet is as it is on the card
-        SETD T,HDR*256+MODF
-        LDN  0
-        PUTB T
         OK
 
-; ---- Ctrl-O: the list of files. The old sheet is still there, until another is chosen
-KOPEN   = HERE
+; ---- May the sheet that is here go? If it is not saved, ask. If the answer is no this does not come back
+SURE    = HERE
         LDNN HDR*256+MODF
         BYTE
-        IFZ  LIST
+        IFZ  SURE1
         LDNN A_DROP
         DO   ASKYN
+SURE1   = HERE
+        OK
+KNEW    = HERE
+        DO   SURE
+        FAR  NEWSHEET
+; ---- Ctrl-O: the list of files. The old sheet is still there, until another is chosen
+KOPEN   = HERE
+        DO   SURE
 LIST    = HERE
         SAYS A_READ
         DO   STATUS
@@ -427,8 +473,8 @@ FUNL3   = HERE
         ADDN 2
         PUTB B1L
 FUNL4   = HERE
-        LD   EH                 ; it is 2.25K with the ROM's own
-        IFIS >HEAP-256,FUNL5
+        LD   EH                 ; there is room up to SCR
+        IFIS >SCR-256,FUNL5
         LDD  LEFTL
         IFNZ FUNL1
 FUNL5   = HERE

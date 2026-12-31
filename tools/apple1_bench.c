@@ -7,7 +7,7 @@
        cc -O2 -o apple1_bench tools/apple1_bench.c
        apple1_bench ROM.bin CFG [STATS.json] < keys
 
-   How the ROM is checked. Each time the ROM is about to go to an instruction's handler (the second half of
+   How the ROM is checked. Each time the ROM is about to go to an instruction's handler (the last step of
    a DISP that jumps, which the ROM uses for nothing else), the 6502's registers, flags, PC and S are read out
    of the ROM's cells and held against the second 65C02, which then does that one instruction itself, in
    its own 64K. The bytes it stored are looked for in the machine's RAM at the next instruction, and all of
@@ -645,7 +645,7 @@ int main(int argc, char **argv) {
     int hits = getenv("BENCH_HIT") != 0;
     unsigned now = 0;
     while (steps - wait_steps < max) {
-        if (s == DISP_LOW && jump_taken()) {
+        if (s == DISP && jump_taken()) {
             if (boundary(ram[mar])) { if (s == FETCH) continue; break; }
             if (!strcmp(ended, "loop")) break;
         }
