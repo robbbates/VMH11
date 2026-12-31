@@ -178,11 +178,20 @@ OTHERS = [('B:\rSIGSEEK\r', 'Signal Seeker — a night at a relay station', '<b>
           ('C:\rTE NOTES.TXT\r', 'TE — a screen editor', '<b>TE,</b> by Miguel Garcia (GPL 2). The arrows move, and Esc is the menu.'),
           ('C:\rRUN EL-E\r', 'EL-E — antennas, coils, filters', '<b>Electrical engineering and design,</b> by Joe Schrabal, WA2USS, 1979: free for use without profit. 9 is a dipole: say <code>14.2</code>.')]
 # The Apple 1's: what is typed at its monitor, a word for the list, and the line under the screen
+ADVENTURE = 'Say what you want to do: <code>TAKE KEY</code>, <code>USE FLASHLIGHT</code>, and <code>N</code> to go north. <code>HELP</code> has all the commands, and <code>BACKUP 1</code> keeps your place until the power goes off.'
 APPLE = [('C100R\rBASIC\rBD61R\r\r\r', 'Microsoft BASIC', '<b>Microsoft BASIC</b> 1.1 for the 6502, from 1976, off the card. Try <code>PRINT SQR(2)</code>. <code>SAVE "NAME"</code> and <code>LOAD "NAME"</code> use the card.'),
          ('C100R\rBASIC\rBD61R\r\r\r10 FOR A=0 TO 6.2 STEP .3\r20 PRINT TAB(30+25*SIN(A));"*"\r30 NEXT A\rRUN\r', 'Microsoft BASIC: a sine wave', 'BASIC, and a program of three lines typed in and run. <code>LIST</code> shows it.'),
          ('FF00.FF0F\r300: A9 C1 20 EF FF 4C 1F FF\r300R\r', 'The monitor: look, store and run', 'It shows sixteen bytes of the monitor itself, puts a program of eight bytes at <code>$0300</code>, and runs it: it prints an A.'),
          ('C100R\rCHESS\r1000R\rC', 'Microchess', '<b>Microchess</b>, the first chess program that was sold for a microcomputer. <code>P</code> lets it move. Yours is four digits and Enter: <code>6343</code> is from row 6, column 3 '
           'to row 4, column 3. <code>E</code> changes sides, <code>C</code> sets the board up, <code>Q</code> leaves. It thinks for about a minute. Copyright 1976 Peter Jennings, benlo.com, under the MIT licence.'),
+         *((f'C100R\r{file}\r{at}R\r{more}', name, info) for file, at, more, name, info in (
+             ('WORPLE', '300', 'N\r', 'WORPLE — a word in six guesses', '<b>Worple,</b> by Jeff Jetton, 2022. Type a word of five letters. <code>*</code>: right, and in the right place. <code>?</code>: elsewhere in the word. It fits in an Apple 1 with 4K.'),
+             ('FARM', '300', '', 'FARM — the Abandoned Farmhouse Adventure', '<b>The Abandoned Farmhouse Adventure,</b> by Jeff Tranter, 2012. ' + ADVENTURE),
+             ('CASTLE', '300', '', "CASTLE — Skye's Castle Adventure", "<b>Skye's Castle Adventure,</b> by Jeff Tranter, 2015. " + ADVENTURE),
+             ('PRISONER', '300', '', 'PRISONER — escape from the Village', '<b>The Prisoner Adventure,</b> by Jeff Tranter, 2022. ' + ADVENTURE),
+             ('BUNKER', '300', '', "BUNKER — Daniel's Diefenbunker Adventure", '<b>The Diefenbunker Adventure,</b> by Jeff Tranter, 2026. ' + ADVENTURE),
+             ('YUM', '300', '', 'YUM — five dice, twelve rounds', '<b>Yum,</b> by Jeff Tranter, 2012: a dice game much like Yahtzee, for up to three players, and any of them can be the computer. Type the dice that you want to roll again, such as <code>1 1 4</code>. <code>D</code> shows the dice, <code>S</code> the score, and Return alone keeps what you have.'),
+             ('MANDEL65', '280', ' ', 'MANDEL65 — the Mandelbrot set, closer and closer', '<b>Mandelbrot 65,</b> by Fred Stark, 2024. It draws the set and then goes closer, to a place by chance. A key goes on to the next picture. Reset ends it.'))),
          ('C100R\r\r', 'What is on the card', 'The card\'s own program is at <code>$C100</code>, where an Apple 1 had its cassette interface. At its <code>*</code>, Enter alone lists the files.')]
 # The KIM-1's: the keys, as the panel has them, a word for the list, and the line under the screen. A ? waits until the tape is in.
 # Tape number 01 is loaded by AD 17F9 DA 01 AD 1873 GO, and then AD 0200 GO starts it: docs/kim1.md
@@ -434,7 +443,7 @@ def main():
     # an image without the $FF that fills it up, for the page starts with an erased flash
     image = lambda name: base64.b64encode(open(places.rom(name + '.bin'), 'rb').read().rstrip(b'\xFF')).decode()
     roms = [dict(name=NAMES[name][0], kind=NAMES[name][1], data=image(name)) if name else dict(name='', kind='', data='') for name in banks()]
-    files = [{'file': file, 'data': base64.b64encode(open(os.path.join(places.APPLE1, 'files', file), 'rb').read()).decode()} for file in ('BASIC.A1', 'B8SCRIPT.A1', 'CHESS.A1')]
+    files = [{'file': file, 'data': base64.b64encode(open(os.path.join(places.APPLE1, 'files', file), 'rb').read()).decode()} for file in sorted(os.listdir(os.path.join(places.APPLE1, 'files')))]
     files += [{'file': name, 'data': base64.b64encode(data).decode()} for name, data in [*build_kim1.files().items(), *build_chip8.files().items(), *forth_files()]]
     stories = [{'file': file, 'name': name, 'info': info, 'data': base64.b64encode(open(os.path.join(places.ZORK, file), 'rb').read()).decode()}
                for file, name, info in STORIES]
@@ -449,7 +458,7 @@ def main():
         page = page.replace(f'/*{mark}*/', text)
     # the MIT licence wants its text to go along with every copy, and the page holds copies
     theirs = ''.join(f'\n\n{what}\n\n{read(*where)}' for what, where in (('Zork I, II and III', (places.ZORK, 'LICENSE.txt')), ('Microchess', (places.APPLE1, 'chess', 'LICENSE')),
-                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('Seven of the Pascal programs', (places.programs('pascal'), 'TEGA.TXT')), ('Three of the Lisp programs', (places.programs('lisp'), 'NORVIG.TXT')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md'))))
+                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('Five games for the Apple 1', (places.APPLE1, 'games', 'c', 'LICENSE-2.0.txt')), ('Worple', (places.APPLE1, 'games', 'worple', 'LICENSE')), ('Mandelbrot 65', (places.APPLE1, 'games', 'mandelbrot65', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('Seven of the Pascal programs', (places.programs('pascal'), 'TEGA.TXT')), ('Three of the Lisp programs', (places.programs('lisp'), 'NORVIG.TXT')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md'))))
     assert '</script' not in theirs and page.count('</body></html>') == 1
     page = page.replace('</body></html>', f'<script type="text/plain" id="licences">{theirs}\n</script>\n</body></html>')
     with open(os.path.join(ROOT, 'simulator', 'index.html'), 'w', encoding='utf-8') as f:

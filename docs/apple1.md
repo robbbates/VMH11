@@ -11,7 +11,7 @@ where they came from and their licences are in [`banks/computers/apple1/software
 about how it is driven.
 
 - [On one screen](#on-one-screen)
-- [The monitor](#the-monitor), [the card](#the-card), [Microsoft BASIC](#microsoft-basic), [B8Script](#b8script), [Microchess](#microchess)
+- [The monitor](#the-monitor), [the card](#the-card), [Microsoft BASIC](#microsoft-basic), [B8Script](#b8script), [Microchess](#microchess), [games](#games)
 - [What is not as on an Apple 1](#what-is-not-as-on-an-apple-1)
 - [For who writes 6502 code](#for-who-writes-6502-code): [what a 65C02 adds](#what-a-65c02-adds), memory, the screen, [the ROM's own calls](#the-roms-own-calls)
 - [How long things take](#how-long-things-take)
@@ -35,9 +35,10 @@ The terminal: 115,200 baud, 8 bits, no parity, flow control on (RTS/CTS). What y
 | `C100R`, `B8SCRIPT`, and `C100R`, `NAME.B8S` | loads B8Script and a program for it, in any order |
 | `E000R` | runs the program |
 | `C100R`, `CHESS`, then `1000R` | Microchess. `C` sets the board up, and `P` lets the machine move |
+| `C100R`, `FARM`, then `300R` | an adventure. [More games](#games) |
 | reset, then `0R` | back in BASIC, with the program still there |
 
-A card with all three on it is made by
+A card with all of it on is made by
 
 ```
 python3 tools/build_apple1.py card CARD.IMG
@@ -133,6 +134,23 @@ It does not take *en passant* or turn a pawn into a queen. It castles only out o
 |---|---|---|
 | Blitz | `11FF: 0` | 6.5 s |
 | Super blitz | `11FF: 0` and `10E8: FF` | 5.3 s |
+
+## Games
+
+Load each with `C100R` and its name. Then type:
+
+| Name | | |
+|---|---|---|
+| `FARM` | `300R` | The Abandoned Farmhouse Adventure, by Jeff Tranter: find your grandson before it gets dark |
+| `CASTLE` | `300R` | Skye's Castle Adventure, which comes after it |
+| `PRISONER` | `300R` | The Prisoner Adventure: get out of the Village |
+| `BUNKER` | `300R` | Daniel's Diefenbunker Adventure: locked in a museum of the Cold War |
+| `YUM` | `300R` | Yum, by Jeff Tranter too: five dice, twelve rounds, up to three players, and any of them can be the computer |
+| `WORPLE` | `300R` | Worple, by Jeff Jetton: a word of five letters in six guesses |
+| `MANDEL65` | `280R` | Mandelbrot 65, by Fred Stark: a key starts it, and then it goes closer and closer |
+
+In an adventure `HELP` lists the commands, a letter is enough for a direction, and `BACKUP 1` and `RESTORE 1` keep your place while the power is on. To begin again after the end, load it again.
+[Whose they are, and what allows them](../banks/computers/apple1/software/README.md#the-seven-programs-by-other-people).
 
 ## What is not as on an Apple 1
 
@@ -430,4 +448,4 @@ To see that the bench notices, 13 faults were put into the 65C02's new parts, on
 - The board, a real card, a real terminal. All of it has run in the model only.
 - **WozMon and Integer BASIC themselves.** Neither was here. A stand-in for `WOZMON.A1` was loaded and ran.
 - The reference is by the same hand as the ROM. The public tests are what it was held against.
-- No old Apple 1 program from elsewhere has been run, but for BASIC and Microchess.
+- Of old Apple 1 programs from elsewhere only BASIC and Microchess have been run. The [games](#games) are new ones.

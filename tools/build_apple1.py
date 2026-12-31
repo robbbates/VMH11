@@ -6,6 +6,7 @@ banks/computers/apple1/software/.
     python3 tools/build_apple1.py basic                 files/BASIC.A1, from basic/m6502.asm
     python3 tools/build_apple1.py b8s --clone ../B8Script    files/B8SCRIPT.A1, from B8Script's own source
     python3 tools/build_apple1.py chess                 files/CHESS.A1, from chess/Microchess6502.txt
+    python3 tools/build_apple1.py games                 the games by other people, from games/. It needs cc65 and xa
     python3 tools/build_apple1.py card CARD.IMG         a card with everything in files/ on it
 
 BASIC is Microsoft's own source of 1978, as they released it in 2025 under the MIT licence (basic/LICENSE).
@@ -20,7 +21,10 @@ keyboard and its screen are other ones here: CHESS and CONSOLE below.
 """
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -285,6 +289,21 @@ def save(name, data):
     open(os.path.join(FILES, name), 'wb').write(data)
 
 
+def games():
+    """Five C programs by Jeff Tranter, compiled with games/c/apple1.s in front, Jeff Jetton's Worple as it came, and Fred Stark's Mandelbrot."""
+    c = os.path.join(A1, 'games', 'c')
+    with tempfile.TemporaryDirectory() as made:
+        for name in ('farm', 'castle', 'prisoner', 'bunker', 'yum'):
+            for file in (name + '.c', 'apple1.s', 'apple1.cfg'): shutil.copy(os.path.join(c, file), made)   # (cc65 leaves its pieces beside the source)
+            subprocess.run(['cl65', '-t', 'none', '-Oirs', '-C', 'apple1.cfg', '-o', name + '.bin', name + '.c', 'apple1.s'], cwd=made, check=True)
+            save(name.upper() + '.A1', bytes((0, 3) * 2) + open(os.path.join(made, name + '.bin'), 'rb').read())
+    save('WORPLE.A1', bytes((0, 3) * 2) + open(os.path.join(A1, 'games', 'worple', 'worple.bin'), 'rb').read()[2:])    # (its first two bytes say where it goes)
+    with tempfile.TemporaryDirectory() as made:
+        out = os.path.join(made, 'mandelbrot65.bin')
+        subprocess.run(['xa', '-C', '-XCA65', '-o', out, os.path.join(A1, 'games', 'mandelbrot65', 'mandelbrot65.asm')], check=True)
+        save('MANDEL65.A1', bytes((0x80, 2) * 2) + open(out, 'rb').read())
+
+
 def rom():
     for name in ('monitor', 'card'):
         first, data = assemble(open(os.path.join(A1, name + '.asm'), encoding='utf-8').read()).image()
@@ -302,6 +321,7 @@ def main(args):
     elif args[:1] == ['basic']: basic_file()
     elif args[:1] == ['b8s']: b8s_file(clone)
     elif args[:1] == ['chess']: chess_file()
+    elif args[:1] == ['games']: games()
     elif len(args) == 2 and args[0] == 'card':
         c = cardfile.Card()
         c.format()

@@ -643,6 +643,23 @@ def chess():
     return 'it opens, takes a move, answers, turns round, and ends'
 
 
+def games():
+    """The games by other people: each is on the card, starts, and answers. That the adventures say what they say on a PC was checked when they came."""
+    for name, start, keys, wanted in (
+            ('FARM', '300', 'LOOK\rN\rI\r', ('You are in the driveway near your car.', 'You are in the driveway.', 'flashlight')),
+            ('CASTLE', '300', 'LOOK\rTAKE KEY\rI\r', ('great-great-grandfather', 'front door of the castle', 'You are carrying:')),
+            ('PRISONER', '300', 'LOOK\rI\r', ('"the Village"', 'No. 6 Private', 'cigarettes')),
+            ('BUNKER', '300', 'LOOK\rQUIT\rY\rN\rFF1F\r', ('Decontamination', 'Game over after', 'play again', 'FF1F: ')),
+            ('YUM', '300', 'N\r0\r2\r' + '\r' * 60, ('Welcome to YUM!', 'Score after 12 of 12 rounds', 'Total')),
+            ('WORPLE', '300', 'N\rCRANE\rSLOTH\r', ('WORPLE!', 'GUESS #1: CRANE', 'GUESS #3:'))):
+        r = Ran('games_' + name, f'C100R\r{name}\r{start}R\r{keys}', new_card(**{name + '_A1': open(os.path.join(A1, 'files', name + '.A1'), 'rb').read()}))
+        at = 0
+        for want in wanted:
+            check(want in r.out[at:], f'{name}: no {want!r}')
+            at = r.out.index(want, at)
+    return 'four adventures, Yum and Worple start and answer'
+
+
 def yours():
     """WozMon and Apple's Integer BASIC, which may not be kept here: run if somebody has put them in banks/computers/apple1/software/ext/."""
     done = []
@@ -726,7 +743,7 @@ def speed():
 TESTS = {
     'functional': functional, 'extended': extended, 'decimal': decimal, 'fuzz1': lambda: fuzz(1), 'fuzz2': lambda: fuzz(2), 'fuzz3': lambda: fuzz(3), 'fuzz4': lambda: fuzz(4),
     'monitor': monitor, 'keyboard': keyboard, 'stray': stray, 'reset': reset, 'paste': paste,
-    'files': files, 'wozmon': wozmon, 'bad_cards': bad_cards, 'basic': basic, 'b8s': b8s, 'b8s_card': b8s_card, 'chess': chess, 'yours': yours,
+    'files': files, 'wozmon': wozmon, 'bad_cards': bad_cards, 'basic': basic, 'b8s': b8s, 'b8s_card': b8s_card, 'chess': chess, 'games': games, 'yours': yours,
 }
 
 
