@@ -1,6 +1,6 @@
 # VMH11
 
-*Two counters, an adder, and delusions of grandeur.*
+*Two counters, half a calculator, and delusions of grandeur.*
 
 **An 8-bit computer made of 11 chips that can be a CP/M machine, an Apple 1, a BASIC computer, a Pascal system or a Zork machine. You choose with five toggle switches.**
 
