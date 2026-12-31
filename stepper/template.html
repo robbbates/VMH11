@@ -48,7 +48,7 @@ svg path{stroke:var(--line);stroke-width:1.5;fill:none}svg path.on{stroke:var(--
 <header><div class="wrap"><h1>VMH11</h1><form id="f"><label for="p">Program</label><input id="p" class="m" autocomplete="off" spellcheck="false" maxlength="200" value="2 3+#"><button>Load it</button><button type="button" id="b0">Power on</button></form></div></header>
 <div class="bar"><div class="wrap"><button class="go" id="b1">One step</button><button id="b2">One instruction</button><button id="b5">Over this line</button><button id="b3">One command</button><button id="b4">Run</button><label for="sp">Speed <select id="sp"><option value="2">2 steps a second</option><option value="8" selected>8 steps a second</option><option value="60">60 steps a second</option><option value="3000">Fast</option></select></label></div></div>
 <div class="wrap main">
-<div><svg id="d" viewBox="0 0 552 224" role="img" aria-label="Block diagram: four blocks above the data bus and four below. The block putting a byte on the bus is blue, the block taking it is orange."></svg><p class="say" id="say" aria-live="polite"></p><div class="seq" id="seq"></div><div class="byte" id="byte"></div></div>
+<div><svg id="d" viewBox="0 0 578 224" role="img" aria-label="Block diagram: four blocks above the data bus and four below. The block putting a byte on the bus is blue, the block taking it is orange."></svg><p class="say" id="say" aria-live="polite"></p><div class="seq" id="seq"></div><div class="byte" id="byte"></div></div>
 <section class="code"><h2>The code in ROM</h2><div id="src" tabindex="0" aria-label="Source listing"></div></section>
 <div><section><h2>Control lines (lit = on now)</h2><table><tbody id="ct"></tbody></table></section><section id="nx" style="margin-top:10px"><h2>Sequencer: the step's number, and the next one</h2><div class="bits"><span>Now</span><div id="n0"></div><span>Next</span><div id="n1"></div></div><p id="nt"></p></section></div>
 <div class="side"><section><h2>Terminal</h2><pre id="term"></pre></section><section><h2>Program in RAM</h2><p id="prog"></p></section><section><h2>Registers: $FE00 to $FE0F (lit = MAR is there)</h2><div id="rg"></div></section><section><h2>RAM around MAR</h2><div id="mem"></div></section><section><h2>Data stack</h2><ul id="st"></ul></section></div>
@@ -109,10 +109,9 @@ function load(t,cold){stop();S={s:NUM.RESET,k:0,ir:0,f:0,pc:0,p:0,mar:0,a:0,c:0,
   if(cold){for(let i=0;i<65536;i++)S.ram[i]=Math.random()*256;$('p').value=t;show();return}
   for(let i=0;i<4e6&&!(S.s===FETCH&&S.pc===SYM.NEXT);i++)tick();S.n=0;show()}
 // ---- the drawing
-const B={PC:[4,4,'PC'],ROM:[140,4,'ROM'],SEQ:[272,4,'Sequencer'],CTL:[408,4,'Control'],ALU:[4,138,'ALU: A and carry'],RAM:[140,138,'RAM'],MAR:[272,138,'MAR'],UART:[408,138,'UART']};
-const WD={PC:122,ROM:118,SEQ:122,CTL:140,ALU:122,RAM:118,MAR:122,UART:140};
-$('d').innerHTML=`<path id="bus" d="M4 104H548"/><text class="l" x="518" y="98">data bus</text><text class="v t" id="bv" x="265" y="98"></text><path id="aP" d="M126 36H140"/><path id="aI" d="M394 36H408"/><path id="aM" d="M272 170H258"/><path id="aU" d="M394 170H408"/>`+
- Object.keys(B).map(k=>{const[x,y,t]=B[k],w=WD[k],up=y<100,c=x+w/2;return(k==='CTL'?'':`<path id="w${k}" d="M${c} ${up?'68V102':'138V106'}"/>`)+`<g id="g${k}"><rect x="${x}" y="${y}" width="${w}" height="64" rx="3"/><text class="t" x="${c}" y="${y+18}">${t}</text><text class="v" id="x${k}" x="${c}" y="${y+37}"></text><text class="v" id="y${k}" x="${c}" y="${y+54}"></text></g>`}).join('')+`<text class="l" x="276" y="219">Blue: puts the byte on the bus. Orange: takes it.</text>`;
+const B={ROM:[4,4,'ROM'],PC:[150,4,'PC'],SEQ:[296,4,'Sequencer'],CTL:[442,4,'Control'],RAM:[4,138,'RAM'],MAR:[150,138,'MAR'],UART:[296,138,'UART'],ALU:[442,138,'ALU: A and carry']},W=132;     // each block's corner and name, and their width
+$('d').innerHTML=`<path id="bus" d="M4 104H574"/><text class="l" x="546" y="98">data bus</text><text class="v t" id="bv" x="289" y="98"></text><path id="aP" d="M150 36H136"/><path id="aI" d="M428 36H442"/><path id="aM" d="M150 170H136"/><path id="aU" d="M282 170H296"/>`+
+ Object.keys(B).map(k=>{const[x,y,t]=B[k],w=W,up=y<100,c=x+w/2;return(k==='CTL'?'':`<path id="w${k}" d="M${c} ${up?'68V102':'138V106'}"/>`)+`<g id="g${k}"><rect x="${x}" y="${y}" width="${w}" height="64" rx="3"/><text class="t" x="${c}" y="${y+18}">${t}</text><text class="v" id="x${k}" x="${c}" y="${y+37}"></text><text class="v" id="y${k}" x="${c}" y="${y+54}"></text></g>`}).join('')+`<text class="l" x="289" y="219">Blue: puts the byte on the bus. Orange: takes it.</text>`;
 $('src').innerHTML=LST.map((l,i)=>`<div id="s${i}"></div>`).join('');
 LST.forEach((l,i)=>$('s'+i).textContent=((l[0]===null?'':l[0].toString(16).toUpperCase().padStart(4,'0')).padEnd(6)+l[1].padEnd(18)+(l[3]==='source'?'':'          + ')+l[2]).trimEnd()||' ');
 const LINE=[];LST.forEach((l,i)=>{if(l[1])l[1].split(' ').forEach((_,j)=>LINE[l[0]+j]=i)});      // the line that each byte of ROM belongs to
@@ -136,7 +135,7 @@ function show(){const{L,bus,w}=look(),{s,f,ir,pc,mar,a,c}=S,name=STEP[s][0],star
   const T={PC:[hx(pc,4),start?'becomes 0':L.PC_LD?'will load '+hx(low,4):L.want?'no jump: counts':PAGE[name]?'holds page '+hx(bus&(name==='disp_page'?31:63)):L.ROM_OE?'will count':''],ROM:['at '+hx(pc,4),'holds '+hx(ROM[pc]??255)],
     SEQ:[name,`step ${s}, F = ${f}`],CTL:[on.slice(0,2).join(' ')||'nothing is on',on.slice(2).join(' ')],
     ALU:['A '+hx(a)+'  C '+(c?1:0),L.A_LD?'will be '+hx(alu(s,f,a,bus,c,!!L.A_OE)[0]):a+' decimal'],RAM:['at '+hx(mar,4),io(mar)?'off':'holds '+hx(S.ram[mar])],
-    MAR:[hx(mar,4),cell(mar)||(s===FETCH&&bus&128?'will go to a register':L.MAR_CNT&&s!==FETCH?'will count':'')],UART:[io(mar)?'on':'off',S.q.length?S.q.length+' keys waiting':'no keys']};
+    MAR:[hx(mar,4),cell(mar)||(s===FETCH&&bus&128?'goes to a register':L.MAR_CNT&&s!==FETCH?'will count':'')],UART:[io(mar)?'on':'off',S.q.length?S.q.length+' keys waiting':'no keys']};
   for(const k in T){$('x'+k).textContent=T[k][0];$('y'+k).textContent=T[k][1]}
   // ---- in words
   const wn={ROM:'ROM',ALU:'A',RAM:'RAM at '+where(mar),UART:'The UART'}[w],named=n=>(CELL[n]?'the cell '+CELL[n]:'a cell');let t;

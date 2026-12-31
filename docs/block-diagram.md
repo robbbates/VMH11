@@ -1,6 +1,6 @@
 # The block diagram
 
-![VMH11: PC, ROM, sequencer, control, ALU, RAM, MAR and UART around one 8-bit bus](block-diagram.svg)
+![VMH11: ROM, PC, sequencer and control over RAM, MAR, UART and ALU, around one 8-bit bus](block-diagram.svg)
 
 New here? [The walkthrough](walkthrough.md) explains every block and every word on this page.
 

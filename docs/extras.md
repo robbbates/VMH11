@@ -9,7 +9,7 @@ VMH11 can run more than this repository may hold. What is here has its author's 
 
 | For | What | Where, and how |
 |---|---|---|
-| **PDP-11** | **MINI-UNIX,** the Unix of 1975 for small machines. Without a disk this ROM bank has nothing to run | The Unix Heritage Society has it, under Caldera's licence. [Step by step](unix.md) |
+| **PDP-11** | **MINI-UNIX,** the Unix of 1975 for small machines. Without a disk this ROM bank has nothing to run | The Unix Heritage Society has it, under Caldera's licence. On Windows `simulator\get-unix.cmd` fetches it. [Step by step](unix.md) |
 | PDP-11 | RT-11, DEC's own system | On a disk in SIMH's kit, whose licence is for use on SIMH. [What was tried](unix.md) |
 | **PDP-8** | OS/8 with Adventure, chess, FOCAL and a C compiler. (Plain OS/8, with BASIC and FORTRAN, is here) | The PiDP-8/I project builds that disk from source. [How](../banks/computers/pdp8/software/README.md#how-it-was-made) |
 | **FLEX** | TSC's editor, assembler, BASIC and Extended BASIC | [Where, and three ways to use them](6809.md#tscs-editor-assembler-and-basics) |

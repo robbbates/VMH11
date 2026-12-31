@@ -442,6 +442,9 @@ const wrong = what => { throw new Error(what); };
     const kept = () => page.evaluate(() => new Promise(r => setTimeout(() => r(Object.keys(JSON.parse(localStorage.getItem('card3') || '[]')).length), 1500)));    // (a second after the last write)
     write({}); await open(); await page.evaluate(() => localStorage.clear()); await open();
     await shows('No disk on drive 0');
+    await shows('3. At the @ type rkmx');
+    const link = await page.evaluate(() => [...document.querySelectorAll('#screen a')].map(a => a.href).join());
+    if (link !== 'https://www.tuhs.org/Archive/Distributions/USDL/Mini-Unix/tape1.bin.gz') wrong('the address on the terminal links to ' + link);
     if (!/no disk to start from.*tape1\.bin\.gz.*VMH11-files.unix/s.test(await said())) wrong('without a disk the page says ' + await said());
     await page.selectOption('#prog', { label: 'Start Unix, and log in' });
     if (!/no disk to start from/.test(await said())) wrong('Unix is picked and there is no disk, and the page says ' + await said());

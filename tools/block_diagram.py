@@ -15,31 +15,31 @@ INK = '#1b2030'
 
 # name, x, y, width, colours, the lines of text under the name. Every block is 112 high
 BLOCKS = [
-    ('PC', 20, 92, 220, LISTENS, ['2 × 22V10, 14 bits', 'Remembers the last byte:', "a jump's page"]),
-    ('ROM', 384, 92, 180, TALKS, ['Flash, 16K', 'Five toggles pick', '1 of 32 ROM banks']),
-    ('Sequencer (SEQ)', 660, 92, 170, LISTENS, ['1 × 22V10', '6 bits of step,', '3 of function']),
-    ('Control (CTL)', 932, 92, 260, NEVER, ['1 × 22V10', 'Step in, control lines out.', 'It remembers nothing']),
-    ('ALU', 20, 364, 240, TALKS, ['2 × 22V10, 4 bits each', 'Holds A and the carry']),
-    ('RAM', 308, 364, 160, TALKS, ['64K, less the', '16 bytes of IO']),
-    ('MAR', 618, 364, 240, LISTENS, ['2 × 22V10, 16 bits', 'Counts up', 'IO: on for $FEF0 to $FEFF']),
-    ('UART', 992, 364, 200, TALKS, ['TL16C550C', '$FEF8 to $FEFF', 'Its spare pins: the SD card']),
+    ('ROM', 20, 92, 214, TALKS, ['Flash, 16K', 'Five toggles pick', '1 of 32 ROM banks']),
+    ('PC', 339, 92, 214, LISTENS, ['2 × 22V10, 14 bits', 'Remembers the last byte:', "a jump's page"]),
+    ('Sequencer (SEQ)', 659, 92, 214, LISTENS, ['1 × 22V10', '6 bits of step,', '3 of function']),
+    ('Control (CTL)', 978, 92, 214, NEVER, ['1 × 22V10', 'Step in, control lines out.', 'It remembers nothing']),
+    ('RAM', 20, 364, 214, TALKS, ['64K, less the', '16 bytes of IO']),
+    ('MAR', 339, 364, 214, LISTENS, ['2 × 22V10, 16 bits', 'Counts up', 'IO: on for $FEF0 to $FEFF']),
+    ('UART', 659, 364, 214, TALKS, ['TL16C550C', '$FEF8 to $FEFF', 'Its spare pins: the SD card']),
+    ('ALU', 978, 364, 214, TALKS, ['2 × 22V10, 4 bits each', 'Holds A and the carry']),
 ]
 BUS = (20, 268, 1172, 32)
 TOP, BOTTOM = 268, 300                                      # the bus's edges
 
 # from (x, y) to (x, y), what is written on it, and whether it points both ways
 WIDE = [
-    ((240, 148), (384, 148), '14-bit address', False), ((830, 148), (932, 148), 'S5–S0', False),
-    ((618, 420), (468, 420), 'A15–A0, IO', False), ((858, 420), (992, 420), 'IO, A3–A0', False),
-    ((130, TOP), (130, 204), '', False), ((474, 204), (474, TOP), '', False), ((745, TOP), (745, 204), '', False),
-    ((140, 364), (140, BOTTOM), '', True), ((388, 364), (388, BOTTOM), '', True), ((738, BOTTOM), (738, 364), '', False),
-    ((1092, 364), (1092, BOTTOM), '', True),
+    ((339, 148), (234, 148), '14-bit address', False), ((873, 148), (978, 148), 'S5–S0', False),
+    ((339, 420), (234, 420), 'A15–A0, IO', False), ((553, 420), (659, 420), 'IO, A3–A0', False),
+    ((127, 204), (127, TOP), '', False), ((446, TOP), (446, 204), '', False), ((766, TOP), (766, 204), '', False),
+    ((127, 364), (127, BOTTOM), '', True), ((446, BOTTOM), (446, 364), '', False), ((766, 364), (766, BOTTOM), '', True),
+    ((1085, 364), (1085, BOTTOM), '', True),
 ]
 # the control lines: x, the name, and 'in' or 'out'. Those of the upper row are above it, those of the lower row below it
-ABOVE = [(58, 'PC_LD', 'in'), (129, 'P5, S1', 'in'), (200, '/ROM_OE', 'in'), (474, '/ROM_OE', 'in'), (680, 'P5, S1', 'out'), (745, 'F2–F0, S0', 'out'),
-         (812, 'INTR, /IRQ', 'in'), (960, 'T', 'in'), (1020, '/RST', 'in'), (1120, '9 lines, CLKD', 'out')]
-BELOW = [(50, '/A_OE', 'in'), (105, 'A_LD', 'in'), (172, 'F2–F0, S0', 'in'), (236, 'T', 'out'), (348, '/RD', 'in'), (428, '/WR', 'in'),
-         (654, 'MARL_LD', 'in'), (738, 'MARH_LD', 'in'), (822, 'MAR_CNT', 'in'), (1044, '/RD', 'in'), (1140, '/WR', 'in')]
+ABOVE = [(127, '/ROM_OE', 'in'), (376, 'PC_LD', 'in'), (446, 'P5, S1', 'in'), (516, '/ROM_OE', 'in'), (690, 'P5, S1', 'out'), (762, 'F2–F0, S0', 'out'),
+         (838, 'INTR, /IRQ', 'in'), (1008, 'T', 'in'), (1060, '/RST', 'in'), (1140, '9 lines, CLKD', 'out')]
+BELOW = [(80, '/RD', 'in'), (174, '/WR', 'in'), (374, 'MARL_LD', 'in'), (446, 'MARH_LD', 'in'), (518, 'MAR_CNT', 'in'), (719, '/RD', 'in'), (813, '/WR', 'in'),
+         (1000, '/A_OE', 'in'), (1051, 'A_LD', 'in'), (1114, 'F2–F0, S0', 'in'), (1172, 'T', 'out')]
 
 
 def text(x, y, words, size=14, anchor='middle', bold=False):

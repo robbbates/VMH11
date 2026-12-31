@@ -2,7 +2,7 @@
 
 *Two counters, half a calculator, and delusions of grandeur.*
 
-**An 8-bit computer made of 11 chips that can be a CP/M machine, an Apple 1, a BASIC computer, a Pascal system or a Zork machine. You choose with five toggle switches.**
+**An 8-bit computer made of 11 chips that can be a CP/M machine, an Apple 1, a BASIC computer, a Pascal system, a Zork machine and even UNIX! You choose with five toggle switches.**
 
 It has no processor. Eight small logic chips, a RAM, a ROM and a serial port do the work, and the clever part is in the ROM. Each 16K of it makes the same 11 chips into a different computer.
 

@@ -38,6 +38,7 @@ header button{background:#10131c;color:#fff;border:0}
 #screen{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;line-height:1.2;color:#dfe6f2;white-space:pre;font-size:14px;font-variant-ligatures:none}
 #screen div{height:1.2em}
 #screen .cur{background:#ff9158;color:#05070d}
+#screen a{color:#a3bfff}
 #kbd{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px}
 body.drop #glass{outline:4px dashed #ff9158;outline-offset:-8px}
 /* The front panel, docs/panel.svg. It lies over the terminal, so nothing moves when it comes or goes */
@@ -347,6 +348,11 @@ function drawBlocks(r) {
     g.fillRect(x, y, Math.round((c + 1) * cellW) - x, half(2 * r + part[1]) - y);
   });
 }
+const linked = text => text.split(/(https?:\/\/[\w.\/~-]*[\w\/])/).map((part, i) => {       // a web address that the machine writes can be clicked
+  if (i % 2 === 0) return part;
+  const a = document.createElement('a'); a.href = a.textContent = part; a.target = '_blank'; a.rel = 'noopener';
+  return a;
+});
 function draw() {                               // only the rows that changed
   for (let r = 0; r < ROWS; r++) {
     if (!term.dirty[r]) continue;
@@ -355,7 +361,7 @@ function draw() {                               // only the rows that changed
     let text = '', look = null, cur = false;
     const flush = () => {
       if (!text) return;
-      if (look === BASE && !cur) { parts.push(text); text = ''; return; }
+      if (look === BASE && !cur) { parts.push(...(text.includes('://') ? linked(text) : [text])); text = ''; return; }
       const s = document.createElement('span');
       s.textContent = text; text = '';
       if (cur) s.className = 'cur';
@@ -1236,8 +1242,8 @@ const HELLO_FLEX = '<b>FLEX 9.1, on a 6809.</b> It asks for the date first: <cod
   + 'Drive 0 has FLEX and its commands, and drive 1 an empty disk. A .DSK image that you open or drop on the screen is drive 1, and any other file goes on to drive 1\'s disk. The buttons by the card take them off again.';
 const HELLO_UNIX = '<b>A PDP-11/40, with Unix on drive 0.</b> At its <code>@</code> type <code>rkmx</code>, and at <code>login:</code>, which takes 25 seconds, <code>root</code>. The list above does that for you. In this Unix of 1975 <code>#</code> takes back a character and <code>@</code> the line; '
   + 'the Delete key, or Stop, ends a program, and Ctrl-D ends what you type to one. <b>Type <code>sync</code> before you close the page:</b> what is written on the disk is kept in this browser.';
-const HELLO_UNIX_NOT = '<b>A PDP-11/40, and no disk to start from.</b> Unix is not on this page, for its terms are not clear enough. Fetch <code>tape1.bin.gz</code> from <a href="https://www.tuhs.org/Archive/Distributions/USDL/Mini-Unix/" target="_blank" rel="noopener">the archive of the Unix Heritage Society</a>. '
-  + 'Then open it here with "Open a file", or put it in the folder <code>VMH11-files\\unix</code> and start the page with <code>start.cmd</code>. <code>docs/unix.md</code> says more.';
+const HELLO_UNIX_NOT = '<b>A PDP-11/40, and no disk to start from.</b> Unix is not on this page, for its terms are not clear enough. <b>Save <a href="https://www.tuhs.org/Archive/Distributions/USDL/Mini-Unix/tape1.bin.gz" target="_blank" rel="noopener">tape1.bin.gz</a></b> (817K) from <a href="https://www.tuhs.org/Archive/Distributions/USDL/Mini-Unix/" target="_blank" rel="noopener">the archive of the Unix Heritage Society</a>, '
+  + 'and open it here with "Open a file". Then pick <b>Start Unix, and log in</b> from the list. On a Windows PC, <code>simulator\\get-unix.cmd</code> does all that for you, and puts it in <code>VMH11-files\\unix</code>, so that it is there each time. <code>docs/unix.md</code> says more.';
 const HELLO_OS8 = "<b>A PDP-8 with 32K words, and DEC's OS/8.</b> At its dot try <code>DIR</code>, <code>EXE HELLO.FT</code> or <code>R BASIC</code>: the list above types those for you. The Backspace key takes back a character, and Ctrl-C comes back to the dot. "
   + "What is written on the disk is kept in this browser. OS/8 is here by DEC's licence, for non-commercial use only. <code>docs/pdp8.md</code> explains it all.";
 const HELLO_OS8_NOT = "<b>A PDP-8, and no disk on drive 0.</b> Pick \"The PDP-8's drive 0\" by the card, and press Format: that puts OS/8 there.";
@@ -1892,7 +1898,7 @@ if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.
 kbd.addEventListener('blur', () => setTimeout(layout, 400));    // once it has slid away
 layout();
 function focusKeys() { if (!touch) kbd.focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
-$('glass').addEventListener('click', () => { if (getSelection().isCollapsed) kbd.focus({ preventScroll: true }); });
+$('glass').addEventListener('click', e => { if (!e.target.closest('a') && getSelection().isCollapsed) kbd.focus({ preventScroll: true }); });
 document.addEventListener('click', e => { if (!touch && e.target.closest('button') && e.detail) focusKeys(); });
 // These buttons press B8Script's keys. In BASIC they type its commands
 const WORDS = { 7: 'RUN\r', 12: 'LIST\r', 14: 'NEW\r' };

@@ -5751,8 +5751,14 @@ NOCARD: LML #0,#>SDBUF
         JMP NODISK1
         LOOSE
 NODISK: LML #0,#>SDBUF
-        TEXT "\r\nNo disk on drive 0. For MINI-UNIX put tape1.bin there, from\r\n"
-        TEXT "www.tuhs.org/Archive/Distributions/USDL/Mini-Unix\r\nThen press a key\0"
+        TEXT "\r\nNo disk on drive 0, so there is no Unix to start. To get it:\r\n\r\n"
+        TEXT "1. Save this file. (On the simulator's page: click it.)\r\n"
+        TEXT "   https://www.tuhs.org/Archive/Distributions/USDL/Mini-Unix/tape1.bin.gz\r\n\0"
+        CALL SAY                ; (it takes 255 characters at a time)
+        LML #0,#>SDBUF
+        TEXT "2. On the page: click Open a file, and pick it. Unix starts.\r\n"
+        TEXT "   With a real card: put it on drive 0, as docs/unix.md says. Press a key.\r\n"
+        TEXT "3. At the @ type rkmx, and at login: type root\r\n\0"
 NODISK1:
         CALL SAY
         JMP AGAIN
