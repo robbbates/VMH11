@@ -43,7 +43,6 @@ SDS     = $02           ;   the byte going out and coming in,
 SDB     = $03           ;   and the count of its bits
 COL     = $04           ; a column, 0 to 79
 ROW     = $05           ; a row, 0 to 23
-FIRST   = $05           ;   (or, for FIND, the first letter of what is looked for)
 WL      = $06           ; W: a place in the text that a routine is given
 WH      = $07
 PL      = $08           ; P: walks along the text
@@ -77,18 +76,18 @@ LEN     = $21           ; how many columns it fills
 WRAPF   = $22           ; the line goes on in the next row
 ENDT    = $23           ; the text ends in this row
 CURC    = $24           ; the column of the cursor, or $FF if it is not in this row
-; the last change, for Ctrl-Z
-UPL     = $25           ; where it starts
-UPH     = $26
-UEL     = $27           ; where what was put in ends
-UEH     = $28
-UDL     = $29           ; how many bytes were taken out
-UDH     = $2A
-UTL     = $2B           ; how many were put in and taken out, together
-UTH     = $2C
-USL     = $2D           ; where in UBUF the first of those taken out is
-USH     = $2E
-UNEW    = $2F           ; not 0: whatever comes next is a new change
+; the log of all changes, for Ctrl-Z and Ctrl-Y. These are places in it, and only their last 12 bits count: see UPLACE
+LBL     = $25           ; where the oldest step starts that it still has
+LBH     = $26
+LPL     = $27           ; where we are: what is before this has been done,
+LPH     = $28
+LEL     = $29           ;   and what is after it, up to here, has been taken back
+LEH     = $2A
+LSL     = $2B           ; where the step starts that is being written
+LSH     = $2C
+RHL     = $2D           ; where the record starts that is being written
+RHH     = $2E
+UNEW    = $2F           ; not 0: whatever comes next is a new step
 ; the terminal
 TR      = $30           ; the row and column where its cursor is. $FF: nobody knows
 TC      = $31
@@ -123,8 +122,6 @@ MSGH    = $4B
 FLDN    = $4C           ; how long it is
 FLDMAX  = $4D
 FRESH   = $4E           ; the first letter typed takes the place of all of it
-ASKL    = $4F           ; the question
-ASKH    = $50
 NEEDN   = $51           ; how long the text to find is
 LAST    = $52           ; finding: this is the last place
 ; numbers
@@ -134,6 +131,14 @@ N2      = $55
 REM     = $56
 CNTL    = $57
 DP      = $58           ; the digits' stack
+; what is marked: see MARKN
+MKL     = $59           ; where the mark is: what GS was there
+MKH     = $5A
+MARKED  = $5B           ; not 0: there is a mark
+DA      = $5C           ; LAY: from this column on the row is dark,
+DB      = $5D           ;   up to this one
+INB     = $5E           ;   (1 while it is between the mark and the cursor)
+BLK     = $5F           ; 1: MAT is the mark, and not a bracket
 ; the card. sd.asm wants these
 C0      = $60           ; C0 to C5: the card's command
 C1      = $61
@@ -170,11 +175,11 @@ LC      = $7E           ; the column where its name goes
 LSEC    = $7F           ; the sector of the directory that is in SDBUF
 DEST    = $80           ; the last column of a stretch that DIFF looks at, and one more
 STEP    = $BF           ; MOVETO: how many bytes go at once
-SPL     = $81           ; where a line ends
+SPL     = $81           ; where a line ends, or what is marked
 SPH     = $82
-UIL     = $83           ; Ctrl-Z: how many bytes had been put in
-UIH     = $84
-IXL     = $85           ;   and a place in UBUF
+KIND    = $83           ; the log: the first and last byte of a record, its kind and how many letters it has
+LN      = $84           ;   (the letters that are still to do)
+IXL     = $85           ;   and a place in it
 IXH     = $86
 I       = $87
 MAP     = $88           ; 24 cells: which row of SCR each row of the screen is in. To $9F
@@ -182,8 +187,7 @@ WRL     = $A0           ; LAY: the place after a CR
 WRH     = $A1
 T2      = $A2
 T3      = $A3
-LEFTL   = $A4           ; Ctrl-Z: how many are still to do
-LEFTH   = $A5
+RK      = $A4           ; and its first byte: its kind, and how many letters it has so far. 0: none is being written
 BIG0    = $A6           ; how long the file is that is to be opened: three bytes
 BIG1    = $A7
 BIG2    = $A8
@@ -193,7 +197,41 @@ FI      = $B2           ; places in FOLDT, and in a name: see folder-of.asm
 FE      = $B3
 FP      = $B4
 FQ      = $B5
-        RETURNS $C0,$EF
+OA      = $B6           ; DA and DB of a row as the screen shows it
+OB      = $B7
+SX      = $B8
+CLINES  = $B9           ; 1: what was cut or copied is whole lines
+; the menus
+MNU     = $BA           ; which of them, from 0 on
+MLIN    = $BB           ;   and which of its lines
+MIN     = $BC           ; not 0: a letter means a line, and not a menu
+MC      = $BD           ; the column where it starts
+MKEY    = $BE           ; a letter that is looked for in it, or what is to be done
+IXD     = $E0           ; the log: 1 or -1, the way to go through a record's letters. (Two)
+LOGOFF  = $E2           ; not 0: until the next key nothing is kept for Ctrl-Z
+LCH     = $E3
+; Ctrl-F and Ctrl-R
+FIRST   = $E8           ; the first letter of what is looked for
+RENDL   = $E4           ; it only looks up to here
+RENDH   = $E5
+RALL    = $E6           ; not 0: it does not ask any more
+EXACT   = $E7           ; not 0: capitals and small letters are different to SAME
+; the commands for code
+FROML   = $E9           ; where the first line starts that they work on
+FROMH   = $EA
+BLOCK   = $EB           ; not 0: something was marked, and will be marked again when they are done
+TIMES   = $EC           ; how many times for each line. Or, for CAPITALS and small letters, which of the two
+TAKEIT  = $ED           ; not 0: it goes, and does not come
+HOLD    = $EE           ; not 0: COMMIT waits. See there
+NOKEEP  = $EF           ; not 0: Enter does not copy the blanks of the line above
+PART    = $50           ; files. Not 0: the list is for a file that is put in at the cursor, or only what is marked is saved
+SURE    = $4F           ; not 0: MATCH does not stop when a key comes
+; recorded keys. They lie in REC, from 2 on
+LIVE    = $DC           ; not 0: the keys that come now are his own, whatever plays, and are not recorded
+RECING  = $DD           ; not 0: what is typed is recorded
+RECN    = $DE           ; where the next one goes. 2: there are none
+PLAY    = $DF           ; the one that comes next when they are played. 0: nothing plays
+        RETURNS $C0,$DB
 
 ; ---- the UART
 RBR     = $F8
@@ -214,12 +252,14 @@ INDEX   = 3             ; a page: the entries of the files in the list. Or, when
                         ;   those that have its name already
 TXT     = $0400         ; what this ROM says
 SDBUF   = $0800         ; a sector of the card, and its two bytes of checksum
+REC     = $0A00         ; a page: the recorded keys. From $0A02 to $0AFE, for SDBUF's sum is in the first two
 SDNAME  = $0B00         ; the name of a file, with a 0 as its 13th byte
 FOLDT   = $0B20         ; the folders' names
+QUES    = $0B80         ; a question, while it is asked. 80 bytes
 SCR     = $0C00         ; what the terminal shows. Two rows in a page, 128 bytes apart: 80 characters,
-SLEN    = 80            ;   and then how many columns are filled
+SLEN    = 80            ;   then how many columns are filled, and then DA and DB
 CLIP    = $1800         ; what was cut or copied. 4K
-UBUF    = $2800         ; what the last change took out. 4K, and it goes round
+UBUF    = $2800         ; the log of all changes. 4K, and it goes round
 BUF     = $3801         ; the text, up to
 END     = $FDFF         ;   here
 MOST    = END-BUF-510   ;   (50,176 bytes. M_BIG2 says it too)
@@ -230,6 +270,7 @@ SLOT1   = $18           ;   twice
 NAME    = $20           ;   the file's name, and a 0
 MODF    = $2D           ;   1: the text is not saved
 FOLDH   = $2E           ;   the file's folder
+REPS    = $30           ;   (this one a RESET may lose: how many times the recorded keys are still to be played)
 
 ROWS    = 23            ; rows of text. The 24th says what is going on
 WIDE    = 79            ; columns of text. The 80th is for the mark of a line that goes on
@@ -238,16 +279,32 @@ FILES   = 105           ; so many files are on a screen of the list
 TENTHS  = 256           ; (a loop that ends at 0, n times round, starts at 256-n)
 
 ; ---- keys, as KEY gives them. Those that a terminal sends as a row of bytes get the code of a
-;      Ctrl key that does nothing else here
-LEFTK   = 28
+;      Ctrl key that does nothing else here. So Ctrl-W does what Home does: those with a letter of their own only
+;      move, and none of them changes the text
+DELK    = 28
 RIGHTK  = 29
 UPK     = 30
 DOWNK   = 31
+LEFTK   = 4             ; Ctrl-D
 HOMEK   = 23            ; Ctrl-W
-ENDK    = 5             ; Ctrl-E
+ENDK    = 17            ; Ctrl-Q
 PGUPK   = 21            ; Ctrl-U
-PGDNK   = 4             ; Ctrl-D
-DELK    = 7             ; Ctrl-G
+PGDNK   = 14            ; Ctrl-N
+; ---- and what stands in the menus and has no key
+C_NEW   = $80
+C_ALL   = $81
+C_IN    = $82
+C_LESS  = $83
+C_FRONT = $84
+C_OFF   = $85
+C_CAPS  = $86
+C_SMALL = $87
+C_KEEP  = $88
+C_GET   = $89
+C_PART  = $8A
+C_ESC   = $8B           ; Esc, in a menu: nothing is marked any more
+C_REC   = $8C
+C_TIMES = $8D
 
         INCLUDE ../../shared/folders.asm
 
@@ -287,6 +344,10 @@ DELK    = 7             ; Ctrl-G
         ADC #0
         STA \1+1
         ENDM
+        MACRO QUEST             ; what TELL, ASKYN and PROMPT are going to say
+        AT   QUES
+        TEXT \1
+        ENDM
         MACRO SAY               ; the bottom line says this until the next key
         LDM MSGL
         STI #<\1
@@ -320,20 +381,29 @@ DELK    = 7             ; Ctrl-G
         LDM CLNL
         STI #0
         STI #0
+        LDM MARKED
+        STI #0
         LDM GOALK
         STI #0
         STI #0                  ; (CHAIN)
+        LDM MNU
+        STI #0
+        STI #0                  ; (MLIN)
         LDM LOADING
         STI #0
         STI #0                  ; (LISTM)
-        LDM UDL                 ; no change to take back
+        LDM HOLD
         STI #0
+        STI #0                  ; (NOKEEP)
+        LDM SURE
         STI #0
-        STI #0                  ; (UT)
+        STI #0                  ; (PART)
+        LDM LIVE
         STI #0
-        STI #0                  ; (US)
-        STI #0
-        STI #1                  ; (UNEW)
+        STI #0                  ; (RECING)
+        STI #2                  ; (RECN)
+        STI #0                  ; (PLAY)
+        CALL NOLOG
         LML #<BUF-1,#>BUF-1     ; the two LFs that are no part of the text
         STI #10
         LML #<END,#>END
@@ -356,19 +426,27 @@ M_LINE  = HERE
 M_COL   = HERE
         TEXT "Col \0"
 M_KEYS  = HERE
-        TEXT "^S save ^O open ^F find ^Z undo\0"
+        TEXT "Esc menu\0"
 M_KEPT  = HERE
         TEXT "From before the RESET: not saved!\0"
 M_SAVED = HERE
         TEXT "Saved\0"
+M_PART  = HERE
+        TEXT "The block is saved\0"
 M_FULL  = HERE
         TEXT "The text is full\0"
 M_NOUNDO = HERE
-        TEXT "Nothing to take back\0"
+        TEXT "Nothing to undo\0"
+M_NOREDO = HERE
+        TEXT "Nothing to do again\0"
 M_NOCLIP = HERE
         TEXT "Nothing cut or copied yet\0"
 M_CLIP  = HERE
         TEXT "Too much: it holds 4096 letters\0"
+M_COPIED = HERE
+        TEXT "Copied\0"
+M_MARKD = HERE
+        TEXT " letters marked. Esc menu\0"
 M_NOTF  = HERE
         TEXT "Not found\0"
 M_ROUND = HERE
@@ -394,29 +472,30 @@ M_CFULL = HERE
 M_NOF   = HERE
         TEXT "That file is gone\0"
 M_BIG   = HERE
-        TEXT "Too big: \0"
-M_BIG2  = HERE
-        TEXT ". Room: 50176\0"
-A_FIND  = HERE
-        TEXT "Esc: back.  Find: \0"
-A_NAME  = HERE
-        TEXT "Esc: back.  Save as: \0"
-A_DROP  = HERE
-        TEXT "This text is not saved. Open another, and lose it? (Y or N)\0"
-A_OVER  = HERE
-        TEXT "There is a file of that name. Write over it? (Y or N)\0"
-A_RISK  = HERE
-        TEXT "Folder full: write over the old file? Pulled out now, it is lost. (Y or N)\0"
-A_SAVING = HERE
-        TEXT "Saving\0"
-A_READ  = HERE
-        TEXT "Reading the card\0"
-A_LIST  = HERE
-        TEXT "Arrows: choose  Enter: open  Tab: another folder  Esc: back to the text\0"
+        TEXT "Too big (room: 50176): \0"
+M_REPL  = HERE
+        TEXT "Replaced: \0"
 L_TITLE = HERE
         TEXT "VMH11 EDITOR. The files in folder \0"
 L_NEW   = HERE
         TEXT "(new text)\0"
+M_REC   = HERE
+        TEXT "Recording. Esc K R ends it\0"
+M_RECD  = HERE
+        TEXT "Recorded. Ctrl-P plays it\0"
+M_RFULL = HERE
+        TEXT "Recorded. It holds no more\0"
+M_NOREC = HERE
+        TEXT "Nothing is recorded\0"
+M_NOMARK = HERE
+        TEXT "Nothing is marked\0"
+M_NONE  = HERE
+        TEXT "No bracket here\0"
+M_KEEP  = HERE
+        TEXT "Enter keeps the indent\0"
+M_NOKEEP = HERE
+        TEXT "Enter does not indent\0"
+TXTEND  = HERE                  ; (tools/test_editor.py looks whether this is still below SDBUF)
         CALL CLS
 
 ; ---- Is there a text of ours in RAM that was not saved? RAM is full of junk when the power comes
@@ -534,11 +613,9 @@ TEXTNEW:
         LDM TOPL
         STI #<BUF
         STI #>BUF
-        LDM UTL
+        CALL NOLOG
+        LDM MARKED
         STI #0
-        STI #0
-        LDM UNEW
-        STI #1
         RET TEXTNEW
 
 ; ============================================================
@@ -552,6 +629,10 @@ MAIN1:  LDA CHAIN
         DEC CHAIN
 MAIN2:  LDM DRAWN
         STI #0
+        LDA PLAY
+        JNZ PLAYS
+        LDM LOGOFF
+        STI #0
 MAIN3:  CALL KEYQ               ; keys first. The screen is drawn when there are none
         JNZ MAIN4
         LDA DRAWN
@@ -561,22 +642,30 @@ MAIN3:  CALL KEYQ               ; keys first. The screen is drawn when there are
 IDLE:   JMP MAIN3
 MAIN4:  CALL KEY
         JZ  MAIN3               ; (nothing: a key that the terminal has and this has not, or the LF of a CR LF)
-        LDM MSGH                ; what was said has been read
+MAIN5:  LDM MSGH                ; what was said has been read
         STI #0
         LDM MATL                ; and the bracket that DRAW found is only true until the text changes: the keys
         STI #0                  ;   below lay out rows too
         STI #0
+        LDA CH
+        JZ  PLAYCM              ; (only what plays has a 0)
+        XOR #27                 ; (what comes after Esc is recorded when the menu is done)
+        JZ  MAIN6
+        CALL RECORD
         LDA CH
         SUB #32
         JC  CTRLS
         LDA CH
         XOR #127
         JZ  BACK
+        JMP LETTER
+MAIN6:  LDA PLAY                ; (an Esc that was recorded was an answer. If nothing is asked this time it does nothing)
+        JNZ MAIN
+        JMP MENU
 ; ---- a letter goes in at the cursor
 LETTER: CALL ROOM
-        CALL UCHECK
-        CALL UPUTIN
-        CALL PUTIN
+        CALL TYPED
+        CALL ADDC
         JMP MAIN
 ; ---- a control key
 CTRLS:  LDA CH
@@ -628,8 +717,20 @@ CTRLS:  LDA CH
         XOR #26                 ; Ctrl-Z
         JZ  UNDO
         LDA CH
+        XOR #25                 ; Ctrl-Y
+        JZ  REDO
+        LDA CH
         XOR #6                  ; Ctrl-F
         JZ  FIND
+        LDA CH
+        XOR #18                 ; Ctrl-R
+        JZ  REPLACE
+        LDA CH
+        XOR #5                  ; Ctrl-E
+        JZ  OTHER
+        LDA CH
+        XOR #7                  ; Ctrl-G
+        JZ  GOLINE
         LDA CH
         XOR #19                 ; Ctrl-S
         JZ  SAVE
@@ -646,10 +747,466 @@ CTRLS:  LDA CH
         XOR #2                  ; Ctrl-B
         JZ  TOBOT
         LDA CH
+        XOR #11                 ; Ctrl-K
+        JZ  KMARK
+        LDA CH
+        XOR #16                 ; Ctrl-P
+        JZ  PLAYK
+        LDA CH
         XOR #12                 ; Ctrl-L: draw it all anew
         JNZ MAIN                ; (the others do nothing)
         CALL CLS
         JMP MAIN
+; ---- what only a menu has
+COMMND: LDA CH
+        XOR #C_ALL
+        JZ  MARKALL
+        LDA CH
+        XOR #C_ESC
+        JZ  UNMARK
+        LDA CH
+        XOR #C_REC
+        JZ  RECC
+        LDA CH
+        XOR #C_TIMES
+        JZ  PLAYN
+        LDA CH
+        XOR #C_GET
+        JZ  GETF
+        LDA CH
+        XOR #C_PART
+        JZ  SAVEB
+        LDA CH
+        XOR #C_IN
+        JZ  INDENT
+        LDA CH
+        XOR #C_LESS
+        JZ  INLESS
+        LDA CH
+        XOR #C_FRONT
+        JZ  FRONT
+        LDA CH
+        XOR #C_OFF
+        JZ  OFF
+        LDA CH
+        XOR #C_CAPS
+        JZ  CAPS
+        LDA CH
+        XOR #C_SMALL
+        JZ  SMALL
+        LDA CH
+        XOR #C_KEEP
+        JZ  KEEPIN
+NEWF:   CALL LOSE               ; an empty text
+        JZ  MAIN
+        LDM PART
+        STI #0
+        JMP LNEW
+
+; ============================================================
+;  The menus. Esc opens them, over the text. The arrows move, and Enter does what the light line says. So does the letter
+;  in front of a line. Esc closes them.
+;
+;  Nothing of the text is touched for them. DRAW has put it on the screen, and SCR says what is there. Each row that a menu
+;  covers is taken from SCR, the menu is written over it, and ROWOUTS sends what is different. To take it away is to let DRAW
+;  put right what it finds wrong
+; ============================================================
+; ---- What is in them. A menu is its name and a 1, then its lines, and then a 0. A line is its letter, its words, and what it
+;      does: a key's code, and then the key is shown beside it, or one from $80 up. All this goes to SDBUF each time, for
+;      nothing else is in there while no file is read or written: so it takes no RAM of its own
+MENUS   = 5             ; how many there are
+BOX     = 28            ; how wide one is
+        MACRO TITLE
+        TEXT \1
+        STI #1
+        ENDM
+        MACRO LINE
+        TEXT \1
+        STI #\2
+        ENDM
+MENU:   AT   SDBUF
+        TITLE "File"
+        LINE "NNew text",C_NEW
+        LINE "OOpen",15
+        LINE "SSave",19
+        LINE "ASave as",1
+        LINE "PPut a file in here",C_GET
+        LINE "BSave the block",C_PART
+        STI #0
+        TITLE "Edit"
+        LINE "UUndo",26
+        LINE "RRedo",25
+        LINE "XCut",24
+        LINE "CCopy",3
+        LINE "VPaste",22
+        LINE "KMark",11
+        LINE "AMark all",C_ALL
+        STI #0
+        TITLE "Search"
+        LINE "FFind",6
+        LINE "RReplace",18
+        LINE "GGo to line",7
+        LINE "OOther bracket",5
+        LINE "TTop",20
+        LINE "BBottom",2
+        STI #0
+        TITLE "Code"
+        LINE "IIndent",C_IN
+        LINE "LLess indent",C_LESS
+        LINE "PPut before each line",C_FRONT
+        LINE "TTake that away again",C_OFF
+        LINE "CCAPITALS",C_CAPS
+        LINE "Ssmall letters",C_SMALL
+        LINE "KKeep the indent",C_KEEP
+        STI #0
+        TITLE "Keys"
+        LINE "RRecord or stop",C_REC
+        LINE "PPlay",16
+        LINE "MMany times",C_TIMES
+        STI #0
+MENUEND = HERE
+        LDM MIN
+        STI #0
+        LDM LIVE
+        STI #1
+; ---- show it. The text goes first, and only if it is not on the screen as it should be: so when just the light line moves, just that is sent
+MENU1:  LDA DRAWN
+        JNZ MENU2
+        CALL DRAW
+        LDA DRAWN
+        JZ  MENUK               ; (a key is waiting: that goes first)
+MENU2:  CALL BLANK              ; the top row: all their names, and this one's is dark
+        LDM ROW
+        STI #0
+        LDM LEN
+        STI #80
+        LDM COL
+        STI #1
+        LDM PL
+        STI #<SDBUF
+        STI #>SDBUF
+        LDM I
+        STI #0
+MENU3:  LDA I
+        XOR MNU
+        JNZ MENU4
+        LDA COL
+        SUB #1
+        STA MC
+        STA DA
+MENU4:  CALL MWORD
+        LDA I
+        XOR MNU
+        JNZ MENU5
+        LDA COL
+        ADD #1
+        STA DB
+MENU5:  LDA #3
+        ADDS COL
+        CALL MSKIP
+        INC I
+        XOR #MENUS
+        JNZ MENU3
+        CALL ROWOUTS
+        CALL MENUAT             ; and its lines, below its name
+        LDM I
+        STI #0
+MENU6:  GET PL
+        JZ  MENU9
+        INC ROW
+        CALL ROWAT
+        LDM COL                 ; what is on the screen there,
+        STI #0
+MENU7:  GET QL
+        LML COL,#ROWBUF
+        STA M+
+        INC QL
+        INC COL
+        XOR #80
+        JNZ MENU7
+        LDA MC                  ; a dark stretch,
+        STA COL
+        STA DA
+        ADD #BOX
+        STA DB
+        LML COL,#ROWBUF
+        LDA #TENTHS-BOX
+MENU8:  STI #' '
+        ADD #1
+        JNZ MENU8
+        INC COL                 ; the letter,
+        GET PL
+        LML COL,#ROWBUF
+        STA M+
+        CALL PON
+        LDA #3
+        ADDS COL
+        CALL MWORD              ; the words,
+        LDA CH
+        JN  MENU8A
+        ADD #64                 ; and the key
+        STA CH
+        LDA MC
+        ADD #BOX-3
+        STA COL
+        LML COL,#ROWBUF
+        STI #'^'
+        INC COL
+        LDA CH
+        LML COL,#ROWBUF
+        STA M+
+MENU8A: LDA I                   ; the line that is chosen is not dark, and the cursor is there
+        XOR MLIN
+        JNZ MENU8B
+        LDM DA
+        STI #0
+        STI #0
+        LDA ROW
+        STA CROW
+        LDA MC
+        ADD #1
+        STA CCOL
+MENU8B: CALL ROWOUTS
+        CALL POLL
+        INC I
+        JMP MENU6
+MENU9:  QUEST "The letter of a menu, and then of a line. Or arrows, and Enter.  Esc: back\0"
+        CALL TELL
+        CALL PLACEC
+; ---- a key
+MENUK:  CALL WAITK
+        JZ  MENU1
+        STA MKEY
+        XOR #27
+        JZ  MENUES              ; Esc: it closes, and nothing is marked any more
+        LDA MKEY
+        XOR #13
+        JZ  MENUDO
+        LDA MKEY
+        XOR #UPK
+        JZ  MENUUP
+        LDA MKEY
+        XOR #DOWNK
+        JZ  MENUDN
+        LDA MKEY
+        XOR #LEFTK
+        JZ  MENULT
+        LDA MKEY
+        XOR #RIGHTK
+        JZ  MENURT
+        LDA MKEY                ; (these three would change the text: they do nothing. And whenever a key has done nothing, what is not drawn yet comes next)
+        XOR #8
+        JZ  MENU1
+        LDA MKEY
+        XOR #9
+        JZ  MENU1
+        LDA MKEY
+        XOR #DELK
+        JZ  MENU1
+        LDA MKEY                ; one of the keys that stand beside the lines does the same as ever
+        SUB #32
+        JC  MENUGO
+        LDA MKEY
+        CALL UPPER
+        JMP MENUL
+MENUUP: LDA MLIN
+        JZ  MENUX
+        DEC MLIN
+        JMP MENUX
+MENUDN: INC MLIN
+        CALL LINEAT
+        JNZ MENUX
+        DEC MLIN                ; (that was the last)
+        JMP MENUX
+MENULT: LDA MNU
+        JNZ MENUL1
+        LDM MNU
+        STI #MENUS
+MENUL1: DEC MNU
+        JMP MENUM
+MENURT: INC MNU
+        XOR #MENUS
+        JNZ MENUM
+        LDM MNU
+        STI #0
+MENUM:  LDM MLIN                ; another menu, from its first line on
+        STI #0
+        LDM DRAWN
+        STI #0
+MENUX:  LDM MIN
+        STI #1
+        JMP MENU1
+MENUL:  STA MKEY                ; a letter. The first one says which menu
+        LDA MIN
+        JNZ MENUL5
+        LDM PL
+        STI #<SDBUF
+        STI #>SDBUF
+        LDM I
+        STI #0
+MENUL2: GET PL
+        XOR MKEY
+        JZ  MENUL3
+        CALL MSKIP
+        INC I
+        XOR #MENUS
+        JNZ MENUL2
+        JMP MENUL5
+MENUL3: LDA I
+        STA MNU
+        JMP MENUM
+MENUL5: CALL MENUAT             ; and the next one which line
+        LDM I
+        STI #0
+MENUL6: GET PL
+        JZ  MENU1               ; (none has it)
+        XOR MKEY
+        JZ  MENUL7
+        CALL MWORD
+        INC I
+        JMP MENUL6
+MENUL7: LDA I
+        STA MLIN
+; ---- do what line MLIN says. The menu goes first: some of them ask something
+MENUDO: CALL LINEAT
+        CALL MWORD
+        STA MKEY
+        JMP MENUGO
+MENUES: LDM MKEY
+        STI #C_ESC
+MENUGO: LDM LIVE
+        STI #0
+        LDM DRAWN
+        STI #0
+        CALL DRAW
+        LDM MATL                ; (as MAIN does before every key)
+        STI #0
+        STI #0
+        LDA MKEY
+        JN  MENUC
+        STA CH
+        CALL RECORD
+        JMP CTRLS
+MENUC:  XOR #C_REC              ; a command that has no key is recorded as a 0 and its code
+        JZ  RECC
+        LDM CH
+        STI #0
+        LDA RECN
+        XOR #$FE
+        JNZ MENUC1
+        LDM CH                  ; (there is no room for both of them. So this is one that does nothing)
+        STI #10
+MENUC1: CALL RECORD
+        LDA MKEY
+        STA CH
+        CALL RECORD
+        JMP COMMND
+; ---- P = the first line of menu MNU
+MENUAT: LDM PL
+        STI #<SDBUF
+        STI #>SDBUF
+        LDM I
+        STI #0
+MENUA1: LDA I
+        XOR MNU
+        JZ  MENUA2
+        CALL MSKIP
+        INC I
+        JMP MENUA1
+MENUA2: LDM COL
+        STI #0
+        CALL MWORD
+        RET MENUAT
+; ---- P = line MLIN of it, and A = its letter. A = 0: there is no such line
+LINEAT: CALL MENUAT
+        LDM I
+        STI #0
+LINEA1: LDA I
+        XOR MLIN
+        JZ  LINEA2
+        CALL MWORD
+        INC I
+        JMP LINEA1
+LINEA2: GET PL
+        RET LINEAT
+; ---- the letters at P go to ROWBUF from COL on, up to a code. A and CH are that, and P is behind it. (This is also the way to go
+;      past them: whoever wants ROWBUF for a row fills all of it first)
+MWORD:  GET PL
+        STA CH
+        CALL PON
+        LDA CH
+        JN  MWORD9
+        SUB #32
+        JC  MWORD9
+        LDA CH
+        LML COL,#ROWBUF
+        STA M+
+        INC COL
+        JMP MWORD
+MWORD9: LDA CH
+        RET MWORD
+; ---- P goes to behind the next 0: to the next menu
+MSKIP:  CALL POLL
+MSKIP1: GET PL
+        STA T
+        CALL PON
+        LDA T
+        JNZ MSKIP1
+        RET MSKIP
+PON:    INC PL
+        JNZ PON1
+        INC PH
+PON1:   RET PON
+
+; ============================================================
+;  Marking. Ctrl-K puts a mark where the cursor is. What lies between it and the cursor is marked, wherever the cursor
+;  goes from there. A key that changes the text takes the mark away: see PUTIN and TAKEN
+; ============================================================
+; ---- The gap is always at the cursor, so an address would be right for the mark only until the cursor goes past it. How many
+;      bytes come before it stays right, for the text does not change meanwhile. And that is what GS says here and now
+KMARK:  COPY MKL,GSL
+        LDM MARKED
+        STI #1
+        JMP MAIN
+UNMARK: LDM MARKED
+        STI #0
+        JMP MAIN
+; ---- from the first letter to the last
+MARKALL:
+        LDM MKL
+        STI #<BUF
+        STI #>BUF
+        STI #1                  ; (MARKED)
+        JMP TOBOT
+; ---- P = where the marked text starts, SP = where it ends, and N = how long it is. A = 0: nothing is marked. The cursor is one
+;      of its ends, so the gap is never inside of it
+MARKN:  LDA MARKED
+        JZ  MARKN9
+        COPY PL,MKL             ; the mark is above the cursor: from there to GS
+        COPY SPL,GSL
+        LDA GSL
+        SUB MKL
+        STA N0
+        LDA GSH
+        SBB MKH
+        STA N1
+        JNC MARKN1
+        LDA GEL                 ; or below: from GE on. N is less than 0 here, so to take it away is to go up
+        STA PL
+        SUB N0
+        STA SPL
+        LDA GEH
+        STA PH
+        SBB N1
+        STA SPH
+        LDA SPL
+        SUB PL
+        STA N0
+        LDA SPH
+        SBB PH
+        STA N1
+MARKN1: OR  N0
+MARKN9: RET MARKN
 
 ; ---- Enter. The new line ends as the line above it does: CR LF, or LF alone if that is what the
 ;      file has. It is a change of its own for Ctrl-Z
@@ -660,15 +1217,32 @@ ENTER:  CALL ROOM
         JZ  ENTER1
         LDM CH
         STI #13
-        CALL UCHECK
-        CALL UPUTIN
-        CALL PUTIN
+        CALL ADDC
 ENTER1: LDM CH
         STI #10
-        CALL UCHECK
-        CALL UPUTIN
-        CALL PUTIN
-        LDM UNEW
+        CALL ADDC
+        LDA NOKEEP
+        JNZ ENTER9
+        LDA PLAY
+        JNZ ENTER1A
+        LDA DRAWN               ; The screen was not drawn since the last key? Then the keys come faster than a hand types them: it is
+        JZ  ENTER9              ;   something that is pasted, and that has its own blanks
+ENTER1A:
+        COPY WL,GSL             ; the blanks that the line above begins with come here too. (P walks to its CR or LF at most)
+        LESS WL,#1
+        CALL LSTART
+ENTER2: GET PL
+        STA CH
+        XOR #' '
+        JZ  ENTER3
+        XOR #' '^9
+        JNZ ENTER9
+ENTER3: CALL ROOM
+        CALL ADDC
+        CALL PON
+        CALL POLL
+        JMP ENTER2
+ENTER9: LDM UNEW
         STI #1
         JMP MAIN
 ; ---- does a line end here have a CR? A = 0: no. The line above says so, or in the first line its own
@@ -720,27 +1294,59 @@ ROOM:   LDA GEL
         JC  FULL
         RET ROOM
 FULL:   SAY M_FULL
+STOP:   CALL STOPP
         JMP MAIN
 
 ; ---- Backspace, and Delete. A CR LF goes as one
-BACK:   CALL LEFTN
+BACK:   CALL MARKN
+        JNZ ERASE
+        CALL LEFTN
         JZ  MAIN
-BACK1:  CALL UCHECK
-        CALL TAKEB
-        CALL UTAKEB
-        DEC CNT
+        STA N0
+        LDM N1
+        STI #0
+        STI #0                  ; (N2. 1: what is typed after it is another step for Ctrl-Z)
+        CALL TYPED
+; ---- N bytes before the cursor go
+BACK1:  CALL RUBB
+        CALL POLL
+        LESS N0,#1
+        OR  N0
         JNZ BACK1
+BACK9:  LDA N2
+        STA UNEW
         CALL SNAP
         JMP MAIN
-DELETE: CALL RIGHTN
+DELETE: CALL MARKN
+        JNZ ERASE
+        CALL RIGHTN
         JZ  MAIN
-DEL1:   CALL UCHECK
-        CALL TAKEF
-        CALL UTAKEF
-        DEC CNT
+        STA N0
+        LDM N1
+        STI #0
+        STI #0                  ; (N2. 1: what is typed after it is another step for Ctrl-Z)
+        CALL TYPED
+; ---- and N bytes after it
+DEL1:   CALL RUBF
+        CALL POLL
+        LESS N0,#1
+        OR  N0
         JNZ DEL1
-        CALL SNAP
-        JMP MAIN
+        JMP BACK9
+; ---- all that is marked goes: N bytes, on whichever side of the cursor they are. It is a step of its own for Ctrl-Z
+ERASE:  LDA N1
+        CALL FITS
+ERASE1: LDM UNEW
+        STI #1
+        LDM N2
+        STI #1
+        LDA PL
+        XOR GEL
+        JNZ BACK1
+        LDA PH
+        XOR GEH
+        JNZ BACK1
+        JMP DEL1
 ; ---- Something was taken out from between a CR and a LF, and now they are the end of a line. The
 ;      cursor cannot stand between those two: it goes before both
 SNAP:   GET GEL
@@ -888,6 +1494,8 @@ PUTIN2: LDA CH
         ADCS S2H
         LML #MODF,#HDR
         STI #1
+        LDM MARKED              ; the text is another one now, so the mark goes
+        STI #0
         CALL COMMIT
         RET PUTIN
 ; ---- take out the byte before the cursor. CH = that byte
@@ -915,6 +1523,8 @@ TAKEN:  LESS S1L,CH
         LESS S2L,T
         LML #MODF,#HDR
         STI #1
+        LDM MARKED
+        STI #0
         CALL COMMIT
         RET TAKEN
 
@@ -944,6 +1554,7 @@ MOVETO: LDA WL                  ; T = how far it is still, or 64 if it is more
         STI #64
 MOVEU1: LDA T
         JZ  MOVE9               ; W is GE: that is the same place
+        CALL CLOSE
         LDA GSL                 ; up: from GE to GS. STEP = how many until GS is a multiple of 64
         AND #63
         XOR #63
@@ -959,7 +1570,8 @@ MOVEU1: LDA T
         LDA #0
         ADCS LNH
         JMP MOVE8
-MOVEDN: LDA GSL                 ; down: from below GS to below GE
+MOVEDN: CALL CLOSE
+        LDA GSL                 ; down: from below GS to below GE
         SUB WL
         STA T
         LDA GSH
@@ -1047,7 +1659,13 @@ MOVEPH: INC PH
         LML #\1,#HDR
         STA M+
         ENDM
-COMMIT: LML #WHICH,#HDR
+;
+;      While HOLD is set this does nothing, and then a RESET finds the text as it was before HOLD was set. Nothing of that has been
+;      written over: what came meanwhile lies in what was the gap then, and what went lies where it was. But that is only so
+;      for a few letters at one place, and never while the gap moves on through the text
+COMMIT: LDA HOLD
+        JNZ COMM9
+        LML #WHICH,#HDR
         LDA M+
         JNZ COMM0
         KEEP SLOT1,GSL
@@ -1072,6 +1690,12 @@ COMM0:  KEEP SLOT0,GSL
         LML #WHICH,#HDR
         STI #0
 COMM9:  RET COMMIT
+; ---- what was done since HOLD was set now counts
+RELEASE:
+        LDM HOLD
+        STI #0
+        CALL COMMIT
+        RET RELEASE
 
 ; ---- the two sums over the whole text, and the number of the cursor's line
 SUMUP:  LDM S1L
@@ -1220,7 +1844,9 @@ LFWAR9: RET LFWARD
 ;      A tab goes to the next column that is a multiple of 8. Other control characters are shown
 ;      as a dark letter on light: 1 as A, 2 as B. Those from 127 to 159 are a dark ?.
 ;      In ROWBUF, and in SCR, a letter is itself, and one that is dark on light has a code that no
-;      letter has: see SENDC
+;      letter has: see SENDC.
+;      What is marked is dark too, whatever letters it has. In a row that is always one stretch, from column DA up to DB. INB is
+;      1 while P is in what is marked: it changes at the cursor and at the mark, wherever P comes by them
 LAY:    CALL POLL
         LDM COL
         STI #0
@@ -1228,6 +1854,26 @@ LAY:    CALL POLL
         STI #0
         STI #0                  ; (ENDT)
         STI #$FF                ; (CURC)
+        LDM DA
+        STI #0
+        STI #0                  ; (DB)
+        STI #0                  ; (INB)
+        LDA BLK
+        JZ  LAY1
+        LDA GSL                 ; Where does this row start? Past the cursor and not the mark, or past the mark and not the
+        SUB PL                  ;   cursor: then it is in what is marked. The carry says "past", and INB counts how often
+        LDA GSH
+        SBB PH
+        LDA #0
+        ADCS INB
+        LDA MATL
+        SUB PL
+        LDA MATH
+        SBB PH
+        LDA #0
+        ADCS INB
+        AND #1
+        STA INB
 LAY1:   LDA PL                  ; at the gap? Then the cursor is here, and the text goes on after it
         XOR GSL
         JZ  LAYGAP
@@ -1259,10 +1905,16 @@ LAYGAP: LDA PH
         LDA COL
         STA CURC
         COPY PL,GEL
+        CALL INOUT
         JMP LAY2
 LAYMAT: LDA PH
         XOR MATH
         JNZ LAY3
+        LDA BLK
+        JZ  LAYM0
+        CALL INOUT
+        JMP LAY3
+LAYM0:
         GET PL                  ; ( ) are $28 and $29, [ ] $5B and $5D, { } $7B and $7D. SENDC says
         STA CH                  ;   which code stands for each when it is dark on light
         SUB #$30
@@ -1390,7 +2042,34 @@ LAYW8:  LML #WIDE,#ROWBUF
         STI #MARK
         LDM LEN
         STI #80
-LAY9:   RET LAY
+LAY9:   LDA BLK
+        JZ  LAY9C
+        LDA INB                 ; all of the row's rest is marked?
+        JZ  LAY9A
+        LDA COL
+        STA DB
+LAY9A:  LDA COL                 ; what went to the next row is not dark in this one
+        SUB DA
+        JNC LAY9B
+        LDA COL
+        STA DA
+LAY9B:  LDA COL
+        SUB DB
+        JNC LAY9C
+        LDA COL
+        STA DB
+LAY9C:  RET LAY
+; ---- P has come to the cursor, or to the mark: what is marked begins here, or ends
+INOUT:  LDA INB
+        XOR #1
+        STA INB
+        JZ  INOUT1
+        LDA COL
+        STA DA
+        JMP INOUT2
+INOUT1: LDA COL
+        STA DB
+INOUT2: RET INOUT
 
 ; ---- R = where the row starts that W is in. W is GS or below. LAY has just laid out that row, so
 ;      P is the start of the next one, and CURC tells of the cursor
@@ -1493,87 +2172,251 @@ TOGO9:  COPY WL,PL
         RET TOGOAL
 
 ; ============================================================
-;  Ctrl-Z. What the last change was, so that it can be taken back.
+;  Undo and Redo, Ctrl-Z and Ctrl-Y: take back, and do again
 ;
-;  Any change is this: at one place in the text, some bytes were taken out and others put in.
-;  Those that were put in are in the text, from UP to UE. Those that were taken out are kept in
-;  UBUF, UD of them from US on. Typing on, or rubbing out further, at the same place makes the
-;  same change bigger. So Ctrl-Z takes back all that was typed there, up to an Enter.
+;  Whatever changes the text writes into a log, UBUF, what it did. Ctrl-Z goes back along the log and does the opposite of all
+;  that it finds, and Ctrl-Y goes forward again and does the same. The log itself stays as it is: only LP moves, the place where
+;  we are. The next change is written at LP, and so what had been taken back is gone.
 ;
-;  To take it back is to do the same thing the other way round. That is a change too, so
-;  Ctrl-Z again brings it all back.
+;  There are only three kinds of change, and each is of one letter: it was put in at the cursor, or taken out before it (Backspace) or
+;  after it (Delete). Letters that follow each other are one record, for up to 63 of the same kind:
 ;
-;  UBUF goes round: after its last byte comes its first. So bytes can be added at either end,
-;  for Backspace takes them out in front of the others and Delete after them.
+;       1 byte          the kind, $40, $80 or $C0, and how many letters
+;       2               where the cursor was before the first of them. (What GS was: the gap is always at the cursor)
+;       1 to 63         the letters, in the order in which they came or went
+;       1               the first byte once more, so that the way back can be found too
+;
+;  While letters are typed their record stays open: each one is only put behind the last, and counted in RK. The first byte and the
+;  last are written when something else comes, and so is LE. (That is CLOSE. Without it a letter took more than twice as long, and what a
+;  terminal pastes comes so fast that some of it was lost.)
+;
+;  A step is what one Ctrl-Z takes back: a 0, and then all of its records. No record begins or ends with a 0, so there the way stops.
+;
+;  UBUF goes round: after its last byte comes its first. When it is full, the oldest step goes. But if the step that is being written
+;  fills all of it, he is asked. If he says yes, nothing is kept of it. If no, all that it did is taken back: it is all here still
 ; ============================================================
-; ---- before every byte: does it go on from the last change? If not, a new one starts
-UCHECK: LDA UNEW
-        JNZ UCHEC1
-        LDA UEL
-        XOR GSL
-        JNZ UCHEC1
-        LDA UEH
-        XOR GSH
-        JNZ UCHEC1
-        LDA UTH                 ; (and one change is 4096 bytes at the most: as much as UBUF holds)
-        XOR #>4096
-        JNZ UCHEC2
-UCHEC1: COPY UPL,GSL
-        LDA GSL
-        STA UEL
-        LDA GSH
-        STA UEH
-        LDM UDL
+KINS    = $40           ; put in
+KBACK   = $80           ; taken out before the cursor
+KDEL    = $C0           ; taken out after it
+LOGMAX  = 4096
+RECMAX  = 1+3+63+1      ; the most that a record can take, with a step's 0 before it
+; ---- the log is empty
+NOLOG:  LDM LBL
         STI #0
         STI #0
-        STI #0                  ; (UT)
+        STI #0                  ; (LP)
+        STI #0
+        STI #0                  ; (LE)
+        STI #0
+        LDM RK
         STI #0
         LDM UNEW
-        STI #0
-UCHEC2: RET UCHECK
-; ---- a byte is put in
-UPUTIN: INC UEL
-        JNZ UPUTI1
-        INC UEH
-UPUTI1: INC UTL
-        JNZ UPUTI2
-        INC UTH
-UPUTI2: RET UPUTIN
-; ---- the byte in CH was taken out, before the cursor. If this change put it in, that is all there is to it
-UTAKEB: LDA UEL
-        XOR UPL
-        JNZ UTAKB1
-        LDA UEH
-        XOR UPH
-        JZ  UTAKB2
-UTAKB1: LESS UEL,#1
-        LESS UTL,#1
-        JMP UTAKB9
-UTAKB2: LESS UEL,#1
-        LESS UPL,#1
-        LESS USL,#1             ; it goes before those that are there
-        COPY IXL,USL
-        CALL UKEEP
-UTAKB9: RET UTAKEB
-; ---- the same after the cursor
-UTAKEF: LDA USL                 ; it goes after them
-        ADD UDL
-        STA IXL
-        LDA USH
-        ADC UDH
-        STA IXH
-        CALL UKEEP
-        RET UTAKEF
-UKEEP:  CALL UPLACE
+        STI #1
+        RET NOLOG
+; ---- What is typed, or rubbed out letter by letter, goes on with the step before if the cursor has not moved since: then its record is still
+;      open. (But one step is not to have the whole log for itself)
+TYPED:  LDA RK
+        JZ  TYPED1
+        LDA LPL
+        SUB LSL
+        LDA LPH
+        SBB LSH
+        SUB #>1024
+        JC  TYPED2
+        LDA PLAY
+        JNZ TYPED2
+TYPED1: LDM UNEW
+        STI #1
+TYPED2: RET TYPED
+
+; ---- the three kinds of change, with the log. The byte in CH goes in,
+ADDC:   LDA #KINS
+        CALL LOGOPEN
+        CALL PUTIN
+        CALL LOG
+        RET ADDC
+; ---- the one before the cursor goes,
+RUBB:   LDA #KBACK
+        CALL LOGOPEN
+        CALL TAKEB
+        CALL LOG
+        RET RUBB
+; ---- or the one after it
+RUBF:   LDA #KDEL
+        CALL LOGOPEN
+        CALL TAKEF
+        CALL LOG
+        RET RUBF
+; ---- after the change: the byte in CH goes into the log
+LOG:    LDA LOGOFF
+        JNZ LOG9
+        LDA LPL
+        STA QL
+        LDA LPH
+        AND #$0F
+        ADD #>UBUF
+        STA QH
         PUT QL,CH
-        INC UDL
-        JNZ UKEEP1
-        INC UDH
-UKEEP1: INC UTL
-        JNZ UKEEP2
-        INC UTH
-UKEEP2: RET UKEEP
-; ---- Q = the place in UBUF that IX says. Only its last 12 bits count: that is how it goes round
+        INC RK
+        INC LPL
+        JNZ LOG9
+        INC LPH
+LOG9:   RET LOG
+
+; ---- Before a change, and its kind is in A: is the record that is open of that kind, and not full? Else a new one begins
+LOGOPEN:
+        STA KIND
+        LDA LOGOFF
+        JNZ OPEN9
+        LDA UNEW
+        JNZ OPEN1
+        LDA RK
+        AND #$C0
+        XOR KIND
+        JNZ OPEN1
+        LDA RK
+        AND #63
+        XOR #63
+        JNZ OPEN9
+OPEN1:  CALL CLOSE
+        LDA PLAY                ; All that is played at once is one step for him. So of the steps in it only the first one begins with a 0,
+        JZ  OPEN2               ;   and the others with a 1. (UNEW is 2 for those.) A Ctrl-Z that is played stops there too
+        LDA UNEW
+        JZ  OPEN2
+        LDA LSL
+        SUB LPL
+        LDA LSH
+        SBB LPH
+        JNC OPEN2
+        LDM UNEW
+        STI #2
+OPEN2:  LDA LPL                 ; is there room for it, however long it gets?
+        SUB LBL
+        STA T
+        LDA LPH
+        SBB LBH
+        STA T2
+        LDA T
+        ADD #RECMAX
+        LDA T2
+        ADC #0
+        SUB #>LOGMAX
+        JC  OPEN6
+        LDA UNEW                ; No. Is the oldest step the one that is being written?
+        XOR #1
+        JZ  OPEN3
+        LDA LBL
+        XOR LSL
+        JNZ OPEN3
+        LDA LBH
+        XOR LSH
+        JZ  LOGBIG
+OPEN3:  MORE LBL,#1             ; no: that one goes. Past its 0, and then record by record to the next 0, or to the end
+OPEN4:  CALL POLL               ; (after a Replace a step can have hundreds of them)
+        LDA LBL
+        XOR LPL
+        JNZ OPEN5
+        LDA LBH
+        XOR LPH
+        JNZ OPEN5
+        LDM UNEW                ; (all of them went. So the next record begins a step, with its 0)
+        STI #1
+        JMP OPEN2
+OPEN5:  COPY IXL,LBL
+        CALL LOGGET
+        JZ  OPEN2
+        STA T
+        XOR #1
+        JZ  OPEN5A              ; (a 1 is all there is of it)
+        LDA T
+        AND #63
+        ADD #4
+        STA T
+OPEN5A: MORE LBL,T
+        JMP OPEN4
+OPEN6:  LDA UNEW
+        JZ  OPEN7
+        SUB #1
+        STA T
+        JNZ OPEN6A
+        COPY LSL,LPL            ; a new step
+OPEN6A: LDM UNEW
+        STI #0
+        LDA T
+        CALL LOGPUT
+OPEN7:  COPY RHL,LPL
+        LDA KIND
+        STA RK
+        CALL LOGPUT             ; (this byte is written once more when it is known how many there are)
+        LDA GSL
+        CALL LOGPUT
+        LDA GSH
+        CALL LOGPUT
+OPEN9:  RET LOGOPEN
+LOGBIG: LDA CH                  ; (to ask takes many cells. Whoever calls this may only need the ones that that leaves alone)
+        STA LCH
+        CALL ASKBIG
+        JZ  LOGNO
+        LDA LCH
+        STA CH
+        JMP OPEN9
+LOGNO:  CALL RELEASE
+        LDM LOGOFF              ; (2: and what is taken back now can not be done again, for it is only half of it)
+        STI #2
+        JMP UNDO
+; ---- the record that is open, if there is one, is done. (MOVETO calls this too: a record is all in one place)
+CLOSE:  LDA RK
+        JZ  CLOSE9
+        COPY IXL,RHL
+        LDA RK
+        STA T2
+        CALL LOGST
+        LDA RK
+        CALL LOGPUT
+        COPY LEL,LPL
+        LDM RK
+        STI #0
+CLOSE9: RET CLOSE
+; ---- too much for the log: do it all the same? A = 0: no. Else nothing is kept until the next key
+ASKBIG: QUEST "Too much to undo later. Do it? (Y or N)\0"
+        LDM LIVE
+        STI #1
+        CALL ASKYN
+        LDM LIVE
+        STI #0
+        JZ  ASKB8
+        CALL NOLOG
+        LDM LOGOFF
+        STI #1
+        LDA #1
+        JMP ASKB9
+ASKB8:  CALL STOPP
+        LDA #0
+ASKB9:  RET ASKBIG
+; ---- A = the high half of how many letters are going to be changed. 3,839 of them fit, with all that comes with them
+FITS:   SUB #>3840
+        JC  FITS9
+        CALL ASKBIG
+        JZ  MAIN
+FITS9:  RET FITS
+
+; ---- the byte in A goes into the log at LP, and LP moves on
+LOGPUT: STA T2
+        COPY IXL,LPL
+        CALL LOGST
+        INC LPL
+        JNZ LOGP1
+        INC LPH
+LOGP1:  RET LOGPUT
+; ---- the byte in T2 goes to place IX
+LOGST:  CALL UPLACE
+        PUT QL,T2
+        RET LOGST
+; ---- A = the byte at place IX
+LOGGET: CALL UPLACE
+        GET QL
+        RET LOGGET
+; ---- Q = where in UBUF the place IX is. Only its last 12 bits count: that is how it goes round
 UPLACE: LDA IXL
         STA QL
         LDA IXH
@@ -1581,18 +2424,185 @@ UPLACE: LDA IXL
         ADD #>UBUF
         STA QH
         RET UPLACE
+; ---- IX = where the record starts that ends before LP. KIND is its last byte. LN = how many letters it has
+LOGHEAD:
+        LDA KIND
+        AND #63
+        STA LN
+        COPY IXL,LPL
+        LESS IXL,#4
+        LESS IXL,LN
+        RET LOGHEAD
+; ---- KIND, LN and W = what the record at LP says: kind, letters, and place. IX = its first letter
+LOGREC: COPY IXL,LPL
+        CALL LOGGET
+        STA KIND
+        AND #63
+        STA LN
+        MORE IXL,#1
+        CALL LOGGET
+        STA WL
+        MORE IXL,#1
+        CALL LOGGET
+        STA WH
+        MORE IXL,#1
+        LDM IXD                 ; (forwards, for a start)
+        STI #1
+        STI #0
+        RET LOGREC
 
-UNDO:   LDA UTL
-        OR  UTH
+UNDO:   CALL CLOSE
+        LDA LPL
+        XOR LBL
+        JNZ UNDO1
+        LDA LPH
+        XOR LBH
         JNZ UNDO1
         SAY M_NOUNDO
         JMP MAIN
-UNDO1:  COPY WL,UEL             ; go to UE. If it is past the cursor, all of the gap is between
-        LDA GSL
-        SUB UEL
+UNDO1:  COPY IXL,LPL            ; a record's last byte, or the step's 0
+        LESS IXL,#1
+        CALL LOGGET
+        STA KIND
+        SUB #2
+        JNC UNDO1B
+        COPY LPL,IXL
+        LDA KIND
+        JZ  UNDO9
+        LDA PLAY
+        JNZ UNDO9
+        JMP UNDO1
+UNDO1B: CALL LOGHEAD
+        COPY LPL,IXL
+        CALL LOGREC
+        LDA KIND
+        AND #$C0
+        XOR #KINS
+        JZ  UNDO2
+        XOR #KINS^KBACK
+        JZ  UNDO3
+        CALL GOTOW              ; Delete: put them in again, and go to before them
+        CALL RELEASE
+        LDM HOLD                ; (If they went because others came for them, those go now, and all of that at once)
+        STI #1
+        LDA LN
+        STA LCH
+        CALL LETTERS
+        COPY WL,GSL
+        LESS WL,LCH
+        CALL MOVETO
+        JMP UNDO1
+UNDO2:  MORE WL,LN              ; they were put in: go to behind them, and take them out
+        CALL GOTOW
+        LDM HOLD
+        STI #1
+        CALL TAKEBN
+        CALL RELEASE
+        JMP UNDO1
+UNDO3:  LESS WL,LN              ; Backspace: put them in again, and the last one that went is the first
+        CALL GOTOW
+        CALL RELEASE
+        MORE IXL,LN
+        LESS IXL,#1
+        LDM IXD
+        STI #$FF
+        STI #$FF
+        CALL LETTERS
+        JMP UNDO1
+UNDO9:  LDA LOGOFF
+        JZ  REDO9
+        COPY LEL,LPL
+        JMP REDO9
+
+REDO:   CALL CLOSE
+        LDA LPL
+        XOR LEL
+        JNZ REDO1
+        LDA LPH
+        XOR LEH
+        JNZ REDO1
+        SAY M_NOREDO
+        JMP MAIN
+REDO1:  MORE LPL,#1             ; past the step's 0
+REDO2:  LDA LPL                 ; until the log ends, or the next step begins
+        XOR LEL
+        JNZ REDO3
+        LDA LPH
+        XOR LEH
+        JZ  REDO9
+REDO3:  CALL LOGREC
+        LDA KIND
+        JZ  REDO9
+        XOR #1
+        JNZ REDO3B
+        LDA PLAY
+        JNZ REDO9
+        JMP REDO1
+REDO3B: LDA LN
+        ADD #4
+        STA T
+        MORE LPL,T
+        CALL GOTOW
+        LDA KIND
+        AND #$C0
+        XOR #KINS
+        JZ  REDO4
+        XOR #KINS^KBACK
+        JZ  REDO5
+        LDM HOLD
+        STI #1
+REDO6:  CALL TAKEF
+        CALL POLL
+        DEC LN
+        JNZ REDO6
+        CALL RELEASE
+        JMP REDO2
+REDO4:  CALL RELEASE
+        LDM HOLD
+        STI #1
+        CALL LETTERS
+        JMP REDO2
+REDO5:  CALL RELEASE
+        CALL TAKEBN
+        JMP REDO2
+REDO9:  CALL RELEASE
+        LDM UNEW
+        STI #1
+        CALL SNAP
+        JMP MAIN
+; ---- LN letters from the log go into the text: from place IX on, or from there down if IXD is -1
+LETTERS:
+        CALL LOGGET
+        STA CH
+        CALL PUTIN
+        CALL POLL
+        LDA IXD
+        ADDS IXL
+        LDA IXD+1
+        ADCS IXH
+        DEC LN
+        JNZ LETTERS
+        RET LETTERS
+; ---- LN letters before the cursor go
+TAKEBN: CALL TAKEB
+        CALL POLL
+        DEC LN
+        JNZ TAKEBN
+        RET TAKEBN
+; ---- The cursor goes to where GS will be W. That is an address in the text as long as W is before the cursor. If it is after it, the
+;      gap lies between
+GOTOW:  LDA GSL
+        XOR WL
+        JNZ GOTOW0
         LDA GSH
-        SBB UEH
-        JNC UNDO2
+        XOR WH
+        JZ  GOTOW9              ; (it is there)
+GOTOW0: CALL RELEASE
+        LDA GSL
+        SUB WL
+        LDA GSH
+        SBB WH
+        JNC GOTOW1
         LDA GEL
         SUB GSL
         STA T
@@ -1603,57 +2613,11 @@ UNDO1:  COPY WL,UEL             ; go to UE. If it is past the cursor, all of the
         ADDS WL
         LDA CH
         ADCS WH
-UNDO2:  CALL MOVETO
-        LDA UEL                 ; UI = how many were put in
-        SUB UPL
-        STA UIL
-        LDA UEH
-        SBB UPH
-        STA UIH
-        LDA USL                 ; they go into UBUF after the others, the last one first
-        ADD UDL
-        STA IXL
-        LDA USH
-        ADC UDH
-        STA IXH
-        LDA UIL
-        ADDS IXL
-        LDA UIH
-        ADCS IXH
-        COPY LEFTL,UIL
-UNDO3:  LDA LEFTL
-        OR  LEFTH
-        JZ  UNDO4
-        LESS LEFTL,#1
-        LESS IXL,#1
-        CALL TAKEB
-        CALL UPLACE
-        PUT QL,CH
-        CALL POLL
-        JMP UNDO3
-UNDO4:  COPY IXL,USL            ; and those that were taken out go back in
-        COPY LEFTL,UDL
-UNDO5:  LDA LEFTL
-        OR  LEFTH
-        JZ  UNDO6
-        LESS LEFTL,#1
-        CALL UPLACE
-        GET QL
-        STA CH
-        CALL PUTIN
-        MORE IXL,#1
-        CALL POLL
-        JMP UNDO5
-UNDO6:  COPY USL,IXL            ; IX is after them: there lie the ones that were put in
-        COPY UDL,UIL
-        COPY UEL,GSL
-        LDM UNEW
-        STI #1
-        CALL SNAP
-        JMP MAIN
+GOTOW1: CALL MOVETO
+GOTOW9: RET GOTOW
 
 ; ============================================================
-;  Ctrl-X, Ctrl-C and Ctrl-V: whole lines
+;  Ctrl-X, Ctrl-C and Ctrl-V: what is marked. Or, if nothing is, whole lines
 ; ============================================================
 CUT:    LDM LAST                ; (LAST: 1 to cut, 0 to copy)
         STI #1
@@ -1668,7 +2632,18 @@ COPYL:  LDM LAST
         LDA GEH
         XOR #>END
         JZ  CUTNO
-CUT1:   COPY WL,GSL             ; to the start of the line
+CUT1:   CALL MARKN              ; what is marked: P, SP and N say what it is
+        JZ  CUTL
+        LDM CHAIN
+        STI #0
+        LDM N2                  ; (N2: 1 for whole lines, and that goes to CLINES when it is sure that they fit)
+        STI #0
+        JMP CUT3A
+CUTL:   LDM MARKED              ; (a mark at the cursor itself marks nothing)
+        STI #0
+        LDM N2
+        STI #1
+        COPY WL,GSL             ; to the start of the line
         CALL LSTART
         COPY WL,PL
         CALL MOVETO
@@ -1689,24 +2664,42 @@ CUT3:   LDA SPL                 ; N = how long it is
         STA N1
         OR  N0
         JZ  CUTNO               ; nothing there
+        COPY PL,GEL
+CUT3A:  LDA N1                  ; does it fit? (2 more, for a line end)
+        SUB #>4096
+        JNC CUTBIG
+        LDM T                   ; T and T2: what is held already, if this joins it
+        STI #0
+        LDM T2
+        STI #0
         LDA CHAIN
-        JNZ CUT4
-        LDM CLNL
-        STI #0
-        STI #0
-CUT4:   LDA N0                  ; does it fit, with those that are there? (2 more, for a line end)
-        ADD CLNL
+        JZ  CUT4
+        LDA CLNL
         STA T
-        LDA N1
-        ADC CLNH
-        JC  CUTBIG              ; (past 64K)
+        LDA CLNH
+        STA T2
+CUT4:   LDA T
+        ADD N0
         STA CH
-        LDA T
-        ADD #1
+        LDA T2
+        ADC N1
+        STA QL
         LDA CH
+        ADD #1
+        LDA QL
         ADC #0
         SUB #>4096
-        JC  CUT5
+        JNC CUTBIG
+        LDA LAST
+        JZ  CUT4A
+        LDA N1
+        CALL FITS               ; (this may ask)
+CUT4A:  LDA CHAIN
+        JNZ CUT5
+        LDM CLNL                ; what was held goes
+        STI #0
+        STI #0
+        JMP CUT5
 CUTBIG: SAY M_CLIP
         JMP MAIN
 CUTNO:  LDA CHAIN               ; what is held already stays, and the next line may still join it
@@ -1714,9 +2707,11 @@ CUTNO:  LDA CHAIN               ; what is held already stays, and the next line 
         LDM CHAIN
         STI #2
         JMP MAIN
-CUT5:   LDM CHAIN
+CUT5:   LDA N2
+        STA CLINES
+        JZ  CUT6
+        LDM CHAIN
         STI #2
-        COPY PL,GEL
 CUT6:   CALL POLL
         GET PL                  ; copy it
         CALL CLIPIN
@@ -1729,6 +2724,8 @@ CUT7:   LDA PL
         LDA PH
         XOR SPH
         JNZ CUT6
+        LDA CLINES
+        JZ  CUT8
         LDA CH                  ; the text's last line may have no end. Here it gets one
         XOR #10
         JZ  CUT8
@@ -1738,22 +2735,21 @@ CUT7:   LDA PL
         CALL CLIPIN
 CUT7A:  LDA #10
         CALL CLIPIN
-CUT8:   LDA LAST
-        JNZ CUT9
+CUT8:   LDA CLINES
+        JZ  CUT9
+        LDA LAST
+        JNZ CUTOUT              ; cut: take it out
         COPY WL,SPL             ; copied: on to the next line
         CALL MOVETO
         JMP MAIN
-CUT9:   CALL UCHECK             ; cut: take it out
-        CALL TAKEF
-        CALL UTAKEF
-        CALL POLL
-        LDA GEL
-        XOR SPL
-        JNZ CUT9
-        LDA GEH
-        XOR SPH
-        JNZ CUT9
-        JMP MAIN
+CUTOUT: LDM UNEW
+        STI #1
+        JMP DEL1
+CUT9:   CALL MARKN              ; the same with what is marked. (P has gone on since)
+        LDA LAST
+        JNZ ERASE1
+        SAY M_COPIED
+        JMP UNMARK
 ; ---- the byte in A goes to the end of CLIP
 CLIPIN: STA CH
         LDA CLNL
@@ -1766,7 +2762,7 @@ CLIPIN: STA CH
         JNZ CLIPI1
         INC CLNH
 CLIPI1: RET CLIPIN
-; ---- Ctrl-V: the lines go in above the cursor's
+; ---- Ctrl-V: lines go in above the cursor's, and anything else where the cursor is
 PASTE:  LDA CLNL
         OR  CLNH
         JNZ PASTE1
@@ -1785,87 +2781,51 @@ PASTE1: LDA GEL                 ; T and A = the gap, less what goes in
         JC  FULL
         SUB #2
         JC  FULL
+        LDA CLNH
+        CALL FITS
+        LDA CLINES
+        JZ  PASTE1A
         COPY WL,GSL
         CALL LSTART
         COPY WL,PL
         CALL MOVETO
+PASTE1A:
         LDM UNEW
         STI #1
-        LDM IXL
-        STI #0
-        STI #0
-PASTE2: LDA IXL
-        STA QL
-        LDA IXH
-        ADD #>CLIP
-        STA QH
-        GET QL
+        LDM PL
+        STI #<CLIP
+        STI #>CLIP
+        LDA CLNL
+        STA N0
+        LDA CLNH
+        STA N1
+PASTE2: GET PL
         STA CH
-        CALL UCHECK
-        CALL UPUTIN
-        CALL PUTIN
+        CALL ADDC
         CALL POLL
-        INC IXL
-        JNZ PASTE3
-        INC IXH
-PASTE3: LDA IXL
-        XOR CLNL
+        CALL PON
+        LESS N0,#1
+        OR  N0
         JNZ PASTE2
-        LDA IXH
-        XOR CLNH
-        JNZ PASTE2
-        LDM UNEW
+; ---- a command that is one step is done
+ENDSTEP:
+        LDM N2
         STI #1
-        JMP MAIN
+        JMP BACK9
 
 ; ============================================================
 ;  Ctrl-F: find. Capitals and small letters are the same to it
 ; ============================================================
-FIND:   LDA NEEDN               ; the line starts with what was looked for last
-        STA FLDN
-        LDM QL
-        STI #0
-FIND1:  LDA QL
-        XOR NEEDN
-        JZ  FIND2
-        LDA QL
-        ADD #<NEEDLE
-        LML A,#>NEEDLE
-        LDA M+
-        STA CH
-        CALL FLDPUT
-        INC QL
-        JMP FIND1
-FIND2:  LDM FLDMAX
-        STI #40
-        LDM ASKL
-        STI #<A_FIND
-        STI #>A_FIND
-        CALL PROMPT
+FIND:   QUEST "Esc: back.  Find: \0"
+        CALL ASKNDL
         JZ  MAIN
-        LDA FLDN
-        JZ  MAIN
-        STA NEEDN
-        LDM QL
-        STI #0
-FIND3:  CALL FLDGET
-        LDA QL
-        ADD #<NEEDLE
-        STA T
-        LDA CH
-        LML T,#>NEEDLE
-        STA M+
-        INC QL
-        XOR NEEDN
-        JNZ FIND3
 ; ---- P goes from the letter after the cursor to the end, then from the top to the cursor, and
 ;      last of all it is at the cursor itself
+        LDM EXACT
+        STI #0
         LDM LAST
         STI #0
         SAY 0
-        LML #<NEEDLE,#>NEEDLE
-        LDA M+
-        STA FIRST
         COPY PL,GEL
         LDA GEL
         XOR #<END
@@ -1879,6 +2839,8 @@ FIND4:  LDA PL
         LDA PH
         XOR #>END
         JNZ FIND5
+        LDA PLAY                ; (what plays does not begin at the top again: else "many times" would never end)
+        JNZ NOTFND
         SAY M_ROUND
         LDM PL
         STI #<BUF
@@ -1912,8 +2874,48 @@ FOUND:  COPY WL,PL
         CALL MOVETO
         JMP MAIN
 NOTFND: SAY M_NOTF
-        JMP MAIN
-; ---- is NEEDLE at P? A = 0: yes
+        JMP STOP
+; ---- Ask for NEEDLE with the words at QUES. The line starts with what was looked for last. FIRST = its first letter. A = 0: Esc, or nothing
+ASKNDL: LDA NEEDN
+        STA FLDN
+        LDM QL
+        STI #0
+ASKN1:  LDA QL
+        XOR NEEDN
+        JZ  ASKN2
+        LDA QL
+        ADD #<NEEDLE
+        LML A,#>NEEDLE
+        LDA M+
+        STA CH
+        CALL FLDPUT
+        INC QL
+        JMP ASKN1
+ASKN2:  LDM FLDMAX
+        STI #40
+        CALL PROMPT
+        JZ  ASKN9
+        LDA FLDN
+        JZ  ASKN9
+        STA NEEDN
+        LDM QL
+        STI #0
+ASKN3:  CALL FLDGET
+        LDA QL
+        ADD #<NEEDLE
+        STA T
+        LDA CH
+        LML T,#>NEEDLE
+        STA M+
+        INC QL
+        XOR NEEDN
+        JNZ ASKN3
+        LML #<NEEDLE,#>NEEDLE
+        LDA M+
+        STA FIRST
+        LDA #1
+ASKN9:  RET ASKNDL
+; ---- is NEEDLE at P? A = 0: yes, and Q is where it ends
 SAME:   CALL POLL
         COPY QL,PL
         LDM CNT
@@ -1932,13 +2934,13 @@ SAME2:  LDA QL
         XOR #>END
         JZ  SAME8
 SAME3:  GET QL
-        CALL UPPER
+        CALL UPPER/FOLD
         STA T
         LDA CNT
         ADD #<NEEDLE
         LML A,#>NEEDLE
         LDA M+
-        CALL UPPER
+        CALL UPPER/FOLD
         XOR T
         JNZ SAME9
         INC QL
@@ -1950,7 +2952,11 @@ SAME4:  INC CNT
         JMP SAME9
 SAME8:  LDA #1
 SAME9:  RET SAME
-; ---- a small letter in A becomes a capital
+; ---- a small letter in A becomes a capital. (But not if it is FOLD that is called, and EXACT is set)
+FOLD:   STA CH
+        LDA EXACT
+        JNZ UPPER1
+        LDA CH
 UPPER:  STA CH
         SUB #'a'
         JC  UPPER1
@@ -1963,12 +2969,613 @@ UPPER1: LDA CH
         RET UPPER
 
 ; ============================================================
-;  The bracket that belongs to the one at the cursor
+;  Ctrl-R: replace. Capitals count, for in B8Script x and X are two variables
+;
+;  It goes through what is marked, or else through all of the text, from the top down. The gap goes with it: at each place the cursor
+;  is moved there, the old word is taken out after the cursor, and the new one put in before it. The next place is looked for behind the
+;  gap, and so what was put in is never found again. The end lies behind the gap too, and nothing there changes its address
+; ============================================================
+REPLACE:
+        QUEST "Esc: back.  Replace (capitals count): \0"
+        CALL ASKNDL
+        JZ  MAIN
+        LDM FLDN                ; the new word stays in FLD, for nobody else asks for a line meanwhile
+        STI #0
+        QUEST "Esc: back.  Put there (or nothing): \0"
+        CALL PROMPT
+        JZ  MAIN
+        LDM RALL
+        STI #0
+        STI #1                  ; (EXACT)
+        LDM BIG0                ; how many
+        STI #0
+        STI #0
+        STI #0
+        LDM UNEW                ; all of it is one step
+        STI #1
+        CALL RANGE
+        JNZ REPL2
+        LDM PL
+        STI #<BUF
+        STI #>BUF
+        LDM RENDL
+        STI #<END
+        STI #>END
+REPL2:  LDA PL                  ; P goes on. Over the gap,
+        XOR GSL
+        JNZ REPL3
+        LDA PH
+        XOR GSH
+        JNZ REPL3
+        COPY PL,GEL
+REPL3:  LDA PL                  ;   and up to the end
+        XOR RENDL
+        JNZ REPL4
+        LDA PH
+        XOR RENDH
+        JZ  REPL9
+REPL4:  GET PL
+        XOR FIRST
+        JNZ REPL5
+        CALL SAME
+        JNZ REPL5
+        LDA RENDL               ; all of it has to be before the end
+        SUB QL
+        LDA RENDH
+        SBB QH
+        JNC REPL6
+REPL5:  INC PL
+        AND #63
+        JNZ REPL2
+        CALL POLL
+        LDA PL
+        JNZ REPL2
+        INC PH
+        JMP REPL2
+REPL6:  COPY WL,PL              ; there is one
+        CALL MOVETO
+        LDA RALL
+        JNZ REPL8
+        COPY MKL,GSL            ; show it: it is marked
+        MORE MKL,NEEDN
+        LDM MARKED
+        STI #1
+        CALL DRAW
+        QUEST "Replace this one? Y, N, A: all the rest, Esc: stop\0"
+        CALL TELL
+        CALL PLACEC
+REPL7:  CALL WAITK
+        XOR #27
+        JZ  REPL9
+        LDA CH
+        CALL UPPER
+        XOR #'Y'
+        JZ  REPL8
+        LDA CH
+        XOR #'N'
+        JZ  REPLN
+        LDA CH
+        XOR #'A'
+        JNZ REPL7
+        INC RALL
+REPL8:  LDA FLDN
+        CALL FITIN
+        JZ  REPLF
+        LDA NEEDN               ; the old word goes, and the new one comes
+        CALL INSTEAD
+        MORE BIG0,#1
+        COPY PL,GEL
+        JMP REPL3
+REPLN:  COPY PL,GEL             ; not this one: on behind it
+        MORE PL,NEEDN
+        JMP REPL3
+REPLF:  SAY M_FULL
+        JMP REPLX
+REPL9:  SAY M_REPL
+REPLX:  LDM MARKED
+        STI #0
+        JMP ENDSTEP
+; ---- P = where the marked text starts, and REND = where it ends, for commands that go through it from the top down, and take the gap
+;      along. (If the cursor is at one of its ends, that is on both sides of the gap: the start is GS then, and the end GE.) A = 0: nothing is marked
+RANGE:  CALL MARKN
+        JZ  RANGE9
+        LDA PL
+        XOR GEL
+        JNZ RANGE1
+        LDA PH
+        XOR GEH
+        JNZ RANGE1
+        COPY PL,GSL
+RANGE1: COPY RENDL,SPL
+        LDA RENDL
+        XOR GSL
+        JNZ RANGE2
+        LDA RENDH
+        XOR GSH
+        JNZ RANGE2
+        COPY RENDL,GEL
+RANGE2: LDA #1
+RANGE9: RET RANGE
+; ---- would A letters more fit? A = 0: no
+FITIN:  STA CH
+        LDA GEL
+        SUB GSL
+        STA T
+        LDA GEH
+        SBB GSH
+        STA T2
+        LDA T
+        SUB CH
+        LDA T2
+        SBB #0
+        SUB #2
+        JNC FITIN1
+        LDA #0
+        JMP FITIN9
+FITIN1: LDA #1
+FITIN9: RET FITIN
+; ---- What is in FLD comes before the cursor, and then A letters after it go. All at once, as far as a RESET can see: see HOLD at COMMIT
+INSTEAD:
+        STA N1
+        LDM HOLD
+        STI #1
+        LDM N0
+        STI #0
+INST1:  LDA N0
+        XOR FLDN
+        JZ  INST2
+        LDA N0
+        STA QL
+        CALL FLDGET
+        CALL ADDC
+        CALL POLL
+        INC N0
+        JMP INST1
+INST2:  LDA N1
+        JZ  INST3
+        CALL RUBF
+        CALL POLL
+        DEC N1
+        JMP INST2
+INST3:  CALL RELEASE
+        RET INSTEAD
+
+; ============================================================
+;  Code: what is done to each marked line, or to the cursor's line if nothing is marked. An empty line is left alone
+; ============================================================
+INDENT: LDM TAKEIT              ; two blanks more: one blank, two times
+        STI #0
+        JMP INDEN1
+INLESS: LDM TAKEIT              ; two less. (One less, if there is only one)
+        STI #1
+INDEN1: LML #<FLD,#>FLD
+        STI #' '
+        LDM FLDN
+        STI #1
+        LDM TIMES
+        STI #2
+        JMP LINES
+FRONT:  QUEST "Esc: back.  Put before each line: \0"
+        LDM TAKEIT
+        STI #0
+        JMP FRONT1
+OFF:    QUEST "Esc: back.  Take away before each line: \0"
+        LDM TAKEIT
+        STI #1
+FRONT1: LDM FLDN
+        STI #0
+        LDM FLDMAX
+        STI #38
+        CALL PROMPT
+        JZ  MAIN
+        LDA FLDN
+        JZ  MAIN
+        LDM TIMES
+        STI #1
+LINES:  LDM UNEW
+        STI #1
+        CALL RANGE
+        STA BLOCK
+        JNZ LINES1
+        COPY PL,GSL
+LINES1: COPY WL,PL              ; to the start of the first line
+        CALL LSTART
+        COPY WL,PL
+        CALL MOVETO
+        COPY FROML,GSL
+LINES2: GET GEL                 ; the cursor is at the start of a line. Is it empty?
+        XOR #10
+        JZ  LINES8
+        XOR #10^13
+        JZ  LINES8
+        LDA TIMES
+        STA N2
+LINES3: LDA TAKEIT
+        JNZ LINES4
+        LDA FLDN
+        CALL FITIN
+        JZ  LINESF
+        LDA #0
+        CALL INSTEAD            ; it comes
+        JMP LINES7
+LINES4: COPY PL,GEL             ; or it goes, if the line begins with it
+        LDM QL
+        STI #0
+LINES5: CALL FLDGET
+        GET PL
+        XOR CH
+        JNZ LINES8
+        CALL PON
+        INC QL
+        XOR FLDN
+        JNZ LINES5
+        LDA FLDN
+        STA N0
+        LDM HOLD
+        STI #1
+LINES6: CALL RUBF
+        CALL POLL
+        DEC N0
+        JNZ LINES6
+        CALL RELEASE
+LINES7: DEC N2
+        JNZ LINES3
+LINES8: LDA BLOCK               ; the next line
+        JZ  LINES9
+        CALL LFWARD
+        COPY WL,PL
+        LDA PL
+        XOR #<END
+        JNZ LINESA
+        LDA PH
+        XOR #>END
+        JZ  LINESB
+LINESA: MORE WL,#1
+LINESB: CALL MOVETO
+        LDA GEL                 ; is it one of them? (If only its start is marked, it is not)
+        SUB RENDL
+        LDA GEH
+        SBB RENDH
+        JC  LINES2
+LINES9: COPY MKL,FROML          ; mark them again, for he may want to do it once more
+        LDA BLOCK
+        STA MARKED
+        JMP ENDSTEP
+LINESF: SAY M_FULL
+        JMP LINES9
+; ---- CAPITALS, or small letters: what is marked, or this line. Up to 60 letters go through FLD at a time. If that changes none of them, the
+;      cursor only goes past them
+CAPS:   LDM TIMES
+        STI #0
+        JMP CAPS1
+SMALL:  LDM TIMES
+        STI #1
+CAPS1:  LDM UNEW
+        STI #1
+        CALL RANGE
+        STA BLOCK
+        JNZ CAPS2
+        CALL LFWARD
+        COPY RENDL,PL
+        COPY WL,GSL
+        CALL LSTART
+CAPS2:  COPY WL,PL
+        CALL MOVETO
+        COPY FROML,GSL
+CAPS3:  COPY PL,GEL
+        CALL POLL
+        LDM FLDN
+        STI #0
+        LDM N1                  ; (not 0: something is different)
+        STI #0
+CAPS4:  LDA PL
+        XOR RENDL
+        JNZ CAPS5
+        LDA PH
+        XOR RENDH
+        JZ  CAPS8
+CAPS5:  LDA FLDN
+        XOR #60
+        JZ  CAPS8
+        GET PL
+        STA T2
+        CALL UPPER
+        LDA TIMES
+        JZ  CAPS6
+        LDA T2
+        STA CH
+        SUB #'A'
+        JC  CAPS6
+        SUB #26
+        JNC CAPS6
+        LDA CH
+        ADD #32
+        STA CH
+CAPS6:  LDA CH
+        XOR T2
+        OR  N1
+        STA N1
+        LDA FLDN
+        STA QL
+        CALL FLDPUT
+        INC FLDN
+        CALL PON
+        JMP CAPS4
+CAPS8:  LDA FLDN
+        JZ  LINES9
+        LDA N1
+        JNZ CAPS9
+        COPY WL,PL
+        CALL MOVETO
+        JMP CAPS3
+CAPS9:  LDA FLDN
+        CALL FITIN
+        JZ  LINESF
+        LDA FLDN
+        CALL INSTEAD
+        JMP CAPS3
+; ---- a switch: does Enter copy the blanks that the line above begins with?
+KEEPIN: LDA NOKEEP
+        XOR #1
+        STA NOKEEP
+        JNZ KEEPI1
+        SAY M_KEEP
+        JMP MAIN
+KEEPI1: SAY M_NOKEEP
+        JMP MAIN
+
+; ============================================================
+;  Ctrl-E: the other bracket. Ctrl-G: go to a line
+; ============================================================
+OTHER:  LDM SURE
+        STI #1
+        CALL MATCH/MATCHB
+        LDM SURE
+        STI #0
+        LDA MATH
+        JZ  OTHER1
+        COPY WL,MATL
+        CALL MOVETO
+        JMP MAIN
+OTHER1: SAY M_NONE
+        JMP MAIN
+
+; A BASIC program has numbers of its own, and BASIC speaks of those when it finds a mistake. So in a file of BASIC's folder this goes to
+; the first line whose own number is as high as that. Anywhere else the lines are counted
+GOLINE: QUEST "Esc: back.  Go to line: \0"
+        CALL ASKNUM
+        JZ  MAIN
+        COPY BIG0,N0
+        LDM PL
+        STI #<BUF
+        STI #>BUF
+GOLIN1: COPY WL,PL              ; P is at the start of a line
+        LML #FOLDH,#HDR
+        LDA M+
+        XOR #F_BAS
+        JNZ GOLIN2
+        CALL NUMAT
+        LDA N0
+        SUB BIG0
+        LDA N1
+        SBB BIG0+1
+        JNC GOLIN9
+        JMP GOLIN3
+GOLIN2: LESS BIG0,#1            ; count. At 1, or at 0, this is it
+        LDA BIG0
+        OR  BIG0+1
+        JZ  GOLIN9
+        LDA BIG0+1
+        XOR #$FF
+        JZ  GOLIN9
+GOLIN3: LDA PL                  ; to the next one
+        XOR GSL
+        JNZ GOLIN4
+        LDA PH
+        XOR GSH
+        JNZ GOLIN4
+        COPY PL,GEL
+GOLIN4: GET PL
+        STA T
+        LDA PL
+        XOR #<END
+        JNZ GOLIN5
+        LDA PH
+        XOR #>END
+        JNZ GOLIN5
+        COPY WL,PL              ; there are not so many: to the end
+        JMP GOLIN9
+GOLIN5: INC PL
+        AND #63
+        JNZ GOLIN6
+        CALL POLL
+        LDA PL
+        JNZ GOLIN6
+        INC PH
+GOLIN6: LDA T
+        XOR #10
+        JNZ GOLIN3
+        CALL POLL
+        JMP GOLIN1
+GOLIN9: CALL MOVETO
+        JMP MAIN
+; ---- ask for a number, with the words at QUES. A = 0: Esc, or nothing typed
+ASKNUM: LDM FLDN
+        STI #0
+        LDM FLDMAX
+        STI #5
+        CALL PROMPT
+        JZ  ASKNU9
+        LDA FLDN
+        JZ  ASKNU9
+        STA QL                  ; (a 0 behind it, for NUMAT to stop)
+        LDM CH
+        STI #0
+        CALL FLDPUT
+        LDM PL
+        STI #<FLD
+        STI #>FLD
+        CALL NUMAT
+        LDA #1
+ASKNU9: RET ASKNUM
+; ---- N = the number that stands at P. P goes on to behind it
+NUMAT:  LDM N0
+        STI #0
+        STI #0
+NUMAT1: LDA PL                  ; (the cursor may be in the middle of it)
+        XOR GSL
+        JNZ NUMAT2
+        LDA PH
+        XOR GSH
+        JNZ NUMAT2
+        COPY PL,GEL
+NUMAT2: GET PL
+        SUB #'0'
+        JC  NUMAT9
+        STA CH
+        SUB #10
+        JNC NUMAT9
+        CALL PON
+        CALL TWICE              ; N = N * 2 * 2 + N, and that times 2, and the digit
+        LDA N0
+        STA T
+        LDA N1
+        STA T2
+        CALL TWICE
+        CALL TWICE
+        LDA T
+        ADDS N0
+        LDA T2
+        ADCS N1
+        LDA CH
+        ADDS N0
+        LDA #0
+        ADCS N1
+        JMP NUMAT1
+NUMAT9: RET NUMAT
+TWICE:  LDA N0
+        ADDS N0
+        LDA N1
+        ADCS N1
+        RET TWICE
+
+; ============================================================
+;  Record and play
+;
+;  What is recorded is what each key means, one byte for each, and not what the terminal sends for it: an arrow is one too. While
+;  they are played KEYQ says that there is a key, WAITK takes it from REC, and so do the commands that ask something. As a key is always waiting,
+;  the screen is only drawn when all is done
+; ============================================================
+RECC:   LDA RECING              ; Record: begin, or end
+        JNZ RECEND
+        LDM RECING
+        STI #1
+        STI #2                  ; (RECN)
+        JMP MAIN
+RECEND: LDM RECING
+        STI #0
+        SAY M_RECD
+        JMP MAIN
+PLAYN:  LDA PLAY                ; (what plays does not play itself)
+        JNZ MAIN
+        LDA RECING              ; many times. (In a record it only ends that, as Ctrl-P does: it is not to play itself. And it takes itself out)
+        JZ  PLAYN1
+        DEC RECN
+        DEC RECN
+        JMP RECEND
+PLAYN1: QUEST "Esc: back.  How many times: \0"
+        CALL ASKNUM
+        JZ  MAIN
+        LDA N1
+        JZ  PLAYN2
+        LDM N0                  ; (255 at the most)
+        STI #255
+PLAYN2: LDA N0
+        JZ  MAIN
+        JMP PLAYK2
+PLAYK:  LDA PLAY
+        JNZ MAIN
+        LDA RECING
+        JZ  PLAYK1
+        DEC RECN
+        JMP RECEND
+PLAYK1: LDA #1
+PLAYK2: LML #REPS,#HDR
+        STA M+
+        LDA RECN
+        XOR #2
+        JNZ PLAYK3
+        SAY M_NOREC
+        JMP MAIN
+PLAYK3: CALL CLOSE
+        COPY LSL,LPL            ; (see OPEN1)
+        LDM UNEW
+        STI #1
+        LDM PLAY
+        STI #2
+        JMP MAIN
+; ---- MAIN comes here before each key that is played. If he pressed Esc that is the end. (It may also be the beginning of an arrow: that
+;      waits until all is done)
+PLAYS:  CALL POLL
+        LDA RIN
+        XOR ROUT
+        JZ  PLAYS2
+        LML ROUT,#RING
+        LDA M+
+        XOR #27
+        JNZ PLAYS2
+        LDM LIVE
+        STI #1
+        CALL TAKE
+        CALL SOON
+        LDM LIVE
+        STI #0
+        JZ  PLAYS9
+        DEC ROUT
+PLAYS2: LDA PLAY
+        XOR RECN
+        JNZ PLAYS3
+        LML #REPS,#HDR          ; once more?
+        LDA M+
+        SUB #1
+        JZ  PLAYS9
+        LML #REPS,#HDR
+        STA M+
+        LDM PLAY
+        STI #2
+PLAYS3: CALL FEED
+        JMP MAIN5
+PLAYS9: CALL STOPP
+        JMP MAIN2
+PLAYCM: CALL FEED               ; a command that has no key
+        JMP COMMND
+; ---- nothing plays any more. What comes next is another step for Ctrl-Z
+STOPP:  LDM PLAY
+        STI #0
+        LDM UNEW
+        STI #1
+        RET STOPP
+
+; ============================================================
+;  What DRAW shows dark: what is marked, or else the bracket that belongs to the one at the cursor
 ; ============================================================
 ; ---- MAT = where it is, or page 0, and ML = the number of its line. It is about the bracket that the
 ;      cursor is on. If it is on none, about a closing one just before it, for that is the one
 ;      that was typed last
-MATCH:  LDM MATL
+MATCH:  LDM BLK
+        STI #0
+        CALL MARKN
+        JZ  MATCHB
+        INC BLK
+        LDA PL                  ; the mark is the end where the cursor is not
+        XOR GEL
+        JNZ MATYES
+        LDA PH
+        XOR GEH
+        JNZ MATYES
+        COPY PL,SPL
+        JMP MATYES
+MATCHB: LDM MATL
         STI #0
         STI #0
         COPY MLL,LNL
@@ -1999,7 +3606,7 @@ MATCH2: COPY PL,GSL
 MATFW1: INC PL
         AND #63
         JNZ MATFW2
-        CALL KEYQ               ; (a key is waiting: there will be another time)
+        CALL MATQ               ; (a key is waiting: there will be another time)
         JNZ MATCH9
         LDA PL
         JNZ MATFW2
@@ -2031,11 +3638,17 @@ MATFW4: DEC DEPTH
         JNZ MATFW1
 MATYES: COPY MATL,PL
 MATCH9: RET MATCH
+; ---- not 0: a key is waiting. But if SURE is 1 he has asked for the bracket, and no key is a reason to give up
+MATQ:   CALL KEYQ
+        JZ  MATQ9
+        LDA SURE
+        XOR #1
+MATQ9:  RET MATQ
 ; ---- and backwards
 MATBW1: LDA PL
         AND #63
         JNZ MATBW2
-        CALL KEYQ
+        CALL MATQ
         JNZ MATCH9
         LDA PL
         JNZ MATBW2
@@ -2198,6 +3811,9 @@ DRAW1:  CALL KEYQ
         JMP DRAW3
 DRAW2:  LDM LEN                 ; below the end of the text
         STI #0
+        LDM DA
+        STI #0
+        STI #0                  ; (DB)
 DRAW3:  LDA ROW
         CALL ROWEQ
         JZ  DRAW9
@@ -2273,14 +3889,29 @@ ROWAT:  ADD #MAP                ; (this leaves the carry at 0)
         STA QH
         LDA QL
         ADD #SLEN
+        STA SX
         LDM QH
         LMPA
         STA OLDLEN
+        INC SX                  ; and DA and DB, as they are on the screen
+        LDM QH
+        LMPA
+        STA OA
+        INC SX
+        LDM QH
+        LMPA
+        STA OB
         RET ROWAT
 ; ---- is ROWBUF what the terminal shows in row A? A = 0: yes
 ROWEQ:  CALL ROWAT
         LDA OLDLEN
         XOR LEN
+        JNZ ROWEQ9
+        LDA OA
+        XOR DA
+        JNZ ROWEQ9
+        LDA OB
+        XOR DB
         JNZ ROWEQ9
         LDA LEN
         JZ  ROWEQ9
@@ -2298,6 +3929,17 @@ ROWEQ9: RET ROWEQ
 
 ; ---- send row ROW: what is in ROWBUF and not on the screen, and then clear what is left of it
 ROWOUTS:
+        CALL POLL
+        LDA ROW                 ; First, what was dark and is not, or is and was not. These letters may be the same as before, but they
+        CALL ROWAT              ;   have to be sent. They lie between DA then and now, and between DB then and now
+        LDA DA
+        STA T
+        LDA OA
+        CALL STALE
+        LDA DB
+        STA T
+        LDA OB
+        CALL STALE
         LDM COL
         STI #0
         LDA LEN
@@ -2330,7 +3972,33 @@ ROWOS2: LDA ROW
         ADD #SLEN
         STA QL
         PUT QL,LEN
+        INC QL
+        PUT QL,DA
+        INC QL
+        PUT QL,DB
         RET ROWOUTS
+; ---- Q is where a row is in SCR, and A and T are two columns. The letters between them become a code that nothing in ROWBUF has, and so
+;      DIFF will find them wrong
+STALE:  STA COL
+        SUB T
+        JC  STALE1
+        LDA T                   ; (the smaller one first)
+        STA T2
+        LDA COL
+        STA T
+        LDA T2
+        STA COL
+STALE1: LDA COL
+        XOR T
+        JZ  STALE9
+        LDA QL
+        ADD COL
+        LDM QH
+        LMP
+        STI #$80
+        INC COL
+        JMP STALE1
+STALE9: RET STALE
 ; ---- from column COL up to DEST, in row ROW: send what is different
 DIFF:   LDA COL
         XOR DEST
@@ -2405,12 +4073,18 @@ PLACE2: RET PLACEC
 ;       127             ?
 ;       $88 and $89     ( and ), which are $60 below
 ;       $9B and $9D     { and }, which are $20 below
-;      and in the last row of the screen all of them are
+;      and in the last row of the screen all of them are, and from column DA up to DB
 SENDC:  STA T
         LDA ROW
         XOR #ROWS
         JZ  SENDC4
-        LDA T
+        LDA TC
+        SUB DA
+        JC  SENDC2
+        LDA TC
+        SUB DB
+        JC  SENDC4
+SENDC2: LDA T
         SUB #32
         JC  SENDC4
         SUB #95
@@ -2587,7 +4261,9 @@ ROWCLR: LDA CNT
 ROWCL1: STI #' '
         ADD #1
         JNZ ROWCL1
-        STI #0                  ; (SLEN)
+        STI #0                  ; (SLEN, DA and DB)
+        STI #0
+        STI #0
         RET ROWCLR
 ; ---- clear the whole screen
 CLS:    LDM ATT
@@ -2680,7 +4356,15 @@ STAT4:  LDM COL
         STI #46
         LDA MSGH
         JNZ STAT6
-        LDA MATH                ; the other bracket is not on the screen? Say where it is
+        CALL MARKN              ; how much is marked
+        JZ  STAT4A
+        CALL NUMBER
+        LDM QL
+        STI #<M_MARKD
+        STI #>M_MARKD
+        CALL WORDS
+        JMP STAT9
+STAT4A: LDA MATH                ; the other bracket is not on the screen? Say where it is
         JZ  STAT5
         LDA MATL
         SUB TOPL
@@ -2697,24 +4381,25 @@ STAT4:  LDM COL
 STAT5:  LDM QL
         STI #<M_KEYS
         STI #>M_KEYS
-        CALL WORDS
+        LDA RECING
+        JZ  STAT5A
+        LDM QL
+        STI #<M_REC
+        STI #>M_REC
+STAT5A: CALL WORDS
         JMP STAT9
 STAT6:  COPY QL,MSGL
         CALL WORDS
-        LDA MSGL
-        XOR #<M_BIG
+        LDA COL                 ; if it ends with ": " then the number in BIG belongs to it
+        SUB #2
+        LML A,#ROWBUF
+        LDA M+
+        XOR #':'
         JNZ STAT9
-        LDA MSGH
-        XOR #>M_BIG
-        JNZ STAT9
-        COPY N0,BIG0            ; (how big it is)
+        COPY N0,BIG0
         LDA BIG2
         STA N2
         CALL NUMBER/NUMB3
-        LDM QL
-        STI #<M_BIG2
-        STI #>M_BIG2
-        CALL WORDS
         JMP STAT9
 STATBR: LDM QL
         STI #<M_ISIN
@@ -2741,8 +4426,11 @@ BOTTOM: LDM ROW
         STI #79
         CALL DIFF
         RET BOTTOM
-; ---- ROWBUF is all blank
-BLANK:  LML #0,#ROWBUF
+; ---- ROWBUF is all blank, and nothing in it is dark
+BLANK:  LDM DA
+        STI #0
+        STI #0                  ; (DB)
+        LML #0,#ROWBUF
         LDA #TENTHS-80
 BLANK1: STI #' '
         ADD #1
@@ -2811,14 +4499,16 @@ NUMB7:  POP DP
         JNZ NUMB7
         RET NUMBER
 
-; ---- Let a line be typed at the bottom, after the words at ASK. A = 0: Esc was pressed.
+; ---- Let a line be typed at the bottom, after the words at QUES. A = 0: Esc was pressed.
 ;      What is in FLD already can be kept, or rubbed out with Backspace. A letter takes the place of all of it
 PROMPT: LDM FRESH
         STI #1
 PROMP1: CALL BLANK
         LDM COL
         STI #1
-        COPY QL,ASKL
+        LDM QL
+        STI #<QUES
+        STI #>QUES
         CALL WORDS
         LDM QL
         STI #0
@@ -2897,7 +4587,7 @@ FLDPUT: LDA QL
         LML T,#>FLD
         STA M+
         RET FLDPUT
-; ---- ask what is at ASK. A = 1: yes, 0: no
+; ---- ask what is at QUES. A = 1: yes, 0: no
 ASKYN:  CALL TELL
         LDM CROW
         STI #ROWS
@@ -2921,7 +4611,9 @@ ASKYN9: RET ASKYN
 TELL:   CALL BLANK
         LDM COL
         STI #1
-        COPY QL,ASKL
+        LDM QL
+        STI #<QUES
+        STI #>QUES
         CALL WORDS
         CALL BOTTOM
         CALL PLAIN
@@ -2948,9 +4640,14 @@ POLL:   LDA LSR
 POLL9:  RET POLL
 ; ---- A = 0: no key is waiting
 KEYQ:   CALL POLL
-        LDA RIN
+        LDA PLAY                ; (as long as something plays there is always one)
+        JZ  KEYQ1
+        LDA LIVE
+        XOR #1
+        JNZ KEYQ9
+KEYQ1:  LDA RIN
         XOR ROUT
-        RET KEYQ
+KEYQ9:  RET KEYQ
 ; ---- take a key out of RING, into A and CH
 TAKE:   LML ROUT,#RING
         LDA M+
@@ -2962,8 +4659,44 @@ TAKE:   LML ROUT,#RING
 WAITK:  CALL KEYQ
         JNZ WAITK1
 IDLE2:  JMP WAITK
-WAITK1: CALL KEY
-        RET WAITK
+WAITK1: LDA PLAY                ; one that is recorded?
+        JZ  WAITK2
+        LDA LIVE
+        JNZ WAITK2
+        LDA PLAY
+        XOR RECN
+        JZ  WAITK3
+        CALL FEED
+        JMP WAITK9
+WAITK3: STA PLAY                ; (there are no more, and still it asks something: now he has to say it)
+        JMP WAITK
+WAITK2: CALL KEY
+        JZ  WAITK9
+        CALL RECORD
+        LDA CH
+WAITK9: RET WAITK
+; ---- the next one that is recorded, in A and CH
+FEED:   LML PLAY,#>REC
+        LDA M+
+        STA CH
+        INC PLAY
+        LDA CH
+        RET FEED
+; ---- record the key in CH, if that is wanted
+RECORD: LDA RECING
+        JZ  RECOR9
+        LDA LIVE
+        JNZ RECOR9
+        LDA CH
+        LML RECN,#>REC
+        STA M+
+        INC RECN
+        XOR #$FF
+        JNZ RECOR9
+        LDM RECING              ; that was the last place
+        STI #0
+        SAY M_RFULL
+RECOR9: RET RECORD
 ; ---- A key is waiting: which is it? A and CH = its code.
 ;
 ;      The arrows, and Home, End and the like, come as a row of bytes: ESC, then [, then more. The key
@@ -3120,17 +4853,14 @@ TX1:    CALL POLL
 ;  file n lies in a place of its own, 128K for each
 ; ============================================================
 ; ---- Ctrl-O: the list of files. From here on the old text is still there, until another is chosen
-OPENF:  LML #MODF,#HDR
-        LDA M+
-        JZ  LIST
-        LDM ASKL
-        STI #<A_DROP
-        STI #>A_DROP
-        CALL ASKYN
+GETF:   LDM PART                ; put a file in at the cursor
+        STI #1
+        JMP LIST
+OPENF:  CALL LOSE
         JZ  MAIN
-LIST:   LDM ASKL
-        STI #<A_READ
-        STI #>A_READ
+        LDM PART
+        STI #0
+LIST:   QUEST "Reading the card\0"
         CALL TELL
         CALL SDMNT
         LDM NF                  ; INDEX = the entries that are in use, from 1 on
@@ -3199,9 +4929,7 @@ LIST6:  LDA LTOP
         XOR #FILES
         JNZ LIST6
 ; ---- wait for a key
-LIST7:  LDM ASKL
-        STI #<A_LIST
-        STI #>A_LIST
+LIST7:  QUEST "Arrows: choose  Enter: open  Tab: another folder  Esc: back to the text\0"
         CALL TELL
         LDA #'>'
         CALL LMARK
@@ -3302,6 +5030,14 @@ LGO:    STA T
         SUB #FILES
         JNC LIST3
         JMP LIST7
+; ---- may this text go? It is saved, or he says so. A = 0: no
+LOSE:   LML #MODF,#HDR
+        LDA M+
+        XOR #1
+        JNZ LOSE9
+        QUEST "This text is not saved. Lose it? (Y or N)\0"
+        CALL ASKYN
+LOSE9:  RET LOSE
 ; ---- the text is on the screen again, and not the list
 TEXTAG: LDM LISTM
         STI #0
@@ -3398,9 +5134,7 @@ LOPEN:  LDA LK
         LML LK,#INDEX
         LDA M+
         STA FREE
-        LDM ASKL
-        STI #<A_READ
-        STI #>A_READ
+        QUEST "Reading the card\0"
         CALL TELL
         CALL SDMNT              ; (it may be another card by now)
         LDM LSEC
@@ -3424,6 +5158,8 @@ LOPEN:  LDA LK
         GET QL
         STA BIG2
         JNZ LBIG
+        LDA PART
+        JNZ GETIN
         LDA #<MOST              ; does it fit?
         SUB BIG0
         LDA #>MOST
@@ -3511,7 +5247,9 @@ LOPEN9: CALL SDDIO/SDDRD        ; is the card still there? If it was pulled out 
         STI #0
         CALL TEXTAG
         JMP MAIN
-LNEW:   CALL NEWTEXT
+LNEW:   LDA PART                ; ("new text" can not be put in)
+        JNZ LBACK
+        CALL NEWTEXT
         CALL TEXTAG
         JMP MAIN
 LGONE:  CALL TEXTAG
@@ -3521,10 +5259,59 @@ LBIG:   CALL TEXTAG
         SAY M_BIG
         JMP MAIN
 
+; ---- It goes into the text at the cursor, and is one step for Ctrl-Z. BIG is how long it is
+GETIN:  CALL TEXTAG
+        CALL DRAW
+        LDA GEL
+        SUB GSL
+        STA T
+        LDA GEH
+        SBB GSH
+        STA T2
+        LDA T
+        SUB BIG0
+        LDA T2
+        SBB BIG1
+        JC  FULL
+        SUB #2
+        JC  FULL
+        LDA BIG1
+        CALL FITS
+        LDM UNEW
+        STI #1
+        COPY N0,BIG0
+        LDA FREE
+        STA C3
+        LDM C4
+        STI #0
+GETIN1: LDA #0
+        CALL SDIO
+        INC C4
+        LDM PL
+        STI #<SDBUF
+        STI #>SDBUF
+GETIN2: LDA N0
+        OR  N1
+        JZ  GETIN3
+        GET PL
+        STA CH
+        CALL ADDC
+        CALL POLL
+        LESS N0,#1
+        CALL PON
+        LDA PH
+        XOR #>SDBUF+512
+        JNZ GETIN2
+        JMP GETIN1
+GETIN3: CALL SDDIO/SDDRD        ; (is the card still there? See LOPEN9)
+        JMP ENDSTEP
+
 ; ---- Ctrl-S and Ctrl-A: save. The file is written to a free place, and gets its name when all of it is there. Only
 ;      then does the older one of that name go. So if the card is pulled out, the old file is there or the
 ;      new one, and whole
-SAVE:   LML #FOLDH,#HDR         ; it is saved in its own folder, whatever the list showed since
+SAVE:   LDM PART
+        STI #0
+        LML #FOLDH,#HDR         ; it is saved in its own folder, whatever the list showed since
         LDA M+
         STA FOLDER
         LML #NAME,#HDR
@@ -3544,7 +5331,22 @@ SAVE1:  LDA QL
         XOR #13
         JNZ SAVE1
         JMP SAVE5
-SAVEAS: LML #FOLDH,#HDR
+SAVEB:  CALL MARKN              ; only what is marked, and under a name of its own
+        JNZ SAVEB1
+        SAY M_NOMARK
+        JMP MAIN
+SAVEB1: LDM PART
+        STI #1
+        LML #FOLDH,#HDR
+        LDA M+
+        STA FOLDER
+        LDM FLDN
+        STI #0
+        QUEST "Esc: back.  Save the block as: \0"
+        JMP SAVEA0
+SAVEAS: LDM PART
+        STI #0
+        LML #FOLDH,#HDR
         LDA M+
         STA FOLDER
         LDM QL
@@ -3561,11 +5363,9 @@ SAVEA1: LDA QL
         INC QL
         INC FLDN
         JMP SAVEA1
-SAVEA2: LDM FLDMAX
+SAVEA2: QUEST "Esc: back.  Save as: \0"
+SAVEA0: LDM FLDMAX
         STI #12
-        LDM ASKL
-        STI #<A_NAME
-        STI #>A_NAME
         CALL PROMPT
         JZ  MAIN
         LDA FLDN
@@ -3597,10 +5397,10 @@ SAVEA4: LDA CH
         LDA M+
         XOR FOLDER
         ORS NAMED
+        LDA PART                ; (the block goes into a file of its own, whatever that is called)
+        ORS NAMED
 ; ---- look through the directory once: which entry is free, and which have this name?
-SAVE5:  LDM ASKL
-        STI #<A_SAVING
-        STI #>A_SAVING
+SAVE5:  QUEST "Saving\0"
         CALL TELL
         CALL SDMNT
         LDM FREE
@@ -3638,9 +5438,7 @@ SAVE9:  CALL SDNXT
         JZ  SAVE10
         LDA NAMED
         JZ  SAVE10
-        LDM ASKL                ; the name was typed just now, and there is a file that has it
-        STI #<A_OVER
-        STI #>A_OVER
+        QUEST "There is a file of that name. Write over it? (Y or N)\0"    ; the name was typed just now, and there is a file that has it
         CALL ASKYN
         JZ  MAIN
 SAVE10: LDA FREE
@@ -3649,17 +5447,13 @@ SAVE10: LDA FREE
         JNZ SAVE11
         SAY M_CFULL
         JMP MAIN
-SAVE11: LDM ASKL                ; the card is full, so the only place is that of the old file
-        STI #<A_RISK
-        STI #>A_RISK
+SAVE11: QUEST "Folder full: write over the old file? Pulled out now, it is lost. (Y or N)\0"    ; the card is full, so the only place is that of the old file
         CALL ASKYN
         JZ  MAIN
         LML #0,#INDEX
         LDA M+
         STA FREE
-SAVE12: LDM ASKL
-        STI #<A_SAVING
-        STI #>A_SAVING
+SAVE12: QUEST "Saving\0"
         CALL TELL
 ; ---- the text, a sector at a time, and a 0 after it
         LDA FREE
@@ -3668,9 +5462,27 @@ SAVE12: LDM ASKL
         STI #0
         LDM WDONE
         STI #0
-        LDM PL
+        CALL RANGE              ; P = from where, REND = up to where, and N = how long that is: what is marked,
+        LDA PART
+        JNZ SAVE13
+        LDM PL                  ;   or everything
         STI #<BUF
         STI #>BUF
+        LDM RENDL
+        STI #<END
+        STI #>END
+        LDA #<END-BUF           ; (all that there is room for, less the gap)
+        ADD GSL
+        STA N0
+        LDA #>END-BUF
+        ADC GSH
+        STA N1
+        LDA N0
+        SUB GEL
+        STA N0
+        LDA N1
+        SBB GEH
+        STA N1
 SAVE13: LDM QL
         STI #<SDBUF
         STI #>SDBUF
@@ -3684,10 +5496,10 @@ SAVE14: LDA PL
 SAVE15: LDM CH
         STI #0
         LDA PL
-        XOR #<END
+        XOR RENDL
         JNZ SAVE16
         LDA PH
-        XOR #>END
+        XOR RENDH
         JNZ SAVE16
         LDM WDONE               ; past the end: zeros
         STI #1
@@ -3731,21 +5543,9 @@ SAVE18: LML CNT,#>SDNAME
         INC CNT
         XOR #13
         JNZ SAVE18
-        LDA #<END-BUF           ; the length: all there is room for, less the gap
-        ADD GSL
-        STA T
-        LDA #>END-BUF
-        ADC GSH
-        STA CNT
-        LDA T
-        SUB GEL
-        STA CH
-        LDA CNT
-        SBB GEH
-        STA CNT
-        PUT QL,CH
+        PUT QL,N0               ; the length
         INC QL
-        PUT QL,CNT
+        PUT QL,N1
         INC QL
         LDM CH
         STI #0
@@ -3772,7 +5572,9 @@ SAVE19: LDA NOLD
         LDA #7
         CALL SDDIO
         JMP SAVE19
-SAVE20: LDM QL                  ; so that is its name
+SAVE20: LDA PART
+        JNZ SAVE22
+        LDM QL                  ; so that is its name
         STI #0
 SAVE21: LML QL,#>SDNAME
         LDA M+
@@ -3793,6 +5595,8 @@ SAVE21: LML QL,#>SDNAME
         STI #0
         SAY M_SAVED
         JMP MAIN
+SAVE22: SAY M_PART
+        JMP MAIN
 
 ; ---- what the card's routines find wrong. The text stays as it is, and not saved if it was not. Only if a new
 ;      one was half read is there none
@@ -3807,7 +5611,9 @@ SDFAIL: SAY M_FAIL
         SAY M_FAILS
         JMP SDBAD
 SDNOT:  SAY M_NOT
-SDBAD:  LDA LOADING
+SDBAD:  LDM UNEW                ; (half of a file may have been put in: that is a step)
+        STI #1
+        LDA LOADING
         JZ  SDBAD1
         CALL NEWTEXT
         LDM LOADING

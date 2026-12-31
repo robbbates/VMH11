@@ -229,6 +229,13 @@ SQUEEZE packs much better, and packs whatever STI, TEXT and the like would store
 The packed bytes can be stored in any order, so they fill what the PLACEs leave unused: a few of them go into each such gap, with a jump to the next gap.
 SQUEEZE has to come after every PLACE.
 
+CARD is for a ROM that does nothing without a file from its card. What such a file brings need not be in the ROM at all:
+
+        CARD $1900              ; what the lines from here to ENDS would store, in one row from $1900 up, goes into a file with .card behind
+        STI  #1                 ;   the source's name, and not into the ROM. Whatever makes the card's file takes it from there, and the ROM
+        ...                     ;   has to load it. It may hold addresses of the ROM's code. So file and ROM have to be of the same day:
+        ENDS                    ;   CARDSUM is a sum over all its bytes, of 16 bits, for the ROM to compare
+
 Three more things help with tables in RAM, and count where in RAM the storing has got to:
 
         AT   KWTAB              ; point MAR at an address: LMH and LML. HERE is now KWTAB
@@ -267,6 +274,7 @@ import re
 import sys
 
 import squeeze
+import zlib
 import steps
 
 ROM_SIZE = 16384                    # what PC can reach: 14 bits
@@ -407,6 +415,7 @@ class Assembler:
         self.loose = {} if self.pieces_of else self.find_loose()   # {first line: last line} of each LOOSE piece
         self.fitted = {}                                # {a piece's first line: the line of the PLACE it went to}
         self.last_parts, self.packed_size, self.tail = None, None, None         # for spread
+        self.card = None                                # what CARD made
         self.listing = self.unsorted = self.settle()
         self.rom = [byte for _, code, _, _ in self.listing for byte in code]
         self.unused = sum(len(code) for _, code, _, kind in self.listing if kind == 'pad') if self.pieces_of else self.skipped
@@ -773,7 +782,7 @@ class Assembler:
             out.append(entry)
             owner.append(where)
         in_macro = False
-        parts = None                                    # between SQUEEZE and ENDS: [[where in RAM, its bytes]]
+        parts, card = None, False                       # between SQUEEZE or CARD and ENDS: [[where in RAM, its bytes]]. card: it is CARD
         self.here, self.token = 0, 128
         self.ways_of, ways_here = {}, []                # {a DISP, by its place in flow: the labels that WAYS gave it}
         self.flow, self.label_at, self.alias = [], {}, {}       # for find_forms: every instruction, where in it each label
@@ -948,6 +957,18 @@ class Assembler:
                 parts, squeeze_to = [], self.value(operand, final)
                 add((address, [], line, 'source'))
                 continue
+            if op == 'CARD':
+                flush()
+                self.here, card = self.value(operand, final), True
+                parts = [[self.here, bytearray()]]
+                add((address, [], line, 'source'))
+                continue
+            if op == 'ENDS' and card:                   # nothing of it is in the ROM
+                self.card, card = bytes(parts[0][1]), False
+                self.symbols['CARDSUM'] = zlib.crc32(self.card) & 0xFFFF
+                parts = None
+                add((address, [], line, 'source'))
+                continue
             if op == 'ENDS':
                 self.flow.append((None, 'LML', '#0'))   # (MAR is somewhere else now)
                 address = self.spread(parts, squeeze_to, out, add, address, final)
@@ -982,7 +1003,7 @@ class Assembler:
                         raise SystemExit(f'WAYS stands just before a DISP, not before {small_op} {small_operand}'.rstrip())
                     self.ways_of[len(self.flow)], ways_here = ways_here, []
                 if parts is not None:
-                    if small_op == 'LML':
+                    if small_op == 'LML' and not card:
                         to = self.here if op == 'AT' else 0
                         if not parts or not 0 <= to - parts[-1][0] - len(parts[-1][1]) < 64:
                             parts.append([to, bytearray()])
@@ -991,7 +1012,7 @@ class Assembler:
                         parts[-1][1].append(self.byte(small_operand[1:], final, 'STI'))
                         text = f'{text:47} ; ${sum(map(int, (parts[-1][0], len(parts[-1][1]) - 1))):04X}: {parts[-1][1][-1]:02X}'
                     else:
-                        raise SystemExit(f'{small_op} {small_operand}: between SQUEEZE and ENDS only what stores bytes')
+                        raise SystemExit(f'{small_op} {small_operand}: between SQUEEZE or CARD and ENDS only what stores bytes')
                     self.flow += [(None, 'SQUEEZED', small_operand)] if '@' in small_operand or small_operand.startswith('#R_') else []       # (share looks for each #@ and #R_)
                     add((None, [], text, 'made' if not whole else 'source'))
                     continue
@@ -1277,11 +1298,23 @@ class Assembler:
             return bool(self.macros[words[0]]) and self.ends_away(self.macros[words[0]][-1].replace('\\1', operand))
         return self.jumped_away([(0, [0], strip_comment(line), '')]) if words else False
 
+    @staticmethod
+    def carded(lines):
+        """(each line's words, whether it stands from CARD to ENDS: such a line makes no byte of the ROM)"""
+        words, cards, card = [strip_comment(line).split() for line in lines], [], False
+        for w in words:
+            card = card or w[:1] == ['CARD']
+            cards.append(card)
+            card = card and w[:1] != ['ENDS']
+        return words, cards
+
     def each(self, lines):
         """After a line LOOSE EACH: put in the LOOSE before every piece that has none."""
         out, on, ended, in_macro = [], False, False, False
-        for line in lines:
-            words = strip_comment(line).split()
+        for line, words, card in zip(lines, *self.carded(lines)):
+            if card:
+                out.append(line)
+                continue
             if words == ['LOOSE', 'EACH']:
                 on = ended = True
                 continue
@@ -1349,10 +1382,10 @@ class Assembler:
                 last = max((n for n in range(head + 1, after) if words[n] and not re.match(r'^\w+\s*=', self.lines[n])), default=head)
             pieces.append((head, ' '.join(words[head][1:]) or None, last, away))
             inside.update(range(head, last + 1))
-        in_macro = False
+        in_macro, (_, cards) = False, self.carded(self.lines)
         for n, line in enumerate(self.lines):           # and nothing else may make a byte
             in_macro = in_macro and words[n - 1][:1] != ['ENDM'] or words[n][:1] == ['MACRO']
-            if words[n] and n not in inside and not in_macro and words[n][0] not in ('RETURNS', 'TWINS', 'PREFIX', 'OTHERS') and not re.match(r'^\w+\s*=\s*\S+', strip_comment(line)):
+            if words[n] and n not in inside and not in_macro and not cards[n] and words[n][0] not in ('RETURNS', 'TWINS', 'PREFIX', 'OTHERS') and not re.match(r'^\w+\s*=\s*\S+', strip_comment(line)):
                 raise SystemExit(f'line {n + 1} of what is assembled is in no piece: {line.strip()}')
         return pieces
 
@@ -1719,7 +1752,7 @@ def one_try(job):
     try:
         result = Assembler(source, flags, size, folder, pack=True, dice=dice)
         result.watch, result.two = result.chosen(), result.two_in_one()
-        return {name: getattr(result, name) for name in ('rom', 'symbols', 'listing', 'unused', 'watch', 'two')}
+        return {name: getattr(result, name) for name in ('rom', 'symbols', 'listing', 'unused', 'watch', 'two', 'card')}
     except SystemExit as e:
         return str(e)
 
@@ -1772,6 +1805,9 @@ if __name__ == '__main__':
     if len(result.rom) <= ROM_SIZE:
         with open(base + '.bin', 'wb') as f:
             f.write(bytes(result.rom).ljust(PLACES_END if len(result.rom) <= PLACES_END else ROM_SIZE, b'\xFF'))
+    if result.card is not None:
+        with open(base + '.card', 'wb') as f:
+            f.write(result.card)
     json.dump(dict(rom=result.rom, symbols=result.symbols, listing=result.listing, watch=result.watch), open(base + '.json', 'w'))
     left = ROM_SIZE - len(result.rom) + result.unused
     print(f'{base}: {ROM_SIZE - left} bytes, ' + (f'{left} free' if left >= 0 else f'{-left} more than the ROM holds')

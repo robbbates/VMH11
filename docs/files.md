@@ -1,13 +1,13 @@
 # FILES: a file manager, in ROM bank 24
 
-It lists the SD card, takes files from a PC over the serial line, and sends them back. [B8Script](https://github.com/robbbates/B8Script), BASIC, Lisp, Zork, the Apple 1, the KIM-1 and CHIP-8 keep their files in [folders](sd-card.md#the-folders) on the card, and this one goes into all of them.
+It lists the SD card, takes files from a PC over the serial line, and sends them back. [B8Script](https://github.com/robbbates/B8Script), BASIC, Lisp, Zork, the Apple 1, the KIM-1, CHIP-8, the ZX81 and Smalltalk keep their files in [folders](sd-card.md#the-folders) on the card, and this one goes into all of them.
 CP/M's drives are another part of the card, and it does not go there: CP/M has [a program of its own](cpm.md).
 
 Set the ROM bank switches to 24 (+16 and +8 on, the others off) and press reset.
 
 | Type | |
 |---|---|
-| `F BAS` | Go to the folder `BAS`. The prompt always says where you are. `F` alone names all eleven |
+| `F BAS` | Go to the folder `BAS`. The prompt always says where you are. `F` alone names all twelve |
 | `L` | List the folder's files, with their lengths, three on a line. When the screen is full it waits for a key, and Esc ends it |
 | `R NAME` | Receive a file by XMODEM, and keep it as NAME |
 | `R` | Receive files by YMODEM, one or many. The PC says what they are called |

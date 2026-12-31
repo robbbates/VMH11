@@ -581,7 +581,7 @@ class Card {
 
   // ---- the files on it, as docs/sd-card.md lays them out. tools/card.py does the same
   // A part of the card as an image: its sectors from first on, up to the last of so many that
-  // holds something. The whole card would be 832 MB, nearly all zeros: pieces() gives that, a megabyte at a time
+  // holds something. The whole card would be 864 MB, nearly all zeros: pieces() gives that, a megabyte at a time
   image(first, count) {
     let last = first - 1;
     for (const [n, d] of this.sectors) if (n > last && n < first + count && d.some(b => b)) last = n;
@@ -619,7 +619,7 @@ class Card {
   // it starts. An ending says which folder a file goes in. One that says nothing goes in `here`
   static folderOf(name, here = 'TXT') {
     const end = (/\.([^.]*)/.exec(name) || ['', ''])[1].toUpperCase();
-    return end[0] === 'Z' ? 'Z' : { FS: 'FTH', FB: 'FTH', '4TH': 'FTH', SAV: 'Z', ROM: 'P' }[end] || (end in Card.FOLDERS && end !== 'TXT' ? end : here);
+    return end[0] === 'Z' ? 'Z' : { FS: 'FTH', FB: 'FTH', '4TH': 'FTH', SAV: 'Z', ROM: 'P', IM: 'ST' }[end] || (end in Card.FOLDERS && end !== 'TXT' ? end : here);
   }
   static at(folder) { return Card.FOLDERS[folder] * 65536; }
   ours(folder = 'B8S') { const s = this.sectors.get(Card.at(folder)); return !!s && s[0] === 0x42 && s[1] === 0x31; }
@@ -1143,8 +1143,8 @@ Machine.prototype.breakIt = function (id) {     // no id: mend it
   if (f.mute) this.say = () => {};
 };
 
-Card.FOLDERS = { B8S: 0x00, BAS: 0x10, LSP: 0x11, FTH: 0x12, PL: 0x13, Z: 0x14, CH8: 0x15, PTP: 0x16, A1: 0x17, TXT: 0x18, P: 0x19 };
-const ALL = 26 * 65536;                         // the sectors that anything here uses: 832 MB, up to the end of the last folder
+Card.FOLDERS = { B8S: 0x00, BAS: 0x10, LSP: 0x11, FTH: 0x12, PL: 0x13, Z: 0x14, CH8: 0x15, PTP: 0x16, A1: 0x17, TXT: 0x18, P: 0x19, ST: 0x1A };
+const ALL = 27 * 65536;                         // the sectors that anything here uses: 864 MB, up to the end of the last folder
 const CPM_FIRST = 8 * 65536, DRIVE_SECTORS = 16384, CPM_BLOCK = 16384, CPM_BLOCKS = 510;        // from 256 MB on: 16 drives of 8 MB
 const LETTERS = 'ABCDEFGHIJKLMNOP';
 const UNITS = [4, 5, 9, 10, 11, 12], VOL_FIRST = 131072, VOL_SECTORS = 32768;   // and from 64 MB on the p-System's six volumes, 16 MB for each

@@ -41,10 +41,10 @@ UCSD p-System's volumes.
     python3 tools/card.py take CARD.IMG OS8-0: DISK     and off it. del CARD.IMG OS8-0: clears the drive.
                                                     tools/os8.py and docs/pdp8.md
 
-An image is the card's sectors from the first one on, up to the last that holds something. It is some 832 MB long, and nearly
+An image is the card's sectors from the first one on, up to the last that holds something. It is some 864 MB long, and nearly
 all of that is zeros. So give it a name that ends in .gz or .xz, CARD.IMG.gz, and it is packed: all of these commands take one,
 and so do Raspberry Pi Imager and balenaEtcher, which put it on a real card. A plain one takes no room for its zeros either, where
-the PC's disk can leave them out. Reading the card's first 832 MB back gives an image to take apart.
+the PC's disk can leave them out. Reading the card's first 864 MB back gives an image to take apart.
 `make` always writes the whole directories, zeros and all, so that nothing an old card had there is left to be taken for files.
 docs/sd-card.md has the layout. In short:
 
@@ -78,7 +78,7 @@ capitals, and .Z and the story's version, as in JIGSAW.Z5. A story longer than 1
 parts of 128K: NAME.Z8, then NAME.Z8B, NAME.Z8C and NAME.Z8D. `del` of NAME.Z8 takes its parts
 off too.
 
-A file with a name ending in .B8S, .BAS or .TXT is stored as text: every line end becomes
+A file with a name ending in .B8S, .BAS, .LSP, .ST or .TXT is stored as text: every line end becomes
 CR LF, which is what both languages store, and on our own part of the card a last line with no
 line end is given one. A CP/M drive takes .ASM, .HEX, .SUB, .PRN, .LIB, .DOC, .C, .H, .PAS,
 .MAC, .Z80, .FOR and .ALG as text too,
@@ -106,7 +106,7 @@ import rk05
 
 SECTOR, ENTRIES, MARK = 512, 256, b'B1'
 ROOM = 256 * SECTOR                     # what a file has room for: 128K
-TEXT = ('.B8S', '.BAS', '.TXT', '.LSP')
+TEXT = ('.B8S', '.BAS', '.TXT', '.LSP', '.ST')
 HERE = os.path.dirname(os.path.abspath(__file__))
 CPM = places.CPM
 
@@ -129,7 +129,7 @@ PLAIN = set(range(7, 14)) | {27} | set(range(32, 256))      # what a text is mad
 # ---- The folders of our own files: a name, and the high byte of the sector where it starts. The ROMs have them from the same file
 FOLDERS = {name: int(number, 16) for name, number in
            re.findall(r'^F_(\w+)\s*=\s*\$(\w\w)', open(os.path.join(HERE, '..', 'banks', 'shared', 'folders.asm')).read(), re.M)}
-ALSO = {'FS': 'FTH', 'FB': 'FTH', '4TH': 'FTH', 'SAV': 'Z', 'ROM': 'P'}    # endings that go in a folder of another name
+ALSO = {'FS': 'FTH', 'FB': 'FTH', '4TH': 'FTH', 'SAV': 'Z', 'ROM': 'P', 'IM': 'ST'}    # endings that go in a folder of another name
 
 
 def folder_of(name):

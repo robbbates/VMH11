@@ -38,6 +38,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 #           lisp: it is typed in, and then the expression that starts it
 #           prolog: it goes on the card, and Prolog reads it from there: [family].
 #           forth: a program is a file on the card, and picking one types INCLUDE and its name
+#           smalltalk: a program's classes are a file on the card, and picking one types what reads it, and the line that starts it
 #           zork: the stories are files on the card, and picking one starts it
 #           kim: what is picked is pressed on the panel's keys, or typed if it is unplugged
 #           apple: what is picked is typed at the monitor. files: there is nothing to pick. edit, sheet: nor here
@@ -49,7 +50,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 #           zx81: the programs are files on the card, and picking one types LOAD and its name
 #           reversi, chess: there is nothing to pick, and they have keys of their own on a phone
 #           test: the list is ways to break the board. free: there is nothing to load
-NAMES = {'b8script': ('B8Script', 'b8s'), 'basic': ('BASIC', 'basic'), 'z80': ('CP/M on a Z80', 'cpm'), 'test': ('Test ROM', 'test'), 'lisp': ('Lisp', 'lisp'), 'prolog': ('Prolog', 'prolog'), 'forth': ('Forth', 'forth'),
+NAMES = {'b8script': ('B8Script', 'b8s'), 'basic': ('BASIC', 'basic'), 'z80': ('CP/M on a Z80', 'cpm'), 'test': ('Test ROM', 'test'), 'lisp': ('Lisp', 'lisp'), 'prolog': ('Prolog', 'prolog'), 'forth': ('Forth', 'forth'), 'smalltalk': ('Smalltalk', 'smalltalk'),
          'zork': ('Zork and others', 'zork'), 'apple1': ('Apple 1', 'apple'), 'files': ('Files', 'files'), 'edit': ('Text editor', 'edit'), 'sheet': ('Spreadsheet', 'sheet'), 'bench': ('Benchmarks', 'bench'), 'pascal': ('UCSD Pascal', 'pascal'),
          '6809': ('FLEX on a 6809', 'flex'), 'pdp11': ('PDP-11/40', 'unix'), 'pdp8': ('OS/8 on a PDP-8', 'os8'),
          'kim1': ('KIM-1', 'kim'), 'chip8': ('CHIP-8', 'chip8'), 'zx81': ('ZX81', 'zx81'), 'reversi': ('Reversi', 'reversi'), 'chess': ('Chess', 'chess'),
@@ -100,7 +101,7 @@ NUMBERS = ['7 8 9', '4 5 6', '1 2 3', 'Bs 0 Ret']
 BASIC = {
     'CARAVAN': ('a trading game', 'Buy cheap, carry it over the desert and sell dear. Have 1,500 coins by the end of day 20. '
                 'Answer with a letter or a number, then Return. The seed can be any number.', [['b s', 't w', 'q'], NUMBERS]),
-    'FORMAT': ('formats the SD card', 'It erases everything on the card in the slot, and takes two minutes. Answer Y or N.', [['y', 'n'], []]),
+    'FORMAT': ('formats the SD card', 'It erases everything on the card in the slot, and takes two minutes. Answer Y or N. (With P or ST it makes only that one folder.)', [['y', 'n'], []]),
     'GUESS': ('guess the number, 1 to 1000', 'It says too high or too low. The seed can be any number, and chooses the game.',
               [['y', 'n'], NUMBERS]),
     'MANDEL': ('the Mandelbrot set in text', 'It takes eleven seconds.', [[], []]),
@@ -137,6 +138,34 @@ PROLOG = {
     'META': ('Prolog, written in Prolog', 'Ask <code>solve(mortal(X)).</code> <code>proof(mortal(X), P), show(P).</code> says why.'),
 }
 # the Lisp programs: a word on each for the menu, how to use it, what is typed to start it, and its keys on a phone
+SMALLTALK = {
+    'ANIMALS': ('it guesses your animal, and learns', 'Think of an animal, and say yes or no. If it does not find yours, it asks for a question that would have helped, and next time it knows. <code>zoo tree</code> shows all that it knows, and <code>Smalltalk save: \'ZOO\'</code> keeps it.',
+                'zoo := Animals new\rzoo play\r', [['y n'], ['Ret', 'stop']]),
+    'ROOMS': ('a small adventure that you can build on while you play it', 'The lighthouse is not lit, and a ship is coming. Say <code>north</code>, <code>take fish</code>, <code>look cat</code>. And then, in the middle of the game: <code>dig up the attic</code>, <code>make kite A red one.</code> After <code>quit</code> even the words of the game are yours to add to: the first lines of the file tell how.',
+              'house := Adventure new\rhouse play\r', [['stop'], ['Ret']]),
+    'ANTS': ('twelve ants, and each is a process', 'No ant knows of the others. Each has three rules: walk, take a crumb if you have none, and put yours down beside another one. <b>Look again after a few minutes:</b> there are heaps. The prompt goes on below: try <code>Processor</code>, and <code>Processor stop: 5</code>. Ctrl-O and then Ctrl-C ends them all.',
+             "[Meadow new ants: 12] forkWide: 'ants'\r"),
+    'PHIL': ('the dining philosophers, by Tim Budd', 'Five sit round a table, and between two of them lies one fork. To eat, one needs both. So each waits until his are free: <code>Philosopher show: #getForks</code>. What could go wrong? If all took the left one first, all would wait for ever.',
+             "[DiningPhilosophers new diners: 5 dine: 4] fork: 'philosophers'\r"),
+    'LIFE': ("Conway's game of life, by Julien Delplanque", 'Five cells to begin with, and it takes hundreds of generations until nothing new comes. Any key ends it. In a window beside all else: <code>[GameOfLife new run] forkWide: \'life\'</code>',
+             'GameOfLife new run\r', [['stop'], ['other']]),
+    'ELIZA': ('who listens, after Joseph Weizenbaum, 1966. By brackendev', 'Tell her what bothers you. She understands nothing at all: she turns your words round, and gives them back. <code>quit</code> ends it.',
+              'eliza := Eliza new\reliza talk\r', [['stop'], ['Ret']]),
+    'FOUR': ('four in a row, by W. Gerbert', 'You have the <code>X</code>. Say a column, 1 to 7. <code>q</code> ends it, and <code>game level: 5; play</code> makes it look farther ahead.',
+             'game := ConnectFour new\rgame play\r', [['q', 'stop'], NUMBERS]),
+    'MINES': ('Minesweeper, by Julien Delplanque', 'Say a row and a column: <code>3 5</code>. A number says how many of the eight boxes round it hold a mine. <code>! 3 5</code> puts a mark there. <code>q</code> ends it.',
+              'MineField new play\r', [['! Spc', 'q', 'stop'], NUMBERS]),
+    'MAZE': ('mazes, and the way out, by Sam Wilson', 'It is another one each time: <code>maze sidewinder; solve</code>. <code>maze binaryTree; show</code> digs in another way. Can you see what is wrong with that one?',
+             'maze := Maze new wide: 14 high: 9\rmaze show\rmaze solve\r', [['stop'], ['Ret']]),
+    'BLACKJCK': ('Blackjack, by Greg Donald', 'You have 200 chips. The keys work without Enter: <code>H</code> takes a card, <code>S</code> stands, <code>D</code> doubles the bet and takes one more, <code>P</code> splits a pair.',
+                 'Blackjack new play\r', [['h s', 'd p', 'y n'], ['b q', '1 2 3', '4 5 stop']]),
+    'QUEENS': ('eight queens on a chess board, by Tim Budd', 'Each queen is an object and knows only her neighbor. If she cannot stand anywhere, she asks that one to move on. ENTER shows the next answer, and <code>Q</code> ends it.',
+               'Queens new show: 8\r', [['q', 'stop'], ['Ret']]),
+    'TURING': ('a Turing machine, by Jan Gray', 'The busy beaver: with three states it writes six 1s on an empty tape, and stops by itself. The other example is <code>Turing new small</code>.',
+               'Turing new beaver\r', [['stop'], ['Ret']]),
+    'SHOP': ('an ice cream shop for one evening, by Tim Budd', 'Guests come, wait for chairs, eat, and leave. Would more chairs pay? <code>IceCreamStore new chairs: 25</code>', 'IceCreamStore new chairs: 15\r', [['stop'], ['Ret']]),
+}
+
 FORTH = {
     'TT': ('Tetris, by Dirk Uwe Zoller, 1994', '<code>J</code> left, <code>L</code> right, <code>K</code> turns, and the space bar drops. <code>P</code> is a pause, and <code>Q</code> gives up.', 'tt\r',
            [['. k', 'j . l', 'Spc'], ['p q', 'y n']]),
@@ -392,6 +421,14 @@ def forth_files():
                 yield name, open(os.path.join(folder, name), 'rb').read()
 
 
+def smalltalk_files():
+    """What goes on the card for Smalltalk: its library, and the programs. (Lines end in CR and LF on the card)"""
+    yield 'LIBRARY.IM', open(os.path.join(places.folder('smalltalk'), 'LIBRARY.IM'), 'rb').read()
+    for folder, _, names in os.walk(places.programs('smalltalk')):          # (Blackjack has a folder of its own, with its licence)
+        for name in sorted(n for n in names if n.endswith('.ST')):
+            yield name, open(os.path.join(folder, name), 'rb').read().replace(b'\r', b'').replace(b'\n', b'\r\n')
+
+
 def built_card(clone):
     """CP/M's part of the page's card, as {packed: [[first sector, bytes, deflated and in base64]], fill: [[first, how many, the byte]]}:
     only the sectors that hold something, and the empty directories, which are all $E5, by their numbers alone."""
@@ -471,6 +508,9 @@ def main():
     forth = [{'id': f'forth/{name}', 'name': f'{name} — {tag}', 'file': f'{name}.FTH', 'forth': True, 'cmd': start, 'keys': keys, 'info': f'<b>{name}</b>, in Forth: {tag}. {how}'}
              for name, (tag, how, start, keys) in FORTH.items()]
     groups.append({'group': 'Forth programs', 'items': forth})
+    groups.append({'group': 'Smalltalk programs', 'items': [
+        {'id': f'smalltalk/{name}', 'name': f'{name} — {tag}', 'file': f'{name}.ST', 'smalltalk': True, 'cmd': start, 'keys': keys[0] if keys else [['stop'], ['other']], 'info': f'<b>{name}</b>, in Smalltalk: {tag}. {how}'}
+        for name, (tag, how, start, *keys) in SMALLTALK.items()]})
     apple = [{'id': f'apple/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [['c', 'p', 'e', 'q'], NUMBERS] if name == 'Microchess' else [[], []], 'apple': True} for i, (cmd, name, info) in enumerate(APPLE)]
     games = [{'id': f'apple/{name}', 'name': b8s[name + '.B8S']['name'], 'cmd': 'C100R\rB8SCRIPT\rE003R\r', 'src': b8s[name + '.B8S']['src'], 'info': b8s[name + '.B8S']['info'],
               'keys': b8s[name + '.B8S']['keys'], 'apple': True} for name in APPLE_B8S]
@@ -502,7 +542,7 @@ def main():
     image = lambda name: base64.b64encode(open(places.rom(name + '.bin'), 'rb').read().rstrip(b'\xFF')).decode()
     roms = [dict(name=NAMES[name][0], kind=NAMES[name][1], data=image(name)) if name else dict(name='', kind='', data='') for name in banks()]
     files = [{'file': file, 'data': base64.b64encode(open(os.path.join(places.APPLE1, 'files', file), 'rb').read()).decode()} for file in sorted(os.listdir(os.path.join(places.APPLE1, 'files')))]
-    files += [{'file': name, 'data': base64.b64encode(data).decode()} for name, data in [*build_kim1.files().items(), *build_chip8.files().items(), *zx81_files(), *forth_files(), *sheet_files()]]
+    files += [{'file': name, 'data': base64.b64encode(data).decode()} for name, data in [*build_kim1.files().items(), *build_chip8.files().items(), *zx81_files(), *forth_files(), *smalltalk_files(), *sheet_files()]]
     stories = [{'file': file, 'name': name, 'info': info, 'data': base64.b64encode(open(os.path.join(places.ZORK, file), 'rb').read()).decode()}
                for file, name, info in STORIES]
     card = built_card(args.clone)
@@ -516,7 +556,7 @@ def main():
         page = page.replace(f'/*{mark}*/', text)
     # the MIT licence wants its text to go along with every copy, and the page holds copies
     theirs = ''.join(f'\n\n{what}\n\n{read(*where)}' for what, where in (('Zork I, II and III', (places.ZORK, 'LICENSE.txt')), ('Tristam Island', (places.ZORK, 'terms', 'TRISTAM.txt')), ('The Ghosts of Blackwood Manor', (places.ZORK, 'terms', 'GHOSTS.txt')), ('Vanyar', (places.ZORK, 'terms', 'VANYAR.txt')), ('The Library of Horror', (places.ZORK, 'terms', 'PUNYINFORM.txt')), ('Microchess', (places.APPLE1, 'chess', 'LICENSE')),
-                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('Five games for the Apple 1', (places.APPLE1, 'games', 'c', 'LICENSE-2.0.txt')), ('Worple', (places.APPLE1, 'games', 'worple', 'LICENSE')), ('Mandelbrot 65', (places.APPLE1, 'games', 'mandelbrot65', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('Seven of the Pascal programs', (places.programs('pascal'), 'TEGA.TXT')), ('Three of the Lisp programs', (places.programs('lisp'), 'NORVIG.TXT')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ('Clash, chess for the PDP-8', (places.PDP8, 'clash', 'LICENSE.txt')), ('E8, an editor for the PDP-8', (places.PDP8, 'e8', 'COPYING.md')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md')), *zx81_terms()))
+                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('Five games for the Apple 1', (places.APPLE1, 'games', 'c', 'LICENSE-2.0.txt')), ('Worple', (places.APPLE1, 'games', 'worple', 'LICENSE')), ('Mandelbrot 65', (places.APPLE1, 'games', 'mandelbrot65', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('Seven of the Pascal programs', (places.programs('pascal'), 'TEGA.TXT')), ('Three of the Lisp programs', (places.programs('lisp'), 'NORVIG.TXT')), ('Blackjack, for Smalltalk', (places.programs('smalltalk'), 'blackjack', 'LICENSE.txt')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ('Clash, chess for the PDP-8', (places.PDP8, 'clash', 'LICENSE.txt')), ('E8, an editor for the PDP-8', (places.PDP8, 'e8', 'COPYING.md')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md')), *zx81_terms()))
     assert '</script' not in theirs and page.count('</body></html>') == 1
     page = page.replace('</body></html>', f'<script type="text/plain" id="licences">{theirs}\n</script>\n</body></html>')
     with open(os.path.join(ROOT, 'simulator', 'index.html'), 'w', encoding='utf-8') as f:

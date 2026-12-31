@@ -32,7 +32,7 @@ python3 tools/build_cpm.py --clone ../B8Script CARD.IMG     a card's image: CP/M
 dd if=CARD.IMG of=/dev/sdX                                  on to a real card (Linux: any program that copies images will do)
 ```
 
-The image is 832 MB, nearly all of it zeros. With a name that ends in `.gz` it is packed, and Raspberry Pi Imager and balenaEtcher take it as it is.
+The image is 864 MB, nearly all of it zeros. With a name that ends in `.gz` it is packed, and Raspberry Pi Imager and balenaEtcher take it as it is.
 `CARD.IMG.LICENSE.txt` is written beside it, and should go wherever the image goes.
 [`banks/computers/cpm-disk/README.md`](../banks/computers/cpm-disk/README.md) lists what is on drive A: and where each file came from.
 The card is also one of ours, formatted and empty, so [B8Script](https://github.com/robbbates/B8Script) and BASIC can save on it:
@@ -239,7 +239,7 @@ python3 tools/card.py del CARD.IMG A:PROG.COM
 python3 tools/card.py cpm CARD.IMG                      CP/M itself on to a card that has none: our own files stay
 ```
 
-For a card that is in use: read its first 832 MB into a file (`dd if=/dev/sdX of=CARD.IMG bs=1M count=800`),
+For a card that is in use: read its first 864 MB into a file (`dd if=/dev/sdX of=CARD.IMG bs=1M count=864`),
 change that, and write it back. A text (`.ASM`, `.TXT`, `.BAS`, `.B8S`, `.HEX`, `.SUB`, `.PRN`,
 `.LIB`, `.DOC`, `.C`, `.H`, `.PAS`, `.MAC`, `.Z80`, `.FOR`, `.ALG`) gets CR LF for every line end and Ctrl-Z after its last character, which is how
 CP/M marks the end of one, and comes off without that. The name alone does not decide: a C compiler's
@@ -293,7 +293,7 @@ card that `tools/build_cpm.py` makes.
   CP/M and its programs, B: to D: with what came on them, the others empty. It asks first, by its own label.
 - **"Save the image" and "Open an image" are for that part too.** A drive's image is the drive
   alone, from its first sector to the last one used: a few hundred K, and other CP/M tools read
-  it with no offset. The whole card would be 832 MB, nearly all zeros, so it comes packed, as `CARD.IMG.gz`.
+  it with no offset. The whole card would be 864 MB, nearly all zeros, so it comes packed, as `CARD.IMG.gz`.
 - **What is kept between visits:** the browser keeps the files on a drive that are not as the page came, where it lets a page keep
   anything. So a newer page, with other files of its own, has yours too. Of the rest of the card it keeps the sectors that differ.
 - **Where a page may save only some kinds of file** (on claude.ai, for one), `PIP.COM` comes out as

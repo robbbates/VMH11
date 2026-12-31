@@ -6,6 +6,7 @@
        node tools/test_page.js --pascal    only the p-System, number 13
        node tools/test_page.js --flex      only FLEX, number 15
        node tools/test_page.js --prolog    only Prolog, number 22
+       node tools/test_page.js --smalltalk only Smalltalk, after number 22
        node tools/test_page.js --mine      only a person's own files, number 16
        node tools/test_page.js --unix      only the PDP-11, number 20
        node tools/test_page.js --os8       only the PDP-8, number 23
@@ -134,6 +135,51 @@ const wrong = what => { throw new Error(what); };
   };
   const cpm = async () => { await toggles(9, 'CP/M on a Z80'); return until('A>', s => s.endsWith('A>')); };
 
+  // Smalltalk: the +2 toggle chooses it. A line answers. Two programs run in their windows while the prompt answers, Ctrl-O and Ctrl-C reach the one that they are for.
+  // All programs of the menu are read off the card and run, the ants on a phone with the two keys beside the screen, and a .ST file that is opened is read
+  const smalltalk = async () => {
+    const title = '- prompt.  Ctrl-O: another window.  Ctrl-C: stop -';
+    await toggles(2, 'Smalltalk');
+    await until("Smalltalk's prompt", s => /\n>\s*$/.test(s));
+    if ((await page.evaluate(() => [...document.querySelectorAll('#prog optgroup')].map(g => g.label))).join() !== 'Smalltalk programs') wrong("the menu is not Smalltalk's");
+    await type('20 factorial'); await shows('2432902008176640000');
+    await type("[1 to: 5 do: [:i | i print]] fork: 'one'"); await shows('- one (ended) -');
+    await type("[[true] whileTrue: [(Transcript ask: 'who? ') print]] fork: 'two'"); await until('two asks', s => /- one \(ended\) -+ - two -/.test(s) && s.includes('who? _'));
+    await type('6 * 7'); await shows('\n42');
+    await page.keyboard.press('Control+o'); await page.waitForTimeout(300); await type('Ada'); await shows("'Ada'");
+    await page.keyboard.press('Control+c'); await shows('- two (ended) -');
+    await type('Processor close'); await until('the plain prompt', s => /Processor close[\s\S]*\n>\s*$/.test(s));
+    await page.selectOption('#prog', 'smalltalk/PHIL'); await until('all have eaten', s => s.includes('All have eaten.') && s.includes(title), 60000);
+    // Each of the others is chosen while the one before is still running, and has to get as far as its first picture or question
+    const first = { ANIMALS: 'Does it live in the water?', ROOMS: 'You can go north, east.', LIFE: '###', ELIZA: 'what has been bothering you', FOUR: 'Your column?', MINES: 'Row and column?', MAZE: ' steps', BLACKJCK: 'Dealer:', QUEENS: 'Number 1', TURING: 'State halt', SHOP: 'profits are' };
+    const all = await page.evaluate(() => [...document.querySelectorAll('#prog optgroup option')].map(o => o.value.split('/')[1]));
+    if (all.filter(n => !first[n]).join() !== 'ANTS,PHIL') wrong('a Smalltalk program that this test does not know: ' + all);
+    const names = all.filter(n => first[n]);            // (at the machine's own speed that takes minutes, so four pages share them)
+    await Promise.all([0, 1, 2, 3].map(async i => {
+      const p = await (await browser.newContext({ hasTouch: true })).newPage(); p.on('pageerror', e => errors.push(e.message));
+      await p.goto(PAGE); await p.waitForTimeout(500); await toggles(2, 'Smalltalk', p);
+      for (const n of names.filter((_, k) => k % 4 === i)) {
+        await p.selectOption('#prog', 'smalltalk/' + n);
+        await p.waitForFunction(t => document.querySelector('#screen').textContent.includes(t), first[n], { timeout: 60000 }).catch(async () => wrong(`the screen never showed ${n}: ` + await p.textContent('#screen')));
+      }
+      await p.context().close();
+    }));
+    await toggles(0, 'B8Script'); await page.waitForTimeout(500);
+    fs.writeFileSync(path.join(TMP, 'dog.st'), 'Class Dog Object name\nMethods Dog\n\tbark\n\t\t^\'wuff\'\n]\n');
+    await page.setInputFiles('#file', path.join(TMP, 'dog.st'));
+    await until('DOG read', s => /'DOG\.ST'\n+Smalltalk\n+>/.test(s)); await type('Dog new bark'); await shows("\n'wuff'");
+    const p = await (await browser.newContext(devices['iPhone 13'])).newPage();
+    await p.goto(PAGE); await p.waitForTimeout(500);
+    await p.evaluate(() => document.body.classList.add('menu')); await toggles(2, 'Smalltalk', p); await p.evaluate(() => document.body.classList.remove('menu'));
+    await p.selectOption('#prog', 'smalltalk/ANTS');
+    const has = text => p.waitForFunction(t => document.querySelector('#screen').textContent.includes(t), text, { timeout: 60000 });
+    await has('- ants -'); await p.waitForTimeout(3000);
+    if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) wrong('on a phone, Smalltalk makes the page wider than the screen');
+    if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+    await p.locator('button:visible', { hasText: /^Other window$/ }).first().tap(); await p.waitForTimeout(500); await p.locator('button:visible', { hasText: /^Stop$/ }).first().tap(); await has('- ants (ended) -');
+    await p.context().close();
+    console.log('Smalltalk answers, two programs run beside its prompt, Ctrl-O and Ctrl-C reach the right one, all programs of the menu and a .ST file are read, and the ants run on a phone');
+  };
   // 22. Prolog
   const untilIn = until;
   const prolog = async () => {
@@ -733,6 +779,7 @@ const wrong = what => { throw new Error(what); };
     }
     console.log('CHIP-8: the 50 in the menu, one played, every dot as the machine has it, keys held two at once, a file from the PC');
   };
+  if (process.argv.includes('--smalltalk')) { await smalltalk(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (process.argv.includes('--prolog')) { await prolog(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (process.argv.includes('--forth')) { await forth(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   // 22
@@ -884,7 +931,7 @@ const wrong = what => { throw new Error(what); };
     for (let i = 0; i < 6; i++) { await page.keyboard.press('Tab'); await page.waitForTimeout(600); }
     await until('Zork\'s folder', s => s.startsWith('VMH11 EDITOR. The files in folder Z') && s.includes('> ZORK1.Z3'));
     if (!(await said()).startsWith('The text editor,')) wrong('the line under the screen is ' + await said());
-    await page.keyboard.press('Enter'); await shows('Too big: 86838. Room: 50176');
+    await page.keyboard.press('Enter'); await shows('Too big (room: 50176): 86838');
     const key = async (...keys) => { for (const k of keys) await page.keyboard.press(k); };
     await page.keyboard.type('1 "Hello from the editor"$\n2 3 4+#x');
     await key('Backspace', 'ArrowUp', 'End', 'ArrowLeft', 'ArrowLeft', 'Delete', 'Control+z', 'ArrowDown', 'Home');
@@ -912,6 +959,27 @@ const wrong = what => { throw new Error(what); };
     await page.evaluate(() => { const d = new DataTransfer(); d.setData('text', 'pasted one\r\npasted two\r\n'); dispatchEvent(new ClipboardEvent('paste', { clipboardData: d })); });
     await until('what was pasted', s => /pasted one\npasted two\n/.test(s));
     await key('Control+s'); await until('it saved', s => /LETTER.TXT +saved/.test(s));
+    // the menus, a block, Replace in it, and all of that taken back and done again
+    await key('Alt+t', 'Escape'); await until('the menus', s => /^ File +Edit +Search/.test(s) && s.includes('Save as') && s.includes('^A'));
+    await key('e'); await until('the menu Edit', s => s.includes('Undo ') && s.includes('Redo '));
+    await key('ArrowRight', 'ArrowDown'); await until('the menu Search', s => s.includes('Replace') && s.includes('^R'));
+    await key('Escape'); await until('no menu', s => !s.includes('^R') && s.startsWith('Dear Robb,'));
+    const before = await screen();
+    await key('Control+k', 'ArrowDown', 'ArrowDown', 'ArrowDown'); await shows('letters marked');
+    await key('Control+r'); await shows('Replace (capitals count):'); await page.keyboard.type('is'); await key('Enter'); await shows('Put there (or nothing):'); await page.keyboard.type('was'); await key('Enter');
+    await shows('Replace this one? Y, N, A'); await key('y', 'a'); await until('all of them', s => s.includes('Replaced: ') && s.includes('Thwas line was a good deal'));
+    await key('Control+z'); await until('it taken back', s => s.includes('This line is a good deal') && !s.includes('was'));
+    await key('Control+y'); await until('it done again', s => s.includes('Thwas line was a good deal'));
+    await key('Control+z'); await until('the text as it was', s => s.split('\n').slice(0, 23).join() === before.split('\n').slice(0, 23).join());
+    // a block indented, keys recorded and played (Ctrl-P is not the browser's here), the block saved, and that file put in at the cursor
+    await key('Alt+t', 'Control+k', 'ArrowDown', 'Escape', 'c', 'i'); await until('it indented', s => s.startsWith('  Dear Robb,')); await key('Control+z'); await until('that taken back', s => s.startsWith('Dear Robb,'));
+    await key('Alt+t', 'Escape', 'k', 'r'); await shows('Recording. Esc K R ends it'); await page.keyboard.type('> '); await key('ArrowDown', 'Home', 'Escape', 'k', 'r'); await shows('Recorded. Ctrl-P plays it');
+    await key('Control+p', 'Control+p'); await until('it played twice', s => s.startsWith('> Dear Robb,\n>\n> This') || s.startsWith('> Dear Robb,\n> \n> This'));
+    await key('Control+z', 'Control+z'); await until('one of them left', s => s.startsWith('> Dear Robb,\n\nThis'));
+    await key('Alt+t', 'Control+k', 'ArrowDown', 'Escape', 'f', 'b'); await shows('Save the block as:'); await page.keyboard.type('part.txt'); await key('Enter'); await shows('The block is saved');
+    await key('Escape', 'Escape', 'Escape', 'f', 'p'); await until('the list', s => s.startsWith('VMH11 EDITOR'));
+    for (let i = 0; i < 8 && !(await screen()).includes('> PART.TXT'); i++) { await key('ArrowRight'); await page.waitForTimeout(200); }
+    await key('Enter'); await until('the file put in', s => s.startsWith('> Dear Robb,\n> Dear Robb,\n\nThis') && s.includes('LETTER.TXT'));
     // a phone
     for (const [how, device] of [['upright', devices['iPhone 13']], ['sideways', devices['iPhone 13 landscape']]]) {
       const phone = await (await browser.newContext({ ...device })).newPage();
@@ -925,19 +993,20 @@ const wrong = what => { throw new Error(what); };
       const keys = '#touch, #keys, #left, #right';         // (the panel has a Save of its own, and it is not this one)
       const tap = async label => { await phone.locator(keys).locator(`button:visible:text-is("${label}")`).first().tap(); await phone.waitForTimeout(150); };
       await sees('the list', s => s.includes('(new text)'));
-      await tap('⇥'); await sees('the next folder', s => s.includes('The files in folder B8S') && s.includes('NIBBLE.B8S')); for (let i = 0; i < 10; i++) { await tap('⇥'); await phone.waitForTimeout(600); } await sees('the first again', s => s.includes('The files in folder TXT'));
+      await tap('⇥'); await sees('the next folder', s => s.includes('The files in folder B8S') && s.includes('NIBBLE.B8S')); for (let i = 0; i < 11; i++) { await tap('⇥'); await phone.waitForTimeout(600); } await sees('the first again', s => s.includes('The files in folder TXT'));
       await tap('↓'); await tap('↑'); await tap('Home'); await tap('⏎');
       await sees('an empty text', s => s.includes('(no name)'));
       await phone.locator('#kbd').pressSequentially('from a phone');
       await sees('what was typed', s => s.startsWith('from a phone'));
       const [screenBox, bottom, wide, high] = await phone.evaluate(() => { const b = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }; return [b(document.querySelector('#screen')), b(document.querySelectorAll('#screen div')[23]), innerWidth, innerHeight]; });
       if (screenBox[0] < 0 || screenBox[2] > wide + 1 || bottom[3] > high) wrong(`a phone held ${how}: the screen is at ${screenBox}, its last line ends at ${bottom[3]}, and the phone is ${wide} by ${high}`);
-      for (const b of ['Save', 'Open', 'Find', 'Undo', 'Cut', 'Copy', 'Put in', 'Home', 'End', 'PgUp', 'PgDn', 'Del', ...(how === 'sideways' ? ['⇥', 'Keyboard'] : []), '←', '→', '↑', '↓', '⌫', '⏎', 'Esc']) {
+      for (const b of ['Save', 'Mark', 'Find', 'Undo', 'Cut', 'Copy', 'Paste', 'Home', 'End', 'PgUp', 'PgDn', 'Del', ...(how === 'sideways' ? ['⇥', 'Keyboard'] : []), '←', '→', '↑', '↓', '⌫', '⏎', 'Esc']) {
         const box = await phone.locator(keys).locator(`button:visible:text-is("${b}")`).first().boundingBox();
         if (!box || box.x < 0 || box.y < 0 || box.x + box.width > wide + 1 || box.y + box.height > high + 1) wrong(`a phone held ${how}: the button ${b} is at ${JSON.stringify(box)}, and the phone is ${wide} by ${high}`);
       }
       if (await phone.evaluate(() => { const s = document.querySelector('#say').getBoundingClientRect(), r = document.querySelector('#glass').getBoundingClientRect(); return s.height > 0 && s.bottom > r.top + 1; })) wrong(`a phone held ${how}: the line of help lies over the terminal`);
       await tap('Home'); await tap('Del'); await sees('a letter less', s => s.startsWith('rom a phone')); await tap('Undo'); await sees('it back', s => s.startsWith('from a phone'));
+      await tap('Esc'); await sees('the menus', s => /^ File +Edit +Search/.test(s)); await phone.locator('#kbd').pressSequentially('ea'); await sees('all of it marked', s => s.includes('letters marked')); await tap('Cut'); await sees('it cut', s => !s.includes('from a phone')); await tap('Undo'); await sees('it back again', s => s.startsWith('from a phone'));
       await tap('Save'); await sees('the question', s => s.includes('Save as:'));
       if (process.env.SHOTS) await phone.screenshot({ path: path.join(process.env.SHOTS, `phone-${how}.png`) });
       await phone.context().close();
@@ -980,7 +1049,7 @@ const wrong = what => { throw new Error(what); };
       await sees('the list', list); for (let i = downs(await text(), 'BUDGET.CSV'); i > 0; i--) await tap('↓');
       await tap('⏎'); await sees('the budget', s => /\$2,314.40/.test(cell(s, 11)));
       const [wide, high] = await phone.evaluate(() => [innerWidth, innerHeight]);
-      for (const b of ['Save', 'Open', 'Mark', 'More', 'Copy', 'Put in', 'Home', 'End', 'PgUp', 'PgDn', 'Del', 'Undo', '←', '→', '↑', '↓', '⏎', 'Esc']) {
+      for (const b of ['Save', 'Open', 'Mark', 'More', 'Copy', 'Paste', 'Home', 'End', 'PgUp', 'PgDn', 'Del', 'Undo', '←', '→', '↑', '↓', '⏎', 'Esc']) {
         const box = await button(b).boundingBox();
         if (!box || box.x < 0 || box.y < 0 || box.x + box.width > wide + 1 || box.y + box.height > high + 1) wrong(`a phone held ${how}: the button ${b} is at ${JSON.stringify(box)}, and the phone is ${wide} by ${high}`);
       }
@@ -992,6 +1061,7 @@ const wrong = what => { throw new Error(what); };
     console.log('the spreadsheet: a budget opened, changed, taken back, copied into and saved, a file from the PC with formulas, and a phone upright and sideways');
   };
   if (everyPart && has('prolog')) await prolog();
+  if (everyPart && has('smalltalk')) await smalltalk();
   if (process.argv.includes('--sheet')) { await sheet(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (everyPart && has('sheet')) await sheet();
   if (process.argv.includes('--edit')) { await edit(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }

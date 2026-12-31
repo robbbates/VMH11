@@ -51,6 +51,7 @@ Nearly every ROM is held against a second version of the same thing, written apa
 | Lisp | `python3 tools/test_lisp.py` (C). `--stress` collects before every new cell. `--long` | `tools/bench_lisp.py`. `tools/lisp_trace.py '(+ 1 2)'` shows it at work |
 | Prolog | `python3 tools/test_prolog.py`, against GNU Prolog (`apt-get install gprolog`). `--random 150` makes up more. `python3 tools/test_prolog_dialogue.py`: programs, files, trace, memory running full, and the manual's dialogues | `tools/prolog_trace.py 'X = f(1).'` shows it at work |
 | Forth | `python3 tools/test_forth.py` (C, 1 minute). `suite`, `ours`, `leaks`, `programs`, `paste` or `times` for a part. After a change in `kernel.fs`: `python3 tools/forth_rows.py` first | `tools/forth_words.py 'DUP DROP'`, and `INCLUDE SIEVE.FTH` |
+| Smalltalk | `python3 tools/test_smalltalk.py` (C, a minute), against `tools/ref_smalltalk.py`: what is printed, and all of memory. `lines`, `methods`, `little`, `editor`, `long`, `image`, `card` or `windows` for a part. `python3 tools/test_smalltalk_programs.py` (20 seconds): the programs, and the manual's examples | `python3 tools/harness_smalltalk.py '20 factorial'` says how many steps it took |
 | UCSD Pascal | `python3 tools/test_pascal.py` (C) | `tools/test_pascal.py speed` |
 | CP/M | `python3 tools/test_z80.py` (C, B, F, 2 minutes). `zexdoc` is ten minutes on four processors | `tools/test_z80.py speed` |
 | FLEX, 6809 | `python3 tools/test_6809.py` (C, B, F, 20 seconds) | `tools/test_6809.py speed` |

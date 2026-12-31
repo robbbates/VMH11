@@ -34,12 +34,24 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 
 ## Smalltalk
 
-- **`LIBRARY.IMG` and `codes.asm` are made.** Change `LIBRARY.ST`, and `tools/build_smalltalk.py` compiles it. After a change to the codes or the errors' texts the ROM takes only the new image: both have a number that says so.
+- **`LIBRARY.IM`, `codes.asm` and `smalltalk.card` are made.** Change `LIBRARY.ST`, and `tools/build_smalltalk.py` compiles it.
+- **After any change to the ROM the card needs the new `LIBRARY.IM` too.** Most of the compiler is in that file, as short instructions that know where the ROM's routines lie. The ROM says so if the two do not fit. The order is: `python3 tools/build_smalltalk.py rom`, the assembler, `python3 tools/build_smalltalk.py`. `tools/build_roms.sh` does all three.
+- **The short instructions are in `short.asm`, with a table at its top.** `DO` and `NAT` change the register `X`, and `DO` the cell `Y` as well, for it looks at the keyboard. A jump goes 128 bytes back or 127 on, and the assembler stops if it is more.
 - **What can be in `LIBRARY.ST` should be:** it costs no ROM. A check of what a user typed belongs there.
-- **The compiler is in the ROM and in `tools/ref_smalltalk.py`,** and both have to make the same bytes. `tools/test_smalltalk.py` compiles every method with both. All of it takes some 30 seconds.
-- **The collector looks at `V`, the globals and the stack, and nowhere else.** A primitive that asks for memory must have its objects in one of those until it is done. `test_smalltalk.py little` runs with very little memory, and finds the one that was forgotten.
+- **The compiler is in the ROM and in `tools/ref_smalltalk.py`,** and both have to make the same bytes. `tools/test_smalltalk.py` compiles every method with both. All of it takes about a minute.
+- **What can be in the library is there, and not in the ROM:** the editor, the files on the card, and what is said of a mistake. The ROM sends `stopped:` to nil when something goes wrong, and `start` at power-on. Whoever breaks those two in `LIBRARY.ST` still gets the ROM's own short words.
+- **Every method of the library must be one that the machine itself can compile,** or it could be shown there but not edited: 7 `ifTrue:` in each other at the most, and 4 other blocks. `tools/ref_smalltalk.py` has no such limit. `test_smalltalk.py LIBRARY.ST` finds it.
+- **The second opinion runs the same library as the ROM.** So a mistake in `LIBRARY.ST` is the same in both, and they agree. What the library works out has to be compared with something else: `test_smalltalk.py long` takes Python's numbers, and `image` writes `CHANGES.ST` for itself.
+- **The collector looks at `V`, the globals and the stack, and nowhere else.** A primitive that asks for memory must have its objects in one of those until it is done. And `V` must always be a value: half a number in it is taken for an address. `test_smalltalk.py little` runs with very little memory, and finds the one that was forgotten.
 - Bit 0 of a thing's size is the collector's mark. Whoever reads a size has to be right with it on or off.
-- **`REC` calls itself.** What has to live through a `CALL REC/...` goes on its stack with `SAVE`, for the cells are the same ones inside.
+- **Processes change only at the end of a loop's turn,** where the ROM looks at the keyboard (`LOOK`). So a method of the library without a loop is never cut in two. One with a loop may be, and what it shares with others has to be right at the end of each turn.
+- **A text in a method is a new object each time it is met.** Where memory may be full, as in `stopped:`, there can be none.
+- **A message whose number is below 256 is found faster.** What is seldom sent, from the classes in `SELDOM` in `tools/ref_smalltalk.py`, gets a number from 768 on. A new class of that kind belongs in there.
+- **Add 1 to `INTERFACE`** in the same file when a primitive changes, or a cell that the library looks at. Then the ROM refuses an image that somebody saved before, instead of running wild.
+- **`docs/smalltalk.md` is typed by a test.** What stands between two ``` without `text` behind the first is one long session. After a change, `python3 tools/test_smalltalk_programs.py manual fill` writes the new answers into the page: read them before you commit.
+- **A program goes into `banks/languages/smalltalk/programs/`,** into the list of its README with its author's words, into `SMALLTALK` in `tools/build_simulator.py`, and into `tools/test_smalltalk_programs.py` with a check that does not use the program's own rules. A method has at most 246 bytes, its texts too.
+- **`Random new` depends on how long somebody took to type.** The tests type at once, so for them it is the same each time.
+- **The compiler calls itself.** What has to live through a `DO EXPR`, `BLOCK` or `BODY` goes on its stack with `SAVE`, for the cells are the same ones inside.
 
 ## Prolog
 

@@ -11,7 +11,7 @@ asm languages/b8script/b8script.asm --name languages/b8script/b8script-plain &  
 asm languages/b8script/b8script.asm --name languages/b8script/b8script-checked --set CHECKED &               #    checked, with the loader
 asm languages/b8script/b8script.asm --name languages/b8script/b8script-editor --set EDITOR &                 #    unchecked, with the editor
 asm languages/basic/basic.asm &                                                                              # 1
-{ python3 ../tools/build_smalltalk.py > /dev/null && asm languages/smalltalk/smalltalk.asm; } &                # 2: Smalltalk, and LIBRARY.IMG for its card. It is not in the flash yet: only two steps of it are done
+{ python3 ../tools/build_smalltalk.py rom && asm languages/smalltalk/smalltalk.asm && python3 ../tools/build_smalltalk.py > /dev/null; } &   # 2: Smalltalk, and then LIBRARY.IM for its card, which has half of the compiler in it.
 asm languages/pascal/pascal.asm &                                                                            # 3: the p-machine that runs the UCSD p-System
 python3 ../tools/lisp_strip.py languages/lisp/PRELUDE.LSP languages/lisp/PRELUDE.MIN > /dev/null             #    Lisp's library, without its comments
 asm languages/lisp/lisp.asm &                                                                                # 4
@@ -46,7 +46,7 @@ asm workshop/test/freerun2.asm &                                                
 asm workshop/test/freerun.asm &                                                                              # 31
 wait
 python3 ../tools/make_flash.py \
-    b8script.bin basic.bin - pascal.bin lisp.bin forth.bin prolog.bin - \
+    b8script.bin basic.bin smalltalk.bin pascal.bin lisp.bin forth.bin prolog.bin - \
     - z80.bin 6809.bin apple1.bin kim1.bin pdp8.bin pdp11.bin zx81.bin \
     zork.bin chip8.bin chess.bin reversi.bin - - - - \
     files.bin bench.bin edit.bin sheet.bin test.bin freerun3.bin freerun2.bin freerun.bin > /dev/null

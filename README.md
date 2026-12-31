@@ -26,6 +26,7 @@ Set the toggles, press reset, and it is another machine. Files live on an SD car
 |---|---|---|
 | 0 | **[B8Script](https://github.com/robbbates/B8Script)** | A tiny language in which every command is one character, with an editor. [More](docs/interpreter.md) |
 | 1 | **BASIC** | As Microsoft's BASICs of the 1970s, with decimals, strings and arrays, and 98 games from David Ahl's *BASIC Computer Games*. [More](docs/basic.md) |
+| 2 | **Smalltalk** | Everything is an object, and you can open and change all of it while it runs. Several programs at once, each in its window, and a small adventure that you build on while you play it. [More](docs/smalltalk.md) |
 | 3 | **UCSD Pascal** | The system of 1979, with its own editor and compiler. [More](docs/pascal.md) |
 | 4 | **Lisp** | Small enough to understand all of it. [More](docs/lisp.md) |
 | 5 | **Forth** | The standard of 2012: a language that you build out of your own words. With Tetris. [More](docs/forth.md) |
@@ -47,7 +48,7 @@ Set the toggles, press reset, and it is another machine. Files live on an SD car
 | 27 | **A spreadsheet** | Budgets and lists, with formulas as in Google Sheets, in CSV files. [More](docs/sheet.md) |
 | 28 to 31 | **Tests** | For the first time a new board is switched on. [More](docs/power-up.md) |
 
-The other 7 are free.
+The other 6 are free.
 
 ## How can 11 chips do that?
 

@@ -7,3 +7,4 @@
 banks/computers/cpm-disk/others/** -text
 # As the book has them: see its readme
 banks/languages/basic/ahl/*.BAS -text
+*.card binary

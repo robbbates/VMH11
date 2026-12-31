@@ -154,7 +154,7 @@ static void emit(int c) {
        MCR bit 0, /DTR   data to the card       MCR bit 3, /OUT2   select
        MCR bit 2, /OUT1  clock                  MSR bit 7, /DCD    data from the card
    The card takes a bit as the clock rises and changes its own as the clock falls. ---- */
-#define KEPT (26 << 16)                 /* sectors the model keeps: 832 MB, up to the end of the last folder */
+#define KEPT (27 << 16)                 /* sectors the model keeps: 864 MB, up to the end of the last folder */
 static struct {
     int there, in;                      /* a card is used at all; it is in the slot now */
     uint8_t *sec[KEPT];                 /* the sectors that hold something */

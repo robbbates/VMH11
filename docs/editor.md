@@ -2,20 +2,124 @@
 
 It opens a file from the SD card, shows it, and saves it again. It is for the programs of B8Script, BASIC and Lisp, and just as good for a letter. Set the ROM bank switches to 26 (+16, +8 and +2 on, the others off) and press reset. A list of files comes: choose one with the arrows, and press Enter. **Tab goes to the next [folder](sd-card.md#the-folders).**
 
+## The menus
+
+**Press Esc.** A row of names comes at the top, and under one of them its lines, each with the key that does the same:
+
+```
+ File  Edit  Search  Code  Keys
+      +----------------------------+
+      | U Undo                  ^Z |
+      | R Redo                  ^Y |
+      | X Cut                   ^X |
+      | C Copy                  ^C |
+      | V Paste                 ^V |
+      | K Mark                  ^K |
+      | A Mark all                 |
+      +----------------------------+
+```
+
+(On the screen the box is a dark one, without these lines.) Type the letter of a menu, and then the letter of a line: `Esc`, `E`, `X` cuts. Or go with the arrows, and press Enter. Esc again closes it. `^X` means Ctrl-X, and that does the same without the menu. So the menus teach the keys, and nobody has to learn them.
+
+| File | Edit | Search | Code | Keys |
+|---|---|---|---|---|
+| New text | Undo `^Z` | Find `^F` | Indent | Record or stop |
+| Open `^O` | Redo `^Y` | Replace `^R` | Less indent | Play `^P` |
+| Save `^S` | Cut `^X` | Go to line `^G` | Put before each line | Many times |
+| Save as `^A` | Copy `^C` | Other bracket `^E` | Take that away again | |
+| Put a file in here | Paste `^V` | Top `^T` | CAPITALS | |
+| Save the block | Mark `^K` | Bottom `^B` | small letters | |
+| | Mark all | | Keep the indent | |
+
 | Key | |
 |---|---|
 | Arrows, Home, End, PgUp, PgDn | Move. Home and End are the line's |
-| **Ctrl-T**, **Ctrl-B** | To the top of the text, to the bottom |
 | Enter, Backspace, Delete, Tab | As anywhere |
-| **Ctrl-S** | Save. A new text is asked for its name first |
-| **Ctrl-A** | Save as: under another name |
+| **Esc** | The menus. And out of a question, or out of the list |
+| **Ctrl-S**, **Ctrl-A** | Save. Save as: under another name. A new text is asked for its name first |
 | **Ctrl-O** | Open another, or a new text. If this one is not saved, it asks first |
+| **Ctrl-Z**, **Ctrl-Y** | Undo and redo, many steps |
+| **Ctrl-K** | Mark from here on |
+| **Ctrl-X**, **Ctrl-C** | Cut what is marked, or copy it. If nothing is marked, this line. Several, if you press it again |
+| **Ctrl-V** | Paste what was cut or copied: lines above this one, anything else at the cursor |
 | **Ctrl-F** | Find: type it, and Enter. Ctrl-F twice finds the next one. Capitals or not is the same |
-| **Ctrl-X**, **Ctrl-C** | Cut this line, or copy it. Several, if you press it again |
-| **Ctrl-V** | Put in what was cut or copied, above this line |
-| **Ctrl-Z** | Take back the last change. Ctrl-Z again: do it after all |
-| Esc | Out of a question, or out of the list |
+| **Ctrl-R** | Replace. Here capitals count |
+| **Ctrl-G** | Go to a line by its number |
+| **Ctrl-E** | To the other bracket |
+| **Ctrl-P** | Play the recorded keys |
+| **Ctrl-T**, **Ctrl-B** | To the top of the text, to the bottom |
 | Ctrl-L | Draw the screen anew |
+
+### Marking
+
+Press Ctrl-K where it should begin, and move the cursor to where it should end, with any key that moves. What lies between is dark, and the bottom line says how much it is. Then Ctrl-X cuts it, Ctrl-C copies it, Backspace or Delete takes it out, and Ctrl-R replaces only in it. The mark goes away by itself as soon as the text changes, or with Esc twice.
+
+A cut may hold 4,094 letters, some 100 lines. More is refused, and stays marked. Delete has no such limit.
+
+### Undo and redo
+
+Ctrl-Z takes back one step after the other, and Ctrl-Y does them again. A step is a stretch of typing up to an Enter or until you move, or **all that one command did**: a block cut, a Replace in a hundred places, or recorded keys played fifty times. As soon as you change something else, there is nothing more to do again.
+
+It remembers 4K of changes. When that is full the oldest steps go. If one command alone would be more than that, it asks before: **"Too much to undo later. Do it? (Y or N)"**. After N nothing has changed.
+
+After a RESET the text is there again, but the steps are not: there is nothing to undo.
+
+### Replace
+
+Ctrl-R asks what to look for, and then what to put there. Nothing for the second takes the word out. Then it goes from the top of the text to the bottom, or only through what is marked. At each place it shows the word dark, and asks:
+
+| | |
+|---|---|
+| Y | Replace this one |
+| N | Leave it, and go on |
+| A | Replace this one and all the rest |
+| Esc | Stop. What has been done stays, and one Ctrl-Z takes it back |
+
+**Capitals count here,** and in Find they do not. In B8Script `x` and `X` are two different variables, so to replace one must leave the other alone.
+
+What it has just put in is not looked at again: `a` to `aa` makes each `a` two, and ends.
+
+### For programs
+
+The menu **Code** works on the lines that are marked, or on the cursor's line if nothing is. The lines stay marked, so `Esc C I` twice indents twice. Empty lines are left alone.
+
+| | |
+|---|---|
+| Indent, Less indent | Two blanks more before each line, or two less |
+| Put before each line | It asks what. `REM ` makes remarks of a whole block in BASIC, `; ` in an assembler's source |
+| Take that away again | The same text goes, from each line that begins with it |
+| CAPITALS, small letters | A to Z in the block, and nothing else |
+| Keep the indent | A switch, and it is on at first: Enter begins the new line with the blanks of the one above. What is pasted has its own blanks, so it switches itself off while keys come faster than a hand types |
+
+**Ctrl-E** goes to the bracket that belongs to the one at the cursor, and Ctrl-E again goes back. If something is marked from there, the block grows with it.
+
+**Ctrl-G** asks for a line's number and goes there. In a file from BASIC's folder that is the number that the line begins with: 200 finds line 200, or the next one after it.
+
+### A part of a file
+
+**Save the block,** in File, writes what is marked to a file of its own. It asks for the name. The text that you are working on keeps its own name, and is as saved or not saved as it was.
+
+**Put a file in here** shows the list, and the file that you choose comes in at the cursor. One Ctrl-Z takes it out again.
+
+**What was cut or copied stays when you open another file.** So the short way to carry some lines from one program to another is: copy them, open the other, paste.
+
+### Record and play
+
+Something has to be done to forty lines, and no command does it? Do it once, and let the editor do the rest.
+
+1. `Esc K R`. The bottom line says that it records.
+2. Do it to one line, and end where the next one should begin.
+3. `Esc K R` again.
+4. **Ctrl-P** does it once more. `Esc K M` asks how many times, up to 255.
+
+An example: a remark after every `GOTO`. Record these: Ctrl-F, `GOTO`, Enter, End, ` : REM jump`. Then play it many times.
+
+- **It stops by itself** when a Find finds nothing more, or when the text is full. While it plays, Find does not begin at the top again. So say 255, and it does as many as there are. The bottom line then says "Not found".
+- **Esc stops it.** One Ctrl-Z takes back all that was played at once.
+- **It keeps the keys, and not what they did.** What you answer to a question is a key too. If Replace asks at three places while you record and at two when it plays, the third answer is typed into the text. Answer with `A`, or leave Replace out.
+- It holds 253 keys, and a command from a menu that has no key of its own counts as two. Then it stops recording and says so. RESET empties it.
+
+## Good to know
 
 - **The bottom line** says the file's name, if it is saved, and where you are. A message stands there until the next key.
 - **To run a program,** save it with its language's ending: `GAME.B8S`, `GAME.BAS`, `GAME.LSP`. It goes in that language's folder by itself. A name with any other ending stays in the folder where the text came from, or that the list showed when you began it. Then set the switches to that language, and load `GAME`. What you type of a name becomes capitals, because [the file manager](files.md) knows no others.
@@ -23,7 +127,7 @@ It opens a file from the SD card, shows it, and saves it again. It is for the pr
 - **A text may be 50,176 bytes long.** A longer file is refused, with its size. It is never cut off.
 - **A line longer than 79** goes on in the next row, with a dark `\` at the edge. Only the screen shows it so: nothing is put into the text.
 - **On a bracket,** the one that belongs to it is shown dark. If it is not on the screen, the bottom line says in which line it is.
-- **On the simulator page** the browser keeps some keys for itself. Alt with a letter is Ctrl there too: Alt-V puts a line in, and Alt-T goes to the top. Ctrl-V pastes what your computer holds.
+- **On the simulator page** the browser keeps some keys for itself. Alt with a letter is Ctrl there too: Alt-V pastes a line, and Alt-T goes to the top. Ctrl-V pastes what your computer holds.
 
 **The editor changes nothing that you did not.** No line end is made another, no tab becomes spaces, and nothing is added at the end. A new line ends as the line above it does. A byte that is no letter is shown dark: 1 as `A`, 2 as `B`, those from 127 to 159 as `?`.
 
@@ -98,29 +202,59 @@ RESET can come between any two steps, in the middle of a jump too. So the place 
 
 ### Taking back
 
-Any change is this: at one place, some bytes went out and others came in. Those that came are in the text, and those that went are kept, up to 4,096. Taking back does the same the other way round, and that is a change too: so Ctrl-Z again brings it back. Typing on makes the same change bigger, up to an Enter.
+Whatever changes the text writes into a log what it did. There are only three kinds of change, each of one letter: put in, taken out before the cursor, taken out after it. Letters of one kind that follow each other are one record: the kind and how many, the place, and the letters. Its first byte stands at its end once more, so the log can be read backwards too.
+
+| | |
+|---|---|
+| Ctrl-Z | goes back along the log to where the step began, and does the opposite of each record |
+| Ctrl-Y | goes forward along the same log, and does the same again |
+
+Neither of them changes the log: only the place in it moves. A new change is written at that place, and what lay ahead is gone. The log's 4K go round, so when it is full the oldest step makes room.
+
+While you type, a record stays open: a letter is put behind the others and counted, and that is all. The rest is written when something else comes. The first way of doing it worked out the whole record for each letter. It took 860 steps, and a letter that is pasted comes every 640: letters were lost. Now it is some 450.
+
+### Replacing
+
+The gap goes through the text with it. At each place the cursor is moved there, the old word goes out behind the gap and the new one comes in before it. The next place is looked for behind the gap. So what was put in is never found again, and nothing has to be reckoned when the new word is longer. Where a block ends is a place behind the gap too, and nothing there moves.
+
+A word is replaced letter by letter, and after each of them the text, the gap and the two sums are right. So a RESET in the middle of a long Replace leaves a text that is whole: some places changed, and others not.
+
+### Playing
+
+What is recorded is one byte for each key, as the editor sees it: an arrow is one byte too, and not the three that the terminal sends. A command that has no key is a 0 and its number. To play, those bytes are given to the same loop that works off typed ones. As a key is then always waiting, the screen is not drawn until all is done, and so playing is fast.
+
+In the log each step begins with a 0. While something plays, all steps but the first begin with a 1 instead. Ctrl-Z goes back until it comes to a 0, so it takes back all of them at once.
+
+### The menus
+
+A menu lies over the rows of the text, as one more thing to be laid out: the rows are worked out with the box in them, held against the copy, and only what is different is sent. To close it is just to draw the text.
 
 ## Sizes
 
-9,476 bytes of 16,384.
+14,475 bytes of 16,384.
 
 | | Bytes |
 |---|---|
-| Power-on, all the texts, and what comes back after a RESET | 1,320 |
-| What each key does | 856 |
-| Changing the text, and moving the gap | 638 |
-| Laying out a row, and rows up and down | 771 |
-| Ctrl-Z | 461 |
-| Cut, copy and put in | 412 |
-| Find | 297 |
-| Brackets | 295 |
-| Drawing | 1,280 |
-| The bottom line, and what is typed there | 710 |
-| Keys coming in | 343 |
-| The list, opening, saving, and what can go wrong | 1,641 |
-| The card: `sd.asm` | 452 |
+| All the texts, power-on, and what comes back after a RESET | 1,260 |
+| What each key does | 391 |
+| The menus | 1,077 |
+| Marking, and the plain keys | 830 |
+| Changing the text, and moving the gap | 679 |
+| Laying out a row, and rows up and down | 867 |
+| Undo and redo | 1,281 |
+| Cut, copy and paste | 476 |
+| Find | 340 |
+| Replace | 560 |
+| Code | 560 |
+| The other bracket, go to a line | 348 |
+| Record and play | 248 |
+| Drawing, and what is dark in it | 1,754 |
+| The bottom line, and what is typed there | 731 |
+| Keys coming in | 429 |
+| The list, opening, saving, and what can go wrong | 2,111 |
+| The card: `sd.asm` | 560 |
 
-**RAM:** 50,686 bytes for the text and its gap, which never closes below 510. 4K for what was cut and 4K for what Ctrl-Z can bring back. The rest is the screen's copy, the ring of keys, a sector and small things.
+**RAM:** 50,686 bytes for the text and its gap, which never closes below 510. 4K for what was cut and 4K for the log of changes. A page for the recorded keys. The rest is the screen's copy, the ring of keys, a sector and small things.
 
 ## Speed
 
@@ -129,13 +263,13 @@ On the fast model, so by the count of its steps at 7.3728 MHz. No board has done
 | | The text | With the screen |
 |---|---|---|
 | A letter at the end of a line | 0.1 ms | 21 ms |
-| A letter in the middle of a line | 0.1 ms | 30 ms |
-| An arrow | 0.1 ms | 20 ms |
-| Enter in the middle of the screen | 0.1 ms | 28 ms |
+| A letter in the middle of a line | 0.1 ms | 23 ms |
+| An arrow | 0.1 ms | 28 ms |
+| Enter in the middle of the screen | 0.2 ms | 28 ms |
 | Down at the bottom of the screen | 1.4 ms | 33 ms |
-| PgDn | 41 ms | 61 ms |
-| From the top of 50,000 bytes to the end | 239 ms | 293 ms |
-| To find a word at the end of 50,000 bytes | 532 ms | 591 ms |
+| PgDn | 41 ms | 60 ms |
+| From the top of 50,000 bytes to the end | 242 ms | 296 ms |
+| To find a word at the end of 50,000 bytes | 531 ms | 589 ms |
 
 "With the screen" is until the last byte has gone out. The row itself is there earlier, and the bottom line comes after it. Saving 50,000 bytes takes 3.6 seconds, and opening them 4.1, on a card that needs as long as the model's does.
 
@@ -149,8 +283,13 @@ Pasting keeps up with the line: 48,475 characters took 4.3 seconds, and the line
 |---|---|
 | `keys` | Random keys, `--keys` of them, and after each few: is the text the same, and does each screen show what drawing it all afresh would give? |
 | `edges` | An empty file, no line end at the end, lines of 79 to 1,000 characters, tabs, LF alone, bytes from `$80` up, a full buffer |
+| `marks`, `menus` | Blocks from any letter to any letter. Every line of every menu, by its letters and by the arrows |
+| `undo` | Everything taken back and done again, twice: the text and the cursor after each step, both ways |
+| `replace` | Every place that it asks about, all the answers, in a block and without one, too much for the log, the text full |
+| `code` | Each command for code, on 355 blocks. The other bracket, and to a line |
+| `record` | Keys recorded and played, once and many times: with questions in them, taken back, too many, and Esc in the middle |
 | `paste` | 50K at the line's full speed, with a terminal that minds RTS and one that does not. Typing while a file is saved and opened |
-| `files` | 13 sizes, lists of up to 255 files, no card, a full card, a file that is too big |
+| `files` | 13 sizes, lists of up to 255 files, no card, a full card, a file that is too big. A file put in, and a block saved |
 | `pull` | The card pulled out at 472 moments of saves and opens |
 | `reset` | RESET at 1,000 moments, 300 kinds of junk, 150 texts with one byte wrong, and other ROMs run in between |
 | `others` | What is saved here loads in B8Script, BASIC and Lisp, and what they save opens here |

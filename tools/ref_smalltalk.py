@@ -36,7 +36,10 @@ THE CODES
 import collections
 import os
 import sys
+import zlib
 
+import card as cardfile
+import copy
 import places
 
 # ---- RAM. Pages that are kept in the image
@@ -44,17 +47,28 @@ STKL, STKH, KIND, GLOL, GLOH, SUPER, CSEL, CPAG, CMETL, CMETP, SCR, CHARS, SELS 
 SELPAGES = 4                            # messages: 1,024 at the most. Two pages of RAM for each 256
 NAMES = SELS + 2 * SELPAGES             # where each chain of names begins: 128 low bytes, and then 128 high ones
 VARS = NAMES + 1                        # the variables that the compiler knows. The first few are always there
-ERRS = NAMES + 2                        # what the ROM says when something is wrong: two pages. Each text begins at an even place, and half of that is its number
-START = (NAMES + 4) * 256               # the names, the methods and all objects, from here
+ERRS = NAMES + 3                        # (it has to begin at an even page: from here to START the image that a user saves is not taken) What the ROM says when something is wrong: two pages. Each text begins at an even place, and half of that is its number
+SHORTS = (ERRS + 2) * 256              # the compiler's short instructions, which the assembler makes: see short.asm
+CARD = os.path.join(places.folder('smalltalk'), 'smalltalk.card')
+SHORT = open(CARD, 'rb').read() if os.path.exists(CARD) else b''
+START = 0x2600                          # the names, the methods and all objects, from here. It stays where it is when the short instructions grow, so that a saved image still fits
+assert SHORTS + len(SHORT) <= START, 'the short instructions are too long: START has to be further on, and then no image that somebody saved fits any more'
 END = 0xF000                            # the buffers are above
 LINE = 0xF700                           # a typed line's codes, if it has no block
 TRUE, FALSE = 0x04, 0x08                # objects in page 0, as nil is
 VERSION, FREE, NSEL, NGLO, BASE, BACK = 0x0E, 0x10, 0x12, 0x14, 0x16, 0x20      # and page 0 has what the ROM has to know of an image, and the end of a line
+ERU, METHOD, TEXTPOS, FITS, TEXTSUM = 0x18, 0x1A, 0x1B, 0x1E, 0x1F     # where the text of a mistake is; whose the method is that was found, and where its text is; see fits(); a sum of all texts
+INTERFACE = 3                           # add 1 if a primitive changes, or a cell or a place in page 0 that the library looks at: no image that somebody saved fits then
 DEEP = 128                              # words on the stack, until the older ones go to memory. (A method can put some 120 more there, for #(1 2 ..))
 STAYS = 48                              #   and at least so many go
 LONGEST = 247                           # bytes of codes in a method: so that every jump and every place in it is one byte, and so is the size of what it lies in
+SLICE = 64                              # turns of loops until another process may go on
+MANY, KEYED = 0x25, 0x26                # in page 0. 1: there are several processes. And the last key that came is not looked at yet: 3 and 15 are Ctrl-C and Ctrl-O, 1 is any other
 LINEBLOCK = 0x40                        # a block of a typed line: it takes its codes with it, for the line is gone soon
 MAXINT = 16383
+LATE = 768                              # A message with a number below 256 is sent 52 steps faster. So those that are first met in these classes, where that does not count,
+SELDOM = ('Class', 'Editor', 'File', 'System', 'Process', 'Scheduler')     #   have the last numbers, from LATE on. That leaves some 60 of the fast ones for who writes a program
+EARLY = ('new:', 'name')                #   (but not these two of them)
 
 
 def odd(n):
@@ -77,7 +91,7 @@ SPECIAL = ['+', '-', '*', '//', '\\\\', '<', '>', '<=', '>=', '=', '~=', '==', '
            'size', 'value', 'isNil', 'notNil', 'not', 'new', 'at:put:', 'value:value:']                 #   number n of them has the code SPEC + n
 SPECNAMES = 'ADD SUB MUL DIV MOD LT GT LE GE EQ NE ID AT VALUE1 SIZE VALUE0 ISNIL NOTNIL NOT NEW ATPUT VALUE2'.split()
 INLINE = ['ifTrue:', 'ifFalse:', 'and:', 'or:', 'timesRepeat:', 'to:do:', 'whileTrue:', 'whileFalse:']  # and those that are written out as jumps
-KNOWN = ['doesNotUnderstand:', 'print']                                                                 # and that the ROM sends by itself
+KNOWN = ['doesNotUnderstand:', 'print', 'stopped:', 'start', 'asInteger', 'negated', 'turn', 'run', 'ended']                                                                 # and that the ROM sends by itself
 MESSAGES = SPECIAL + INLINE + KNOWN                                                                     # these are numbers 1, 2, 3 ... in every image
 COMPARE = ['LT', 'GT', 'LE', 'GE', 'EQ', 'NE', 'ID']                                                    # a comparison and its jump: JNLT and so on.
 #   JF and a distance stand behind it. If the two are no whole numbers, the message is sent, and JF looks at the answer
@@ -107,7 +121,7 @@ def operands(n):
 
 
 # ---- What the ROM says. A name for the source, and the text. They are in the image, so they cost the ROM nothing
-ERRORS = [('HELLO', 'VMH11 Smalltalk'), ('NUMBER', 'a number is wanted'), ('BIG', 'too big a number'), ('DIV0', 'division by zero'), ('BOOL', 'true or false is wanted'),
+ERRORS = [('HELLO', 'VMH11 Smalltalk'), ('NUMBER', 'a number is wanted'), ('DIV0', 'division by zero'), ('BOOL', 'true or false is wanted'),
           ('PLACE', 'no such place'), ('COUNT', 'wrong number of arguments for a block'), ('ENDED', 'its method has ended'), ('DEEP', 'too deep'),
           ('MEMORY', 'memory is full, or in pieces that are too small'), ('STOPPED', 'stopped'), ('TEXT', 'a text is wanted'),
           ('READ', 'cannot read this'), ('UNKNOWN', 'unknown name'), ('GIVE', 'this cannot be given a value'), ('LONG', 'too long. Make two methods of it'),
@@ -116,13 +130,23 @@ TEXTS = dict(ERRORS)
 
 
 class Stop(Exception):
-    """An error, with what the prompt says."""
+    """An error, with what the prompt says. at: where that text is in memory, and what it is in as an object, or 0"""
+    at = 0, 0
+
+
+class Prompt(Exception):
+    """Back to the prompt"""
+
+
+class Load(Exception):
+    """Memory is what is in this file"""
 
 
 class Mistake(Stop):
     """One that the compiler found."""
     def __init__(self, name):
         super().__init__(TEXTS[name])
+        self.at = ERRS * 256 + 2 * errorplaces()[name], 0
 
 
 # ============================================================
@@ -171,11 +195,9 @@ def tokens(text):
             j = i
             while at(j) in DIGITS:
                 j += 1
-            if int(text[i:j]) > MAXINT:
-                raise Mistake('BIG')
             if at(j) == '.' and at(j + 1) in DIGITS:
                 raise Mistake('FRACTION')
-            out.append(('int', int(text[i:j]))); i = j
+            out.append(('int', int(text[i:j])) if int(text[i:j]) <= MAXINT else ('big', text[i:j])); i = j
         elif c == "'":
             s, i = '', i + 1
             while at(i) != "'" or at(i + 1) == "'":
@@ -280,9 +302,10 @@ class Reader:
     def expr(self):
         if self.kind() == 'set':
             return ('set', self.next()[1], self.expr())
-        e = self.keyword(self.term())
+        number = 'big' in (self.kind(), self.isop('-') and self.t[self.i + 1][0])
+        first = self.term(); e = self.keyword(first)
         if self.kind() == ';':
-            if e[0] != 'send' or self.written_out(e):
+            if e[0] != 'send' or self.written_out(e) or number and e is first:      # (a long number is sent asInteger, but nobody has written that)
                 raise Mistake('READ')
             rest = []
             while self.kind() == ';':
@@ -340,8 +363,8 @@ class Reader:
             return (kind, v)
         if kind == 'arr':
             return self.array()
-        if (kind, v) == ('op', '-'):
-            return ('int', -self.take('int'))
+        if kind == 'big' or (kind, v) == ('op', '-'):
+            return self.number(kind, v)
         if kind == '(':
             e = self.expr(); self.take(')')
             return e
@@ -363,6 +386,13 @@ class Reader:
             return ('prim', n, args)
         raise Mistake('READ')
 
+    def number(self, kind, v):
+        """One with a -, or one that is too big for a value: that is a name, which is sent asInteger when the program runs"""
+        if kind != 'big' and self.kind() != 'big':
+            return ('int', -self.take('int'))
+        e = ('send', ('sym', v if kind == 'big' else self.next()[1]), 'asInteger', [])
+        return e if kind == 'big' else ('send', e, 'negated', [])
+
     def array(self):
         out = []
         while self.kind() != ')':
@@ -371,8 +401,8 @@ class Reader:
                 out.append((kind, v))
             elif kind in ('arr', '('):
                 out.append(self.array())
-            elif (kind, v) == ('op', '-'):
-                out.append(('int', -self.take('int')))
+            elif kind == 'big' or (kind, v) == ('op', '-'):
+                out.append(self.number(kind, v))
             elif kind in ('name', 'key', 'op'):
                 out.append(('var', v) if v in ('nil', 'true', 'false') else ('sym', v))
             else:
@@ -438,7 +468,9 @@ class Compiler:
 
     # ---- 1. Which variable does each name mean, and which does a block share with what is around it? The tree comes back with Var, ivar numbers
     #         and globals in place of the names. In the order of the text, for that is how the shared ones are counted
-    def meant(self, name, scope):
+    def meant(self, name, scope, given=False):
+        """given: it is given a value here. In a typed line a new name with a small letter is made then, as a global. The number behind the name d is that of
+        the message d, so the global's name is D and a blank behind it, which no text can have"""
         for names in reversed(scope):
             if name in names:
                 return names[name]
@@ -446,6 +478,11 @@ class Compiler:
             return ('global', name)
         if name in self.ivars:
             return ('field', self.ivars.index(name))
+        own = name[0].upper() + name[1:] + ' '
+        if self.line and given:
+            self.given.add(own)
+        if self.line and (own in self.im.symbols or own in self.given):
+            return ('global', own)
         raise Mistake('UNKNOWN')
 
     def use(self, v, fn):
@@ -475,7 +512,7 @@ class Compiler:
         if k == 'set':
             if e[1] in CONST + ('self', 'super'):
                 raise Mistake('GIVE')
-            v = self.meant(e[1], scope)
+            v = self.meant(e[1], scope, True)
             if isinstance(v, Var) and v in v.fn.args:
                 raise Mistake('GIVE')
             e = again(e[2])
@@ -809,6 +846,7 @@ class Compiler:
     def compile(self, cls, m, value=False):
         """A method's codes. cls: its class's number. value: it is a typed line, and answers its last statement"""
         self.cls, self.ivars, self.code, self.line = cls, self.im.allvars(cls), [], value
+        self.given = set()                              # what this line makes
         fn = Fn(None, m.args)
         temps = [Var(t, fn) for t in m.temps]
         body = [self.look(s, fn, [{v.name: v for v in fn.args}, {v.name: v for v in temps}]) for s in m.body]
@@ -833,8 +871,10 @@ class Image:
         self.selectors, self.symbols, self.globals = {}, {}, {}
         self.used, self.count = collections.Counter(), collections.Counter()
         self.lengths = []
-        self.keeptext = False           # note where a method's text is on the card? Not yet: step 4
-        self.text = 0
+        self.texts = []                 # [(a method of the library, its text)], and all that as it goes on the card, behind the image
+        self.textfile, self.card = b'', None
+        self.late, self.lates = False, 0
+        self.asleep = {}                # the stacks of processes that stand still: {the address of the part of the stack that it is in the ROM: all that Machine has of it}
         self.comp = Compiler(self)
 
     def take(self, n, what):
@@ -853,6 +893,21 @@ class Image:
         self.w(BASE, self.free)
         self.sealed = True
         self.finish_classes()
+        for name, cls in (('Smalltalk', 'System'), ('Processor', 'Scheduler'), ('Transcript', 'Terminal')):      # each the one object of its class
+            n = len(self.allvars(self.globals[cls]))
+            o = self.take(2 + 2 * n, 'classes'); self.header(o, cls, n); self.setglobal(self.globals[name], o)
+
+    def placetexts(self):
+        """The methods' texts go on the card in the same file, from its next sector on. Each ends at a line with | alone. A method knows the sector, the byte in it,
+        and whether it has a text: 2 in this file, 6 in CHANGES.ST. (Bit 0 is the place's ninth bit)"""
+        first, data = self.free + 511 >> 9, bytearray()
+        for at, text in self.texts:
+            self.mem[at + 3:at + 6] = bytes((first + (len(data) >> 9), len(data) & 255, len(data) >> 8 & 1 | 2))
+            lines = [(line[1:] if line[:1] == '\t' else line).replace('\t', '    ') for line in text.strip('\n').split('\n')]
+            assert not any(line[:1] in ('|', ']') for line in lines[1:]), text
+            data += '\r\n'.join(lines + ['|', '']).encode('latin1')
+        self.textfile = bytes(first * 512 - self.free) + bytes(data)
+        self.mem[TEXTSUM] = zlib.crc32(data) & 255                  # (so a saved image can tell whether the library on the card is still its own)
 
     def room(self, n):
         """n bytes, all 0. The free memory that is given out is one run, from free to end. If it is too short the next one is looked for"""
@@ -879,6 +934,38 @@ class Image:
         self.mem[at:at + n] = bytes(n); self.unknown[at:at + n] = bytes(n)
         return at
 
+    def ready(self):
+        """For saving: all that is free becomes small dead objects, no mark is left, and what lies behind the last thing in use is one run"""
+        for at in range(self.free, self.end, 2):
+            self.mem[at], self.mem[at + 1] = 1, 0
+        at = self.end                                   # (what has a mark still from the last time loses it)
+        while at < END:
+            if self.mem[at] and self.mem[at + 1] & 1:
+                self.mem[at + 1] &= 0xFE
+            at += self.piece(at)
+        self.collect()
+        at = last = self.r(BASE)
+        while at < END:
+            n = self.piece(at)
+            if self.mem[at + 1] & 1:
+                if self.mem[at]:
+                    self.mem[at + 1] &= 0xFE
+                last = at + n
+            else:
+                self.mem[at:at + n] = b'\1\0' * (n // 2); self.unknown[at:at + n] = bytes(n)
+            at += n
+        self.free, self.end, self.top = last, END, END
+        self.w(FREE, last)
+
+    def wake(self, f):
+        """What <51> made ready is in this file. The compiler's part and the errors' texts stay"""
+        self.__dict__.update(copy.deepcopy(self.card.saved[f]))
+        data = b''.join(self.card.get((cardfile.FOLDERS['ST'] << 16) + 256 * f + n) for n in range(128))
+        self.free = data[FREE] | data[FREE + 1] << 8; data = data[:self.free]
+        self.end, self.top, self.machine = END, self.free, None
+        self.mem[:ERRS * 256], self.mem[START:self.free] = data[:ERRS * 256], data[START:]
+        self.unknown = bytearray(len(self.mem))
+
     def piece(self, at):
         """How many bytes the piece of memory at this address has"""
         s = self.mem[at + 1] & 0xFE
@@ -892,6 +979,12 @@ class Image:
         todo = [self.getglobal(g) for g in range(256)]
         if m:
             todo += [m.V] + [v for v in m.st if isinstance(v, int)] + [c[0] for c in m.chunks]
+        p = self.getglobal(self.globals['Processor'])
+        while p:                                        # the processes hang together by their second fields, and the first is a stack
+            p = self.r(p + 4)
+            if p and self.r(p + 2):
+                st, _, _, _, chunks = self.asleep[self.r(p + 2)]
+                todo += [v for v in st if isinstance(v, int)] + [c[0] for c in chunks]
         while todo:
             v = todo.pop()
             if v & 1 or mem[v + 1] & 1:
@@ -935,8 +1028,11 @@ class Image:
     def number(self, s, table, cell):
         if s not in table:
             at = self.symbol(s)
-            table[s] = len(table) + 1
-            self.w(at - 2, table[s]); self.w(cell, len(table) + 1)
+            if self.late and cell == NSEL and s not in EARLY:
+                self.lates += 1; table[s] = LATE + self.lates - 1
+            else:
+                table[s] = self.r(cell) or 1; self.w(cell, table[s] + 1)
+            self.w(at - 2, table[s])
         return table[s]
 
     def selector(self, s):
@@ -991,8 +1087,9 @@ class Image:
         self.lengths.append((len(code), self.names[c] + '>>' + m.selector, len(text)))
         head = SELS + 2 * (s >> 8) << 8 | s & 255
         self.mem[at], self.mem[at + 1], self.mem[at + 2] = c, self.mem[head], self.mem[head + 256]
-        if self.keeptext:
-            self.mem[at + 3:at + 6] = self.text.to_bytes(3, 'little'); self.text += len(text) + 1
+        self.mem[at + 3:at + 6] = self.mem[TEXTPOS:TEXTPOS + 3]
+        if not self.sealed:
+            self.texts.append((at, text))
         self.mem[at + 6:at + 6 + len(code)] = code
         self.mem[head], self.mem[head + 256] = at & 255, at >> 8
         return at
@@ -1003,6 +1100,8 @@ class Image:
         for x in items:                                 # (names first: a class can be the class of its own parts)
             if x[0] == 'class':
                 self.klass(*x[1:])
+        for name in ('Smalltalk', 'Trap', 'Processor', 'Transcript'):
+            self.globl(name)
         for at in self.symbols.values():
             mem[at] = self.globals['Symbol']
         for s in MESSAGES:
@@ -1012,8 +1111,10 @@ class Image:
             self.header(a, c, 0)
         for i in range(0, 256, 2):
             mem[CHARS * 256 + i] = self.globals['Char']
-        mem[VERSION] = version()
-        mem[BACK:BACK + 4] = bytes((CODE['SEND0:0'], self.selectors['print'], CODE['HALT'], CODE['UNSPILL']))   # where a typed line goes back to, and a method whose caller is in memory
+        mem[SHORTS:SHORTS + len(SHORT)] = SHORT
+        self.w(VERSION, zlib.crc32(SHORT) & 0xFFFF)     # (as tools/asm.py works CARDSUM out)
+        mem[FITS] = fits()
+        mem[BACK:BACK + 5] = bytes((CODE['SEND0:0'], self.selectors['print'], CODE['HALT'], CODE['UNSPILL'], CODE['RS:0']))   # where a typed line goes back to, a method whose caller is in memory, and turn
         at = VARS * 256                                 # the names that are always there: size, number, slot, whose, and the name
         for name, no, slot, fn in ENTRIES:
             mem[at:at + 4 + len(name)] = bytes((4 + len(name), no, slot, fn)) + name.encode(); at += 4 + len(name)
@@ -1031,6 +1132,7 @@ class Image:
                     self.klass(*x[1:])
         for x in items:
             if x[0] == 'method':
+                self.late = x[1] in SELDOM
                 try:
                     self.method(self.globals[x[1]], x[2])
                 except Stop as e:
@@ -1039,7 +1141,8 @@ class Image:
     def file(self):
         """The image as it goes on the card"""
         self.w(FREE, self.free)
-        return bytes(self.mem[:self.free])
+        self.placetexts()
+        return bytes(self.mem[:self.free]) + self.textfile
 
 
 # The compiler's page VARS begins with these. The slot of nil, true and false is their place in the row of codes; self's and an argument's have
@@ -1049,8 +1152,8 @@ ENTRIES = [('nil', 255, ROW.index('NIL'), 255), ('true', 255, ROW.index('TRUE'),
 
 
 def errorplaces():
-    """{an error's name: its number}"""
-    out, at = {}, 0
+    """{an error's name: its number}. The first two bytes are nobody's: the checksum behind a saved image's sector goes there"""
+    out, at = {}, 2
     for name, text in ERRORS:
         out[name] = at >> 1; at += len(text) + 2 & ~1
     assert at <= 512, at
@@ -1058,12 +1161,23 @@ def errorplaces():
 
 
 def version():
-    """A byte that is another one for every change of the codes, so that a ROM and an image that do not fit each other are found out"""
+    """A byte that is another one for every change of the codes and the errors. The short instructions begin with it, and the sum over them is what the ROM looks at:
+    so it finds an image that does not fit it, whether the codes are others or a routine of the ROM lies somewhere else"""
     h = 0
     for i, n in enumerate(CODES + MESSAGES + [e[1] for e in ERRORS]):
-        for c in (n or '-') + str(START):
+        for c in n or '-':
             h = (h * 5 + ord(c) + i) % 251
     return h
+
+
+def fits():
+    """A byte that is another one if an image that somebody saved does not go with this ROM any more: other codes, other first messages, another place in memory.
+    It is 128 at least, which no character of a text is: so a text that somebody loads is never taken for an image"""
+    h = INTERFACE
+    for i, n in enumerate(CODES + MESSAGES + [str(START)]):
+        for c in n or '-':
+            h = (h * 7 + ord(c) + i) % 251
+    return h | 128
 
 
 # ============================================================
@@ -1073,10 +1187,13 @@ class Machine:
     """Runs the codes on an image, and counts"""
     def __init__(self, image):
         self.im, self.mem = image, image.mem
-        image.machine, self.bot, self.chunks = self, 0, []              # bot: how many words of the stack are in memory
+        image.machine, self.bot, self.chunks = self, 2, []              # bot: how many words of the stack are in memory. (It begins at word 2: frame 0 is no frame)
         self.n, self.codes = collections.Counter(), collections.Counter()
         self.out, self.st, self.fp, self.ip, self.V = [], [], 0, 0, 0
+        self.chance = 1234                              # (in the ROM it also counts while it waits for a key. The tests type at once)
         self.cache = {}
+        self.tick, self.typed, self.kbuf = 0, [], []                    # as the ROM's cell TICK. typed: keys that will come while something runs, and kbuf those that have
+        self.trouble, self.keys = 1, []                                 # trouble: 0 if nil is to be told of mistakes. keys: that will be pressed
         self.table = [(n.partition(':')[0], int(n.partition(':')[2]) if ':' in n else None, n) if n else None for n in CODES]
 
     def r(self, a):
@@ -1135,7 +1252,7 @@ class Machine:
         self.ip = at + 1
         self.st += [0] * self.mem[at]
         self.n['calls'] += 1; self.n['deepest'] = max(self.n['deepest'], len(self.st))
-        if len(self.st) - self.bot >= DEEP:
+        if len(self.st) - self.bot >= DEEP and not self.trouble:
             self.spill()
 
     def spill(self):
@@ -1199,7 +1316,139 @@ class Machine:
             e = self.r(e + 2)
         return e
 
-    def run(self, limit=10 ** 8):
+    def run(self):
+        """Until the line is done. A mistake: nil gets the message stopped: with its text, or with nil if it is one of the ROM's own"""
+        while True:
+            try:
+                return self.steps()
+            except Prompt:
+                if not self.mem[MANY]:
+                    raise
+                self.ended()
+            except Stop as e:
+                if self.trouble:
+                    raise
+                self.trouble = 1
+                self.w(ERU, e.at[0]); self.st.append(0); self.V = e.at[1]
+                self.send('stopped:', 1)
+
+    def line(self, text):
+        """A typed line is run as a method of nil's without a name. Its codes lie in a page of their own"""
+        tree = Reader(text).line()
+        if tokens(text) == [('end', '')]:
+            raise Prompt
+        code = self.im.comp.compile(self.im.globals['UndefinedObject'], tree, True)
+        self.mem[LINE:LINE + len(code)] = code
+        self.st.append(0); self.enter(LINE)
+
+    # ---- several processes
+    def frame(self):
+        """As if V got a message without arguments here"""
+        self.st += [self.V, ('ip', self.ip), ('fp', self.fp)]; self.fp = len(self.st) - 2
+
+    def look(self):
+        """What the ROM does at the end of every so many turns of loops"""
+        if self.typed:
+            k = self.typed.pop(0)
+            if k not in (3, 15): self.kbuf.append(k)
+            self.mem[KEYED] = k if k in (3, 15) else self.mem[KEYED] or 1
+        if self.mem[MANY]:
+            self.tick = SLICE
+            if not self.trouble:
+                self.frame(); self.ip = BACK + 4
+                self.V = self.im.getglobal(self.im.globals['Processor']); self.send('turn', 0)
+
+    def fresh(self, message):
+        """V gets a message, and nothing else is under way"""
+        self.st, self.fp, self.ip, self.bot, self.chunks = [0, 0], 0, BACK + 2, 2, []
+        self.send(message, 0)
+
+    def ended(self):
+        self.trouble = 0
+        self.im.setglobal(self.im.globals['Trap'], 0)
+        self.V = self.im.getglobal(self.im.globals['Processor']); self.fresh('ended')
+
+    def goon(self, old, new):
+        """<50>: old stands still from here on, and new goes on"""
+        im = self.im
+        self.trouble = 0
+        self.st += [old]; self.V = new; self.frame()
+        if old:
+            n = len(self.st) - self.bot
+            at = im.room(8 + 2 * n)
+            self.mem[at], self.mem[at + 1] = im.globals['Block'], 6 + 2 * n
+            self.w(at + 4, self.chunks[-1][0] if self.chunks else 0)
+            im.unknown[at + 2:at + 4] = b'\1\1'; im.unknown[at + 6:at + 8 + 2 * n] = b'\1' * (2 + 2 * n)
+            im.asleep[at] = self.st, self.fp, self.ip, self.bot, self.chunks
+            self.w(old + 2, at)
+        at = self.r(new + 2)
+        self.w(new + 2, 0)
+        if not at:
+            return self.fresh('run')
+        self.st, self.fp, self.ip, self.bot, self.chunks = im.asleep.pop(at)
+        self.leave(1)
+
+    def word(self, i):
+        """What the ROM has in its stack at i: that goes round, and has 256 words"""
+        k = len(self.st) - 1 - (len(self.st) - 1 - i) % 256
+        v = self.st[k] if k >= 0 else 0
+        if isinstance(v, int):
+            return v
+        if v[0] == 'fp':
+            return v[1] & 255
+        return BACK + 2 if self.chunks and self.chunks[-1][2] == k else v[1] - 1
+
+    def peek(self, page, i):
+        if page in (STKL, STKH):
+            return self.word(i) >> 8 * (page == STKH) & 255
+        if page == 254:
+            return {11: self.fp & 255, 17: self.tick, 111: self.trouble, 31: len(self.kbuf)}.get(i, 0)     # (31 and 30 are alike if no key is waiting)
+        return self.mem[page << 8 | i]
+
+    def who(self, at):
+        """The name of the message whose method has this address in it, or 0"""
+        im, best = self.im, (0, 0)
+        for s in sorted(im.selectors.values()):
+            head = SELS + 2 * (s >> 8) << 8 | s & 255
+            m = self.mem[head] | self.mem[head + 256] << 8
+            while m:
+                if m <= at:
+                    best = max(best, (m, s))
+                m = self.r(m + 1)
+        m, s = best
+        base = self.r(BASE)
+        if at >= base and (m < base or at - m > self.mem[m - 1]):
+            return 0
+        self.mem[METHOD] = self.mem[m]
+        return im.symbols[next(k for k, v in im.selectors.items() if v == s)]
+
+    def sector(self, where, f, n, how):
+        """A sector of a file in the folder ST, there or back"""
+        card, number = self.im.card, (cardfile.FOLDERS['ST'] << 16) + 256 * f + n
+        if where & 1:
+            at = (where >> 1 & 255) << 8
+        else:
+            self.bytes(where)
+            at = self.data(where)
+        if how == 7 and where & 1 and not at:           # it is being saved. What Python knows of it goes along
+            self.im.saved = {k: copy.deepcopy(v) for k, v in vars(self.im).items() if k not in ('machine', 'card', 'mem', 'unknown', 'comp', 'saved')}
+            card.saved = {**getattr(card, 'saved', {}), f: self.im.saved}
+        if how == 7:
+            card.put(number, bytes(self.mem[at:at + 512]))
+        else:
+            self.mem[at:at + 514] = card.get(number) + self.checksum(card.get(number))
+
+    @staticmethod
+    def checksum(data):
+        """The two bytes that a card sends behind a sector"""
+        c = 0
+        for b in data:
+            c ^= b << 8
+            for _ in range(8):
+                c = (c << 1 ^ 0x1021 if c & 0x8000 else c << 1) & 0xFFFF
+        return bytes((c >> 8, c & 255))
+
+    def steps(self, limit=10 ** 8):
         mem, spec = self.mem, dict(zip(SPECNAMES, SPECIAL))
         for _ in range(limit):
             b = mem[self.ip]; at = self.ip
@@ -1260,14 +1509,16 @@ class Machine:
                 o = self.V; self.V = st.pop(); self.w(o + 2 + 2 * mem[at + 1], self.V)
             elif base in ('ADD', 'SUB', 'MUL', 'DIV', 'MOD', 'LT', 'GT', 'LE', 'GE', 'EQ', 'NE', 'ID'):
                 a, v = st[-1], self.V
-                if a & v & 1 or base == 'ID':
-                    st.pop(); self.V = self.arith(base, a, v)
-                else:
+                r = self.arith(base, a, v) if a & v & 1 or base == 'ID' else None
+                if r is not None:
+                    st.pop(); self.V = r
+                else:                                   # no numbers, or an answer that is too big: the library does it
                     self.send(spec[base], 1)
             elif base in ('ADDB', 'SUBB'):
                 v = mem[at + 1] | 1
-                if self.V & 1:
-                    self.V = self.arith(base[:3], self.V, v)
+                r = self.arith(base[:3], self.V, v) if self.V & 1 else None
+                if r is not None:
+                    self.V = r
                 else:
                     st.append(self.V); self.V = v; self.send('+' if base == 'ADDB' else '-', 1)
             elif w == 'JN' and x in COMPARE:
@@ -1292,6 +1543,9 @@ class Machine:
                         self.V = 0
             elif base == 'BACK':
                 self.ip = at + mem[at + 1] - 256
+                self.tick = self.tick - 1 & 255
+                if not self.tick:
+                    self.look()
             elif base == 'SENDX':
                 self.send(mem[at + 2] << 8 | mem[at + 3], mem[at + 1])
             elif base[:4] == 'SEND':
@@ -1361,7 +1615,9 @@ class Machine:
                     f = st[f + 1][1]
                 self.fp = home; self.leave(mem[at + 1])
             elif base == 'HALT':
-                return self.V
+                if not self.mem[MANY]:
+                    return self.V
+                self.ended()
         raise Mistake('STOPPED')
 
     def get(self, a, i):
@@ -1385,9 +1641,7 @@ class Machine:
             raise Mistake('DIV0')
         if op in ('ADD', 'SUB', 'MUL', 'DIV', 'MOD'):
             r = a + v if op == 'ADD' else a - v if op == 'SUB' else a * v if op == 'MUL' else a // v if op == 'DIV' else a % v
-            if not -MAXINT - 1 <= r <= MAXINT:
-                raise Mistake('BIG')
-            return odd(r)
+            return odd(r) if -MAXINT - 1 <= r <= MAXINT else None
         return self.boolean({'LT': a < v, 'GT': a > v, 'LE': a <= v, 'GE': a >= v, 'EQ': same, 'NE': not same, 'ID': same}[op])
 
     def bytes(self, o):
@@ -1405,8 +1659,8 @@ class Machine:
         o = self.make(self.im.globals['String'], len(s)); d = self.data(o); self.mem[d:d + len(s)] = s
         return o
 
-    TAKES = {3: 1, 4: 1, 5: 2, 6: 3, 7: 2, 8: 2, 9: 3, 10: 2, 11: 1, 12: 2, 13: 1, 14: 3, 18: 2, 21: 1, 22: 1, 23: 2, 26: 2, 27: 2, 28: 2, 29: 1, 30: 1,
-             39: 2, 40: 2, 41: 2, 42: 2, 43: 1, 44: 1, 46: 1, 53: 4, 60: 0, 61: 1, 2: 1}
+    TAKES = {59: 5, 62: 3, 3: 1, 4: 1, 5: 2, 6: 3, 7: 2, 8: 2, 9: 3, 10: 2, 11: 1, 12: 2, 13: 1, 14: 3, 18: 2, 21: 1, 22: 1, 23: 2, 26: 2, 27: 2, 28: 2, 29: 1, 30: 1,
+             39: 2, 40: 2, 41: 2, 42: 2, 43: 1, 44: 1, 46: 1, 47: 2, 48: 3, 49: 4, 50: 2, 51: 0, 58: 1, 52: 0, 53: 4, 54: 0, 55: 2, 56: 1, 57: 1, 60: 0, 61: 1, 2: 1}
 
     def prim(self, p):
         """The primitives. The last argument is V, and the ones before it are on the stack"""
@@ -1418,6 +1672,12 @@ class Machine:
         if n > 1:
             del st[len(st) - (n - 1):]
         x, y, z = (args + [0, 0])[:3]
+        if p == 50:                                     # one process stands still, and another goes on
+            if len(st) + 1 - self.bot >= 100:
+                st.append(x); self.spill(); st.pop()
+            return self.goon(x, y)
+        if p == 58:                                     # a text, run like a line that was typed
+            return self.line(self.text(x).decode('latin1'))
 
         def number(v):
             if not v & 1:
@@ -1434,17 +1694,18 @@ class Machine:
                 raise Mistake('PLACE')
             v = self.get(x, signed(y)) if p == 5 else (self.put(x, signed(y), z), z)[1]
         elif p == 7:                                    # class, #name: does it understand it?
-            s = im.selector(im.name_at(y))
-            v = self.boolean(self.lookup(self.r(x + 6) >> 1, s, True))
+            name = im.name_at(y)                        # (no message begins with a capital: that is the name of a global)
+            m = 0 if 'A' <= name[:1] <= 'Z' else self.lookup(self.r(x + 6) >> 1, im.selector(name), True)
+            v = self.boolean(m)
+            if m:
+                self.mem[METHOD] = self.mem[m]; self.mem[TEXTPOS:TEXTPOS + 3] = self.mem[m + 3:m + 6]
         elif p in (8, 9):                               # send it
-            s = im.r(y - 2)
+            s = im.selector(im.name_at(y))
             st.append(x)
             if p == 9:
                 self.V = z
             else:
                 self.V = st.pop()
-            if not s:
-                s = im.selector(im.name_at(y))
             return self.send(s, p - 8)
         elif p == 10:                                   # class, count: a new object
             if number(y) < 0:
@@ -1453,7 +1714,8 @@ class Machine:
         elif p == 11:                                   # send a character to the screen, by its number
             self.out.append(chr(number(x) & 255)); v = x
         elif p == 12:                                   # an error
-            raise Stop(self.text(y).decode('latin1'))
+            e = Stop(self.text(y).decode('latin1')); e.at = self.data(y), y
+            raise e
         elif p == 13:                                   # the class with this number
             v = im.getglobal(x >> 1 & 255)
         elif p == 14:                                   # the class's object, its name, the class above: enter it. Its number is in the object
@@ -1509,6 +1771,41 @@ class Machine:
             self.out.append(self.text(x).decode('latin1')); v = x
         elif p == 46:                                   # a copy of a text, as a String
             v = self.string(self.bytes(x))
+        elif p == 47:                                   # a byte of RAM
+            v = odd(self.peek(x >> 1 & 255, y >> 1 & 255))
+        elif p == 48:                                   # and putting one there
+            if x >> 1 & 255 == 254:
+                assert y >> 1 & 255 in (111, 17)
+                if y >> 1 & 255 == 17:
+                    self.tick = z >> 1 & 255
+                else:
+                    self.trouble = z >> 1 & 255
+            else:
+                self.mem[(x >> 1 & 255) << 8 | y >> 1 & 255] = z >> 1 & 255
+            v = x
+        elif p == 59:                                   # a, i, b, j, n: n bytes of the text a, from i on, go into b, from j on
+            i, j, n = y >> 1, args[3] >> 1, args[4] >> 1
+            assert self.isbytes(x) and self.isbytes(z) and i + n <= self.size(x) and j + n <= self.size(z), 'the library copies too much'
+            a, b = self.data(x), self.data(z)
+            self.mem[b + j:b + j + n] = self.mem[a + i:a + i + n]; v = x
+        elif p == 62:                                   # a, i, c: where is the next byte c in a, from i on? None: how many bytes a has
+            i = self.bytes(x).find(z >> 1 & 255, y >> 1)
+            v = odd(i if i >= 0 else self.size(x))
+        elif p == 49:                                   # where, file, sector, how: a sector from the card, or to it
+            self.sector(x, y >> 1 & 255, z >> 1 & 255, args[3] >> 1 & 255); v = x
+        elif p == 51:                                   # everything ready for saving
+            im.ready(); v = x
+        elif p == 52:                                   # a key
+            v = odd((self.kbuf or self.keys).pop(0))
+        elif p == 54:
+            raise Prompt
+        elif p == 55:                                   # whose method is at this address?
+            v = self.who((x >> 1 & 255) << 8 | y >> 1 & 255)
+        elif p == 56:                                   # the global with this name
+            g = im.r(x - 2)
+            v = im.getglobal(g) if g else 0
+        elif p == 57:                                   # memory is what is in this file
+            raise Load(x >> 1 & 255)
         elif p == 53:                                   # a block and three things
             st += args[:3]; self.V = args[3]
             if self.r(x + 6) != odd(3):
@@ -1516,7 +1813,8 @@ class Machine:
             st.append(self.V)
             return self.enter(self.r(x + 2))
         elif p == 60:                                   # a random number to begin with, and the next one
-            v = odd(1234)
+            v = odd(self.chance)
+            self.chance = (self.chance + 128) & 0x3FFF
         elif p == 61:
             v = odd(((x >> 1) * 109 + 853) & 0x3FFF)
         self.V = v
@@ -1535,26 +1833,43 @@ Image.name_at = name_at
 
 class Session:
     """Lines typed at the prompt, one after the other"""
-    def __init__(self, image):
+    def __init__(self, image, card=None):
+        """card: with the library on it, if none is given. The library gets the message start, as at power-on"""
         self.im = image
+        data = image.file()
+        if not card:
+            card = cardfile.Card(); card.format(); card.write(b'LIBRARY.IM', data, 'ST')
+        image.card = card
+        m = self.machine = Machine(image)
+        m.st, m.ip = [0, 0], BACK + 2
+        m.send('start', 0)
+        self.said = self.go(m)
+
+    def go(self, m):
+        """Run, and what the screen shows then"""
+        try:
+            m.run()
+        except Prompt:
+            pass
+        except Load as e:
+            self.im.wake(e.args[0])
+        except Stop as e:
+            m.out.append('? ' + str(e) + '\r\n')
+        self.im.setglobal(self.im.globals['Trap'], 0)
+        return ''.join(m.out)
 
     def line(self, text):
         """What the screen shows for a line, behind the line itself"""
-        im = self.im
-        m = self.machine = Machine(im)
+        m = self.machine = Machine(self.im)
         try:
-            tree = Reader(text).line()
-            if tokens(text) == [('end', '')]:                   # nothing, or only a remark
-                return ''
-            code = im.comp.compile(im.globals['UndefinedObject'], tree, True)
-            at = LINE
-            im.mem[at:at + len(code)] = code
-            m.st, m.ip = [0], BACK
-            m.enter(at)
-            m.run()
+            m.st, m.ip = [0, 0], BACK
+            m.line(text)
+        except Prompt:                                          # nothing, or only a remark
+            return ''
         except Stop as e:
-            return ''.join(m.out) + '? ' + str(e) + '\r\n'
-        return ''.join(m.out)
+            return '? ' + str(e) + '\r\n'
+        m.trouble = 0
+        return self.go(m)
 
 
 def library(*files, base=None):

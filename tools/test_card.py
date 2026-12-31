@@ -286,12 +286,13 @@ def basic():
     run = Run('basic', text + b'RUN\rN\r', junk)
     if ok(run, 'FORMAT.BAS, told no') and run.image != cardfile.Card(junk):
         fail('FORMAT.BAS wrote to the card when told not to')
-    run = Run('basic', text + b'RUN\rP\r', junk)
-    want = cardfile.Card(junk)
-    want.put(cardfile.FOLDERS['P'] << 16, b'B1' + bytes(16 * 512 - 2))
-    if ok(run, 'FORMAT.BAS, for P alone') and run.image != want:
-        fail('FORMAT.BAS, told P, did something else than the folder P')
-    print(f'  and for the folder P alone {run.steps * 135.6e-9:.0f} seconds')
+    for folder in 'P', 'ST':
+        run = Run('basic', text + b'RUN\r' + folder.encode() + b'\r', junk)
+        want = cardfile.Card(junk)
+        want.put(cardfile.FOLDERS[folder] << 16, b'B1' + bytes(16 * 512 - 2))
+        if ok(run, f'FORMAT.BAS, for {folder} alone') and run.image != want:
+            fail(f'FORMAT.BAS, told {folder}, did something else than that folder')
+        print(f'  and for the folder {folder} alone {run.steps * 135.6e-9:.0f} seconds')
 
 
 def both(clone):

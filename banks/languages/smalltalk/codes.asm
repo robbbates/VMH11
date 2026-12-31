@@ -1,4 +1,4 @@
-; Made by tools/build_smalltalk.py out of tools/ref_smalltalk.py. The numbers that the ROM and the library in LIBRARY.IMG agree on
+; Made by tools/build_smalltalk.py out of tools/ref_smalltalk.py. The numbers that the ROM and the library in LIBRARY.IM agree on
 ; ---- pages of RAM
 STKL            = $0100
 STKH            = $0200
@@ -15,7 +15,9 @@ CHARS           = $0C00
 SELS            = $0D00
 NAMES           = $1500
 VARS            = $1600
-ERRS            = $1700
+ERRS            = $1800
+SHORTS          = $1A00
+START           = $2600
 LINE            = $F700
 END             = $F000
 ; ---- page 0
@@ -27,11 +29,18 @@ NSEL            = $12
 NGLO            = $14
 BASE            = $16
 BACK            = $20
-VERSNO          = $72
+MANY            = $25
+KEYED           = $26
+ERU             = $18
+METHOD          = $1A
+TEXTPOS         = $1B
+VERSNO          = $6D
 DEEP            = $80
 STAYS           = $30
 LONGEST         = $F7
 LINEBLOCK       = $40
+SLICE           = $40
+STARTSEC        = $13
 ; ---- the codes
 O_LDS_M5        = $01
 O_LDS_M4        = $02
@@ -251,6 +260,13 @@ S_WHILETRUE     = $1D
 S_WHILEFALSE    = $1E
 S_DOESNOTUNDERSTAND= $1F
 S_PRINT         = $20
+S_STOPPED       = $21
+S_START         = $22
+S_ASINTEGER     = $23
+S_NEGATED       = $24
+S_TURN          = $25
+S_RUN           = $26
+S_ENDED         = $27
 ; ---- classes
 C_INTEGER       = $09
 C_ARRAY         = $0C
@@ -260,26 +276,27 @@ C_BYTEARRAY     = $0D
 C_BLOCK         = $0A
 C_ENV           = $15
 C_UNDEFINEDOBJECT= $03
+G_TRAP          = $21
+G_PROCESSOR     = $22
 ; ---- errors
-E_HELLO         = $00
-E_NUMBER        = $08
-E_BIG           = $12
-E_DIV0          = $1B
-E_BOOL          = $24
-E_PLACE         = $30
-E_COUNT         = $37
-E_ENDED         = $4A
-E_DEEP          = $55
-E_MEMORY        = $5A
-E_STOPPED       = $72
-E_TEXT          = $76
-E_READ          = $7F
-E_UNKNOWN       = $88
-E_GIVE          = $8F
-E_LONG          = $9E
-E_FRACTION      = $AF
-E_VARS          = $B8
-E_NESTED        = $C0
+E_HELLO         = $01
+E_NUMBER        = $09
+E_DIV0          = $13
+E_BOOL          = $1C
+E_PLACE         = $28
+E_COUNT         = $2F
+E_ENDED         = $42
+E_DEEP          = $4D
+E_MEMORY        = $52
+E_STOPPED       = $6A
+E_TEXT          = $6E
+E_READ          = $77
+E_UNKNOWN       = $80
+E_GIVE          = $87
+E_LONG          = $96
+E_FRACTION      = $A7
+E_VARS          = $B0
+E_NESTED        = $B8
 ; ---- the names that the compiler always knows: where in the page VARS
 V_NIL           = $00
 V_TRUE          = $07
