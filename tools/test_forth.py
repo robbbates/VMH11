@@ -200,6 +200,7 @@ PROGRAMS = [
     ('TT.FTH', 'tt\rxJJK LLL qn', ['T E T R I S', 'Score:', 'Press any key', 'Again?', ' ok']),
     ('NIBBLES.FTH', 'NIBBLES\riiilllkq', ['&', '*', '*', '*', ' ok']),
     ('WUMPUS.FTH', 'play\rm\r99\rx\r', ['HUNT THE WUMPUS', 'BE CAREFUL.', 'YOU ARE IN ROOM', '(S)HOOT OR (M)OVE?', 'WHERE TO?', 'WHERE TO?']),
+    ('WARRIOR.FTH', 'E WALK\r: BRAIN BEGIN E WALK AGAIN ;\rPLAY BRAIN\rFAST 11 TEST LEFTHAND\r', ['not in the dungeon', 'Serpentine', 'Unable to walk there!', 'Fire Walk With Me', 'She made it.', 'Level 11  actions']),
     ('LIFT.FTH', '5G2U', ['LIFT SIMULATOR', '5G', '2U', '[UP]']),
 ]
 ELSEWHERE = {'SIEVE.FTH': '', 'HANOI.FTH': '3 HANOI', 'QUEENS.FTH': '', 'MORSE.FTH': 'MORSE SOS VMH11', 'MANDEL.FTH': ''}    # these run in gforth too

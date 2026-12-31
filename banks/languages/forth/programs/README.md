@@ -7,6 +7,7 @@ They are on the page's card, and its list runs them. On the machine: copy the `.
 | `TT.FTH` | Tetris | `tt` | Dirk Uwe Zoller, 1994 |
 | `NIBBLES.FTH` | A snake | `NIBBLES` | Ben Hoyt |
 | `WUMPUS.FTH` | Hunt the Wumpus | `play` | Anthony C Howe |
+| `WARRIOR.FTH` | A dungeon of twelve levels. You write the word that walks through it | `HELP`, and `PLAY BRAIN` | after John Earnest's Forth Warrior |
 | `LIFT.FTH` | A lift with eight floors, and people who call it | by itself | Francois Laagel |
 | `ROOMS.FTH` | A small adventure, and the 30 lines of language that it is written in | by itself | ours |
 | `LIFE.FTH` | Conway's game of life | by itself, and then `GLIDER LIVE` | ours |
@@ -32,6 +33,8 @@ One line is new: `REQUIRE GFORTH.FTH`.
 > Please note that the GPL version 3 only applies to the assembly code. The schematics and the Forth source code are released in the public domain.
 
 Its first part chose between three Forths, and some of those lines came from gforth. That part is gone, and `REQUIRE GFORTH.FTH` stands in its place.
+
+**`WARRIOR.FTH`**, after `games/Warrior2` in <https://github.com/JohnEarnest/Mako>. The levels, the rules and the two brains are his, and the program is written anew. Its licence is the WTFPL, version 2: everybody may do with it what they want.
 
 **`WUMPUS.FTH`**, from <https://github.com/SirWumpus/post4> (db61ac6), `examples/wumpus.p4`. The changes are marked `VMH11` in the file: a random number for 16 bits, a way to show the rules, and how a number is asked for. The project's licence, which goes with every copy:
 

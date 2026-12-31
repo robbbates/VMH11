@@ -116,6 +116,8 @@ FORTH = {
     'NIBBLES': ('a snake, by Ben Hoyt', '<code>I</code> is up, <code>K</code> down, <code>J</code> left, <code>L</code> right, and <code>Q</code> ends it. Eat the <code>&amp;</code>, and run into nothing.', 'NIBBLES\r',
                 [['. i', 'j k l'], ['q']]),
     'WUMPUS': ('Hunt the Wumpus, by Anthony C Howe', 'You are in a cave of 20 rooms, and so is the Wumpus. The rules are on the screen: <code>S</code> shoots and <code>M</code> moves, and Enter after it.', 'play\r', [['s m', 'Ret'], NUMBERS]),
+    'WARRIOR': ('a dungeon that you play by writing Forth', 'You don\'t steer Liz: your word does. This one only walks east, and gets as far as level 2. Write a better one: <code>HELP</code> has all the words it can use. <code>3 VISIT</code> lets you try them a step at a time, and <code>PLAY LEFTHAND</code> shows a brain that thinks a little. After John Earnest\'s Forth Warrior.',
+                ': BRAIN BEGIN E WALK AGAIN ;\rPLAY BRAIN\r', [[], []]),
     'ROOMS': ('a small adventure, and the language it is written in', '<code>N</code>, <code>TAKE LAMP</code> and <code>OPEN CHEST</code> are Forth words like all others. The file says how: about 30 lines are the language, and what follows is the story.', '',
               [['. N', 'W S E', 'Ret'], []]),
     'LIFE': ("John Conway's game of life", 'It starts with a world by chance, and a key ends it. Then <code>GLIDER LIVE</code> starts it with a glider.', '', [['Spc'], []]),

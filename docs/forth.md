@@ -155,6 +155,8 @@ TABLE SQUARES 0 , 1 , 4 , 9 , 16 ,  ok
 
 So a program in Forth often begins by making the language that it would like to be written in. `ROOMS.FTH` on the card does that for an adventure: thirty lines, and then rooms and things are written down as you would tell them. `MORSE.FTH` is a shorter one to begin with.
 
+And `WARRIOR.FTH` is where to practise: a dungeon of twelve levels, and the only way through is a word that you write.
+
 ### 8. A program in a file
 
 Write it with [the editor](editor.md) in ROM bank 26, or on the PC, and name it `NAME.FTH`. Then:
@@ -748,7 +750,7 @@ What the standard leaves open is chosen thus: cells are 16 bits, characters 8, d
 - `ours` is for what the suite has not: messages, Ctrl-C, the card, `SAVE` and `RESTORE` with the power off in between, long jumps.
 - `leaks` is 126 mistakes that go on emptying the stack, in every kind of loop.
 - `few` is every word with too few numbers, 128 words in 258 ways: each says `Stack empty`, and does no harm.
-- `programs` runs all twelve programs. `SIEVE`, `HANOI`, `QUEENS`, `MORSE` and `MANDEL` print the same in gforth.
+- `programs` runs all thirteen programs. `SIEVE`, `HANOI`, `QUEENS`, `MORSE` and `MANDEL` print the same in gforth.
 - `paste` pastes three programs at the full speed of the line, with each of the three line ends: 18 pastes, nothing lost.
 - `times`: 1,000 `MS` are 0.9997 seconds.
 - `node tools/test_page.js --forth` does it in a browser, on a phone's width too: the menu, Reset, Tetris, Life, the block editor, a file from the PC.
