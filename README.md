@@ -25,8 +25,7 @@ Set the toggles, press reset, and it is another machine. Files live on an SD car
 | ROM bank | It becomes | What runs on it |
 |---|---|---|
 | 0 | **[B8Script](https://github.com/robbbates/B8Script)** | A tiny language in which every command is one character, with an editor. [More](docs/interpreter.md) |
-| 1 | **BASIC** | Whole numbers, strings, arrays, save and load. [More](docs/basic.md) |
-| 2 | **BASIC with decimals** | `PRINT 10/4` is 2.5, as in Microsoft's BASICs of the 1970s. With 98 games from David Ahl's *BASIC Computer Games*. [More](docs/fbasic.md) |
+| 1 | **BASIC** | As Microsoft's BASICs of the 1970s, with decimals, strings and arrays, and 98 games from David Ahl's *BASIC Computer Games*. [More](docs/basic.md) |
 | 3 | **UCSD Pascal** | The system of 1979, with its own editor and compiler. [More](docs/pascal.md) |
 | 4 | **Lisp** | Small enough to understand all of it. [More](docs/lisp.md) |
 | 5 | **Forth** | The standard of 2012: a language that you build out of your own words. With Tetris. [More](docs/forth.md) |
@@ -46,7 +45,7 @@ Set the toggles, press reset, and it is another machine. Files live on an SD car
 | 26 | **A text editor** | The whole screen, for programs in any of these languages, or a letter. [More](docs/editor.md) |
 | 28 to 31 | **Tests** | For the first time a new board is switched on. [More](docs/power-up.md) |
 
-The other 7 are free.
+The other 8 are free.
 
 ## How can 11 chips do that?
 

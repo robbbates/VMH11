@@ -466,9 +466,9 @@ function tick(now) {
 
 const TOGGLES = [['sw2', 1], ['sw3', 2], ['sw4', 4], ['sw5', 8], ['sw6', 16]];
 // Which of the panel's keys mean something to each ROM, and which ROMs send their program back. A ROM of the person's own has them all
-const KEYS = { b8s: [7, 3, 12, 16, 14], basic: [7, 3, 12, 14], fbasic: [7, 3, 12, 14], lisp: [3], prolog: [3], forth: [3], cpm: [3], apple: [3], kim: [], zork: [], files: [], bench: [], pascal: [], flex: [3], unix: [3], os8: [3], test: [], free: [], edit: [], chip8: [], reversi: [], chess: [] };
-const FOLDER_OF = { basic: 'BAS', fbasic: 'BAS', lisp: 'LSP', forth: 'FTH', prolog: 'PL', zork: 'Z', chip8: 'CH8', kim: 'PTP', apple: 'A1', files: 'TXT', edit: 'TXT' };       // the card's folder for each ROM
-const SAVES = ['b8s', 'basic', 'fbasic', 'lisp', 'prolog'];
+const KEYS = { b8s: [7, 3, 12, 16, 14], basic: [7, 3, 12, 14], lisp: [3], prolog: [3], forth: [3], cpm: [3], apple: [3], kim: [], zork: [], files: [], bench: [], pascal: [], flex: [3], unix: [3], os8: [3], test: [], free: [], edit: [], chip8: [], reversi: [], chess: [] };
+const FOLDER_OF = { basic: 'BAS', lisp: 'LSP', forth: 'FTH', prolog: 'PL', zork: 'Z', chip8: 'CH8', kim: 'PTP', apple: 'A1', files: 'TXT', edit: 'TXT' };       // the card's folder for each ROM
+const SAVES = ['b8s', 'basic', 'lisp', 'prolog'];
 function showBank() {
   const b = m.bank;
   if (fault && !isTest()) { fault = ''; m.breakIt(); }        // only the test ROM is ever given a broken board
@@ -567,7 +567,7 @@ function* sending(name, info) {
 // B8Script's editor reads a whole text with Ctrl-R. BASIC, and any other ROM, is sent it as
 // if it were typed, a line at a time
 const takesText = name => kinds[m.bank] === 'b8s' || (!kinds[m.bank] && /\.b8s$/i.test(name));
-const isBasic = () => kinds[m.bank] === 'basic' || kinds[m.bank] === 'fbasic';     // fbasic: ROM bank 2's, with decimals
+const isBasic = () => kinds[m.bank] === 'basic';
 const isCpm = () => kinds[m.bank] === 'cpm';
 const isZ80 = () => isCpm() && /Z80/.test(names[m.bank]);      // CP/M is in two ROM banks, on an 8080 and on a Z80, with the same card
 const isLisp = () => kinds[m.bank] === 'lisp';
@@ -750,7 +750,7 @@ const MINE = (window.MY_FILES || []).map(({ path, data }) => {
   && !GROUPS.some(g => g.items.some(it => it.src && !it.apple && it.file === f.name && it.src.replace(/\r/g, '') === atob(f.data).replace(/\r/g, ''))));
 const isDisk = f => f.kind === 'flex' && /\.dsk$/i.test(f.name);
 function myFiles() {                            // a part of the menu's list, or nothing
-  const found = MINE.map((f, i) => [f, i]).filter(([f]) => !f.on).filter(([f]) => f.kind === kinds[m.bank] || (f.kind === 'basic' && isBasic()));     // both BASICs take .BAS
+  const found = MINE.map((f, i) => [f, i]).filter(([f]) => !f.on).filter(([f]) => f.kind === kinds[m.bank]);
   if (!found.length) return [];
   const og = document.createElement('optgroup'); og.label = 'My files';
   og.append(...found.sort(([a], [b]) => a.path < b.path ? -1 : 1).map(([f, i]) => new Option(isDisk(f) || ofRk(f) ? `${f.name}, a disk` : f.name, 'mine:' + i)));
@@ -792,8 +792,8 @@ function fillMenu() {
   }
   const kind = kinds[m.bank], empty = !names[m.bank];
   if (isReversi() || isChess()) { $('prog').replaceChildren(new Option(`${names[m.bank]}: nothing to load`, ''), ...myFiles()); return; }
-  const of = g => g.items[0].os8 ? 'os8' : g.items[0].unix ? 'unix' : g.items[0].kim ? 'kim' : g.items[0].bench ? 'bench' : g.items[0].flex ? 'flex' : g.items[0].pascal ? 'pascal' : g.items[0].forth ? 'forth' : g.items[0].apple ? 'apple' : g.items[0].cmd ? 'cpm' : g.items[0].fbasic ? 'fbasic' : g.items[0].basic ? 'basic' : g.items[0].lisp ? 'lisp' : g.items[0].prolog ? 'prolog' : 'b8s';
-  const shown = empty ? [] : GROUPS.filter(g => kind ? (of(g) === kind || (kind === 'fbasic' && of(g) === 'basic')) && (!g.items[0].z80 || isZ80()) : !['cpm', 'forth', 'apple', 'kim', 'pascal', 'flex', 'unix', 'os8', 'bench'].includes(of(g)));
+  const of = g => g.items[0].os8 ? 'os8' : g.items[0].unix ? 'unix' : g.items[0].kim ? 'kim' : g.items[0].bench ? 'bench' : g.items[0].flex ? 'flex' : g.items[0].pascal ? 'pascal' : g.items[0].forth ? 'forth' : g.items[0].apple ? 'apple' : g.items[0].cmd ? 'cpm' : g.items[0].basic ? 'basic' : g.items[0].lisp ? 'lisp' : g.items[0].prolog ? 'prolog' : 'b8s';
+  const shown = empty ? [] : GROUPS.filter(g => kind ? of(g) === kind && (!g.items[0].z80 || isZ80()) : !['cpm', 'forth', 'apple', 'kim', 'pascal', 'flex', 'unix', 'os8', 'bench'].includes(of(g)));
   $('prog').replaceChildren(
     new Option(empty ? 'This ROM bank is empty' : isBench() ? 'Pick a benchmark…' : kind ? `${names[m.bank]} programs…` : 'Load a program…', ''),
     ...shown.map(g => {
@@ -1215,7 +1215,8 @@ const HELLO_CPM = '<b>CP/M 2.2 is ready.</b> Try <code>DIR</code> or <code>STAT<
   + 'Open a file, or drop one on the screen, and it goes on to drive A:. The buttons by the card take files off again. Ctrl-C at the prompt starts CP/M afresh.';
 const HELLO_Z80 = '<b>CP/M 2.2 again, on a Z80,</b> with the same card as ROM bank 8. Try <code>BBCBASIC</code>, or <code>D:</code> and then <code>B8SZ SUPERTRK.B8S</code>. Games by other people are on drive B:, a C compiler and more on C:, and B8Script on D:, with B8Script Lite in its <code>USER 1</code>. The list above types the commands for you. '
   + 'A file that you open or drop on the screen goes on to drive A:, so your own Z80 programs run here.';
-const HELLO_BASIC = '<b>BASIC is ready.</b> A line with a number is stored, and one without is run at once: try <code>PRINT 2+2</code>. <code>SAVE "NAME"</code>, <code>LOAD "NAME"</code> and <code>FILES</code> use the card. '
+const HELLO_EMPTY = '<b>This ROM bank is empty.</b> Choose another with the toggles, or "Put a ROM here" for one of your own.';
+const HELLO_BASIC = '<b>BASIC is ready.</b> A line with a number is stored, and one without is run at once: try <code>PRINT 10/4</code>. <code>SAVE "NAME"</code>, <code>LOAD "NAME"</code> and <code>FILES</code> use the card. '
   + 'Power, reset and the toggles all clear its program. <span class="mouse">You can also paste a listing, or drop a .BAS file on the screen.</span>';
 const HELLO_LISP = '<b>Lisp is ready.</b> Type an expression and it says what it comes to: try <code>(+ 2 2)</code>, or <code>(define (sq x) (* x x))</code> and then <code>(sq 12)</code>. '
   + '<code>(pp sq)</code> shows a definition again, and <code>(save "NAME")</code>, <code>(load "NAME")</code> and <code>(files)</code> use the card. Power, reset and the toggles all clear what is defined. '
@@ -1271,7 +1272,7 @@ function helloTest() {
 }
 function say(text) {                            // only this page's own texts hold markup. File names do not
   const el = $('say');
-  if (!text || INFO.has(text)) el.innerHTML = text || (isBasic() ? HELLO_BASIC : isZ80() ? HELLO_Z80 + helloMine() : isCpm() ? HELLO_CPM + helloMine() : isLisp() ? HELLO_LISP : isProlog() ? HELLO_PROLOG : isForth() ? HELLO_FORTH : isZork() ? HELLO_ZORK : isTest() ? helloTest() : isApple() ? HELLO_APPLE : isKim() ? (plugged ? HELLO_KIM : HELLO_KIM_T) : isChip() ? HELLO_CHIP : isReversi() ? HELLO_REVERSI : isChess() ? HELLO_CHESS : isFiles() ? HELLO_FILES : isEdit() ? HELLO_EDIT : isBench() ? HELLO_BENCH : isPascal() ? HELLO_PASCAL : isFlex() ? HELLO_FLEX : isUnix() ? (rkThere('r0') ? HELLO_UNIX : HELLO_UNIX_NOT) : isOs8() ? (rkThere('e0') ? HELLO_OS8 : HELLO_OS8_NOT) : kinds[m.bank] === 'free' ? HELLO_FREE : HELLO); else el.textContent = text;
+  if (!text || INFO.has(text)) el.innerHTML = text || (!names[m.bank] ? HELLO_EMPTY : isBasic() ? HELLO_BASIC : isZ80() ? HELLO_Z80 + helloMine() : isCpm() ? HELLO_CPM + helloMine() : isLisp() ? HELLO_LISP : isProlog() ? HELLO_PROLOG : isForth() ? HELLO_FORTH : isZork() ? HELLO_ZORK : isTest() ? helloTest() : isApple() ? HELLO_APPLE : isKim() ? (plugged ? HELLO_KIM : HELLO_KIM_T) : isChip() ? HELLO_CHIP : isReversi() ? HELLO_REVERSI : isChess() ? HELLO_CHESS : isFiles() ? HELLO_FILES : isEdit() ? HELLO_EDIT : isBench() ? HELLO_BENCH : isPascal() ? HELLO_PASCAL : isFlex() ? HELLO_FLEX : isUnix() ? (rkThere('r0') ? HELLO_UNIX : HELLO_UNIX_NOT) : isOs8() ? (rkThere('e0') ? HELLO_OS8 : HELLO_OS8_NOT) : kinds[m.bank] === 'free' ? HELLO_FREE : HELLO); else el.textContent = text;
   $('about').classList.remove('all'); measureSay();
 }
 const measureSay = () => { if (!$('about').classList.contains('all')) $('about').classList.toggle('long', $('say').scrollHeight > $('about').clientHeight + 4); };     // is it more than the strip shows?

@@ -1,10 +1,10 @@
 # BASIC Computer Games
 
-98 games from David Ahl's *BASIC Computer Games* of 1978, the book that a generation typed in. They run on [Decimal BASIC](../../../../docs/fbasic.md), ROM bank 2, as they were printed: not a line is changed.
+98 games from David Ahl's *BASIC Computer Games* of 1978, the book that a generation typed in. They run on [BASIC](../../../../docs/basic.md), ROM bank 1, as they were printed: not a line is changed.
 
 **On the simulator page** they are in the list, and picking one types it in and starts it. They are in the card's folder `BAS` too: `LOAD "HAMURABI"`, and `RUN`.
 
-**On a card of your own:** `python3 tools/card.py make CARD.IMG banks/languages/float-basic/ahl` makes one with all of them on it.
+**On a card of your own:** `python3 tools/card.py make CARD.IMG banks/languages/basic/ahl` makes one with all of them on it.
 
 **Answer in capitals.** The book's computers had no others, so a game takes `YES`, and not `yes`. Ctrl-C ends a game that does not end by itself.
 

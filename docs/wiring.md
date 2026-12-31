@@ -82,7 +82,6 @@ the machine runs, so they add nothing to the timing.
 |---|---|---|---|---|---|---|
 | 0 | 0 | 0 | 0 | 0 | 0: [B8Script](https://github.com/robbbates/B8Script) | `$00000` |
 | 0 | 0 | 0 | 0 | 1 | 1: BASIC | `$04000` |
-| 0 | 0 | 0 | 1 | 0 | 2: BASIC with decimals | `$08000` |
 | 0 | 0 | 0 | 1 | 1 | 3: UCSD Pascal | `$0C000` |
 | 0 | 0 | 1 | 0 | 0 | 4: Lisp | `$10000` |
 | 0 | 0 | 1 | 0 | 1 | 5: Forth | `$14000` |

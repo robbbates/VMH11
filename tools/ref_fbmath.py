@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The decimal numbers of ROM bank 2's BASIC, in Python: what fbmath.asm must give, byte for byte.
+"""The decimal numbers of BASIC, in Python: what fbmath.asm must give, byte for byte.
 
 A number is four bytes, L H X E (fbmath.asm says how). Here it is a tuple of the four.
     exact(n)        the number's value, as a Fraction (a whole number as an int)

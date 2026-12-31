@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""banks/languages/float-basic/fbmath.asm, the decimal numbers of ROM bank 2's BASIC, held to tools/ref_fbmath.py byte for byte.
+"""banks/languages/basic/fbmath.asm, the decimal numbers of BASIC, held to tools/ref_fbmath.py byte for byte.
 
     python3 tools/test_fbmath.py            the whole test: about a million sums
     python3 tools/test_fbmath.py 20000      fewer random ones

@@ -1,13 +1,13 @@
 ; ============================================================
-;  The decimal numbers of ROM bank 2's BASIC (fbasic.asm INCLUDEs this file). A piece
-;  that is LOOSE may stand anywhere: fbasic.asm says which pieces are, and why.
+;  The decimal numbers of BASIC (basic.asm INCLUDEs this file). A piece
+;  that is LOOSE may stand anywhere: basic.asm says which pieces are, and why.
 ; ============================================================
 ;
 ; A number is four bytes, L H X E, kept in four cells: T is TL TH TX TE, and W is WL WH WX WE.
 ;
 ; If E is 0 the number is WHOLE: H and L are a number from -32768 to 32767, the same 16 bits
-; as in ROM bank 1's BASIC, and X means nothing. Most numbers in most programs are whole, and
-; fbasic.asm does + - * and the comparisons of two whole numbers itself, the short way.
+; and X means nothing. Most numbers in most programs are whole, and
+; basic.asm does + - * and the comparisons of two whole numbers itself, the short way.
 ;
 ; If E is not 0 the number is DECIMAL: it has a fraction, or is too big to be whole. It is
 ; the form that Microsoft's BASICs of the 1970s used:
@@ -46,7 +46,7 @@
 ; or more. Its other bits, and the sticky bit, only have to say whether there is anything at
 ; all after that half: "more than half" is the top bit with any other bit beside it.
 
-; The cells. (TL TH WL WH and D are registers, named in fbasic.asm.)
+; The cells. (TL TH WL WH and D are registers, named in basic.asm.)
 TX      = $37           ; T's X and E
 TE      = $38
 WX      = $39           ; W's X and E
@@ -951,7 +951,7 @@ FSQ9:   RET FSQR
 ; ============================================================
 ; ---- make the table TENS. Each power is 10 times the last: 1.25 times, and 2^3 more. FB holds
 ;      it with 32 bits of mantissa (FB2 FB1 FB0 FBG) and only ever drops what goes off the bottom:
-;      then each one's 24 bits, rounded, are the nearest to the true power. (tools/ref_fbasic.py
+;      then each one's 24 bits, rounded, are the nearest to the true power. (tools/ref_basic.py
 ;      checks that they are, for all 39) ----
         LOOSE
 MKTENS: STC FBE,#129    ; 1: 0.1 binary x 2^1
@@ -1102,7 +1102,7 @@ TTOW:   LDA TL
 ; The constants are numbers 0 to 63. KONS's four quarters hold their L, H, X and E bytes, as
 ; TENS's do. 1 to 52 are made at power-on, by MKKONS; 0 and 57 to 62 are where the functions
 ; keep what they are working on.
-KONS    = $0700         ; the constants. (fbasic.asm keeps this page, and FORMS, for them)
+KONS    = $0700         ; the constants. (basic.asm keeps this page, and FORMS, for them)
 FORMS   = $5E60
 FORMS2  = FORMS+$100
 K_ONE   = 1             ;   1 (whole)
@@ -1135,7 +1135,7 @@ S_E     = 59
 S_V     = 60
 S_YH    = 61
 S_LO    = 62
-S_PB    = 53            ; (53 to 55 are no function's: fbasic.asm's ^ keeps its base, its answer so
+S_PB    = 53            ; (53 to 55 are no function's: basic.asm's ^ keeps its base, its answer so
 S_PR    = 54            ;   far, and y in them)
 S_PY    = 55
 QP      = MA            ; FSEQ: the place in FORMS, low half
@@ -1659,7 +1659,7 @@ F_EXP   = HERE          ; x = v - n C1 - n C2, and EXP x = 1 + x + x^2 P(x): P h
 ; from 0 to 32767 is kept whole.
 ;
 ; So "1.0" and "100E-2" are the whole number 1. A typed number is often read with one
-; rounding of M and one of the multiplying, so it is less than one bit out (tools/ref_fbasic.py
+; rounding of M and one of the multiplying, so it is less than one bit out (tools/ref_basic.py
 ; counts how often it is not the nearest).
 ;
 ; A = 0, or 1 if there was no digit at all (and then SI is where it was).
@@ -1851,7 +1851,7 @@ M10:    LDA MA          ; P = 2 M
 ; ============================================================
 ;  Printing a decimal number: the text of T's size, ending at BUFEND. BP is its first character
 ; ============================================================
-; (A whole number is printed as in ROM bank 1's BASIC: fbasic.asm's NUMDIG does it. The sign is the
+; (A whole number is printed by basic.asm's NUMDIG. The sign is the
 ; caller's, too: this makes only the digits.)
 ;
 ; A number is printed with at most 6 digits, the way Microsoft's BASICs printed theirs: 2.5,

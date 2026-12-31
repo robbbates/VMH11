@@ -9,14 +9,14 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 BANKS = os.path.join(ROOT, 'banks')
 
 FOLDERS = {                                             # the ROM's name -> its folder in banks/
-    'b8script': 'languages/b8script', 'basic': 'languages/basic', 'fbasic': 'languages/float-basic', 'lisp': 'languages/lisp',
+    'b8script': 'languages/b8script', 'basic': 'languages/basic', 'lisp': 'languages/lisp',
     'pascal': 'languages/pascal', 'prolog': 'languages/prolog', 'forth': 'languages/forth',
     'cpm': 'computers/cpm-8080', 'z80': 'computers/cpm-z80', '6809': 'computers/flex', 'apple1': 'computers/apple1', 'kim1': 'computers/kim1',
     'pdp11': 'computers/pdp11', 'pdp8': 'computers/pdp8',
     'zork': 'games/zork', 'chip8': 'games/chip8', 'chess': 'games/chess', 'reversi': 'games/reversi',
     'files': 'workshop/files', 'edit': 'workshop/editor', 'bench': 'workshop/benchmarks', 'test': 'workshop/test',
     'freerun': 'workshop/test', 'freerun2': 'workshop/test', 'freerun3': 'workshop/test',
-    'fbmath': 'languages/float-basic', 'fbmtest': 'languages/float-basic',      # the decimal numbers, and a ROM that tests them
+    'fbmath': 'languages/basic', 'fbmtest': 'languages/basic',      # BASIC's decimal numbers, and a ROM that tests them
     'sd': 'shared', 'panel': 'shared', 'flash': 'shared'}       # the card's routines, the panel's, and all the ROMs in one file for the flash chip
 
 
@@ -47,4 +47,4 @@ PDP8 = os.path.join(folder('pdp8'), 'software')
 PSYSTEM = os.path.join(folder('pascal'), 'psystem')
 ZORK = os.path.join(folder('zork'), 'stories')
 CHIP8 = os.path.join(folder('chip8'), 'software')
-AHL = os.path.join(folder('fbasic'), 'ahl')              # the games of BASIC Computer Games
+AHL = os.path.join(folder('basic'), 'ahl')               # the games of BASIC Computer Games

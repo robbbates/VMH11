@@ -1,579 +1,578 @@
 #!/usr/bin/env python3
-"""A reference model of the BASIC in ROM bank 1, made from docs/basic.md, not from the machine code.
+"""A reference model of the BASIC in ROM bank 1 (basic.asm).
 
     import ref_basic
     out = ref_basic.run(keys, timed=(), have=None)
 
-keys is what is typed, timed is (n, key) pairs pressed once n bytes have been printed, and the
-result is every byte the terminal is sent, echo and all. The session ends when a key is needed
-and none is left.
+It is in two files. tools/ref_basic_core.py has a BASIC of whole numbers: the statements, the strings, the listing, the
+errors. This one changes its numbers and adds the rest, and everything that is not said here is as there. The numbers are tools/ref_fbmath.py's: four bytes, L H X E,
+kept here as a tuple of the four. E = 0 is a whole number from -32768 to 32767, and any other
+is decimal. docs/basic.md says what a program sees; here is what that comes to:
 
-DONE:     steps 1 to 4, and from steps 5 and 6: XOR, SWAP, SQR, STRING$, LINE INPUT, TRON, TROFF.
-NOT DONE: WHILE WEND, two-dimensional and string arrays, INSTR, &H, HEX$, DEF FN,
-          RENUM, DELETE, AUTO, EDIT, error messages in words.
-
-`have` is the set of keyword names the ROM has. A keyword not in it is not a keyword at all.
-<= >= <> are always there. One thing that is not a keyword hangs on it: two-character names
-are on only if the word NAME2 is in `have`: the ROM does not have them.
-
-Choices that neither the manual nor the brief settles are marked CHOICE below.
+  + - *     two whole numbers give the whole answer, or, if it is too big to be whole, the
+            decimal number nearest to it. Anything else: ref_fbmath's add, sub, mul.
+  /         two whole numbers that divide exactly give the whole answer (-32768/-1 is the
+            decimal 32768). Anything else: ref_fbmath's div, the nearest to the true answer.
+  MOD AND OR XOR NOT
+            work on whole numbers: MOD drops a fraction, and the others round down (-1.5 is
+            -2). Anything outside -32768 to 32767 is then ?FC.
+  ^         by squaring if the power is whole, else EXP(y LOG(x)): see power().
+  INT SQR SIN COS TAN ATN LOG EXP
+            ref_fbmath's, which fbmath.asm is held to byte for byte.
+  RND       Microsoft's: see the function.
+  = < > ...  compare the true values. True is -1, false is 0.
+  -         a decimal number's sign turns over. -(-32768) is the decimal 32768.
+  numbers typed in a line: digits alone, 0 to 65535, are kept as two bytes (and from
+            32768 on they are decimal when used). Any other is kept as its four bytes and its
+            text. LIST shows each as it was typed.
+  INPUT, READ and VAL read a number as the crunch does, after a - or a + .
+  A line number (GOTO, GOSUB, RUN, THEN), an address (PEEK, POKE) and PAUSE and RANDOMIZE
+            take 0 to 65535, or -32768 to -1 for 32768 up.
+  Every other number a statement or a function takes is made whole first, as MOD's are.
+  GOSUB and FOR share a stack of 37 entries.
+  Arrays and string variables share $B000 to $FDFF: an array takes 4 bytes an element and 4
+            more, a string variable a page (256 bytes) when it is first given a value.
 """
+from fractions import Fraction
+import sys
 
-# ---- limits -------------------------------------------------------------------------------
-STACK_FULL = 232                # one stack for GOSUB and FOR: nothing more goes on at this height
-GOSUB_BYTES = 5
-FOR_BYTES = 12
-ARRAY_BYTES = 30000             # CHOICE: room for arrays; only DIM A(32767) should be relied on
-LINE_MAX = 250                  # characters of a typed line
-TEXT_MAX = 250                  # bytes of a line once crunched, not counting the 0 that ends it
-FREE_BYTES = 30000              # FRE: the machine's own number differs, so tests must not print it
-MAX_STATEMENTS = 200000         # the reference gives up: a test that does not end
-MAX_OUTPUT = 200000
+import ref_basic_core
+import ref_fbmath as F
+from ref_basic_core import (BasicError, Break, EndOfKeys, Halt, Made, RefLimit, STATEMENTS,  # noqa: F401
+                       OTHER_WORDS, FUNCTIONS, RELATIONS, ALL_KEYWORDS, NOT_DONE, WORDS, PREC,
+                       NOT_LEVEL, LINE_MAX, TEXT_MAX, FREE_BYTES, MAX_STATEMENTS, MAX_OUTPUT,
+                       is_letter, take_field, s16)
 
-# ---- keywords -----------------------------------------------------------------------------
-STATEMENTS = ('PRINT ? LET GOTO IF INPUT END REM RUN LIST NEW CLEAR GOSUB RETURN FOR NEXT DIM STOP CONT '
-              'DATA READ RESTORE ON CLS LOCATE POKE PAUSE RANDOMIZE LINE SWAP TRON TROFF').split()
-OTHER_WORDS = 'THEN TO STEP ELSE AND OR XOR NOT MOD'.split()
-FUNCTIONS = 'ABS SGN RND LEN ASC CHR$ LEFT$ RIGHT$ MID$ STR$ VAL INKEY$ PEEK FRE SQR STRING$ TAB( SPC('.split()
-RELATIONS = ['<=', '>=', '<>']
-ALL_KEYWORDS = STATEMENTS + OTHER_WORDS + FUNCTIONS + RELATIONS
-# Step 5 and 6 words not modelled yet. They are not keywords here until they are.
-NOT_DONE = 'WHILE WEND INSTR HEX$ DEF FN RENUM DELETE AUTO EDIT'.split()
-WORDS = set(STATEMENTS + OTHER_WORDS)       # listed with spaces round them
-
-PREC = {'XOR': 1, 'OR': 2, 'AND': 3, '=': 5, '<>': 5, '<': 5, '>': 5, '<=': 5, '>=': 5,
-        '+': 6, '-': 6, 'MOD': 7, '*': 8, '/': 8}
-NOT_LEVEL = 4
+BANNER = b'VMH11 BASIC\r\n'
+STACK_ENTRIES = 37              # GOSUB and FOR together
+HEAP_TOP = 0xFE00               # arrays and string variables grow down from here, as far as the program
+PROGRAM = 0x6500                # where the program starts: each line takes 4 bytes and its text
+TMP_PAGES = 5                   # pages for strings being made
+ZERO = F.ZERO
 
 
-class Made(bytes):
-    """A string that an expression has made. page says which of the eight pages it is in."""
+# ---- numbers ---------------------------------------------------------------------------------
+def is_num(v):
+    return isinstance(v, tuple)
 
 
-class BasicError(Exception):
-    def __init__(self, code):
-        super().__init__(code)
-        self.code = code
+def check(r):
+    if r == 'OV':
+        raise BasicError('OV')
+    if r == 'DZ':
+        raise BasicError('/0')
+    if r == 'FC':
+        raise BasicError('FC')
+    return r
 
 
-class Break(Exception):
-    """Ctrl-C seen at a look, or while INPUT waits."""
-    def __init__(self, in_input=False):
-        super().__init__()
-        self.in_input = in_input
+MATH = 'INT SIN COS TAN ATN LOG EXP'.split()     # the functions fbmath.asm does, after STRING$
+FUNCTIONS = FUNCTIONS + MATH + ['INSTR']
+OWN_WORDS = ['DEF', 'FN', 'GO TO', 'WHILE', 'WEND', 'INSTR']               # what else ref_basic_core's has not
+WORDS = WORDS | {'DEF', 'GO TO', 'WHILE', 'WEND'}            # DEF is listed with spaces round it, and FN without
+PREC = dict(PREC, **{'^': 9})                    # ^ is done before anything else, - in front too
 
 
-class EndOfKeys(Exception):
-    pass
+def power(a, b):
+    """a ^ b, as O_POW does it: by squaring if b is whole (or decimal with a whole value), else
+    EXP(b LOG(a))."""
+    y = F.mkwhole(b)
+    if y[3] == 0:
+        n = F.exact(y)
+        base = check(F.div(F.ONE, a)) if n < 0 else a
+        m, r = abs(n), F.ONE
+        while True:
+            if m & 1:
+                r = check(F.mul(r, base))
+            m >>= 1
+            if not m:
+                break
+            base = check(F.mul(base, base))
+        return F.mkwhole(r)
+    x = F.exact(a)
+    if x == 0:
+        if F.exact(y) < 0:
+            raise BasicError('/0')
+        return ZERO
+    if x < 0:
+        raise BasicError('FC')
+    return check(F.exp(check(F.mul(check(F.log(a)), y))))
 
 
-class Halt(Exception):
-    """END, NEW, STOP and running off the end."""
-    def __init__(self, stopped=False):
-        super().__init__()
-        self.stopped = stopped
+def num(i):
+    """The number i (an int, or a Fraction): whole if it can be, else the nearest decimal."""
+    if i == int(i) and -32768 <= i <= 32767:
+        return F.whole(int(i))
+    return check(F.nearest(Fraction(i)))
 
 
-class RefLimit(Exception):
-    """The reference gave up: the session does not end."""
+def value(v):
+    return F.exact(v)
 
 
-def s16(v):
-    v &= 0xFFFF
-    return v - 0x10000 if v & 0x8000 else v
+def ival(v):
+    """v as a whole number, -32768 to 32767, its fraction dropped. ?FC if it is outside."""
+    r = F.toint(v)
+    if r == 'FC':
+        raise BasicError('FC')
+    return F.exact(r)
 
 
-def is_letter(t):
-    return t is not None and t[0] == 'c' and 'A' <= t[1] <= 'Z'
+def adr(v):
+    """v as an address or a line number, 0 to 65535. -32768 to -1 stand for 32768 up."""
+    if v[3] == 0:
+        return v[0] | v[1] << 8
+    if v[2] & 0x80:
+        return ival(v) & 0xFFFF
+    i = int(F.exact(v))
+    if i >= 65536:
+        raise BasicError('FC')
+    return i
 
 
-# ---- tokens: ('k', name) ('n', 0..65535) ('s', bytes, closed) ('c', char) ('t', bytes) ----
+def text(v):
+    """The digits PRINT and STR$ show for v, after its sign."""
+    if v[3] == 0:
+        return b'%d' % abs(F.exact(v))
+    return F.numtxt(v)
+
+
+def sign(v):
+    return b'-' if F.exact(v) < 0 else b' '
+
+
+def unsigned(n):
+    """A typed number of digits alone, 0 to 65535."""
+    return num(n)
+
+
+# ---- tokens: as ref_basic_core's, and ('f', number, text) for any other typed number, and
+#      ('n', d, 'raw') for a digit that is a name's second character ----
+def fread_at(text_bytes, i):
+    """(characters, the number) of the number that starts at i. ?OV if it is too big."""
+    a, n, v = F.fread(text_bytes[i:])
+    if v == 'OV':
+        raise BasicError('OV')
+    return n, v
+
 
 def tokenise(line, keywords):
-    """line is bytes of printable characters. CHOICE: a keyword or a number must be typed
-    without spaces inside it: GO TO is not GOTO, and 1 2 is two numbers."""
-    text = line.decode('latin-1')
-    upper = ''.join(c.upper() if 'a' <= c <= 'z' else c for c in text)
+    text_ = line.decode('latin-1')
+    upper = ''.join(c.upper() if 'a' <= c <= 'z' else c for c in text_)
+    raw = upper.encode('latin-1')
     by_length = sorted(keywords, key=len, reverse=True)
-    toks, i, n = [], 0, len(text)
+    toks, i, n = [], 0, len(text_)
+    nm = -1                     # where a name's next character would be: just after the last one
     while i < n:
         c = upper[i]
         if c == ' ':
             i += 1
             continue
         if c == '"':
-            j = text.find('"', i + 1)
+            j = text_.find('"', i + 1)
             closed = j >= 0
             if not closed:
                 j = n
-            toks.append(('s', text[i + 1:j].encode('latin-1'), closed))
+            toks.append(('s', text_[i + 1:j].encode('latin-1'), closed))
             i = j + 1
             continue
+        if '0' <= c <= '9' and len(toks) == nm:
+            toks.append(('n', ord(c) - 48, 'raw'))
+            nm = len(toks)
+            i += 1
+            continue
+        if '0' <= c <= '9' or c == '.' and i + 1 < n and '0' <= upper[i + 1] <= '9':
+            count, v = fread_at(raw, i)
+            typed = raw[i:i + count]
+            if typed.isdigit() and int(typed) <= 65535:
+                toks.append(('n', int(typed)))
+            else:
+                toks.append(('f', v, typed))
+            i += count
+            continue
+        if c == "'":                            # ' is :REM
+            toks += [('c', ':'), ('k', 'REM')]
+            rest = text_[i + 1:].lstrip(' ')
+            if rest:
+                toks.append(('t', rest.encode('latin-1')))
+            break
         kw = next((k for k in by_length if upper.startswith(k, i)), None)
         if kw:
             i += len(kw)
             toks.append(('k', 'PRINT' if kw == '?' else kw))
             if kw in ('REM', 'DATA'):
-                rest = text[i:].lstrip(' ')
-                if rest:
-                    toks.append(('t', rest.encode('latin-1')))
-                break
+                i = n - len(text_[i:].lstrip(' '))
+                end, quoted = i, False
+                while end < n and (quoted or text_[end] != ':' or kw == 'REM'):
+                    quoted ^= text_[end] == '"'     # DATA's text ends at a colon that is not in quotes
+                    end += 1
+                if end > i:
+                    toks.append(('t', text_[i:end].encode('latin-1')))
+                i = end
             continue
-        if '0' <= c <= '9':
-            j = i
-            while j < n and '0' <= text[j] <= '9':
-                j += 1
-            toks.append(('n', int(text[i:j]) & 0xFFFF))
-            i = j
-            continue
+        if 'A' <= c <= 'Z':
+            nm = len(toks) + 1
         toks.append(('c', c))
         i += 1
     return toks
 
 
 def crunched_size(toks):
-    """How many bytes the machine needs for a line's text: a token or a plain character is one,
-    a number three, a string its length and two, and the text after REM or DATA its length."""
     size = 0
     for t in toks:
         if t[0] == 'n':
-            size += 3
+            size += 1 if len(t) > 2 else 3
+        elif t[0] == 'f':
+            size += 6 + len(t[2])
         elif t[0] == 's':
             size += 2 + len(t[1])
         elif t[0] == 't':
             size += len(t[1])
         else:
-            size += 1                       # (a two-character relation is one token)
+            size += 1
     return size
 
 
 def list_text(toks):
-    """What follows the line number: the space after it too, unless the line starts with a colon."""
-    out, owed = '', True          # owed: a space is wanted before whatever comes next
+    out, owed = '', True
     for t in toks:
         word = t[0] == 'k' and t[1] in WORDS
         if t[0] == 'n':
-            text = str(t[1])
+            text_ = str(t[1])
+        elif t[0] == 'f':
+            text_ = t[2].decode('latin-1')
         elif t[0] == 's':
-            text = '"' + t[1].decode('latin-1') + '"'     # closed, even if it was typed open
+            text_ = '"' + t[1].decode('latin-1') + '"'
         elif t[0] == 't':
-            text = t[1].decode('latin-1')
+            text_ = t[1].decode('latin-1')
         else:
-            text = t[1]
-        space = owed and not text.startswith(':')
+            text_ = t[1]
+        space = owed and not text_.startswith(':')
         if space:
             out += ' '
         if word and not space and out and out[-1] not in ' :':
             out += ' '
-        out += text
+        out += text_
         owed = word
     return out.encode('latin-1')
 
 
+def parse(s):
+    """A number as INPUT, READ and VAL read it (PARSEN): spaces, a - or a +, and the number.
+    (the number, what is left), or None if a sign has no digits after it."""
+    i = 0
+    while s[i:i + 1] == b' ':
+        i += 1
+    minus = s[i:i + 1] == b'-'
+    signed = minus or s[i:i + 1] == b'+'
+    i += signed
+    a, count, v = F.fread(s[i:])
+    if a:                       # no digits
+        if signed:
+            return None
+        v = ZERO
+    if v == 'OV':
+        raise BasicError('OV')
+    if minus:
+        v = negate(v)
+    i += count
+    while s[i:i + 1] == b' ':
+        i += 1
+    return v, s[i:]
+
+
 def parse_number(field):
     """A number field of INPUT or DATA. None if it is not a number."""
-    s = field.strip(b' ')
-    if not s:
-        return 0
-    minus = s[:1] == b'-'
-    if minus:
-        s = s[1:]
-    if not s or not s.isdigit():
+    r = parse(field)
+    if r is None or r[1]:
         return None
-    v = int(s) & 0xFFFF
-    return s16(-v if minus else v)
+    return r[0]
 
 
-def take_field(data, at, string):
-    """The field of data that starts at `at`: (field, start of the next one or None)."""
-    if string:
-        while at < len(data) and data[at:at + 1] == b' ':
-            at += 1
-        if data[at:at + 1] == b'"':
-            j = data.find(b'"', at + 1)
-            if j < 0:
-                return data[at + 1:], None
-            comma = data.find(b',', j + 1)          # CHOICE: junk after the quote is dropped
-            return data[at + 1:j], (comma + 1 if comma >= 0 else None)
-    comma = data.find(b',', at)
-    if comma < 0:
-        return data[at:], None
-    return data[at:comma], comma + 1
+def negate(v):
+    if v[3]:
+        return (v[0], v[1], v[2] ^ 0x80, v[3])
+    return num(-F.exact(v))
 
 
-class Session:
-    # How a line is crunched and listed, and how INPUT and DATA read a number: a model of
-    # another BASIC (tools/ref_fbasic.py) puts its own here.
+class Session(ref_basic_core.Session):
+    def __init__(self, keys, timed=(), have=None):
+        super().__init__(keys, timed, have)
+        self.keywords += [k for k in MATH + OWN_WORDS if have is None or k in have]
+
+    def session(self):
+        self.emit(BANNER)
+        return super().session()
+
+    def clear(self):
+        super().clear()
+        self.hb = HEAP_TOP
+        self.paged = set()          # string variables that have their page
+        self.reading = 0            # inside an expression's value: a string is not given a page
+        self.sizes = {}             # an array's sizes, one for each dimension
+        self.blocks = {}            # how many characters an element of an array of strings has room for
+        self.fns = {}               # DEF FN: a name's (argument's name, the DEF's tokens, where its = is)
+
+    def make(self, s):
+        """A new string, in the next of the five pages at TMPPG (ref_basic_core has eight)."""
+        if self.pages == TMP_PAGES:
+            raise BasicError('OM')
+        return super().make(s)
+
     tokenise = staticmethod(tokenise)
     crunched_size = staticmethod(crunched_size)
     list_text = staticmethod(list_text)
     parse_number = staticmethod(parse_number)
 
-    def __init__(self, keys, timed=(), have=None):
-        self.keys = bytes(keys)
-        self.key_at = 0
-        self.timed = [(n, bytes([k]) if isinstance(k, int) else bytes(k)) for n, k in timed]
-        self.timed_at = 0
-        self.pending = []           # pressed keys due and not yet looked at
-        self.typeahead = []         # pressed keys looked at and not yet read
-        self.keywords = [k for k in ALL_KEYWORDS if have is None or k in have or k in RELATIONS]
-        self.two = have is None or 'NAME2' in have
-        self.used = set()           # keywords met in command lines (for the test runner)
-        self.lines_seen = []        # token lists of command lines (for the test runner)
-        self.out = bytearray()
-        self.col = 0
-        self.prog = {}              # line number -> tokens
-        self.rnd = 1
-        self.memory = {}
-        self.tron = False
-        self.statements = 0
-        self.line = None            # line being run, None for a direct line
-        self.toks = []
-        self.pos = 0
-        self.start = (None, 0)      # where the statement being run began
-        self.direct = []
-        self.clear()
-
-    def clear(self):
-        self.vars = {}
-        self.strs = {}
-        self.arrays = {}
-        self.stack = []             # ('G', (line, pos)) or ('F', name, limit, step, (line, pos))
-        self.data_at = None         # (line number, token index, offset) of the next value
-        self.cont = None
-
-    # ---- the terminal ---------------------------------------------------------------------
-    def emit(self, b):
-        for c in b:
-            self.out.append(c)
-            if c == 13:
-                self.col = 0
-            elif c != 10:
-                self.col = (self.col + 1) & 255
-        if len(self.out) > MAX_OUTPUT:
-            raise RefLimit('too much output')
-
-    def fresh(self):
-        if self.col:
-            self.emit(b'\r\n')
-
-    def press(self):
-        while self.timed_at < len(self.timed) and len(self.out) >= self.timed[self.timed_at][0]:
-            self.pending.extend(self.timed[self.timed_at][1])
-            self.timed_at += 1
-
-    def look(self):
-        self.press()
-        while self.pending:
-            k = self.pending.pop(0)
-            if k == 3:
-                raise Break()
-            self.typeahead.append(k)
-
-    def next_key(self):
-        """The next key of the input stream, or None."""
-        if self.typeahead:
-            return self.typeahead.pop(0)
-        if self.key_at < len(self.keys):
-            self.key_at += 1
-            return self.keys[self.key_at - 1]
-        return None
-
-    def wait_key(self):
-        if self.typeahead:
-            return self.typeahead.pop(0)
-        self.press()
-        if self.pending:
-            return self.pending.pop(0)
-        k = self.next_key()
-        if k is None:
-            raise EndOfKeys()
-        return k
-
-    def read_line(self):
-        """A line, or None for Ctrl-C."""
-        buf = bytearray()
-        quoted = False                  # inside quotes: flips at every " typed or taken back
-        while True:
-            k = self.wait_key()
-            if 32 <= k <= 126:
-                if len(buf) < LINE_MAX:
-                    if k == 34:
-                        quoted = not quoted
-                    elif not quoted and 97 <= k <= 122:
-                        k -= 32
-                    buf.append(k)
-                    self.emit(bytes([k]))
-            elif k in (8, 127):
-                if buf:
-                    if buf.pop() == 34:
-                        quoted = not quoted
-                    self.emit(b'\x08 \x08')
-            elif k == 13:
-                self.emit(b'\r\n')
-                return bytes(buf)
-            elif k == 3:
-                self.emit(b'\r\n')
-                return None
-
-    # ---- the session ----------------------------------------------------------------------
-    def session(self):
-        self.emit(b'OK\r\n')
-        try:
-            while True:
-                line = self.read_line()
-                if line is not None:
-                    self.command(line)
-        except EndOfKeys:
-            pass
-        return bytes(self.out)
-
     def command(self, line):
-        s = line.lstrip(b' ')
-        if not s:
-            return
-        number = None
-        j = 0
-        while j < len(s) and 48 <= s[j] <= 57:
-            j += 1
-        if j:
-            number = int(s[:j]) & 0xFFFF
-            s = s[j:]
-        toks = self.tokenise(s, self.keywords)
-        spelled = self.tokenise(s, [k for k in self.keywords if k != '?'])
-        self.used.update(t[1] for t in toks if t[0] == 'k')
-        if toks != spelled:
-            self.used.add('?')
-        self.lines_seen.append(toks)
-        if self.crunched_size(toks) > TEXT_MAX:          # too long once crunched: not stored, not run
-            self.line = None
-            self.cont = None
-            self.report(b'?OM ERROR')
-            return
-        if number is not None:
-            if toks:
-                self.prog[number] = toks
-            else:
-                self.prog.pop(number, None)     # CHOICE: no such line: nothing is said
-            self.clear()
-            return
-        # Every GOSUB and FOR is forgotten, unless a stopped program is waiting for CONT.
-        if self.cont is None:
-            self.stack = []
-        self.direct = toks
-        self.line, self.toks, self.pos = None, toks, 0
         try:
-            self.execute()
-        except BasicError as e:
-            self.report(b'?' + e.code.encode() + b' ERROR')
-            if e.code == 'TM':
-                self.used.add('LEN')            # only a build with strings checks types
+            super().command(line)
+        except BasicError as e:         # a number too big, met as the line is crunched:
+            self.line = None            #   the line is not kept, and not run
             self.cont = None
-        except Break as e:
-            if e.in_input:
-                self.cont = None
-            elif self.line is not None:
-                self.cont = (self.start, 'start')
-            self.report(b'BREAK')
-        except Halt as h:
-            if h.stopped:
-                self.report(b'BREAK')
-            else:
-                self.fresh()
-                self.emit(b'OK\r\n')
-
-    def report(self, what):
-        self.fresh()
-        self.emit(what)
-        if self.line is not None:
-            self.emit(b' IN %d' % self.line)
-        self.emit(b'\r\n')
-        self.emit(b'OK\r\n')
-
-    # ---- running --------------------------------------------------------------------------
-    def peek(self):
-        return self.toks[self.pos] if self.pos < len(self.toks) else None
-
-    def take(self):
-        t = self.peek()
-        self.pos += 1
-        return t
-
-    def accept(self, t):
-        if self.peek() == t:
-            self.pos += 1
-            return True
-        return False
-
-    def expect(self, t):
-        if not self.accept(t):
-            raise BasicError('SN')
-
-    def at_end(self):
-        return self.peek() in (None, ('c', ':'), ('k', 'ELSE'))
-
-    def need_end(self):
-        if not self.at_end():
-            raise BasicError('SN')
-
-    def set_place(self, place):
-        line, pos = place
-        self.line = line
-        self.toks = self.direct if line is None else self.prog[line]
-        self.pos = pos
-
-    def enter(self, line):
-        """Start a program line."""
-        self.set_place((line, 0))
-        if self.tron:
-            self.emit(b'[%d]' % line)
+            self.report(b'?' + e.code.encode() + b' ERROR')
 
     def jump(self, number):
-        number &= 0xFFFF
-        if number not in self.prog:
-            raise BasicError('UL')
-        self.enter(number)
-        return 'start'
+        return super().jump(adr(number) if is_num(number) else number)
 
-    def next_line(self):
-        if self.line is None:
-            raise Halt()
-        later = [n for n in self.prog if n > self.line]
-        if not later:
-            raise Halt()
-        self.enter(min(later))
-
-    def execute(self):
-        mode = 'start'
-        while True:
-            t = self.peek()
-            if t is None:
-                self.next_line()
-                mode = 'start'
-            elif t == ('c', ':'):
-                self.pos += 1
-                mode = 'start'
-            elif t == ('k', 'ELSE'):            # CHOICE: ELSE reached, with or without IF
-                self.pos = len(self.toks)
-            elif mode == 'end':
-                raise BasicError('SN')
-            else:
-                self.statements += 1
-                if self.statements > MAX_STATEMENTS:
-                    raise RefLimit('too many statements')
-                self.start = (self.line, self.pos)
-                self.look()
-                mode = self.statement() or 'end'
-
-    def statement(self):
-        t = self.peek()
-        if is_letter(t):
-            return self.st_let()
-        if t[0] != 'k' or t[1] not in STATEMENTS:
-            raise BasicError('SN')
-        self.pos += 1
-        return getattr(self, 'st_' + t[1].lower())()
-
-    # ---- names ----------------------------------------------------------------------------
+    # ---- names and variables --------------------------------------------------------------
     def name(self):
-        """A name, without $ or (."""
+        """A name. A! is A; A% is a name of its own, a whole number: self.suffix says which came."""
         t = self.take()
         if not is_letter(t):
             raise BasicError('SN')
-        name = t[1]
-        if self.two:
-            t = self.peek()
-            if is_letter(t):
-                name += t[1]
-                self.pos += 1
-                self.used.add('NAME2')
-            elif t is not None and t[0] == 'n' and t[1] < 10:
-                name += str(t[1])
-                self.pos += 1
-                self.used.add('NAME2')
-            t = self.peek()
-            if is_letter(t) or (t is not None and t[0] == 'n'):
-                raise BasicError('SN')
-        return name
+        n = t[1]
+        while is_letter(self.peek()) or (self.peek() is not None and self.peek()[2:] == ('raw',)):
+            n += str(self.take()[1])            # (any after the second do not count)
+        n = n[:2]
+        if len(n) > 1:
+            self.used.add('NAME2')
+        t = self.peek()
+        if t is not None and t[0] == 'f':
+            raise BasicError('SN')
+        self.suffix = ''
+        if t in (('c', '!'), ('c', '%')):
+            self.pos += 1
+            self.suffix = t[1]
+            if t[1] == '%':
+                n += '%'
+        return n
 
     def target(self):
-        """Something that can be given a value: (kind, key). kind is 'n', '$' or 'a'."""
-        name = self.name()
-        if self.accept(('c', '$')):
-            if self.peek() == ('c', '('):
-                raise BasicError('SN')          # string arrays are step 5
-            return ('$', name)
+        start = self.pos
+        n = self.name()
+        if self.suffix and self.peek() != ('c', '('):
+            return ('n', n)                     # (a $ after A! or A% is not part of it)
+        if not self.suffix and self.toks[self.pos:self.pos + 2] == [('c', '$'), ('c', '(')]:
+            self.pos += 2
+            return ('$', (n + '$', self.element(n + '$', self.numbers())))
         if self.accept(('c', '(')):
-            i = self.number()
-            self.expect(('c', ')'))
-            return ('a', (name, self.element(name, i)))
-        return ('n', name)
+            return ('a', (n, self.element(n, self.numbers())))
+        self.pos = start
+        t = super().target()
+        if t[0] == '$' and not self.reading and t[1] not in self.paged:
+            page = (self.hb >> 8) - 1          # the page below the arrays' bottom
+            if page << 8 < self.floor():
+                raise BasicError('OM')
+            self.hb = page << 8
+            self.paged.add(t[1])
+        return t
 
-    def element(self, name, i):
+    def numbers(self):
+        """The numbers in an array's brackets, the closing one stepped over too."""
+        args = [self.expr()]
+        while self.accept(('c', ',')):
+            args.append(self.expr())
+        self.expect(('c', ')'))
+        if any(isinstance(v, bytes) for v in args):
+            raise BasicError('TM')
+        return args
+
+    def element(self, name, args):
+        """Which of an array's elements the numbers in its brackets name. They are looked at from the
+        last back to the first."""
+        last = ival(args[-1])
         if name not in self.arrays:
-            self.make_array(name, 10)
-        if not 0 <= i < len(self.arrays[name]):
+            self.make_array(name, [11] * len(args))
+        sizes = self.sizes[name]
+        if len(sizes) != len(args):
             raise BasicError('BS')
-        return i
+        at = 0
+        for size, v in zip(reversed(sizes), [last] + args[-2::-1]):
+            i = v if isinstance(v, int) else ival(v)
+            if not 0 <= i < size:
+                raise BasicError('BS')
+            at = at * size + i
+        return at
 
-    def make_array(self, name, top):
-        if sum(len(a) for a in self.arrays.values()) * 2 + (top + 1) * 2 > ARRAY_BYTES:
+    def st_dim(self):
+        while True:
+            name = self.name()
+            if not self.suffix and self.accept(('c', '$')):
+                name += '$'
+            self.expect(('c', '('))
+            args = self.numbers()
+            ival(args[-1])
+            if name in self.arrays:
+                raise BasicError('DD')
+            count, sizes = 1, []
+            for v in reversed(args):
+                top = ival(v)
+                if top < 0:
+                    raise BasicError('FC')
+                sizes.insert(0, top + 1)
+                count *= top + 1
+                if count > 32767:
+                    raise BasicError('OM')
+            self.make_array(name, sizes)
+            if not self.accept(('c', ',')):
+                return None
+
+    def peek(self):
+        t = super().peek()
+        return ('k', 'GOTO') if t == ('k', 'GO TO') else t
+
+    def st_clear(self):
+        self.clear()                            # CLEAR 1000: the number does nothing
+        if self.peek() is not None and self.peek()[0] == 'n':
+            self.pos += 1
+
+    def statement(self):
+        for word in ('WHILE', 'WEND'):
+            if self.accept(('k', word)):
+                return getattr(self, 'st_' + word.lower())()
+        if self.peek() == ('k', 'DEF'):
+            self.pos += 1
+            return self.st_def()
+        return super().statement()
+
+    def st_def(self):
+        """DEF FNA(X)=expression: the function is noted, and the expression is stepped over."""
+        if self.line is None:
+            raise BasicError('ID')              # (in a typed line it would be gone before FN came)
+        self.expect(('k', 'FN'))
+        name = self.name()
+        if self.suffix:
+            raise BasicError('SN')
+        self.expect(('c', '('))
+        arg = self.name()
+        if self.suffix == '%':
+            raise BasicError('SN')
+        self.fns[name] = (arg, self.toks, self.pos, self.line)
+        if self.peek() in (('c', '$'), ('c', '(')):
+            raise BasicError('SN')              # the argument is a number's name
+        self.expect(('c', ')'))
+        self.expect(('c', '='))
+        while self.peek() not in (None, ('c', ':'), ('k', 'ELSE')):
+            self.pos += 1
+        return None
+
+    def call_fn(self):
+        """FNA(n): the argument is n while the DEF's expression is worked out, and then as it was."""
+        self.pos += 1
+        name = self.name()
+        if self.suffix or self.peek() != ('c', '('):
+            raise BasicError('SN')
+        if name not in self.fns:
+            raise BasicError('UF')
+        self.pos += 1
+        v = self.expr()
+        if isinstance(v, bytes):
+            raise BasicError('TM')
+        self.expect(('c', ')'))
+        arg, toks, pos, line = self.fns[name]
+        old = self.vars.get(arg, ZERO)
+        self.vars[arg] = v
+        here = self.toks, self.pos, self.line
+        self.toks, self.pos = toks, pos + 2     # (after the argument's ) and =)
+        self.line = line                        # an error in it names the DEF's line
+        v = self.expr()
+        if self.peek() not in (None, ('c', ':'), ('k', 'ELSE')):
+            raise BasicError('SN')
+        if isinstance(v, bytes):
+            raise BasicError('TM')
+        self.vars[arg] = old
+        self.toks, self.pos, self.line = here
+        return v
+
+    def data_fields(self):
+        """Every DATA that READ can see, wherever it stands in its line: (line number, token
+        index, text). Its text runs to a colon that is not in quotes, or to the end of the line."""
+        for n in sorted(self.prog):
+            toks = self.prog[n]
+            for i, t in enumerate(toks):
+                if t == ('k', 'DATA'):
+                    text = toks[i + 1][1] if toks[i + 1:] and toks[i + 1][0] == 't' else b''
+                    yield n, i, text            # CHOICE: an empty DATA holds one empty value
+
+    def st_data(self):
+        """Nothing is done. What comes after its text, and a colon, is the next statement."""
+        if self.peek() is not None and self.peek()[0] == 't':
+            self.pos += 1
+
+    def program_end(self):
+        return PROGRAM + sum(crunched_size(toks) + 4 for toks in self.prog.values())
+
+    def floor(self):
+        """The start of the first page above the one the program ends in: the lowest an array may lie."""
+        return (self.program_end() | 0xFF) + 1
+
+    def make_array(self, name, sizes):
+        """An array is four bytes, then the sizes if there are two or more, and the elements: four
+        bytes each, or two for a % name. The sizes have the room of two elements for each comma."""
+        elements = 1
+        for size in sizes:
+            elements *= size
+            if elements > 32767:
+                raise BasicError('OM')
+        count = elements + 2 * (len(sizes) - 1)
+        size = 4 * (count + 1)
+        if name.endswith('%'):
+            size = (2 * count + 6) & ~3     # (a multiple of 4)
+        if count > 32767 or size > 0xFFFF or size > self.hb - self.floor():
             raise BasicError('OM')
-        self.arrays[name] = [0] * (top + 1)
+        self.hb -= size
+        if name.endswith('$'):
+            self.hb &= ~0xFF                # (an array of strings starts at the start of a page)
+        self.arrays[name] = [b'' if name.endswith('$') else ZERO] * elements
+        self.sizes[name] = sizes
+
+    def put(self, target, value):
+        kind, key = target
+        if kind == '$' and isinstance(key, tuple):      # an element of an array of strings
+            if not isinstance(value, bytes):
+                raise BasicError('TM')
+            held = self.blocks.get(key, 0)              # its block holds so many characters
+            if len(value) > held:
+                held = next(n for n in (15, 31, 63, 127, 255) if n >= len(value))
+                hb = (self.hb - 1 - held) & ~held       # (a block's address is a multiple of its size)
+                if hb < self.floor():
+                    raise BasicError('OM')
+                self.hb = hb
+                self.blocks[key] = held
+            self.arrays[key[0]][key[1]] = value
+            return
+        name = key if kind == 'n' else key[0] if kind == 'a' else ''
+        if name.endswith('%') and not isinstance(value, bytes):
+            value = F.whole(ival(value))        # (the fraction dropped towards 0; ?FC if too big)
+        super().put(target, value)
 
     def get(self, target):
         kind, key = target
         if kind == 'n':
-            return self.vars.get(key, 0)
-        if kind == '$':
-            return self.strs.get(key, b'')
-        return self.arrays[key[0]][key[1]]
-
-    def put(self, target, value):
-        kind, key = target
-        if (kind == '$') != isinstance(value, bytes):
-            raise BasicError('TM')
-        if kind == 'n':
-            self.vars[key] = value
-        elif kind == '$':
-            self.strs[key] = value
-        else:
-            self.arrays[key[0]][key[1]] = value
+            return self.vars.get(key, ZERO)
+        if kind == '$' and isinstance(key, tuple):
+            return self.arrays[key[0]][key[1]]
+        return super().get(target)
 
     # ---- expressions ----------------------------------------------------------------------
-    def number(self, level=1):
-        v = self.expr(level)
-        if isinstance(v, bytes):
-            raise BasicError('TM')
-        return v
-
-    def string(self):
-        v = self.expr()
-        if not isinstance(v, bytes):
-            raise BasicError('TM')
-        return v
-
-    pages = 0       # how many of the eight pages for strings being made are in use
-    depth = 0       # how deep in expr() we are: an expression starts with no page in use
-
-    def make(self, s):
-        """A new string, in the next of the eight pages. Error OM if there is no ninth."""
-        if self.pages == 8:
-            raise BasicError('OM')
-        if len(s) > 255:
-            raise BasicError('LS')
-        made = Made(s)
-        made.page = self.pages
-        self.pages += 1
-        return made
-
     def operator(self):
         t = self.peek()
         if t is not None and t[0] in 'kc' and t[1] in PREC:
             return t[1]
         return None
 
-    def expr(self, level=1):
+    def expr(self, level=1):          # ref_basic_core's, with this PREC
         if self.depth == 0:
             self.pages = 0
         self.depth += 1
@@ -592,57 +591,79 @@ class Session:
     def apply(self, op, a, b):
         if isinstance(a, bytes) != isinstance(b, bytes):
             raise BasicError('TM')
-        if PREC[op] == 5:
-            r = {'=': a == b, '<>': a != b, '<': a < b, '>': a > b, '<=': a <= b, '>=': a >= b}[op]
-            return -1 if r else 0
         if isinstance(a, bytes):
-            if op != '+':
+            if op == '^':
                 raise BasicError('TM')
-            if isinstance(a, Made):         # the answer is made in the left side's own page,
-                self.pages = a.page         #   and every page after it is free again
-            return self.make(a + b)
-        if op in ('/', 'MOD'):
-            if b == 0:
+            r = super().apply(op, a, b)
+            return F.whole(r) if isinstance(r, int) else r
+        if op == '^':
+            return power(a, b)
+        if PREC[op] == 5:
+            x, y = F.exact(a), F.exact(b)
+            r = {'=': x == y, '<>': x != y, '<': x < y, '>': x > y, '<=': x <= y, '>=': x >= y}[op]
+            return F.whole(-1 if r else 0)
+        whole = a[3] == 0 and b[3] == 0
+        if op in ('+', '-', '*'):
+            if whole:
+                x, y = F.exact(a), F.exact(b)
+                return num(x + y if op == '+' else x - y if op == '-' else x * y)
+            return check({'+': F.add, '-': F.sub, '*': F.mul}[op](a, b))
+        if op == '/':
+            if whole:
+                x, y = F.exact(a), F.exact(b)
+                if y == 0:
+                    raise BasicError('/0')
+                if x % y == 0:
+                    return num(x // y)
+            return check(F.div(a, b))
+        if op != 'MOD':             # AND OR XOR round both sides down first
+            a, b = F.fint(a), F.fint(b)
+        y = ival(b)                 # MOD drops their fractions
+        x = ival(a)
+        if op == 'MOD':
+            if y == 0:
                 raise BasicError('/0')
-            q = abs(a) // abs(b)
-            if (a < 0) != (b < 0):
-                q = -q
-            return s16(q if op == '/' else a - q * b)
-        if op == '+':
-            return s16(a + b)
-        if op == '-':
-            return s16(a - b)
-        if op == '*':
-            return s16(a * b)
+            r = abs(x) % abs(y)
+            return F.whole(-r if x < 0 else r)
         if op == 'AND':
-            return s16(a & b)
+            return F.whole(x & y)
         if op == 'OR':
-            return s16(a | b)
-        return s16(a ^ b)
+            return F.whole(x | y)
+        return F.whole(x ^ y)
 
     def operand(self):
         t = self.peek()
         if t is None:
             raise BasicError('SN')
+        if t == ('k', 'FN'):
+            return self.call_fn()
         if is_letter(t):
-            v = self.get(self.target())
-            return bytes(v) if isinstance(v, bytes) else v     # (a variable's string is not in the eight pages)
+            self.reading += 1
+            try:
+                v = self.get(self.target())
+            finally:
+                self.reading -= 1
+            return bytes(v) if isinstance(v, bytes) else v
         self.pos += 1
         if t[0] == 'n':
-            return s16(t[1])
+            return unsigned(t[1])
+        if t[0] == 'f':
+            return t[1]
         if t[0] == 's':
             return t[1]
         if t == ('c', '('):
             v = self.expr()
             self.expect(('c', ')'))
             return v
+        if t == ('c', '+'):
+            return self.operand()               # (a plus sign in front does nothing)
         if t == ('c', '-'):
-            v = self.operand()
+            v = self.expr(PREC['^'])            # (-2^2 is -4)
             if isinstance(v, bytes):
                 raise BasicError('TM')
-            return s16(-v)
+            return negate(v)
         if t == ('k', 'NOT'):
-            return s16(~self.number(NOT_LEVEL + 1))
+            return F.whole(~ival(F.fint(self.number(NOT_LEVEL + 1))))
         if t[0] == 'k' and t[1] in FUNCTIONS:
             return self.function(t[1])
         raise BasicError('SN')
@@ -659,90 +680,90 @@ class Session:
         while self.accept(('c', ',')):
             args.append(self.expr())
         self.expect(('c', ')'))
-        # The last thing must be of the right kind, then there must be the right number of
-        # things, then LEFT$, RIGHT$ and MID$ must have a string first and numbers after it.
-        wants_string = f in ('LEN', 'ASC', 'VAL')
-        if isinstance(args[-1], bytes) != wants_string:
+        wants_string = f in ('LEN', 'ASC', 'VAL', 'INSTR')
+        if isinstance(args[-1], bytes) != wants_string or f == 'INSTR' and len(args) == 1:
             raise BasicError('TM')
-        counts = {'LEFT$': (2,), 'RIGHT$': (2,), 'MID$': (2, 3), 'STRING$': (2,)}.get(f, (1,))
+        counts = {'LEFT$': (2,), 'RIGHT$': (2,), 'MID$': (2, 3), 'STRING$': (2,), 'INSTR': (2, 3)}.get(f, (1,))
         if len(args) not in counts:
             raise BasicError('SN')
         if f in ('LEFT$', 'RIGHT$', 'MID$'):
             if not isinstance(args[0], bytes) or any(isinstance(x, bytes) for x in args[1:]):
                 raise BasicError('TM')
-        if f in ('LEN', 'ASC', 'VAL', 'LEFT$', 'RIGHT$', 'MID$'):
+            last = ival(args[-1])
+            if len(args) == 3:
+                start, count = ival(args[1]), last
+            elif f == 'MID$':
+                start, count = last, None
+            else:
+                count = last
             s = args[0]
-            n = args[1] if len(args) > 1 else None
-            m = args[2] if len(args) > 2 else None
-            if f == 'LEN':
-                return len(s)
-            if f == 'ASC':
-                if not s:
-                    raise BasicError('FC')
-                return s[0]
-            if f == 'VAL':
-                i = 0
-                while s[i:i + 1] == b' ':
-                    i += 1
-                minus = s[i:i + 1] == b'-'
-                i += minus
-                v = 0
-                while s[i:i + 1].isdigit():
-                    v = v * 10 + s[i] - 48
-                    i += 1
-                return s16(-v if minus else v)
             if f == 'LEFT$':
-                return self.make(s[:max(n, 0)])
+                return self.make(s[:max(count, 0)])
             if f == 'RIGHT$':
-                return self.make(s[len(s) - min(max(n, 0), len(s)):])
-            if n < 1:
+                return self.make(s[len(s) - min(max(count, 0), len(s)):])
+            if start < 1:
                 raise BasicError('FC')
-            rest = s[n - 1:]
-            return self.make(rest if m is None else rest[:max(m, 0)])   # CHOICE: m < 1: empty
+            rest = s[start - 1:]
+            return self.make(rest if count is None else rest[:max(count, 0)])
+        if f == 'INSTR':
+            first, a, b = args if len(args) == 3 else (F.whole(1), *args)
+            if isinstance(first, bytes) or not isinstance(a, bytes):
+                raise BasicError('TM')
+            first = ival(first)
+            if not 1 <= first <= 255:
+                raise BasicError('FC')
+            return F.whole(a.find(b, first - 1) + 1 if first <= len(a) else 0)
+        if f == 'LEN':
+            return F.whole(len(args[0]))
+        if f == 'ASC':
+            if not args[0]:
+                raise BasicError('FC')
+            return F.whole(args[0][0])
+        if f == 'VAL':
+            r = parse(args[0])
+            return ZERO if r is None else r[0]
         if f == 'STRING$':
             if isinstance(args[0], bytes):
                 raise BasicError('TM')
-            if not 0 <= args[0] <= 255:
+            code = ival(args[1])
+            n = ival(args[0])
+            if not 0 <= n <= 255:
                 raise BasicError('FC')
-            return self.make(bytes([args[1] & 255]) * args[0])
+            return self.make(bytes([code & 255]) * n)
         v = args[0]
         if f == 'ABS':
-            return s16(abs(v))
+            return negate(v) if F.exact(v) < 0 else v
         if f == 'SGN':
-            return (v > 0) - (v < 0)
-        if f == 'RND':
-            if v < 1:
-                raise BasicError('FC')
-            x = self.rnd
-            x = (x ^ (x << 7)) & 0xFFFF
-            x ^= x >> 9
-            x = (x ^ (x << 8)) & 0xFFFF
-            self.rnd = x
-            return x % v + 1
+            x = F.exact(v)
+            return F.whole((x > 0) - (x < 0))
+        if f == 'RND':                  # Microsoft's: see F_RND
+            n = F.exact(v)
+            if n < 0:
+                self.rnd = adr(v) or 1
+            if n != 0:
+                x = self.rnd
+                x = (x ^ (x << 7)) & 0xFFFF
+                x ^= x >> 9
+                x = (x ^ (x << 8)) & 0xFFFF
+                self.rnd = x
+            return F.nearest(Fraction(self.rnd, 65536))
         if f == 'CHR$':
-            return self.make(bytes([v & 255]))
+            return self.make(bytes([ival(v) & 255]))
         if f == 'STR$':
-            return self.make(b'%s%d' % (b'-' if v < 0 else b' ', abs(v)))
+            return self.make(sign(v) + text(v))
         if f == 'PEEK':
-            return self.memory.get(v & 0xFFFF, 0)
-        if f == 'FRE':
-            return FREE_BYTES
+            return F.whole(self.memory.get(adr(v), 0))
+        if f == 'FRE':          # what is left between the program and the arrays
+            return num(self.hb - self.program_end())
         if f == 'SQR':
-            if v < 0:
-                raise BasicError('FC')
-            return int(v ** 0.5)
+            return check(F.sqr(v))
+        if f in MATH:
+            r = {'INT': F.fint, 'SIN': F.sin, 'COS': F.cos, 'TAN': F.tan, 'ATN': F.atn,
+                 'LOG': F.log, 'EXP': F.exp}[f](v)
+            return check(r)
         raise BasicError('SN')
 
     # ---- statements -----------------------------------------------------------------------
-    def st_let(self):
-        target = self.target()
-        self.expect(('c', '='))
-        self.put(target, self.expr())
-
-    def spaces(self, n):
-        for _ in range(n):
-            self.emit(b' ')
-
     def st_print(self):
         newline = True
         while not self.at_end():
@@ -759,7 +780,7 @@ class Session:
                     self.emit(b' ')
             elif t in (('k', 'TAB('), ('k', 'SPC(')):
                 self.pos += 1
-                n = self.number() & 255
+                n = ival(self.number()) & 255
                 self.expect(('c', ')'))
                 if t[1] == 'SPC(':
                     self.spaces(n)
@@ -771,49 +792,31 @@ class Session:
                 if isinstance(v, bytes):
                     self.emit(v)
                 else:
-                    self.emit(b'%s%d ' % (b'-' if v < 0 else b' ', abs(v)))
+                    self.emit(sign(v) + text(v) + b' ')
         if newline:
             self.emit(b'\r\n')
 
-    def st_goto(self):
-        return self.jump(self.number())     # what follows is not looked at
-
-    def height(self, stack):
-        return sum(GOSUB_BYTES if e[0] == 'G' else FOR_BYTES for e in stack)
-
     def push(self, entry):
-        if self.height(self.stack) >= STACK_FULL:
+        if len(self.stack) >= STACK_ENTRIES:
             raise BasicError('OM')
         self.stack.append(entry)
 
     def gosub(self, n):
         back = (self.line, self.pos)
-        if (n & 0xFFFF) not in self.prog:
-            raise BasicError('UL')
-        self.push(('G', back))
+        self.push(('G', back))          # (the room is looked for before the line)
         return self.jump(n)
-
-    def st_gosub(self):
-        return self.gosub(self.number())
-
-    def st_return(self):
-        while self.stack:
-            e = self.stack.pop()
-            if e[0] == 'G':
-                self.set_place(e[1])
-                return None
-        raise BasicError('RG')
 
     def st_if(self):
         v = self.number()
+        true = F.exact(v) != 0
         if self.accept(('k', 'GOTO')):
-            if v:
+            if true:
                 return self.st_goto()
         elif self.accept(('k', 'THEN')):
-            if v:
+            if true:
                 return self.branch()
-        elif v:
-            return 'start'          # no THEN: what follows is run as a statement
+        elif true:
+            return 'start'
         depth = 0
         while self.pos < len(self.toks):
             t = self.take()
@@ -825,19 +828,12 @@ class Session:
                 depth -= 1
         return 'start'
 
-    def branch(self):
-        """After THEN or ELSE: a line number, or statements."""
-        t = self.peek()
-        if t is not None and t[0] == 'n':
-            return self.st_goto()
-        return 'start'
-
     def st_for(self):
         start = self.pos
         name = self.name()
-        if self.peek() == ('c', '('):
+        if self.peek() == ('c', '(') or name.endswith('%'):
             self.pos = start
-            self.target()                       # CHOICE: an element outside its array is BS first
+            self.target()
             raise BasicError('SN')
         if self.peek() == ('c', '$'):
             raise BasicError('SN')
@@ -845,7 +841,7 @@ class Session:
         self.put(('n', name), self.number())
         self.expect(('k', 'TO'))
         limit = self.number()
-        step = 1
+        step = F.whole(1)
         if self.accept(('k', 'STEP')):
             step = self.number()
         for i in range(len(self.stack) - 1, -1, -1):
@@ -856,21 +852,58 @@ class Session:
                 break
         self.push(('F', name, limit, step, (self.line, self.pos)))
 
+    def st_while(self):
+        """True: on the stack, for WEND to come back to. Not true: on after its own WEND."""
+        start, start_line = self.pos - 1, self.line
+        self.push(('W', None, (self.line, start)))
+        for i in range(len(self.stack) - 2, -1, -1):
+            if self.stack[i][0] == 'G':
+                break
+            if self.stack[i] == self.stack[-1]:     # it was left with GOTO, and is open still
+                del self.stack[i + 1:]
+                break
+        if F.exact(self.number()) != 0:
+            return None
+        self.stack.pop()
+        depth = 0
+        later = [] if self.line is None else [n for n in sorted(self.prog) if n > self.line]
+        while True:
+            while self.pos < len(self.toks):
+                t = self.take()
+                if t == ('k', 'WHILE'):
+                    depth += 1
+                elif t == ('k', 'WEND'):
+                    if not depth:
+                        return None
+                    depth -= 1
+            if not later:
+                self.set_place((start_line, start))      # (the error names the WHILE's line)
+                raise BasicError('WE')
+            self.set_place((later.pop(0), 0))
+
+    def st_wend(self):
+        while self.stack and self.stack[-1][0] != 'G':
+            e = self.stack.pop()
+            if e[0] == 'W':
+                self.set_place(e[2])
+                return 'start'
+        raise BasicError('WE')
+
     def st_next(self):
         while True:
             name = self.name() if is_letter(self.peek()) else None
             i = len(self.stack) - 1
-            # CHOICE: NEXT does not look beyond the newest GOSUB
-            while i >= 0 and self.stack[i][0] == 'F' and name is not None and self.stack[i][1] != name:
+            while i >= 0 and (self.stack[i][0] == 'W'
+                              or self.stack[i][0] == 'F' and name is not None and self.stack[i][1] != name):
                 i -= 1
             if i < 0 or self.stack[i][0] != 'F':
                 raise BasicError('NF')
             del self.stack[i + 1:]
             _, var, limit, step, place = self.stack[i]
-            full = self.vars.get(var, 0) + step
-            v = s16(full)
+            v = self.apply('+', self.vars.get(var, ZERO), step)
             self.vars[var] = v
-            if v == full and not (v > limit if step >= 0 else v < limit):
+            x, lim = F.exact(v), F.exact(limit)
+            if not (x > lim if F.exact(step) >= 0 else x < lim):
                 self.set_place(place)
                 return None
             self.stack.pop()
@@ -879,172 +912,33 @@ class Session:
             if not is_letter(self.peek()):
                 raise BasicError('SN')
 
-    def input_prompt(self, question):
-        t = self.peek()
-        if t is not None and t[0] == 's':   # the prompt: a string expression that starts with a string
-            v = self.expr()
-            if not isinstance(v, bytes):
-                raise BasicError('TM')
-            self.emit(v)
-            if not (self.accept(('c', ';')) or self.accept(('c', ','))):
-                raise BasicError('SN')
-        self.emit(question)
-
-    def st_input(self, question=b'? ', raw=False):
-        first = self.pos
-        while True:
-            self.pos = first
-            self.input_prompt(question)
-            if self.input_values(raw):
-                return None
-            self.emit(b'?REDO\r\n')
-
-    def st_line(self):
-        """LINE INPUT: nothing is printed after the prompt, and a string takes the whole line."""
-        self.expect(('k', 'INPUT'))
-        return self.st_input(b'', True)
-
-    def input_line(self):
-        line = self.read_line()
-        if line is None:
-            raise Break(in_input=True)
-        return line
-
-    def input_values(self, raw):
-        line, at = self.input_line(), 0
-        while True:
-            target = self.target()
-            if at is None:
-                self.emit(b'?? ')
-                line, at = self.input_line(), 0
-            if raw and target[0] == '$':
-                field, at = line[at:], None
-            else:
-                field, at = take_field(line, at, target[0] == '$')
-            if target[0] != '$':
-                field = self.parse_number(field)
-                if field is None:
-                    return False
-            self.put(target, field)
-            if not self.accept(('c', ',')):
-                return True
-
-    def st_end(self):
-        raise Halt()
-
-    def st_stop(self):
-        if self.line is not None:       # CHOICE: a direct STOP leaves CONT as it was
-            self.cont = ((self.line, self.pos), 'end')
-        raise Halt(stopped=True)
-
-    def st_cont(self):
-        if self.cont is None:
-            raise BasicError('CN')
-        place, mode = self.cont
-        self.set_place(place)
-        return mode
-
-    def st_rem(self):
-        self.pos = len(self.toks)
-
-    st_data = st_rem
-
-    def st_run(self):
-        n = None
-        if not self.at_end():
-            n = self.number()
-        self.clear()
-        if n is not None:
-            return self.jump(n)
-        if not self.prog:
-            raise Halt()
-        self.enter(min(self.prog))
-        return 'start'
-
     def st_list(self):
         low, high = 0, 0xFFFF
-        ranges = 'GOSUB' in self.keywords    # LIST with line numbers comes with step 2
+        ranges = 'GOSUB' in self.keywords
         t = self.peek()
-        if ranges and t is not None and t[0] == 'n':
+        if ranges and t is not None and t[0] == 'n' and len(t) == 2:
             low = high = t[1]
             self.pos += 1
         if ranges and self.accept(('c', '-')):
             high = 0xFFFF
             t = self.peek()
-            if t is not None and t[0] == 'n':
+            if t is not None and t[0] == 'n' and len(t) == 2:
                 high = t[1]
                 self.pos += 1
         for n in sorted(self.prog):
             if low <= n <= high:
                 self.look()
-                self.emit(b'%d' % n + self.list_text(self.prog[n]) + b'\r\n')
-
-    def st_new(self):
-        self.prog = {}
-        self.clear()
-        self.line = None
-        raise Halt()
-
-    def st_clear(self):
-        self.clear()
-
-    def st_dim(self):
-        while True:
-            name = self.name()
-            self.expect(('c', '('))
-            top = self.number()
-            self.expect(('c', ')'))
-            if name in self.arrays:
-                raise BasicError('DD')
-            if top < 0:
-                raise BasicError('FC')
-            self.make_array(name, top)
-            if not self.accept(('c', ',')):
-                return None
-
-    def data_fields(self):
-        """Every DATA that READ can see, the first statement of its line: (line number, 0, text)."""
-        for n in sorted(self.prog):
-            toks = self.prog[n]
-            if toks[0] == ('k', 'DATA'):
-                text = toks[1][1] if len(toks) > 1 else b''
-                yield n, 0, text                # CHOICE: an empty DATA holds one empty value
-
-    def st_read(self):
-        while True:
-            target = self.target()
-            found = None
-            for n, i, text in self.data_fields():
-                if self.data_at is None or (n, i) >= self.data_at[:2]:
-                    at = self.data_at[2] if self.data_at and (n, i) == self.data_at[:2] else 0
-                    if at is not None:
-                        found = n, i, text, at
-                        break
-            if found is None:
-                raise BasicError('OD')
-            n, i, text, at = found
-            field, after = take_field(text, at, target[0] == '$')
-            self.data_at = (n, i, after)
-            if target[0] != '$':
-                field = self.parse_number(field)
-                if field is None:
-                    raise BasicError('SN')
-            self.put(target, field)
-            if not self.accept(('c', ',')):
-                return None
-
-    def st_restore(self):
-        self.data_at = None
+                self.emit(b'%d' % n + list_text(self.prog[n]) + b'\r\n')
 
     def st_on(self):
-        v = self.number()
+        v = ival(self.number())
         t = self.take()
         if t not in (('k', 'GOTO'), ('k', 'GOSUB')):
             raise BasicError('SN')
         lines = []
         while True:
             n = self.take()
-            if n is None or n[0] != 'n':        # CHOICE: only plain numbers in the list
+            if n is None or n[0] != 'n' or len(n) > 2:
                 raise BasicError('SN')
             lines.append(n[1])
             if not self.accept(('c', ',')):
@@ -1055,46 +949,25 @@ class Session:
             return self.jump(lines[v - 1])
         return self.gosub(lines[v - 1])
 
-    def st_cls(self):
-        self.emit(b'\x1b[2J\x1b[H')
-        self.col = 0
-
     def st_locate(self):
-        row = self.number() & 0xFFFF            # CHOICE: each is sent as it is, as 0 to 65535
-        self.emit(b'\x1b[%d;' % row)            # CHOICE: the row is sent before the rest is read
+        row = ival(self.number()) & 0xFFFF
+        self.emit(b'\x1b[%d;' % row)
         self.expect(('c', ','))
-        col = self.number() & 0xFFFF
+        col = ival(self.number()) & 0xFFFF
         self.emit(b'%dH' % col)
         self.col = (col - 1) & 255
 
     def st_poke(self):
-        address = self.number() & 0xFFFF
+        address = adr(self.number())
         self.expect(('c', ','))
-        self.memory[address] = self.number() & 255
+        self.memory[address] = ival(self.number()) & 255
 
     def st_pause(self):
-        if self.number() & 0xFFFF:
-            self.look()                         # nothing is printed while it waits
+        if adr(self.number()):
+            self.look()
 
     def st_randomize(self):
-        # CHOICE: without n the machine's seed cannot be known; the reference uses 1
-        self.rnd = (1 if self.at_end() else self.number() & 0xFFFF) or 1     # 0 would stick
-
-    def st_swap(self):
-        a = self.target()
-        self.expect(('c', ','))
-        b = self.target()
-        if (a[0] == '$') != (b[0] == '$'):
-            raise BasicError('TM')
-        x, y = self.get(a), self.get(b)
-        self.put(a, y)
-        self.put(b, x)
-
-    def st_tron(self):
-        self.tron = True
-
-    def st_troff(self):
-        self.tron = False
+        self.rnd = (1 if self.at_end() else adr(self.number())) or 1
 
 
 def run(keys, timed=(), have=None):
@@ -1102,5 +975,4 @@ def run(keys, timed=(), have=None):
 
 
 if __name__ == '__main__':
-    import sys
     sys.stdout.buffer.write(run(sys.stdin.buffer.read().replace(b'\n', b'\r')))

@@ -39,8 +39,7 @@ Seven small programs, Kilobaud, June 1977, each a loop of 1,000 with a little mo
 
 | | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|
-| **VMH11, its BASIC (whole numbers)** | **0.03** | **0.11** | **0.27** | **0.23** | **0.28** | **0.51** | **0.86** |
-| **VMH11, its BASIC with decimals** | **0.04** | **0.14** | **0.36** | **0.65** | **0.70** | **0.95** | **1.44** |
+| **VMH11, its BASIC** | **0.04** | **0.14** | **0.36** | **0.65** | **0.70** | **0.95** | **1.44** |
 | Apple II, Integer BASIC (whole numbers) | 1.3 | 3.1 | 7.2 | 7.2 | 8.8 | 18.5 | 28.0 |
 | BBC Micro, 2 MHz | 0.6 | 3.2 | 8.1 | 8.8 | 9.9 | 14.3 | 21.9 |
 | IBM PC | 1.5 | 5.2 | 12.1 | 12.6 | 13.6 | 23.5 | 37.4 |
@@ -49,10 +48,9 @@ Seven small programs, Kilobaud, June 1977, each a loop of 1,000 with a little mo
 | Altair 8800b, 12K Extended BASIC | 1.9 | 7.5 | 20.6 | 20.9 | 22.1 | 37.0 | 58.5 |
 | Control Data Cyber 174, a mainframe | 0.08 | 0.07 | 0.15 | 0.15 | 0.24 | 0.80 | 1.04 |
 
-**Only the Apple's Integer BASIC is a fair match,** and VMH11 is 32 times as fast in the last one. The others work with a decimal point, which costs a lot in software. For that there is the same program under Microsoft
-BASIC on [this machine's Apple 1](apple1.md): 51 seconds for number 7, where the real processor would take 47. So with a decimal point, and a 6502 played in between, it is an ordinary machine of 1977.
+**This BASIC does the same arithmetic as the others here,** and takes 1.44 seconds for number 7, against the IBM PC's 37.4. Its own trick helps: a number stays whole for as long as it can, and most of these are whole.
 
-**The BASIC with decimals does the same arithmetic as the others here,** and takes 1.44 seconds for number 7, against the IBM PC's 37.4. Its own trick helps: a number stays whole for as long as it can, and most of these are whole.
+The same program under Microsoft's BASIC on [this machine's Apple 1](apple1.md) takes 51 seconds for number 7, where the real processor would take 47. So with a 6502 played in between, it is an ordinary machine of 1977.
 
 ## B8Script, the same program everywhere
 

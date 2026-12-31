@@ -46,8 +46,7 @@ Nearly every ROM is held against a second version of the same thing, written apa
 | ROM | Tests | Speed |
 |---|---|---|
 | B8Script | `python3 tools/run_b8s.py suite games loader`, and `editor paste utils` (C, B) | `tools/steps_b8s.py`, `tools/profile.py b8s` |
-| BASIC | `python3 tools/test_basic.py` (C, 10 minutes). `--random 500`, `--programs`. `tools/paste_basic.py` | `tools/bench_basic.py` |
-| BASIC with decimals | `python3 tools/test_fbmath.py`, then `python3 tools/test_fbasic.py` (C, 15 minutes). `--random 60`, `--programs`. `tools/paste_basic.py --rom fbasic`, `tools/test_card.py --basic fbasic` | `BASIC_ROM=fbasic tools/bench_basic.py` |
+| BASIC | `python3 tools/test_basic.py` (C, a few minutes). `--random 60`, `--programs`. `python3 tools/test_fbmath.py` for the decimal sums, `tools/paste_basic.py`, `tools/test_card.py basic both keys` | `tools/bench_basic.py` |
 | Lisp | `python3 tools/test_lisp.py` (C). `--stress` collects before every new cell. `--long` | `tools/bench_lisp.py`. `tools/lisp_trace.py '(+ 1 2)'` shows it at work |
 | Prolog | `python3 tools/test_prolog.py`, against GNU Prolog (`apt-get install gprolog`). `--random 150` makes up more. `python3 tools/test_prolog_dialogue.py`: programs, files, trace, memory running full, and the manual's dialogues | `tools/prolog_trace.py 'X = f(1).'` shows it at work |
 | Forth | `python3 tools/test_forth.py` (C, 1 minute). `suite`, `ours`, `leaks`, `programs`, `paste` or `times` for a part. After a change in `kernel.fs`: `python3 tools/forth_rows.py` first | `tools/forth_words.py 'DUP DROP'`, and `INCLUDE SIEVE.FTH` |

@@ -11,7 +11,6 @@ asm languages/b8script/b8script.asm --name languages/b8script/b8script-plain &  
 asm languages/b8script/b8script.asm --name languages/b8script/b8script-checked --set CHECKED &               #    checked, with the loader
 asm languages/b8script/b8script.asm --name languages/b8script/b8script-editor --set EDITOR &                 #    unchecked, with the editor
 asm languages/basic/basic.asm &                                                                              # 1
-asm languages/float-basic/fbasic.asm &                                                                       # 2: BASIC with decimals
 asm languages/pascal/pascal.asm &                                                                            # 3: the p-machine that runs the UCSD p-System
 python3 ../tools/lisp_strip.py languages/lisp/PRELUDE.LSP languages/lisp/PRELUDE.MIN > /dev/null             #    Lisp's library, without its comments
 asm languages/lisp/lisp.asm &                                                                                # 4
@@ -45,7 +44,7 @@ asm workshop/test/freerun2.asm &                                                
 asm workshop/test/freerun.asm &                                                                              # 31
 wait
 python3 ../tools/make_flash.py \
-    b8script.bin basic.bin fbasic.bin pascal.bin lisp.bin forth.bin prolog.bin - \
+    b8script.bin basic.bin - pascal.bin lisp.bin forth.bin prolog.bin - \
     cpm.bin z80.bin 6809.bin apple1.bin kim1.bin pdp8.bin pdp11.bin - \
     zork.bin chip8.bin chess.bin reversi.bin - - - - \
     files.bin bench.bin edit.bin - test.bin freerun3.bin freerun2.bin freerun.bin > /dev/null

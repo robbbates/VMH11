@@ -32,7 +32,6 @@ let go. They stand in the order of a binary number, and the ROM bank is the sum 
 |---|---|---|---|---|---|---|
 | off | off | off | off | off | 0 | [B8Script](https://github.com/robbbates/B8Script) |
 | off | off | off | off | on | 1 | BASIC |
-| off | off | off | on | off | 2 | BASIC with decimals |
 | off | off | off | on | on | 3 | UCSD Pascal |
 | off | off | on | off | off | 4 | Lisp |
 | off | off | on | off | on | 5 | Forth |

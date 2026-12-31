@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Paste listings into BASIC at the full speed of the line, and check that nothing is lost.
 
-    python3 tools/paste_basic.py [--rom fbasic]
+    python3 tools/paste_basic.py
 
 model bursts (tools/model.c) has a UART that takes time: a character comes every 640 steps
 (115,200 baud), sixteen can wait, and the UART tells the terminal to stop when eight are
 waiting. Each listing is pasted with its lines ended by CR, by LF and by CR LF, with a
 terminal that stops at once and with one that sends 8 more characters first. Then LIST is
 typed, and what comes back must be what tools/ref_basic.py lists for the same lines.
---rom fbasic pastes into ROM bank 2's BASIC instead, and tools/ref_fbasic.py says what it lists.
 """
 import os
 import subprocess
@@ -17,12 +16,11 @@ import sys
 import harness_vmh11
 import places
 import ref_basic
-import ref_fbasic
 
 ROOT = harness_vmh11.ROOT
 CHAR = 640                  # steps a character at 115,200 baud
-ROM = sys.argv[sys.argv.index('--rom') + 1] if '--rom' in sys.argv else 'basic'
-REF = ref_fbasic if ROM == 'fbasic' else ref_basic
+ROM = 'basic'
+REF = ref_basic
 
 
 def bursts(texts, extra):

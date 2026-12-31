@@ -34,7 +34,6 @@ import psystem                                          # noqa: E402
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 # Which ROM is in which ROM bank is what tools/build_roms.sh puts into the flash: see banks(). Here is the name of each,
 # and its kind   b8s: a program goes in with Ctrl-R. basic: it is typed in, and RUN
-#           fbasic: as basic, for ROM bank 2's BASIC with decimals. Bank 1's programs are listed for it too
 #           cpm: what is picked from the menu is on its drive A: already, and only its command is typed
 #           lisp: it is typed in, and then the expression that starts it
 #           prolog: it goes on the card, and Prolog reads it from there: [family].
@@ -49,7 +48,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 #           chip8: the games are files on the card, and picking one presses the ROM's own keys. The page's keyboard holds down the panel's
 #           reversi, chess: there is nothing to pick, and they have keys of their own on a phone
 #           test: the list is ways to break the board. free: there is nothing to load
-NAMES = {'b8script': ('B8Script', 'b8s'), 'basic': ('BASIC', 'basic'), 'fbasic': ('Decimal BASIC', 'fbasic'), 'cpm': ('CP/M on an 8080', 'cpm'), 'z80': ('CP/M on a Z80', 'cpm'), 'test': ('Test ROM', 'test'), 'lisp': ('Lisp', 'lisp'), 'prolog': ('Prolog', 'prolog'), 'forth': ('Forth', 'forth'),
+NAMES = {'b8script': ('B8Script', 'b8s'), 'basic': ('BASIC', 'basic'), 'cpm': ('CP/M on an 8080', 'cpm'), 'z80': ('CP/M on a Z80', 'cpm'), 'test': ('Test ROM', 'test'), 'lisp': ('Lisp', 'lisp'), 'prolog': ('Prolog', 'prolog'), 'forth': ('Forth', 'forth'),
          'zork': ('Zork and others', 'zork'), 'apple1': ('Apple 1', 'apple'), 'files': ('Files', 'files'), 'edit': ('Text editor', 'edit'), 'bench': ('Benchmarks', 'bench'), 'pascal': ('UCSD Pascal', 'pascal'),
          '6809': ('FLEX on a 6809', 'flex'), 'pdp11': ('PDP-11/40', 'unix'), 'pdp8': ('OS/8 on a PDP-8', 'os8'),
          'kim1': ('KIM-1', 'kim'), 'chip8': ('CHIP-8', 'chip8'), 'reversi': ('Reversi', 'reversi'), 'chess': ('Chess', 'chess'),
@@ -74,15 +73,12 @@ NUMBERS = ['7 8 9', '4 5 6', '1 2 3', 'Bs 0 Ret']
 BASIC = {
     'CARAVAN': ('a trading game', 'Buy cheap, carry it over the desert and sell dear. Have 1,500 coins by the end of day 20. '
                 'Answer with a letter or a number, then Return. The seed can be any number.', [['b s', 't w', 'q'], NUMBERS]),
-    'FORMAT': ('formats the SD card', 'It erases everything on the card in the slot, and takes ten seconds. Answer Y or N.', [['y', 'n'], []]),
+    'FORMAT': ('formats the SD card', 'It erases everything on the card in the slot, and takes two minutes. Answer Y or N.', [['y', 'n'], []]),
     'GUESS': ('guess the number, 1 to 1000', 'It says too high or too low. The seed can be any number, and chooses the game.',
               [['y', 'n'], NUMBERS]),
-    'MANDEL': ('the Mandelbrot set in text', 'Whole numbers only: 64 stands for 1.', [[], []]),
+    'MANDEL': ('the Mandelbrot set in text', 'It takes eleven seconds.', [[], []]),
     'MAZE': ('makes a maze', 'It carves a maze of 15 by 9 cells, and then prints it.', [[], NUMBERS]),
     'SIEVE': ('the primes below 1000', 'The sieve of Eratosthenes.', [[], []]),
-}
-# the programs in banks/languages/float-basic/programs, which need ROM bank 2's BASIC: as BASIC's
-FBASIC = {
     'LOAN': ('the payment on a loan', 'Give the amount, the interest in percent a year and the years. It prints the payment, and the first year.',
              [[], NUMBERS]),
     'PI': ('three old ways to pi', 'Leibniz, Wallis and Archimedes, each closer as it goes on.', [[], []]),
@@ -362,15 +358,11 @@ def main():
               'info': f'<b>{name}</b>, in BASIC: {tag}. {how}', 'src': read(places.programs('basic'), name + '.BAS'), 'keys': keys}
              for name, (tag, how, keys) in BASIC.items()]
     groups.insert(1, {'group': 'BASIC programs', 'items': basic})
-    decimal = [{'id': f'fbasic/{name}.BAS', 'name': f'{name} — {tag}', 'file': f'{name}.BAS', 'basic': True, 'fbasic': True,
-                'info': f'<b>{name}</b>, in BASIC with decimals: {tag}. {how}', 'src': read(places.programs('fbasic'), name + '.BAS'), 'keys': keys}
-               for name, (tag, how, keys) in FBASIC.items()]
-    groups.insert(2, {'group': 'Decimal BASIC programs', 'items': decimal})
     # Ahl's games. The table in their readme has a line for each: the file, what it is, and how it goes
     games = re.findall(r'^\| `(\w+)\.BAS` \| (.*?) \| (.*?) \|$', read(places.AHL, 'README.md'), re.M)
     assert {f'{name}.BAS' for name, _, _ in games} == {file for file in os.listdir(places.AHL) if file.endswith('.BAS')}
-    groups.insert(3, {'group': 'BASIC Computer Games, 1978', 'items': [
-        {'id': f'ahl/{name}.BAS', 'name': f'{name} — {tag}', 'file': f'{name}.BAS', 'basic': True, 'fbasic': True,
+    groups.insert(2, {'group': 'BASIC Computer Games, 1978', 'items': [
+        {'id': f'ahl/{name}.BAS', 'name': f'{name} — {tag}', 'file': f'{name}.BAS', 'basic': True,
          'info': f'<b>{name}</b>, {tag}. {how} <i>Answer in capitals.</i>', 'src': read(places.AHL, name + '.BAS'), 'keys': [['Y E S', 'N O', ', Dot -'], NUMBERS]}
         for name, tag, how in games]})
     b8s = {item['file']: item for group in groups for item in group['items'] if 'basic' not in item}

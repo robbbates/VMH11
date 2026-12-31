@@ -92,7 +92,7 @@ def b8s_sets(rom, clone):
 def basic_sets(rom):
     import bench_basic
     import harness_basic
-    import test_basic
+    import test_basic_core
 
     def typed(keys, steps=3_000_000_000):
         return profiled(lambda: harness_basic.run(keys, maxsteps=steps, rom=rom))
@@ -101,10 +101,10 @@ def basic_sets(rom):
     for name, lines in bench_basic.PROGRAMS:
         text = ''.join(line + '\r' for line in lines).encode()
         bench = plus(bench, less(typed(text + b'RUN\r'), typed(text)))
-    for name, answers in test_basic.PROGRAMS:
+    for name, answers in test_basic_core.PROGRAMS:
         with open(os.path.join(places.programs('basic'), name + '.BAS'), 'rb') as f:
             text = f.read()
-        progs = plus(progs, less(typed(test_basic.program_keys(name, answers), test_basic.PROGRAM_STEPS), typed(text)))
+        progs = plus(progs, less(typed(test_basic_core.program_keys(name, answers), test_basic_core.PROGRAM_STEPS), typed(text)))
     return [('the seven benchmarks', bench), ('the five programs', progs)]
 
 

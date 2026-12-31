@@ -62,7 +62,7 @@ def main():
         made.save(path)
         out = test_card.Run('b8script', b'\x04', made).out.decode()
         bad += look('B8Script', out.replace('>', '').split('\r\n'), kind('B8S'))
-        for rom in ('basic', 'fbasic'):
+        for rom in ('basic',):
             out = test_card.Run(rom, b'FILES\r', made).out.decode()
             bad += look(rom, out[out.index('FILES') + 5:out.rindex('OK')].split('\r\n'), kind('BAS'))
         out = harness_lisp.run(b'(files)\r', card=path).decode('latin-1')

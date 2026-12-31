@@ -84,6 +84,7 @@ What was decided about VMH11, and the reason. The goal behind all of it: **as fe
 
 | Decision | Why |
 |---|---|
+| **One BASIC, with decimals** | There were two. The one of whole numbers was 1.3 to 3 times as fast, but no listing of the 1970s runs without fractions, and a user had to know which was which. A number here stays whole for as long as it can, so most programs lose little |
 | **BASIC in ROM bank 1, written straight in machine code** | A byte code with short calls was counted for `LIST` and would not have paid for its inner interpreter. |
 | **BASIC: a page of RAM for each string variable, and a fixed place for each name** | RAM is plentiful and ROM is not. No string ever moves, nothing is tidied up, and no name is searched for |
 | **BASIC remembers where a line was found** | `GOTO` and `GOSUB` looked from the top of the program every time, 60 steps a line. 32 addresses are kept now, in a part of the variables' first page that no name reaches, so that whatever clears the variables forgets them too. 49 bytes |

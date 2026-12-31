@@ -6391,7 +6391,7 @@
                          ;  tools/card.py and simulator/machine.js have the same list.
                          ; ============================================================
                          F_B8S   = $00           ; B8Script's programs. This one is at the start of the card
-                         F_BAS   = $10           ; both BASICs'
+                         F_BAS   = $10           ; BASIC's
                          F_LSP   = $11           ; Lisp's
                          F_FTH   = $12           ; Forth's, and whatever files its programs make
                          F_PL    = $13           ; Prolog's

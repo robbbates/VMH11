@@ -16,7 +16,7 @@ screen out from the start each time.
                 that is too big
     pull        the card is pulled out at every stage of a save: the old file or the new one is there, whole
     reset       RESET at any moment: the text comes back, and junk does not
-    others      what is saved here loads in B8Script, both BASICs and Lisp, and what they save opens here
+    others      what is saved here loads in B8Script, BASIC and Lisp, and what they save opens here
     times       how long a key takes, and a jump
 """
 import argparse
@@ -1075,7 +1075,7 @@ def reset(args):
         wrong += 1
     # the toggles set to another ROM bank and back. If the text is offered it must be the same one, and FILES leaves it alone
     kept = []
-    for other in ('files', 'b8script', 'basic', 'fbasic', 'lisp', 'zork', 'cpm', 'pascal', '6809', 'apple1', 'kim1', 'bench', 'test'):
+    for other in ('files', 'b8script', 'basic', 'lisp', 'zork', 'cpm', 'pascal', '6809', 'apple1', 'kim1', 'bench', 'test'):
         m, ref = opened((some_text(rng, 3000) * 16)[:45000] + b'.', seed=5)
         m.type(b'x')
         text = m.text()
@@ -1207,8 +1207,8 @@ def others(args):
     run = test_card.Run('b8script', test_card.b8_save(text, b'U'), cards_image({}))
     assert see(b'U.B8S', run.image) == text
     done.append('B8Script')
-    # both BASICs
-    for rom in ('basic', 'fbasic'):
+    # BASIC
+    for rom in ('basic',):
         lines = b''.join(b'%d PRINT "LINE";%d*(2+3)\r\n' % (i * 10, i) for i in range(1, 200)) 
         test_card.BASIC = rom
         run = test_card.Run('basic', b'LOAD "T.BAS"\rLIST\r', edit(b't.bas', lines))

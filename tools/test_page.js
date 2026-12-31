@@ -12,7 +12,7 @@
        node tools/test_page.js --kim1      only the KIM-1, number 19
        node tools/test_page.js --chip8     only CHIP-8, number 21
        node tools/test_page.js --games     only Reversi and chess, number 25
-       node tools/test_page.js --fbasic    only Decimal BASIC, number 17
+       node tools/test_page.js --basic     only BASIC, number 17
        node tools/test_page.js --forth     only Forth, number 24
        node tools/test_page.js --edit      only the text editor, number 18
        node tools/test_page.js --trek      and TREK.BAS read into Tiny BASIC from the menu: 4 minutes more
@@ -53,8 +53,8 @@
    16. A person's own files: the page beside a folder VMH11-files, with a files.js as simulator/start.ps1 writes it. Each ROM
       lists its own, and not what the page has. A BASIC program runs, and two disks go on FLEX's drives 1 and 2. What FLEX writes
       on one is there when the page is opened again, and the drive is the page's again when the disk is gone from the folder.
-   17. Decimal BASIC in ROM bank 2: the +2 toggle chooses it and it says so. TEMPS from its menu runs, PRINT 10/4 shows 2.5,
-      and BASIC's own programs are in its menu too. (16 also finds a person's .BAS in its list.)
+   17. BASIC in ROM bank 1: the +1 toggle chooses it and it says so. TEMPS from its menu runs, PRINT 10/4 shows 2.5, and one
+      of the games of 1978 starts. (16 also finds a person's .BAS in its list.)
    18. The text editor in ROM bank 26: the toggles choose it and it lists the card. A program is typed with the keys that a
       browser has, saved, and loaded and run by B8Script. RESET with a text that is not saved brings it back. A file from the PC
       goes on the card and opens. And on a phone, upright and sideways: all of the screen is seen, and its buttons write, save and undo.
@@ -356,7 +356,6 @@ const wrong = what => { throw new Error(what); };
     await same('');
     await toggles(1, 'BASIC'); await same('HELLO.BAS');
     await page.selectOption('#prog', { label: 'HELLO.BAS' }); await shows('HI  42');
-    await toggles(2, 'Decimal BASIC'); await same('HELLO.BAS');
     if (there.includes('chip8')) { await toggles(17, 'CHIP-8'); await same('DOT.CH8'); await page.selectOption('#prog', { label: 'DOT.CH8' }); await shows('DOT.CH8 by'); }
     await toggles(10, 'FLEX on a 6809'); await same('ONE.DSK, a disk,TWO.DSK, a disk'); await shows('DATE');
     await page.selectOption('#prog', { label: 'ONE.DSK, a disk' }); if (!await saidSoon(t => t.startsWith("ONE.DSK is the disk on FLEX's drive 1"))) wrong('the disk did not go on: ' + await said());
@@ -512,16 +511,15 @@ const wrong = what => { throw new Error(what); };
     await phone.context().close();
     console.log('the PDP-11: without a disk it says what is missing; disks from the folder go on its drives, an image off and on again. ' + how);
   };
-  // 17. Decimal BASIC: the +2 toggle chooses it, and it says so. A program from its menu runs, a decimal is typed, and the BASIC
-  //     programs of ROM bank 1 and a person's own .BAS are in its list too
-  const fbasic = async () => {
+  // 17. BASIC: the +1 toggle chooses it, and it says so. A program from its menu runs, a decimal is typed, and a game of 1978 starts
+  const basic = async () => {
     await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1200);
-    await toggles(2, 'Decimal BASIC'); await shows('DECIMAL BASIC');
-    const options = () => page.evaluate(() => [...document.querySelectorAll('#prog option')].map(o => o.textContent));
-    if (!(await options()).some(t => t.startsWith('GUESS'))) wrong("Decimal BASIC's menu has not BASIC's programs: " + await options());
-    await page.selectOption('#prog', { label: (await options()).find(t => t.startsWith('TEMPS')) }); await shows('-17.7778'); await shows('WHICH IS 212 F.');
+    await toggles(1, 'BASIC'); await shows('VMH11 BASIC');
+    const options = () => page.evaluate(() => [...document.querySelectorAll('#prog option')].map(o => o.textContent)), pick = async name => page.selectOption('#prog', { label: (await options()).find(t => t.startsWith(name)) });
+    await pick('TEMPS'); await shows('-17.7778'); await shows('WHICH IS 212 F.');
     await type('PRINT 10/4'); await shows('2.5');
-    console.log('Decimal BASIC: its toggles, its own programs and BASIC\'s in the menu, and 10/4 is 2.5');
+    await pick('HAMURABI'); await shows('HOW MANY ACRES DO YOU WISH TO BUY?');
+    console.log('BASIC: its toggle, TEMPS and HAMURABI from its menu, and 10/4 is 2.5');
   };
   // 22
   const forth = async () => {
@@ -818,8 +816,8 @@ const wrong = what => { throw new Error(what); };
   if (!process.argv.includes('--test') && !process.argv.includes('--kim1') && has('unix')) await unix();
   if (process.argv.includes('--kim1')) { await kim1(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (!process.argv.includes('--test') && has('kim')) await kim1();
-  if (process.argv.includes('--fbasic')) { await fbasic(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
-  if (!process.argv.includes('--test') && has('fbasic')) await fbasic();
+  if (process.argv.includes('--basic')) { await basic(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (!process.argv.includes('--test') && has('basic')) await basic();
   if (process.argv.length < 3 && has('forth')) await forth();
   // 18
   const edit = async () => {

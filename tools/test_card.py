@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
 """Files on an SD card: both ROMs on the fast model (tools/model.c), whose card is a strict one.
 
-    python3 tools/test_card.py [--clone PATH] [--basic NAME] [driver] [b8s] [basic] [both] [keys] [pdp8]
+    python3 tools/test_card.py [--clone PATH] [driver] [b8s] [basic] [both] [keys] [pdp8]
 
   driver  the card's routines, through both ROMs' commands: every error, a card that is slow
           to answer, a card pulled out at every kind of moment. None may hang
   b8s     B8Script: save and load an empty program, one line, the biggest that fits, and all
           of B8Script's games and programs. What comes back is the same byte for byte
-  basic   the same for BASIC, with the five programs in banks/languages/basic/programs
+  basic   the same for BASIC, with the programs in banks/languages/basic/programs
   both    a card from one ROM read by the other and by tools/card.py, a full directory, a
           name that is there already, and a card that is not ours: neither ROM may write a
           byte to it, whatever is typed. Then FORMAT.BAS or tools/EMPTY.IMG.xz makes it ours
   keys    keys typed while the card works, at the full speed of the serial line
   pdp8    the PDP-8's two drives, by tools/card.py alone
 
---basic fbasic puts ROM bank 2's BASIC in the place of bank 1's, and leaves out the tables' rows
-of the other ROMs. With none named, it does them all. A ROM that has not been built is left out. b8s needs a clone
+With none named, it does them all. A ROM that has not been built is left out. b8s needs a clone
 of https://github.com/robbbates/B8Script, by default beside this repository. In every run the model's card must find nothing wrong with
 how it is driven, unless the card was pulled out.
 """
@@ -37,13 +36,10 @@ import places                                             # noqa: E402
 ROOT = harness_vmh11.ROOT
 TMP = tempfile.mkdtemp()
 fails = 0
-BASIC = 'basic'                                         # the BASIC under test: see --basic
 
 
 def have(rows):
     """Those rows of a table whose ROM, which comes first, has been built."""
-    if BASIC != 'basic':
-        rows = [(BASIC,) + tuple(row[1:]) for row in rows if row[0] == 'basic']
     rows = [row for row in rows if os.path.exists(places.rom(row[0] + '.json'))]
     print('  (for ' + ' and '.join(row[0] for row in rows) + ')')
     return rows
@@ -62,15 +58,13 @@ class Run:
 
     def __init__(self, rom, keys, image=None, opts='', maxsteps=40_000_000_000):
         harness_vmh11.build()
-        if rom == 'basic':
-            rom = BASIC
         s = json.load(open(places.rom(rom + '.json')))['symbols']
         before, after = os.path.join(TMP, 'in.img'), os.path.join(TMP, 'out.img')
         (image if isinstance(image, cardfile.Card) else cardfile.Card(image or b'')).save(before)
         env = dict(os.environ, MODEL_CARD=before, MODEL_CARD_OUT=after, MODEL_CARD_OPTS=opts, MODEL_CARD_COUNT='1', **harness_vmh11.watched(rom))
         job = b'0 %d 0\n0 %d\n' % (maxsteps, len(keys)) + keys
         path = places.rom(rom + '.bin')
-        if rom in ('basic', 'fbasic'):
+        if rom == 'basic':
             args = [str(s['KEY']), '65535', '65535', '0', '0', 'lsr', str(s['EMIT0'])]
         else:
             args = [str(s['KEY']), '65535', str(s['PROG']), '0', str(s['START'])]
@@ -463,9 +457,6 @@ def pdp8():
 def main():
     args = sys.argv[1:]
     clone = args[args.index('--clone') + 1] if '--clone' in args else None
-    global BASIC
-    if '--basic' in args:
-        BASIC = args[args.index('--basic') + 1]
     for path in ('../../B8Script', '../../b8script'):
         if clone is None and os.path.isdir(os.path.join(HERE, path)):
             clone = os.path.join(HERE, path)

@@ -159,7 +159,7 @@ Each kind of file has a folder of its own, with room for 255:
 | | Folder | What goes in | Who uses it |
 |---|---|---|---|
 | `$00` | `B8S` | `.B8S` | B8Script, and the Apple 1's `C100R` |
-| `$10` | `BAS` | `.BAS` | Both BASICs |
+| `$10` | `BAS` | `.BAS` | BASIC |
 | `$11` | `LSP` | `.LSP` | Lisp |
 | `$12` | `FTH` | `.FTH` `.FS` `.FB` `.4TH` | Forth, with all the files that its programs make |
 | `$13` | `PL` | `.PL` | Prolog |

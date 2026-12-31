@@ -16,7 +16,7 @@ B8Script: random programs, on all four builds. Most have faults in them, and man
 stand at the edges of the two stacks, so that every check is met from both sides. What is
 printed must be the same byte for byte, the error report too, and the run must end the same way.
 
-BASIC: the random expressions and programs of tools/test_basic.py, and with them lines that
+BASIC: the random expressions and programs of tools/test_basic_core.py, and with them lines that
 are faulty, deep in brackets, or long. What comes back must be the same byte for byte.
 
 Lisp: sessions of nonsense, a dozen or more things typed one after the other. Most of them go wrong somewhere, so
@@ -217,17 +217,17 @@ def basic_lines(r):
 
 def basic(count, seed):
     import harness_basic
-    import test_basic
-    have = test_basic.read_have()
-    tests = [(name, keys, timed) for name, keys, timed in test_basic.random_tests(count, seed, have)]
+    import test_basic_core
+    have = test_basic_core.read_have()
+    tests = [(name, keys, timed) for name, keys, timed in test_basic_core.random_tests(count, seed, have)]
     tests += [('lines_%d' % i, basic_lines(random.Random('%d lines %d' % (seed, i))), ()) for i in range(count)]
-    tests += [(name, test_basic.program_keys(name, answers), ()) for name, answers in test_basic.PROGRAMS]
+    tests += [(name, test_basic_core.program_keys(name, answers), ()) for name, answers in test_basic_core.PROGRAMS]
     steps = [0, 0]
     differ = 0
     for name, keys, timed in tests:
         outs = []
         for n, rom in enumerate((old('basic'), 'basic')):
-            outs.append(harness_basic.run(keys, timed, maxsteps=test_basic.PROGRAM_STEPS, rom=rom))
+            outs.append(harness_basic.run(keys, timed, maxsteps=test_basic_core.PROGRAM_STEPS, rom=rom))
             steps[n] += harness_basic.last['steps']
         if outs[0] != outs[1]:
             differ += 1
