@@ -165,21 +165,19 @@ V_NV    = $7F           ;   itself can have N and Z both. This is the same, with
 ;  Macros
 ; ============================================================
 
-; ---- The next instruction. 13 steps: PC + 2, MAR there, the low byte into A, and DISP by the high byte
+; ---- The next instruction. 12 steps: PC + 2, MAR there, the low byte into A, and DISP by the high byte
         MACRO NEXT
         LDA #2
         ADDS PCL
-        LMP
-        LDA M+
+        LMPA
         DISP JNC
         JMP NEXTC
         ENDM
 
-; ---- The instruction that PC is at, when a jump or a return has set PC itself. 10 steps
+; ---- The instruction that PC is at, when a jump or a return has set PC itself. 9 steps
         MACRO NEXT0
         LDA PCL+
-        LMP
-        LDA M+
+        LMPA
         DISP
         ENDM
 
@@ -194,6 +192,17 @@ V_NV    = $7F           ;   itself can have N and Z both. This is the same, with
         JZ  \2
         LDA PCL+
 \1:     LMP
+        ENDM
+; ---- The same, and A = the word's low byte. 11 steps
+        MACRO GETNUM
+        LDA #2
+        ADDS PCL
+        JNC \1
+        INC PCH
+        XOR #$E0
+        JZ  \2
+        LDA PCL+
+\1:     LMPA
         ENDM
 
 ; ---- SRP = the cell of the source's register, \1 being TSRC0 or TSRC1. A is that number afterwards
@@ -302,8 +311,7 @@ PU\1:   LDA #$FF
 
 ; ---- 6: X(R), and 7. The word after the instruction, + the register
         MACRO EA6
-        GETWORD W6\2,PCBAD
-        LDA M+
+        GETNUM W6\2,PCBAD
         LML \1
         ADD M+
         STA XL
@@ -336,8 +344,7 @@ PU\1:   LDA #$FF
         ENDM
 ; ---- @#a: the word after the instruction is itself the address
         MACRO ABSA
-        GETWORD WA\1,TRAP4
-        LDA M+
+        GETNUM WA\1,TRAP4
         STA XL
         LDA PCL+
         LMP
@@ -361,8 +368,7 @@ K4\1:   LDA EL
         ENDM
 ; ---- X(PC), written just as a: the word after the instruction, + where PC is after that word
         MACRO PC6
-        GETWORD WQ\1,PCBAD
-        LDA M+
+        GETNUM WQ\1,PCBAD
         ADD #2
         JC  WR\1                ; (once in 128 times)
         ADD PCL
@@ -399,8 +405,7 @@ WR\1:   ADD PCL                 ; the word's low byte is $FE or $FF. With 2 more
         LDA M+
         STA EL
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         STA XL
         LDA EL
         JMP \2
@@ -603,8 +608,7 @@ BFW:    STA XH
         JN  BFM
         STA DRP                 ; to a register: that fills all 16 bits, with the sign
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         STA (DRP)
         STA RESL
         STA RESH
@@ -619,8 +623,7 @@ BFW:    STA XH
 BFM:    STA DBLO
         STC R_OP,#>MOVB,#<MOVB
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         STA TL
         RET DB
         LOOSE
@@ -637,7 +640,7 @@ BIOW:   STC R_OP,#>MOVB,#<MOVB
         LDA M+
         JN  G\2
         STA DRP
-        GETWORD I\2,TRAP4
+        GETNUM I\2,TRAP4
         ENDM
         MACRO NUMREGX           ; the other forms of that place
         LOOSE $05
@@ -735,8 +738,7 @@ CMPXM:  STC R_OP,#>CMPW,#<CMPW
         JZ  CMPXN
         RET DW
         LOOSE
-CMPXN:  GETWORD CMPXN1,TRAP4
-        LDA M+
+CMPXN:  GETNUM CMPXN1,TRAP4
         STA RESL
         LDA PCL+
         LMP
@@ -795,8 +797,7 @@ CMPRM:  XOR #$D0
         LDA SRP
         JMP S0W
         LOOSE
-CMPRN:  GETWORD CMPRN1,TRAP4
-        LDA M+
+CMPRN:  GETNUM CMPRN1,TRAP4
         STA RESL
         LML SRP
         LDA M+
@@ -828,8 +829,7 @@ NUMMEM: LDA IRL
         LDA IRL
         JMP S2WH
         LOOSE
-NUMSP:  GETWORD NUMSP1,TRAP4
-        LDA M+
+NUMSP:  GETNUM NUMSP1,TRAP4
         STA TL
         LDA PCL+
         LMP
@@ -841,8 +841,7 @@ NUMSP:  GETWORD NUMSP1,TRAP4
         LDA SPH
         JMP DFW
         LOOSE
-NUMA:   GETWORD NUMA1,TRAP4     ; #n,a: this is how Unix sets PS, and most of its counters
-        LDA M+
+NUMA:   GETNUM NUMA1,TRAP4      ; #n,a: this is how Unix sets PS, and most of its counters
         STA TL
         LDA PCL+
         LMP
@@ -852,7 +851,6 @@ NUMA:   GETWORD NUMA1,TRAP4     ; #n,a: this is how Unix sets PS, and most of it
         PC6 DFWN
 
         NUMREG 25,CMPW
-        LDA M+
         STA TL                  ; (V's note wants the number)
         LML DRP
         SUB M+
@@ -875,7 +873,6 @@ CMPN2:  LDA M+
         NUMREGX 25,CMPW
 
         NUMREG 65,ADDW
-        LDA M+
         STA TL
         LML DRP
         ADDS M+
@@ -896,7 +893,6 @@ CMPN2:  LDA M+
         NUMREGX 65,ADDW
 
         NUMREG E5,SUBW
-        LDA M+
         STA TL
         LML DRP
         LDA M+
@@ -923,7 +919,6 @@ CMPN2:  LDA M+
         NUMREGX E5,SUBW
 
         NUMREG 45,BICW
-        LDA M+
         STA TL
         LML DRP
         OR  M+                  ; the number's bits go off: (R or n) xor n
@@ -948,7 +943,6 @@ CMPN2:  LDA M+
         NUMREGX 45,BICW
 
         NUMREG 35,BITW
-        LDA M+
         LML DRP
         AND M+
         STA RESL
@@ -1168,8 +1162,7 @@ M6W:    STA SRP
         ADD A
         JNC M6W45
         JN  MPC6
-        GETWORD M6WSP,PCBAD     ; X(SP)
-        LDA M+
+        GETNUM M6WSP,PCBAD      ; X(SP)
         ADD SPL
         STA XL
         LDA PCL+
@@ -1217,8 +1210,7 @@ M2W45:  LML IRL,#>TSRC1
         LDA M+
         JMP M2W
         LOOSE $15
-MOVN:   GETWORD MOVN1,TRAP4     ; #n
-        LDA M+
+MOVN:   GETNUM MOVN1,TRAP4      ; #n
         STA TL
         LDA PCL+
         LMP
@@ -1561,8 +1553,7 @@ S6WH:   STA IRL
         ADD A
         JNC S6W45
         JN  SP6W
-        GETWORD S6WSP,PCBAD     ; X(SP)
-        LDA M+
+        GETNUM S6WSP,PCBAD      ; X(SP)
         ADD SPL
         STA XL
         LDA PCL+
@@ -1589,8 +1580,7 @@ S7W:    STA SRP
         LOOSE
 SP1W:   PC1 SFW
         LOOSE $34
-SP2W:   GETWORD SP2W1,TRAP4     ; #n: THE NUMBER AFTER THE INSTRUCTION. PC is good, so this address needs no looking at
-        LDA M+
+SP2W:   GETNUM SP2W1,TRAP4      ; #n: THE NUMBER AFTER THE INSTRUCTION. PC is good, so this address needs no looking at
         STA TL
         LDA PCL+
         LMP
@@ -1731,8 +1721,7 @@ S7B:    STA SRP
         LOOSE
 SP1B:   PC1 SFB
         LOOSE
-SP2B:   GETWORD SP2B1,TRAP4     ; #n
-        LDA M+
+SP2B:   GETNUM SP2B1,TRAP4      ; #n
         STA TL
         JMP DPHB
         LOOSE
@@ -1753,8 +1742,7 @@ SFB:    STA XH                  ; THE SOURCE IS THE BYTE AT XL, XH
         ADD #$20
         JC  SIOB
 SFB2:   LDA XL+
-        LMP
-        LDA M+
+        LMPA
         STA TL
 DPHB:   LML IRL,#>TDST
         LDA M+
@@ -2536,8 +2524,7 @@ CLRBU1: STC RESL,#0
         IF CLEARS
         LDA #2                  ; this is NEXT, and on its way it looks if a BR back to that CMP comes next
         ADDS PCL
-        LMP
-        LDA M+
+        LMPA
         XOR #$FB                ; (five words back)
         JZ  CLRL
         XOR #$FB
@@ -3189,8 +3176,7 @@ SETPS4: STC RESL,#0
         ADDS CLK
         JNC TICKB
         LDA PCL+
-        LMP
-        LDA M+
+        LMPA
         DISP
         LOOSE $01
 BRF:    ADDS PCL
@@ -3205,8 +3191,7 @@ BACK:   ADC #1                  ; backwards: + 2 as well (the carry is on), for 
         ADDS CLK
         JNC TICKB
         LDA PCL+                ; and PC is at the instruction itself, as after a jump
-        LMP
-        LDA M+
+        LMPA
         DISP
         LOOSE $01
 BACKC:  LDA IRL
@@ -3553,8 +3538,7 @@ RTS:    DSTREG
 ; ---- POPX: XL and XH = the word that SP points at, and SP + 2
         LOOSE
 POPX:   LDA SPL+
-        LMP
-        LDA M+
+        LMPA
         STA XL
         LDA SPL+
         LMP

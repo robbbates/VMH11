@@ -29,6 +29,7 @@
 ;
 ; ---- Three things of the real machine are used all through:
 ;   LDA X+, LMP       X is a register pair, low half first: MAR = the address in it. LDA X+ leaves MAR on the high half, and LMP takes that and A
+;   LMPA              LMP, and then LDA M+, in one instruction: a byte and a step less than the two
 ;   LDA C, LDM C+1, LMP     the same for a pair that is no register
 ;   Storing through a pointer. A has to hold the byte, so it cannot also bring the address to MAR. The low half comes from the pair's cell. The high
 ;                     half is first left in the page SCR, at the pointer's low byte, where LMH M+ fetches it. See POKE. SCR is used for nothing else
@@ -263,24 +264,20 @@ FX      = $50
         MACRO PEEK              ; PEEK d,s: d = the word at the address in s, which is a register. (A word never lies across two pages)
         LDA \2+
         ADD #1
-        LMP
-        LDA M+
+        LMPA
         STA \1+1
         LDA \2+
-        LMP
-        LDA M+
+        LMPA
         STA \1
         ENDM
         MACRO PEEK2             ; PEEK2 d,s: the same for the word at s + 2: a clause's next one, a symbol's name. (d and s must be two)
         LDA \2+
         ADD #3
-        LMP
-        LDA M+
+        LMPA
         STA \1+1
         LDA \2+
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         STA \1
         ENDM
         MACRO POKE              ; POKE d,s: the word at the address in d = s: see the top
@@ -312,14 +309,12 @@ FX      = $50
         ENDM
         MACRO GETBY             ; GETBY: Y moves on, inside its page, and A = the byte there
         INC Y
-        LMP
-        LDA M+
+        LMPA
         ENDM
         MACRO FIELD             ; FIELD r,n: A = the byte at r + n, in the same page
         LDA \1+
         ADD #\2
-        LMP
-        LDA M+
+        LMPA
         ENDM
         MACRO ROWWAYS           ; the DISP that follows goes to an instruction of a row or of the core. (The assembler wants to know, to see which routines can be under way together)
         WAYS I_*,C_*
@@ -336,9 +331,8 @@ FX      = $50
         MACRO ADV               ; ADV n: on to the instruction n bytes further. (A row's piece lies in one page)
         LDA #\1
         ADDS P
-        LMP
         ROWWAYS
-        DISP
+        LMPD
         ENDM
         MACRO WORDOF            ; WORDOF d: d = the word after the instruction's code
         FIELD P,1
@@ -376,16 +370,14 @@ FX      = $50
         ENDM
         MACRO WGET              ; WGET r: the same, to fetch it
         LDA WP+
-        LMP
-        LDA M+
+        LMPA
         STA \1
         INC WP
         ENDM
         MACRO SDGET             ; what the card's routines ask of this ROM: see sd.asm. The next byte to write
         LDA SDY
         INM
-        LMP
-        LDA M+
+        LMPA
         JMP \1
         ENDM
         MACRO SDPUT             ;   a byte that was read
@@ -515,15 +507,13 @@ I_LIST: LDA MODE
         JZ  LIST5
         JNN FAIL
         LDA W+                  ; is it a pair? W is odd: so it points at the high byte of the first word
-        LMP
-        LDA M+
+        LMPA
         JZ  LIST3               ; (a variable)
         SUB #$40
         JNC LIST3
         LDA W+
         SUB #1
-        LMP
-        LDA M+
+        LMPA
         SHR A
         JC  FAIL                ; a functor
 LIST3:  LDA W                   ; S = the pair: W - 1
@@ -663,22 +653,19 @@ I_CALL: LDA M+
         LDA #4
         ADDS P
         SUB #2
-        LMP
-        LDA M+
+        LMPA
         STA F
         LDA P+
         SUB #1
-        LMP
-        LDA M+
+        LMPA
         STA F+1
         LDA DECO
         JNZ DGOAL
 GOF:    LDA F                   ; (what is built in may have a byte of its own after the place: MAR is on it then)
         OR  #5
         LDM F+1
-        LMP
         CALLWAYS
-        DISP
+        LMPD
         PLACE
 I_EXEC: LDA M+
         STA F
@@ -738,9 +725,8 @@ OK1:    LDM MODE
         STI #<ARGS
         STI #>ARGS
 NEXT:   LDA P+
-        LMP
         ROWWAYS
-        DISP
+        LMPD
 ; ---- OK: what is built in has done its work. On with the clause, or, if this was its last goal, with what comes after
         LOOSE
 OK:     LDA NLIVE
@@ -941,14 +927,12 @@ RECORD: LDA F                   ; Y = the record of the predicate F: bytes 6 and
         OR  #1
         ADD #5
         LDM F+1
-        LMP
-        LDA M+
+        LMPA
         STA Y
         LDA F
         OR  #7
         LDM F+1
-        LMP
-        LDA M+
+        LMPA
         STA Y+1
         RET RECORD
 ; ---- KEYOF: KEY = what the first argument is, as clauses have it in their headers: the constant itself, the functor, F_DOT for a pair, and 0
@@ -1052,8 +1036,7 @@ ARITY:  LDA F                   ; A = how many arguments the functor F has: byte
         OR  #1
         ADD #3
         LDM F+1
-        LMP
-        LDA M+
+        LMPA
         RET ARITY
 
 ; ---- FAIL: this way does not work. Back to the newest choice point, with everything as it was then, and on with the next clause
@@ -1149,13 +1132,11 @@ TRAILIT:                        ; the variable at X goes on the trail
         LOOSE
 GETS:   LDA S+
         ADD #1
-        LMP
-        LDA M+
+        LMPA
         JZ  GETS1
         STA W+1
         LDA S+
-        LMP
-        LDA M+
+        LMPA
         STA W
 STEPS:  LDA #2
         ADDS S
@@ -1194,13 +1175,11 @@ DEREF:  LDA W+1
         JC  DEREF8
 DEREF1: LDA W+
         ADD #1
-        LMP
-        LDA M+
+        LMPA
         JZ  DEREF9
         STA N
         LDA W+
-        LMP
-        LDA M+
+        LMPA
         STA W
         LDA N
         STA W+1
@@ -1218,13 +1197,11 @@ DEREFX: LDA X+1                 ; the same for X
         JC  DERX8
 DERX1:  LDA X+
         ADD #1
-        LMP
-        LDA M+
+        LMPA
         JZ  DERX9
         STA N
         LDA X+
-        LMP
-        LDA M+
+        LMPA
         STA X
         LDA N
         STA X+1
@@ -1239,12 +1216,10 @@ DERX9:  RET DEREFX
 FIRSTW_:
         LDA W+
         SUB #1
-        LMP
-        LDA M+
+        LMPA
         STA Y
         LDA W+                  ; (W is odd: it points at the high byte)
-        LMP
-        LDA M+
+        LMPA
         STA Y+1
         SUB #$40
         JNC FIRSTW1
@@ -1282,8 +1257,7 @@ NEWST:  POKE H,Y
         STA X+1
         LDA Y+                  ; how many arguments: byte 4 of its symbol, and Y is 8n + 1
         ADD #3
-        LMP
-        LDA M+
+        LMPA
         ADD #1
         ADD A
         JNC NEWST1
@@ -1361,12 +1335,10 @@ UNIP1:  CALL FIRSTW_            ; Y = W's first word, and OPC says whether it is
         STA OPC
         LDA X+
         SUB #1
-        LMP
-        LDA M+
+        LMPA
         STA M
         LDA X+
-        LMP
-        LDA M+
+        LMPA
         STA CNT                 ; M and CNT = X's first word
         LDA OPC
         JZ  UNIP3
@@ -1384,8 +1356,7 @@ UNIP1:  CALL FIRSTW_            ; Y = W's first word, and OPC says whether it is
         JZ  UNIBIG
 UNIP2:  LDA Y+                  ; N = how many arguments. W and X = where they are
         ADD #3
-        LMP
-        LDA M+
+        LMPA
         STA N
         INC W
         JNZ UNIP4
@@ -1469,12 +1440,10 @@ UNIBIG2:
         INC X+1
 UNIBIG3:
         LDA W+
-        LMP
-        LDA M+
+        LMPA
         STA M
         LDA X+
-        LMP
-        LDA M+
+        LMPA
         XOR M
         JNZ UNIBAD
         DEC N

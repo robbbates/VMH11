@@ -6,7 +6,7 @@ card. It starts **OS/8**, DEC's system of the 1970s, with BASIC, FORTRAN IV, an 
 The PDP-8 came in 1965 and was the first small computer that sold by the ten thousand. It has eight instructions and one register. CP/M and MS-DOS look the way they do because
 people had used DEC's systems: `DIR`, a name with an ending, and a device with a colon come from there.
 
-The source is [`pdp8.asm`](../banks/computers/pdp8/pdp8.asm), 7,486 bytes. **None of this has been near the board or a real card.** It runs in `tools/model.c` and on
+The source is [`pdp8.asm`](../banks/computers/pdp8/pdp8.asm), 7,311 bytes. **None of this has been near the board or a real card.** It runs in `tools/model.c` and on
 [the simulator page](../simulator/index.html).
 
 - [Start it](#start-it), [the dot](#the-dot), [BASIC](#basic) and [its games](#games-of-1973), [FORTRAN](#fortran), [the PDP-8's own language](#the-pdp-8s-own-language), [the editor](#the-editor), [E8, a screen editor](#e8-an-editor-that-shows-what-you-do), [TECO](#teco)
@@ -249,9 +249,9 @@ behind it stands a made-up instruction that brings PC on. So the same code does 
 
 **3. Pointers that count.** Words 10 to 17 (octal) of page 0 go up by one each time that a pointer is taken from them. The ROM sees them by `SUB #$20` on the low byte, 4 steps.
 
-**4. Operate** has 512 forms, and programs use few of them. Four tables in RAM, one for each quarter of them, say by the low byte where the instruction is done. The common ones have a place of their own: `IAC` is 27 steps in all. The others go the general way, bit after bit in DEC's order. The devices' instructions are found so too.
+**4. Operate** has 512 forms, and programs use few of them. Four tables in RAM, one for each quarter of them, say by the low byte where the instruction is done. The common ones have a place of their own: `IAC` is 26 steps in all. The others go the general way, bit after bit in DEC's order. The devices' instructions are found so too.
 
-**5. What only happens at a jump.** A real PDP-8 looks for an interrupt after each instruction. That would cost every one of them. Here it is looked at in jumps, for a program that waits goes round a loop. A jump within its page, one instruction in ten, takes 12 steps, and does not look at anything: it takes its page from a
+**5. What only happens at a jump.** A real PDP-8 looks for an interrupt after each instruction. That would cost every one of them. Here it is looked at in jumps, for a program that waits goes round a loop. A jump within its page, one instruction in ten, takes 11 steps, and does not look at anything: it takes its page from a
 cell. If interrupts are on, the ROM puts the number of another page into that cell, where every byte sends `DISP` to the careful way. So **a jump finds out for nothing that there is something to look at.** With interrupts on, one jump in 32 then asks the keyboard, the printer and the disk.
 
 **6. One loop is done in one go.** `ISZ X`, `JMP .-1` counts to 4,096 and does nothing else: a way to let time pass. That was three quarters of the instructions of `HELP`. When `ISZ` runs over in its low byte, once in 128 counts, the ROM looks whether the next instruction is the jump back, and if so, X is 0 at once.
@@ -283,24 +283,24 @@ something, and with 255 Ctrl-C took two seconds. With 64 it takes a third of one
 | 4 | `SUB #$20`, `JC` | One of the words that count? A is still the low byte |
 | 8 | `INM`, `LDA M+`, `XOR DFB`, `STA PH` | The pointer's **high** byte first, and the data field put above it: the page in RAM |
 | 2 | `JN` | Field 4 or more? The sign bit says |
-| 9 | `LDA CL+`, `LMP`, `LDA M+`, `STA PL+` | Back to its low byte |
-| 3 | `LMP` | MAR is on the operand |
-| 5 | `LDA M+`, `ADDS ACL` | Low bytes added |
-| 6 | `INC PL`, `LMP` | On to the high one. (`INC` leaves the carry) |
-| 5 | `LDA M+`, `ADCS ACH` | High bytes, with the carry. L is in there, and has turned over if it had to |
-| 13 | `LDA #2`, `ADDS PCL`, `LMP`, `LDA M+`, `DISP` | PC + 1 word, MAR there, its low byte in A, and off by the high one. If the page is at its end, `JNC` in the `DISP` goes to `NEXTC` |
-| **60** | | 8.1 microseconds. DEC's PDP-8/I: 4.5 |
+| 8 | `LDA CL+`, `LMPA`, `STA PL+` | Back to its low byte |
+| 4 | `LMPA` | MAR goes to the operand, and its low byte to A |
+| 3 | `ADDS ACL` | Low bytes added |
+| 7 | `INC PL`, `LMPA` | On to the high one. (`INC` leaves the carry) |
+| 3 | `ADCS ACH` | High bytes, with the carry. L is in there, and has turned over if it had to |
+| 12 | `LDA #2`, `ADDS PCL`, `LMPA`, `DISP` | PC + 1 word, MAR there, its low byte in A, and off by the high one. If the page is at its end, `JNC` in the `DISP` goes to `NEXTC` |
+| **56** | | 7.6 microseconds. DEC's PDP-8/I: 4.5 |
 
 | Others | Steps |
 |---|---:|
-| `JMP` in its page | 12 |
-| `ISZ` | 25 |
-| `IAC` and its like | 27 |
-| `TAD` of a word in the page | 34 |
-| `JMP I`, the way back from a subroutine | 44 |
-| `AND` of a word in page 0 | 45 |
-| `DCA` in page 0, in this page | 42, 51 |
-| `JMS` | 69, and by a pointer 85 |
+| `JMP` in its page | 11 |
+| `ISZ` | 24 |
+| `IAC` and its like | 26 |
+| `TAD` of a word in the page | 31 |
+| `JMP I`, the way back from a subroutine | 42 |
+| `AND` of a word in page 0 | 42 |
+| `DCA` in page 0, in this page | 41, 50 |
+| `JMS` | 68, and by a pointer 83 |
 
 To see any instruction so: `python3 tools/test_pdp8.py one 0 1650`. The 0 is the field, and more words may follow.
 

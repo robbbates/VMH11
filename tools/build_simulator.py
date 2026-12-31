@@ -197,7 +197,12 @@ OTHERS = [('B:\rSIGSEEK\r', 'Signal Seeker — a night at a relay station', '<b>
           ('C:\rF83\r', 'F83 — a Forth', '<b>F83,</b> by Henry Laxen and Mike Perry, 1983: public domain. <code>: SQ DUP * ;</code> makes a word, <code>12 SQ .</code> uses it, <code>BYE</code> leaves.'),
           ('C:\rALGOLM LUNAR\rRUNALG LUNAR\r', 'ALGOL-M — compile a lunar lander, and land', '<b>ALGOL-M,</b> of the Naval Postgraduate School, 1977. <code>USRMAN.TXT</code> is its manual, and there are five more <code>.ALG</code> programs.'),
           ('C:\rTE NOTES.TXT\r', 'TE — a screen editor', '<b>TE,</b> by Miguel Garcia (GPL 2). The arrows move, and Esc is the menu.'),
-          ('C:\rRUN EL-E\r', 'EL-E — antennas, coils, filters', '<b>Electrical engineering and design,</b> by Joe Schrabal, WA2USS, 1979: free for use without profit. 9 is a dipole: say <code>14.2</code>.')]
+          ('C:\rRUN EL-E\r', 'EL-E — antennas, coils, filters', '<b>Electrical engineering and design,</b> by Joe Schrabal, WA2USS, 1979: free for use without profit. 9 is a dipole: say <code>14.2</code>.'),
+          ('C:\rKCALC\r', 'KCALC — a scientific calculator', '<b>KCALC,</b> by Kevin Boone (GPL 3). Try <code>sqrt(2)*sin(pi/4)</code>. <code>list</code> shows its functions, and <code>quit</code> leaves.'),
+          ('C:\rCAL 12 2026\r', 'CAL — a calendar', '<b>CAL,</b> by Kevin Boone (GPL 3): the month and the year.'),
+          ('C:\rSCALC 1200/7\r', 'SCALC — a small calculator, decimal and hex', '<b>SCALC,</b> by Kevin Boone (GPL 3), in 2K. Whole numbers: <code>SCALC #FF+1</code>.'),
+          ('C:\rSUNTIMES LAT=51.48 LONG=0 OFFSET=0 DATE=2026-12-31\r', 'SUNTIMES — sunrise and sunset', '<b>SUNTIMES,</b> by Kevin Boone (GPL 3): here for Greenwich. North and east are above 0, and the offset is the hours ahead of UTC.'),
+          ('C:\rWTD\r', 'WTD — what to do', '<b>WTD,</b> by Miguel Garcia (GPL 2): a list of tasks, in the file TODO.TXT. <code>PRINT</code>, <code>ADD Call the bank</code>, <code>DONE 0</code>, <code>SAVE</code>, <code>QUIT</code>.')]
 # The Apple 1's: what is typed at its monitor, a word for the list, and the line under the screen
 ADVENTURE = 'Say what you want to do: <code>TAKE KEY</code>, <code>USE FLASHLIGHT</code>, and <code>N</code> to go north. <code>HELP</code> has all the commands, and <code>BACKUP 1</code> keeps your place until the power goes off.'
 APPLE = [('C100R\rBASIC\rBD61R\r\r\r', 'Microsoft BASIC', '<b>Microsoft BASIC</b> 1.1 for the 6502, from 1976, off the card. Try <code>PRINT SQR(2)</code>. <code>SAVE "NAME"</code> and <code>LOAD "NAME"</code> use the card.'),

@@ -3,7 +3,7 @@
 # The .bin and .lst of the ROMs that go into the flash are kept in git.
 # B8Script's three other builds, and Lisp's for its stress test, are only for the tests and the stepper, and are not.
 cd "$(dirname "$0")/../banks"
-asm() { python3 ../tools/asm.py "$@"; }
+asm() { python3 ../tools/asm.py "$@" || echo "$1: IT DID NOT ASSEMBLE, and its old .bin is still there" >&2; }
 
 # Languages: ROM banks 0 to 7
 asm languages/b8script/b8script.asm --set CHECKED --set EDITOR &                                             # 0: everything
@@ -17,7 +17,7 @@ python3 ../tools/lisp_strip.py languages/lisp/PRELUDE.LSP languages/lisp/PRELUDE
 asm languages/lisp/lisp.asm &                                                                                # 4
 asm languages/lisp/lisp.asm --name languages/lisp/lisp-stress --set STRESS &                                 #    collecting before every cons: for tools/test_lisp.py
 python3 ../tools/prolog_strip.py languages/prolog > /dev/null                                                #    Prolog's names, and its library without its comments
-asm languages/prolog/prolog.asm --dice 3 &                                                                  # 6: Prolog
+asm languages/prolog/prolog.asm --dice 2 &                                                                  # 6: Prolog
 { python3 ../tools/forth_rows.py && asm languages/forth/forth.asm --set SDKEYS; } &                          # 5: Forth. forth_rows.py makes rows of bytes of the words that are written in Forth
 
 # Computers: 8 to 15. ROM bank 8 is free

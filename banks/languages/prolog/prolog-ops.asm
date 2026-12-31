@@ -14,9 +14,8 @@
 STEP1:  STA T
         LDA #1
 STEPA:  ADDS P
-        LMP
         ROWWAYS
-        DISP
+        LMPD
         LOOSE
 STEP2T: STA T
 STEP2:  LDA #2
@@ -27,9 +26,8 @@ STEP3:  LDA #3
         JMP STEPA
         LOOSE
 JUMP:   STA P+                  ; go to byte A of this page
-        LMP
         ROWWAYS
-        DISP
+        LMPD
         LOOSE
 OPS2P:  FIELD P,1
 OPS2:   STA K1                  ; K1 and K2 = the two bytes after the instruction. The first is in A: DISP leaves MAR at it
@@ -47,11 +45,6 @@ PCORE1: CALL RECORD
 CORE1:  LDM RSP
         STI #LINKS
         JMP NEXT
-; ---- INTO a: from machine code into the core
-        MACRO INTO
-        CONST P,\1
-        JMP CORE1
-        ENDM
 
         LOOSE
 STEP4T: STA T
@@ -474,8 +467,7 @@ FETCH1: STA K3
         LDA KP
         ADD #1
         LML K2
-        LMP
-        LDA M+
+        LMPA
         STA T
         LML K1
         INM
@@ -492,8 +484,7 @@ POINT:  LML K2                  ; A = the byte at the address in the pair K2, an
         INC K2
         LDA KP
         LML K2
-        LMP
-        LDA M+
+        LMPA
         RET POINT
         MACRO STORE             ; STORE c,d: the word at the address c = the pair d
         STI #@C_STORE
@@ -561,8 +552,7 @@ C_FROM: CALL OPS2/OPS2P
         LML K1
         LDA M+
         LDM K2
-        LMP
-        LDA M+
+        LMPA
         JMP STEP3T
         MACRO TO                ; TO c,p: that byte = T
         STI #@C_TO
@@ -585,8 +575,7 @@ C_COPYB:
         LML Y,#>SCR
         STA M+
         LDA S+
-        LMP
-        LDA M+
+        LMPA
         LML Y,#>SCR
         LMH M+
         STA M+
@@ -909,8 +898,7 @@ C_PLACEO:
         LDA F
         OR  #5
         LDM F+1
-        LMP
-        LDA M+
+        LMPA
         JMP STEP1
         MACRO RECORD            ; Y = the record of the predicate F
         STI #@C_RECORD

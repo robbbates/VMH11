@@ -208,8 +208,7 @@ COL0    = 9
 ; ---- macros
         MACRO GET               ; A = the byte that a pointer in registers points at
         LDA \1+
-        LMP
-        LDA M+
+        LMPA
         ENDM
         MACRO PUTQ              ; store the cell that is named where Q points
         LDA QH                  ;   A cannot hold the page and the byte at once. So the page is first
@@ -287,13 +286,11 @@ NEXT1:  INC COUNT               ; has this frame had all that it gets?
         JZ  COUNT0
 NEXT2:  INC PCL                 ; the first byte
         JZ  PAGE1
-        LMP
-        LDA M+
+        LMPA
 NEXT3A: STA T
         INC PCL                 ; the second
         JZ  PAGE2
-        LMP
-        LDA M+
+        LMPA
 NEXT4A: STA NN
         LDA T
         AND #15                 ; the first byte's second digit is mostly the number of a register

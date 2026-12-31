@@ -9,6 +9,8 @@ RAM, and the number of steps. In every step exactly one block may talk. The mode
 is the instruction set in plain Python, and knows nothing of steps or lines but how many steps an
 instruction takes. All of RAM is RAM here: the UART is left out.
 
+In three instructions of ten, /IRQ or the UART's INTR asks. That may change what a DISP or LMPD with F0 on does, and nothing else.
+
 And while /RST is low, no number that S0-S5 can spell may write.
 """
 import collections
@@ -46,8 +48,8 @@ class Board(sim.Machine):
         return self.number('PC', 14), a, int(self.net['CY']), self.number('A', 16)
 
 
-def model(rom, ram, pc, a, cy, mar):
-    """One instruction. Gives PC, A, the carry and MAR after it, and how many steps it takes."""
+def model(rom, ram, pc, a, cy, mar, asks=False):
+    """One instruction. Gives PC, A, the carry and MAR after it, and how many steps it takes. asks: /IRQ is low, or INTR is high."""
     def imm():
         nonlocal pc
         byte = rom[pc]
@@ -115,9 +117,15 @@ def model(rom, ram, pc, a, cy, mar):
         page = pc >> 8                              # the page that its second byte is in
         low = imm()
         pc = page << 8 | low if jump else pc
-    elif what == 'DISP':
-        byte = take()
-        pc = (byte & 31) << 8 | byte if jump else pc
+    elif kind in ('DISP', 'LMPD'):
+        if kind == 'LMPD':                          # LMP, and then DISP
+            mar = ram[mar] << 8 | a
+        if not (asks and f & 1):                    # (if somebody asks, one with F0 on does nothing. MAR does not count either)
+            byte = take()
+            pc = (byte & 31) << 8 | byte if jump else pc
+    elif kind == 'LMPA':                            # LMP, and then LDA M+
+        mar = ram[mar] << 8 | a
+        a = take()
     elif kind == 'LML':
         source = what[4:].split(',')[0]
         mar = mar & 0xFF00 | (a if source == 'A' else imm() if source == '#n' else ram[mar])
@@ -173,31 +181,53 @@ def quiet_in_reset():
             if not net['RST']:
                 sys.exit(f'WRONG: /WR is on in reset, with step {bits & 63}')
             writes.add(bits & 63)
-    seq = sim.Chip('SEQ')
-    for _ in range(5000):                           # and nothing hangs on the two interrupt lines yet
-        reg = {pin: random.random() < 0.5 for pin in range(14, 24)}
-        net = {n: random.random() < 0.5 for n in [f'D{i}' for i in range(8)] + ['CLKD', 'RST']}
-        if len({tuple(seq.clock(dict(net, INTR=a, IRQ=b), reg).items()) for a in (False, True) for b in (False, True)}) > 1:
-            sys.exit('WRONG: SEQ looks at INTR or /IRQ')
     return len(writes & {s.number for s in steps.table().values()})
+
+
+def one_bit():
+    """/IRQ and INTR change when they like. So wherever SEQ looks at them, it may only be to choose between two steps that differ in one
+    bit. Every step number, with random bytes on the bus and random F: gives the steps in which they make a difference."""
+    seq, looks = sim.Chip('SEQ'), set()
+    pin = {w: p for p, w in seq.wire.items()}
+    for number in range(64):
+        for _ in range(400):
+            reg = {p: random.random() < 0.5 for p in range(14, 24)}
+            reg.update({pin[f'S{i}']: bool(number >> i & 1) for i in range(6)})
+            net = {n: random.random() < 0.5 for n in [f'D{i}' for i in range(8)] + ['CLKD']} | {'RST': True}
+            after = [seq.clock(dict(net, INTR=a, IRQ=b), reg) for a in (False, True) for b in (False, True)]
+            differ = {p for p in after[0] if len({x[p] for x in after}) > 1}
+            if len(differ) > 1:
+                sys.exit(f'WRONG: after step {number} INTR or /IRQ changes {len(differ)} registers')
+            if differ:
+                looks.add(number)
+    return [s.name for s in steps.table().values() if s.number in looks] + sorted(looks - {s.number for s in steps.table().values()})
 
 
 def main(count=20000, seed=1):
     steps.check()
     print(f'{quiet_in_reset()} steps write, and none of them while /RST is low')
     random.seed(seed)
+    looks = one_bit()
+    if looks != ['disp_page']:
+        sys.exit(f'WRONG: SEQ looks at /IRQ and INTR in {looks}')
+    print('SEQ looks at /IRQ and INTR in disp_page only, and they change one bit')
     for _ in range(300):
         Board()
     board, seen = Board(), collections.Counter()
     ram, used = list(board.ram), [i for i, c in enumerate(CODES) if c]
     others = [i for i in used if i < 128]
+    stayed = 0
     for n in range(count):
         before = board.registers()
         code = random.choice(random.choice((used, others)))
         board.rom[before[0]] = code
         if random.random() < 0.3:                   # bytes where things happen: ends of pages, 0, the UART's addresses
             board.rom[before[0] + random.randrange(1, 4) & 16383] = random.choice((0, 1, 255, 254, 0xEF, 0xF0, 0xF7))
-        want, took = model(board.rom, ram, *before), 0
+        irq, intr = random.choice(((False, False), (False, True), (True, True))) if random.random() < 0.3 else (True, False)
+        board.net['IRQ'], board.net['INTR'] = irq, intr         # the pins' levels: /IRQ asks when it is low, INTR when it is high
+        asks = not irq or intr
+        stayed += asks and CODES[code][0].step in ('disp_page', 'lmpd_marh') and (code & 7 if CODES[code][1] is None else CODES[code][1]) & 1
+        want, took = model(board.rom, ram, *before, asks), 0
         while True:
             board.step()
             board.settle()
@@ -212,6 +242,7 @@ def main(count=20000, seed=1):
                      f'  RAM {"the same" if ram == board.ram else "differs"}, IO {board.net["IO"]}')
         seen[code] += 1
     print(f'{count:,} instructions, {board.steps:,} steps, 300 power-ups: all right. {len(seen)} of {len(used)} codes, each {min(seen.values())} times or more')
+    print(f'{stayed} times a DISP or LMPD with F0 on met a line that asked, and stayed')
 
 
 if __name__ == '__main__':

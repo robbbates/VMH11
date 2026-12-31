@@ -5,6 +5,8 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 ## All of them
 
 - **`LDA` and `STA` of a register or a cell move MAR.** After `LMP`, take what is there before you name a cell. Only `#n` leaves MAR alone. Most mistakes were this one.
+- **`LMP` with `LDA M+` or `DISP` behind it is one instruction, `LMPA` or `LMPD`,** unless something jumps to the second of the two. `tools/asm.py FILE.asm --pairs` lists where the two still stand. The assembler never puts one in place of the other by itself.
+- **What stands behind a `DISP JNZ` or `LMPD JNC` is for a page that was crossed.** If a ROM is ever to use `/IRQ` or the UART's interrupt, it is reached for that too, and has to find out which of the two it was: see [the instruction set](instruction-set.md#jumps). Until then, turn on no interrupt in the UART.
 - **`INC r` leaves the new value in A.** What A held is gone.
 - **A routine has one pair of cells for its way back.** It can't call itself. The assembler lets routines share a pair if they are never under way together. It works that out from the source, so a jump that it can't see has to be told to it (`RETURNS`, `WAYS`).
 - **`PLACE` is where `DISP` can go:** 32 bytes apart, and below `$2000`. `LOOSE` lets the assembler move a piece into the gaps. A piece without either belongs to the one above it.
@@ -39,7 +41,7 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 
 ## Prolog
 
-- **13 bytes are free, and the size of the ROM is a matter of luck:** it depends on the order in which the assembler lays the pieces, by up to 100 bytes. `--dice 3` in `build_roms.sh` is the order that fits now. After a change, `--tries 8` lays them eight times, takes the smallest and says which dice that were. If it says "cannot jump to ... at $40xx", it is too big. `--size 32768` tells by how much.
+- **141 bytes are free, and the size of the ROM is a matter of luck:** it depends on the order in which the assembler lays the pieces, by up to 100 bytes. `--dice 2` in `build_roms.sh` is the order that fits now. After a change, `--tries 8` lays them eight times, takes the smallest and says which dice that were. If it says "cannot jump to ... at $40xx", it is too big. `--size 32768` tells by how much.
 - **Most of what is packed costs less than it looks.** A letter of the library is 0.37 bytes, a byte of the core 0.8, a byte of machine code 1. So a new predicate goes into `LIBRARY.PL`.
 - **In `LIBRARY.PL`, call only names that a program will not define,** or the ones with a `$`. A program may have its own `write`: the dialogue uses `$p`.
 - **A cut in every loop of the library,** or a first argument that tells the clauses apart. What is left open keeps memory.
@@ -123,5 +125,5 @@ How it works is in [`6809.md`](6809.md). When bytes are added, the assembler may
 
 ## The test ROM
 
-- **A part may only use what the parts before it have proved.** `tools/test_rom.js` checks that, and that all 224 instructions run before it says `All good`.
+- **A part may only use what the parts before it have proved.** `tools/test_rom.js` checks that, and that all 228 instructions run before it says `All good`.
 - After any change to the GALs, run `tools/break.py` and `tools/faults.py` again: `docs/faults.md` and `docs/power-up.md` hold their numbers.

@@ -37,8 +37,7 @@ FUNCT3:
 FUNCT2: COPY GOAL,Y
         LDA Y+
         ADD #3
-        LMP
-        LDA M+
+        LMPA
         STA N
         LDA W
         ADD #1
@@ -115,12 +114,10 @@ FINDN3: LDA X+1                 ; is there one with this name?
         LDM D
         STI #0
         LDA Y+                  ; first how long it is, and then the letters
-        LMP
-        LDA M+
+        LMPA
         STA M
 FINDN4: LDA Y+
-        LMP
-        LDA M+
+        LMPA
         LML D,#>TBUF
         XOR M+
         JNZ FINDN5
@@ -149,8 +146,7 @@ CHAIN:  LML HASH,#>HASHES       ; X = the first symbol of the chain,
 CHAINX: FIELD X,1               ;   and the one after X
         STA N
         LDA X+
-        LMP
-        LDA M+
+        LMPA
         AND #$FE
         STA X
         LDA N
@@ -161,8 +157,7 @@ CHAINX: FIELD X,1               ;   and the one after X
 FINDFS: LDA NP
         SUB #1
         LDM NP+1
-        LMP
-        LDA M+
+        LMPA
         STA HASH
         CALL CHAIN
 FINDF1: LDA X+1

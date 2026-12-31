@@ -42,8 +42,7 @@ MAPAT:  LDA W
         STA L1
         LDA R0
         LDM R1
-        LMP
-        LDA M+
+        LMPA
         STA SGN
         RET MAPAT
 ; ---- MARKX: the word at W gets its mark. A = 0: it had none
@@ -121,8 +120,7 @@ NEWA3:  LDA R0                  ; the byte before it, in the same half page
         SUB #$10
         STA R0
         LDM R1
-        LMP
-        LDA M+
+        LMPA
         JMP NEWA1
         LOOSE
 NEWA4:  LDA W

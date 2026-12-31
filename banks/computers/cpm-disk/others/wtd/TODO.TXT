@@ -1,0 +1,2 @@
+(A) Type HELP for the commands of WTD
+(B) DONE 0 when that is done, and then SAVE

@@ -166,19 +166,17 @@ MSGS    = $F900         ; what is said when there is no library
 ; ============================================================
 ;  Macros
 ; ============================================================
-; ---- The next code. 9 steps
+; ---- The next code. 8 steps
         MACRO NEXT
         INC IPL
-        LMP
-        DISP JNZ
+        LMPD JNZ
         JMP NEXTC
         ENDM
-; ---- The same after a code that has \1 - 1 bytes with it. 11 steps
+; ---- The same after a code that has \1 - 1 bytes with it. 10 steps
         MACRO NEXTN
         LDA #\1
         ADDS IPL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         ENDM
 ; ---- V goes on the stack. 17 steps
@@ -207,7 +205,7 @@ MSGS    = $F900         ; what is said when there is no library
         ADD #\1
         GETV
         ENDM
-; ---- V = the word \2 bytes into the object whose address is in the frame's word at FP + \1. 41 steps. \2 is
+; ---- V = the word \2 bytes into the object whose address is in the frame's word at FP + \1. 40 steps. \2 is
 ;      even and objects begin at even addresses, so the word's two bytes are always in one page
         MACRO FIELD
         LDA FP
@@ -219,8 +217,7 @@ MSGS    = $F900         ; what is said when there is no library
         JC  FIELDC
         STA UL
         LML T,#>STKH
-        LMP
-        LDA M+
+        LMPA
         STA VL
         LDA UL
         LML T,#>STKH
@@ -296,8 +293,7 @@ MSGS    = $F900         ; what is said when there is no library
         JC  INTR
         ADD A                   ; (it was even, so this makes it what it was)
         LML T,#>STKH
-        LMP
-        LDA M+                  ; the object's class
+        LMPA                    ; the object's class
         JMP SENDC
         ENDM
 ; ---- Two whole numbers? The first is on the stack, and SP goes down to it. The second is V. If not, go to \1. 16 steps
@@ -357,8 +353,7 @@ MSGS    = $F900         ; what is said when there is no library
         LOOSE WHOLE
 NEXTC:  INC IPP                 ; IP's low byte came round
         LDA IPL+
-        LMP
-        DISP
+        LMPD
 
 ; What can go wrong. A few of these are jumped to from many places
 E_NUM:  FAILS NUMBER
@@ -457,8 +452,7 @@ GETNEXT:
 
 ; ---- V = the word at W
 GETW:   LDA WL+
-        LMP
-        LDA M+
+        LMPA
         STA VL
         LDA WL+
         LMP
@@ -1248,8 +1242,7 @@ JNNE1:  NEXTN 3
         LDA M+
         ADD #3
         ADDS IPL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         ENDM
         LOOSE WHOLE
@@ -1321,15 +1314,13 @@ JUMPN:  STC VL,#0
 JUMPT:  LDA T
         ADD #2
         ADDS IPL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         PLACE O_JMP
         LDA M+
         ADD #2
         ADDS IPL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
 
 ; ---- The end of a loop. Its byte is 256 less the way back. Every 256th time the keyboard gets a look
@@ -1341,12 +1332,10 @@ JUMPT:  LDA T
 BACK1:  DEC TICK
         JZ  LOOK
         LDA IPL+
-        LMP
-        DISP
+        LMPD
 LOOK:   CALL POLL
         LDA IPL+
-        LMP
-        DISP
+        LMPD
 
 ; ============================================================
 ;  Messages
@@ -1375,8 +1364,7 @@ SEND0G: LDA SP                  ; S is the message, V the receiver
         SHR A
         JC  INTR
         ADD A
-        LMP
-        LDA M+
+        LMPA
         JMP SENDC
 INTR:   LDA #C_INTEGER
         JMP SENDC
@@ -1392,8 +1380,7 @@ SEND1H: STA T
         JC  INTR
         ADD A
         LML T,#>STKH
-        LMP
-        LDA M+
+        LMPA
         JMP SENDC
 
 ; ---- A is the receiver's class, S the message (of the first 256), and T where on the stack the receiver is. Is it in the table?
@@ -1427,8 +1414,7 @@ HIT:    LDA IPL                 ; the way back,
         LML X,#>CMETL
         LDA M+
         STA IPL+
-ENTER:  LMP                     ; A is IPL and MAR on IPP: the byte that says how many temporaries
-        LDA M+
+ENTER:  LMPA                    ; A is IPL and MAR on IPP: the byte that says how many temporaries
         JNZ TEMPS
 ENTER1: LDA SP
         SUB #DEEP
@@ -1491,8 +1477,7 @@ LOOK1:  LDA ML                  ; a class: from the first method
 LOOK2:  LDA WH
         JZ  LOOK4
         LDA WL+
-        LMP
-        LDA M+                  ; whose is it?
+        LMPA                    ; whose is it?
         XOR K
         JZ  LOOK5
         LDA WL+                 ; the next one
@@ -1594,8 +1579,7 @@ FINDR:  PUSHV
         JC  FINDR1
         ADD A
         LML T,#>STKH
-        LMP
-        LDA M+
+        LMPA
         JMP FINDR2
 FINDR1: LDA #C_INTEGER
 FINDR2: STA C
@@ -1654,8 +1638,7 @@ NOB5:   LDA WL
         JMP SEND1G
 ; ---- W is a name: W = the next one of its chain
 NEXTW:  LDA WL+
-        LMP
-        LDA M+
+        LMPA
         STA CNT
         LDA WL+
         LMP
@@ -1903,8 +1886,7 @@ COPY:   LDA NL
         OR  NH
         JZ  COPY3
         LDA UL+
-        LMP
-        LDA M+
+        LMPA
         CALL STOW
         INC UL
         JNZ COPY1
@@ -2016,8 +1998,7 @@ RUN:    STA T                   ; T = where the block is on the stack, and X = t
         LDA M+
         STA WH
         LDA WL+
-        LMP
-        LDA M+
+        LMPA
         XOR #C_BLOCK
         JNZ RUNX
         INM
@@ -2178,8 +2159,7 @@ OUTER:  LDA FP                  ; U = the word 2 of the block that is at FP + X
         STA WH
         JMP AT1
 AT1:    LDA WL+
-        LMP
-        LDA M+
+        LMPA
         XOR #C_ARRAY
         JNZ AT2
         LDA M+                  ; its size in bytes
@@ -2195,8 +2175,7 @@ AT1:    LDA WL+
         ADD WL                  ; the thing number n is 2n bytes from the object's beginning
         STA WL+
         JC  ATC
-        LMP
-        LDA M+
+        LMPA
         STA VL
         LDA WL+
         LMP
@@ -2217,8 +2196,7 @@ GETEL:  LDA X                   ; the thing at W, for which X is 1 if it is a by
         CALL GETW
         NEXT
 GETEL1: LDA WL+
-        LMP
-        LDA M+
+        LMPA
         STA T
         LDA C
         XOR #C_BYTEARRAY
@@ -2237,8 +2215,7 @@ ATX:    STC S,#S_AT             ; anything else: the message is sent, and what t
 ; ---- W is an object, and V a number. W = where its thing number V is, C = its class, X = 1 if that is a byte and 0 if it is a word.
 ;      A = 0. If there is no such thing A is 1
 ELEM:   LDA WL+
-        LMP
-        LDA M+
+        LMPA
         STA C
         LDA WL+
         LMP
@@ -2324,8 +2301,7 @@ ELEM9:  LDA #1
         LDA M+
         STA WH
         LDA WL+
-        LMP
-        LDA M+
+        LMPA
         XOR #C_ARRAY
         JNZ PUTX
         CALL PUTEL
@@ -2378,8 +2354,7 @@ PUTEL2: INC SP
         SHR A
         JC  SIZEX
         ADD A
-        LMP
-        LDA M+
+        LMPA
         XOR #C_ARRAY
         JZ  SIZE1
         XOR #C_ARRAY
@@ -2506,8 +2481,7 @@ STR:    LDA IPL+
         SHR A
         JC  CLASS1
         ADD A
-        LMP
-        LDA M+
+        LMPA
         JMP CLASS2
 CLASS1: LDA #C_INTEGER
 CLASS2: CALL GLOBV
@@ -2564,8 +2538,7 @@ CLASSN1:
         LDA M+
         SHR A                   ; (the number is twice it, and 1)
         LDA WL+
-        LMP
-        LDA M+
+        LMPA
         SHR A
         RET CLASSNO
 ; ---- W = the stack's top word, which goes
@@ -2832,8 +2805,7 @@ ISTEXT: LDA VL+                 ; A = 1 if V is a text
         SHR A
         JC  ISTEXT1
         ADD A
-        LMP
-        LDA M+
+        LMPA
         LML A,#>KIND
         LDA M+
         RET ISTEXT
@@ -2862,8 +2834,7 @@ TEXTAT: CALL ISTEXT             ; V must be one: U = its first character, and N 
         RET TEXTAT
 TEXTAT1:
         LDA UL+
-        LMP
-        LDA M+
+        LMPA
         STA NL
         LDA UL+
         LMP
@@ -2931,12 +2902,12 @@ CMPT:   CALL TEXTAT
         STA RH
         CALL POPV
         CALL TEXTAT
-CMPT1:  AIM RL
-        LDA M+
+CMPT1:  LDA RL
+        INM
+        LMPA
         STA X
         LDA UL+
-        LMP
-        LDA M+
+        LMPA
         STA T
         SUB X
         JC  CMPT3
@@ -2971,8 +2942,7 @@ CMPNO:  DEC SP
         CALL TEXTAT
         STC X,#0
 HASH1:  LDA UL+
-        LMP
-        LDA M+
+        LMPA
         JZ  HASH3
         ADDS X
         INC UL
@@ -2986,8 +2956,7 @@ HASH3:  LDA X
         CALL TEXTAT
         STC X,#0
 SYMB1:  LDA UL+
-        LMP
-        LDA M+
+        LMPA
         LML X,#>KTXT
         STA M+
         JZ  SYMB3
@@ -3010,8 +2979,7 @@ WPLUS4: LDA #4
         CALL SHOWU
         NEXT
 SHOWU:  LDA UL+                 ; the characters from U up to a 0 go to the screen
-        LMP
-        LDA M+
+        LMPA
         JZ  SHOWU2
         CALL EMIT
         INC UL
@@ -3128,8 +3096,9 @@ T_ARR   = 8             ; #(
 STEP:   INC SRC
         JNZ STEP0
         INC SRC+1
-STEP0:  AIM SRC
-        LDA M+
+STEP0:  LDA SRC
+        INM
+        LMPA
         STA CH
         RET STEP
 ; ---- A = the character behind this one
@@ -3416,8 +3385,9 @@ FIND3:  LDA WH
         STA MH
         LDA TS
         STA X
-FIND4:  AIM ML                  ; the same characters? The 0 behind both ends it
-        LDA M+
+FIND4:  LDA ML                  ; the same characters? The 0 behind both ends it
+        INM
+        LMPA
         STA T
         LML X,#>KTXT
         XOR M+
@@ -3927,8 +3897,7 @@ CFIELD: ADD VL
         STA WH
         LDA T
         LDM WH
-        LMP
-        LDA M+
+        LMPA
         STA WL
         LDA T
         LDM WH

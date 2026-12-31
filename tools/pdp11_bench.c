@@ -26,7 +26,6 @@
 #undef main
 #include "pdp11_ref.h"
 
-enum { DISP_LOW = 17 };                 /* the step disp_low, by its number in gal/steps.txt */
 
 /* ---------------------------------------------------------------- what CFG says */
 static struct { const char *name; long v; } cfg[6000];

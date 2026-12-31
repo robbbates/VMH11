@@ -222,7 +222,10 @@ def others():
             ('ftm', b'B:\rFTM VT100\r\xfc1\xfc', ['Find That Mine'], 6e9), ('guess', b'B:\rGUESS\rIS IT AN ANIMAL?\r', ['\nNO', '\n> '], 6e9),
             ('hitech', b'C:\rC -V HELLO.C\rHELLO\r', ['Hello from C on VMH11, line 5'], 6e9), ('f83', b'C:\rF83\r\xfc: SQ DUP * ; 12 SQ .\rBYE\r\xfc', ['144  ok'], 6e9),
             ('algol', b'C:\rALGOLM LUNAR\rRUNALG LUNAR\r', ['0 ERROR(S) DETECTED', 'LUNAR LANDER MKII'], 6e9), ('te', b'C:\rTE\r\xfcHello\xfc', ['ESC = menu', 'Lin:0000'], 6e9),
-            ('ele', b'C:\rRUN EL-E\r\xfc9\r14.2\r\xfc', ['DIPOLE OR HALF WAVE', '31.928'], 6e9)]
+            ('ele', b'C:\rRUN EL-E\r\xfc9\r14.2\r\xfc', ['DIPOLE OR HALF WAVE', '31.928'], 6e9),
+            ('kcalc', b'C:\rKCALC 1/3+14.25\r', ['14.583'], 6e9), ('cal', b'C:\rCAL 12 2026\r', ['December 2026', '28 29 30 31'], 6e9), ('scalc', b'C:\rSCALC 1200/7\r', ['171 #00AB'], 6e9),
+            ('suntimes', b'C:\rSUNTIMES LAT=51.51 LONG=-0.118 OFFSET=1 DATE=2023-5-29\r', ['Sunrise: 04:52', 'Sunset: 21:05'], 6e9),
+            ('wtd', b'C:\rWTD\r\xfcADD (A) CALL\rSAVE\rQUIT\r\xfcTYPE TODO.TXT\r', ['(A) CALL\r'], 6e9)]
 
     def one(job):
         name, keys, wants, budget = job

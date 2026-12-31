@@ -254,8 +254,7 @@ DELK    = 7             ; Ctrl-G
 ; ---- macros
         MACRO GET               ; A = the byte that a pointer points at: GET P's low half
         LDA \1+
-        LMP
-        LDA M+
+        LMPA
         ENDM
         MACRO PUT               ; store a cell where a pointer points: PUT P's low half,cell
         LDA \1+1                ;   A cannot hold the page and the byte at once. So the page is first
@@ -1022,8 +1021,7 @@ MOVE:   LDM CNT
         EIGHT
         EIGHT
 MOVEB:  LDA PL+
-        LMP
-        LDA M+                  ; the byte
+        LMPA                    ; the byte
         LML QL,#PARK
         LMH M+                  ; (MAR = Q)
         STA M+
@@ -1324,8 +1322,7 @@ LAYCR1: LDA WRL
         JZ  LAYPUT
 LAYCR2: LDA WRL
         LDM WRH
-        LMP
-        LDA M+
+        LMPA
         XOR #10
         JNZ LAYPUT
         COPY PL,WRL
@@ -2277,8 +2274,7 @@ ROWAT:  ADD #MAP                ; (this leaves the carry at 0)
         LDA QL
         ADD #SLEN
         LDM QH
-        LMP
-        LDA M+
+        LMPA
         STA OLDLEN
         RET ROWAT
 ; ---- is ROWBUF what the terminal shows in row A? A = 0: yes

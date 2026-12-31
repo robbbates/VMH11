@@ -67,7 +67,7 @@ It moves a byte in nearly every tick, some 7 million in a second. By the count o
 | Memory | 64K of RAM, and 16K of ROM at a time |
 | Screen and keyboard | A terminal, or a PC, on a serial cable at 115,200 baud |
 | Storage | An SD card module, on spare pins of the UART |
-| Instructions | 224 codes. Most are 1 to 4 bytes long, and a call is 6. [All of them on one page](docs/cheat-sheet.md) |
+| Instructions | 228 codes. Most are 1 to 4 bytes long, and a call is 6. [All of them on one page](docs/cheat-sheet.md) |
 
 ## Where to read on
 

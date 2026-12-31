@@ -559,24 +559,21 @@ to its first word, from that to what it stands for, and to the kind of that, in 
 
 ```
 FORM:   LDA E+          ; E points at the form. MAR = where
-        LMP
-        LDA M+          ; its first half points at the first word
-        LMP
-        LDA M+          ; the kind of that
+        LMPA            ; its first half points at the first word
+        LMPA            ; the kind of that
         AND #LOCAL_+SYMBOL_
         XOR #SYMBOL_
         JNZ HEAD        ; no name, or one that may be a variable: the long way
         INM
         LDA M+          ; the name's value: the function
-        LMP
-        LDA M+          ; the kind of that
+        LMPA            ; the kind of that
         AND #$32
         XOR #2
         JNZ FORM1       ; a built-in function of one argument, or of two
         DISP            ; anything else: its second byte is where to go
 ```
 
-That is 36 steps from a form to the code of a special form or a closure.
+That is 33 steps from a form to the code of a special form or a closure.
 
 **A built-in function** of one argument goes on to `FN1`, and one of two to `FN2`. Those see that there
 are exactly so many arguments, work each one out, and leave them in `V`, or in `T` and `V`. Then `DISP` goes to the
@@ -604,7 +601,7 @@ first, into a list of names and one of values: a frame like any other.
 ## `(+ 1 (car x))`, from Enter to the answer
 
 `x` is `(41 b)`. `python3 tools/lisp_trace.py --from 2 "(define x '(41 b))" "(+ 1 (car x))"` prints the
-core's part of this, an instruction at a time, and the evaluator's `DISP`s.
+core's part of this, an instruction at a time, and the evaluator's `DISP`s and `LMPD`s.
 
 **1. The line.** `RDLINE` has put each key in the line's page as it came, and
 shown it. Enter stores a CR and a 0 after the text, and the core's `READ`, which was waiting
@@ -706,12 +703,11 @@ Fifteen registers, each two cells in page `$FE`: eight that work, and seven that
 
 An instruction is one byte and then up to three more: registers by their cell's number, a place
 to go, or a number. The one byte is not a number in a table. It is the place of the
-instruction's handler in the ROM. So the inner loop is three instructions and 10 steps:
+instruction's handler in the ROM. So the inner loop is two instructions and 8 steps:
 
 ```
 NEXT:   INC IPL         ; IP, the place in the core, moves on. A = IPL, and MAR is on IPH
-        LMP             ; MAR = IP
-        DISP            ; the byte there is the whole jump: its handler's place
+        LMPD            ; MAR = IP, and the byte there is the whole jump: its handler's place
 ```
 
 **The rule of the pages.** No instruction of the core lies across two pages of RAM, and no page
@@ -836,8 +832,8 @@ Each is explained again in the source where it is used.
 
 - **A place is what a thing carries.** A symbol, a closure and even a number have the byte that `DISP`
   jumps by. So does an instruction of the core: its code is its handler's place. No table, and no sum.
-- **Following a pointer is two instructions:** `LDA M+`, `LMP`. MAR was on a
-  pointer, and now it is where the pointer pointed. So a chain is followed without putting any of it away.
+- **Following a pointer is one instruction:** `LMPA`. A has the low half of an address and MAR is on the
+  high one, and now A has the low half of the pointer that lay there, and MAR is on its high one. So a chain is followed without putting any of it away.
   `BYTE` reads any byte of a thing: the low byte of an address divides by 4, so adding 1, 2 or 3 never carries.
 - **Storing through a pointer** needs A for the byte, so A cannot bring the page to MAR. The
   page is first left in the page `SCR`, at the pointer's low byte, where `LMH M+` fetches it.
@@ -913,47 +909,47 @@ At the prompt after power-on 8,877 cells have not been used, with the 64. Readin
 
 | Part | Bytes |
 |---|---|
-| Page 0. What waits: the two stacks | 207 |
-| Page 1. EVAL and FORM: what kind of thing E is, and the functions of one argument and of two | 229 |
-| Page 2. ATOM: the value of a name | 192 |
-| Page 3. FIND: the same for the names that are further away | 210 |
-| Page 4. cond, and the bodies of functions | 201 |
-| Page 5. A call with one argument | 220 |
-| Page 6. A call with more | 209 |
-| Page 7. The functions of two when an argument is a form, and what if does with its test | 210 |
-| Page 8. Numbers | 194 |
-| Page 9. MARK | 187 |
-| The evaluator's other pieces, which are not so busy: the stacks | 333 |
-| Calls: what is seldom, and what goes wrong | 191 |
-| A call in full: any function, with any number of arguments | 441 |
-| The special forms. Each starts with E = the whole form | 1,396 |
-| The functions that are built in. One argument is in V, and two are in T and V | 1,102 |
-| The list machine: its inner loop | 39 |
-| Its registers: any pair of cells, by the number of the first | 196 |
-| The instructions: moving things | 345 |
-| The instructions: going somewhere else | 230 |
-| Cells: handing them out, and finding the ones that are no longer used | 452 |
-| The instructions: symbols | 107 |
-| The instructions: reading | 761 |
-| The instructions: printing | 266 |
-| The instructions: the pretty printer | 73 |
-| Files on the SD card | 423 |
+| Page 0. What waits: the two stacks | 199 |
+| Page 1. EVAL and FORM: what kind of thing E is, and the functions of one argument and of two | 207 |
+| Page 2. ATOM: the value of a name | 168 |
+| Page 3. FIND: the same for the names that are further away | 182 |
+| Page 4. cond, and the bodies of functions | 179 |
+| Page 5. A call with one argument | 205 |
+| Page 6. A call with more | 202 |
+| Page 7. The functions of two when an argument is a form, and what if does with its test | 196 |
+| Page 8. Numbers | 176 |
+| Page 9. MARK | 178 |
+| The evaluator's other pieces, which are not so busy: the stacks | 319 |
+| Calls: what is seldom, and what goes wrong | 178 |
+| A call in full: any function, with any number of arguments | 405 |
+| The special forms. Each starts with E = the whole form | 1,326 |
+| The functions that are built in. One argument is in V, and two are in T and V | 1,054 |
+| The list machine: its inner loop | 34 |
+| Its registers: any pair of cells, by the number of the first | 190 |
+| The instructions: moving things | 330 |
+| The instructions: going somewhere else | 227 |
+| Cells: handing them out, and finding the ones that are no longer used | 450 |
+| The instructions: symbols | 108 |
+| The instructions: reading | 755 |
+| The instructions: printing | 261 |
+| The instructions: the pretty printer | 75 |
+| Files on the SD card | 455 |
 | The keyboard and the screen | 306 |
-| The card: sd.asm, which BASIC and B8Script use too | 459 |
+| The card: sd.asm, which BASIC and B8Script use too | 460 |
 | Power on, and the jump to it | 3 |
-| Not used, before the places that DISP jumps to | 592 |
-| Not used, at the ends of the ten busy pages | 288 |
-| Power on: the UART, the cells, the heap, and making symbols of the names | 434 |
+| Not used, before the places that DISP jumps to | 632 |
+| Not used, at the ends of the ten busy pages | 399 |
+| Power on: the UART, the cells, the heap, and making symbols of the names | 435 |
 | The messages | 320 |
 | The core, page 1 | 103 |
 | The core, page 2 | 225 |
 | The core, page 3 | 250 |
 | The ROM's own names: 46 of them, each with where its code is | 262 |
 | The library: PRELUDE.MIN | 811 |
-| **All of it** | **12,467** |
-| After it, free | 3,917 |
+| **All of it** | **12,265** |
+| After it, free | 4,119 |
 
-`tools/asm.py` calls that 12,179 bytes: it does not count the ends of the ten pages, where there is room for more.
+`tools/asm.py` calls that 11,866 bytes: it does not count the ends of the ten pages, where there is room for more.
 
 ## Speed
 
@@ -962,15 +958,15 @@ A step is 136 ns, and 7,372,800 of them are a second.
 | | Steps | Seconds |
 |---|---|---|
 | Power-on to the prompt: the cells cleared, 46 names, the library read | 0.6 M | 0.08 |
-| `(+ 1 2)`: its keys, their echo, and the answer | 7,600 | 0.001 |
-| A function that calls itself last, each time round | 1,570 | 0.0002 |
-| `(fib 15)`: 1,973 calls | 4.05 M | 0.55 |
-| `HANOI.LSP`, `(moves 10)`: 2,047 calls, for the 1,023 moves of ten discs | 4.64 M | 0.63 |
-| `HANOI.LSP`, `(hanoi 5)`: 31 moves, printed | 0.52 M | 0.07 |
-| `QUEENS.LSP`, `(queens 6)` | 2.99 M | 0.41 |
-| `QUEENS.LSP`, `(queens 8)` | 18.4 M | 2.5 |
-| `DERIV.LSP`, `(deriv '(+ (* 3 (* x x)) (* 5 x)) 'x)` | 0.15 M | 0.02 |
-| `EVAL.LSP`, `(fact 5)` worked out by the Lisp written in Lisp | 1.76 M | 0.24 |
+| `(+ 1 2)`: its keys, their echo, and the answer | 7,400 | 0.001 |
+| A function that calls itself last, each time round | 1,470 | 0.0002 |
+| `(fib 15)`: 1,973 calls | 3.80 M | 0.52 |
+| `HANOI.LSP`, `(moves 10)`: 2,047 calls, for the 1,023 moves of ten discs | 4.37 M | 0.59 |
+| `HANOI.LSP`, `(hanoi 5)`: 31 moves, printed | 0.50 M | 0.07 |
+| `QUEENS.LSP`, `(queens 6)` | 2.80 M | 0.38 |
+| `QUEENS.LSP`, `(queens 8)` | 17.2 M | 2.3 |
+| `DERIV.LSP`, `(deriv '(+ (* 3 (* x x)) (* 5 x)) 'x)` | 0.14 M | 0.02 |
+| `EVAL.LSP`, `(fact 5)` worked out by the Lisp written in Lisp | 1.65 M | 0.22 |
 | The same `(fact 5)` in the ROM | 0.02 M | 0.003 |
 | A collection, with little in use | 0.27 M | 0.04 |
 | A collection, with 8,800 cells held | 2.1 M | 0.29 |
@@ -979,15 +975,15 @@ A step is 136 ns, and 7,372,800 of them are a second.
 
 | | Steps |
 |---|---|
-| `x`, `y`, `z` | 56, 109, 227 |
-| `(car z)` | 380 |
-| `(+ x y)`, `(< x y)`, `(eq x y)` | 510, 500, 430 |
-| `(cons x y)` | 500 |
-| `(* x y)`, `(/ y x)` for 7 and 9 | 660, 950 |
-| `(+ x (+ x y))` | 1,190 |
-| `(if x y z)` | 640 |
-| `(let ((q x)) q)` | 1,520 |
-| A call of `(define (i a) a)`, and of one with two and three parameters | 830, 1,220, 1,840 |
+| `x`, `y`, `z` | 50, 96, 204 |
+| `(car z)` | 340 |
+| `(+ x y)`, `(< x y)`, `(eq x y)` | 470, 460, 390 |
+| `(cons x y)` | 460 |
+| `(* x y)`, `(/ y x)` for 7 and 9 | 640, 890 |
+| `(+ x (+ x y))` | 1,110 |
+| `(if x y z)` | 600 |
+| `(let ((q x)) q)` | 1,460 |
+| A call of `(define (i a) a)`, and of one with two and three parameters | 780, 1,150, 1,730 |
 
 So a call of a small function is about two ten-thousandths of a second, and there are some 5,000 of them in a second.
 

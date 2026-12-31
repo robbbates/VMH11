@@ -13,7 +13,7 @@
    PASCAL_ALONE=1 leaves the second machine out. PASCAL_MAX is the most steps, and PASCAL_COUNT=1 prints, for each p-code,
    how often it came and how many steps it took. PASCAL_WALK=n writes every instruction of the ROM for the nth p-code to walk.txt.
 
-   How the ROM is checked. DISP is what starts every p-code, and the ROM uses it for nothing else. So
+   How the ROM is checked. DISP is what starts every p-code (or LMPD, which ends in the same two steps), and the ROM uses it for nothing else. So
    each time a DISP is about to jump, one p-code is done. The second machine then does it too, and the two must agree: the
    program counter, the stack of sums word for word, the frame, the main program's frame, the stack in RAM, the heap, the
    segment and the procedure; every byte that the second machine stored; and every 64 p-codes all of the RAM that a
@@ -207,41 +207,42 @@ int main(int argc, char **argv) {
     while (steps < max) {
         if (watch) watch_step();
         if (s == FETCH) {
-            unsigned op = rom[pc];
             if (walking && walk_at) fprintf(walk, "%04X %llu %04X %02X %u\n", walk_at - 1, steps - walk_from, mar, a, cy);
             at = cur = pc; walk_at = pc + 1; walk_from = steps;
             if (profile) prof_times[cur]++;
-            if (op >= 0x40 && op < 0x48 && (f = op & 7, jump_taken())) {        /* a p-code is about to begin */
-                if (!started) {
-                    started = 1;
-                    if (!alone) {
-                        checking = 1; echoed = out_len; print_wrong = 0; fed_at = nfed; nqueued = 0;
-                        memcpy(pm, ram, 65536);
-                        int r = p_boot();
-                        if (r) { fprintf(stderr, "the reference does not start: %d\n", r); return 3; }
-                        p_nwrote = 0;
-                        if (!same_as_rom(0) || !ram_same(0)) differ(" at the start");
-                    }
-                    code_now = -1;
-                } else if (cell(FUNON) == 0) {
-                    if (count && code_now >= 0) { times[code_now]++; took[code_now] += steps - code_from; }
-                    codes++;
-                    if (checking) {
-                        p_nwrote = 0; p_step(); checked++;
-                        last_at[p_count & 15] = p_at; last_op[p_count & 15] = p_op;
-                        if (!same_as_rom(0)) differ("");
-                        if ((checked & 63) == 0 && !ram_same(0)) differ(" in RAM");
-                    }
-                    code_now = -1;
+        }
+        if (s == DISP_PAGE && jump_taken()) {           /* a p-code is about to begin: the first step of a DISP that will go */
+            if (!started) {
+                started = 1;
+                if (!alone) {
+                    checking = 1; echoed = out_len; print_wrong = 0; fed_at = nfed; nqueued = 0;
+                    memcpy(pm, ram, 65536);
+                    int r = p_boot();
+                    if (r) { fprintf(stderr, "the reference does not start: %d\n", r); return 3; }
+                    p_nwrote = 0;
+                    if (!same_as_rom(0) || !ram_same(0)) differ(" at the start");
                 }
-                if (cell(FUNON) == 0) {
-                    code_from = steps; if (code_now < 0) code_now = ram[mar];
-                    if (walking) { fclose(walk); walk = 0; walking = 0; }
-                    if (walk && (long long)codes == walk_n) walking = 1;
+                code_now = -1;
+            } else if (cell(FUNON) == 0) {
+                if (count && code_now >= 0) { times[code_now]++; took[code_now] += steps - code_from; }
+                codes++;
+                if (checking) {
+                    p_nwrote = 0; p_step(); checked++;
+                    last_at[p_count & 15] = p_at; last_op[p_count & 15] = p_op;
+                    if (!same_as_rom(0)) differ("");
+                    if ((checked & 63) == 0 && !ram_same(0)) differ(" in RAM");
                 }
-                if (p_halted) { started = 0; p_halted = 0; }
-                else if (alone && ram[mar] == 214) started = 0;
+                code_now = -1;
             }
+            if (cell(FUNON) == 0) {
+                code_from = steps; if (code_now < 0) code_now = ram[mar];
+                if (walking) { fclose(walk); walk = 0; walking = 0; }
+                if (walk && (long long)codes == walk_n) walking = 1;
+            }
+            if (p_halted) { started = 0; p_halted = 0; }
+            else if (alone && ram[mar] == 214) started = 0;
+        }
+        if (s == FETCH) {
             if (!paste) {
                 if ((pc == wait1 || pc == wait2) && !rx_ready && cell(QIN) == cell(QOUT)) {
                     if (key_at >= nkeys) { ended = "needkey"; break; }

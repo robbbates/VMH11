@@ -248,12 +248,12 @@ From the model. The card's own time, which a real card adds, is not in these.
 | | Zork I | Zork II | Zork III |
 |---|---|---|---|
 | Reset to the first prompt | 1.06 s | 1.10 s | 1.12 s |
-| The usual turn, from Enter to the next prompt | 0.050 s | 0.056 s | 0.054 s |
-| Nine turns in ten are under | 0.085 s | 0.087 s | 0.086 s |
-| The slowest turn | 0.37 s | 0.39 s | 0.36 s |
+| The usual turn, from Enter to the next prompt | 0.048 s | 0.054 s | 0.053 s |
+| Nine turns in ten are under | 0.083 s | 0.085 s | 0.085 s |
+| The slowest turn | 0.36 s | 0.39 s | 0.36 s |
 | Turns | 428 | 363 | 267 |
 | The story's instructions | 727,298 | 667,792 | 475,966 |
-| Steps of this machine for one, with the card's and the screen's | 259 | 256 | 272 |
+| Steps of this machine for one, with the card's and the screen's | 253 | 250 | 266 |
 | Sectors read from the card | 303 | 224 | 221 |
 
 **Versions 5 and 8,** over the whole of The Dreamhold (438 moves, by its walkthrough) and 200 moves of Jigsaw:
@@ -306,7 +306,7 @@ turn, most is the card. Version 5's UNDO adds a few sectors written a turn.
 
 The parts are the headings of `zork.asm`.
 
-- **Getting an instruction and its operands is the largest part:** a third. It is 10 steps for each byte of the program,
+- **Getting an instruction and its operands is the largest part:** a third. It is 9 steps for each byte of the program,
   and 20 to 50 more to find a variable's value.
 - **The card is a sixth,** in two parts of the source. 160 of the 190 steps for each byte are its eight bits, at 20 steps a bit.
 - **Text and the screen are cheap.** A game is mostly deciding what to say.
@@ -359,11 +359,10 @@ keeps the answer, in the register after `PCL`. Then those two registers are an a
 ```
         INC PCL         ; 3 steps. A = PCL now, and MAR is on the register after it, PCP
         JZ  PAGE        ; 2       0: the program goes into its next page. Look that up, and go on below
-        LMP             ; 3       MAR's high half = the byte at MAR, which is PCP. Its low half = A, which is PCL
-        LDA M+          ; 2       the byte
+        LMPA            ; 4       MAR's high half = the byte at MAR, which is PCP. Its low half = A, which is PCL. And the byte there
 ```
 
-**10 steps,** and those four lines stand wherever a byte is wanted, not in a routine: a call and its way back would be 10 steps more.
+**9 steps,** and those three lines stand wherever a byte is wanted, not in a routine: a call and its way back would be 10 steps more.
 In a whole game of Zork I the table is asked 75,000 times for 727,000 instructions. Since PC moves on *before* the byte is read, the three cells
 stand on the last byte that was read, and not on the next one. A string that is printed has a pointer of the same kind, `P`: `PL`, `PP`, `PH` and `PX`.
 
@@ -412,23 +411,23 @@ instruction ends by going to `NEXT`, and this is what happens there, from the mo
 | ROM | Line | Steps so far | What it does |
 |---|---|---|---|
 | `$0020` | `NEXT: INC PCL`, `JZ NEXT2` | 5 | PC moves on to `$19`. It is not 0, so the page stays |
-| `$0023` | `LMP`, `LDA M+`, `STA OP` | 12 | MAR = `$3E19`, and A = `$54` |
-| `$0026` | `LML A,#>SHAPE`, `DISP` | 18 | MAR = `$0954`, a byte of the table `SHAPE`. `DISP` jumps to the place that the byte there names: the code for a variable and a byte |
-| `$0060` | `SH_VB: INC PCL`, `JZ`, `LMP`, `LDA M+` | 28 | The next byte: `$2F` |
-| `$0065` | `JZ SHVB3`, `SUB #16`, `JNC SHVB4` | 34 | Not 0, the stack, and not below 16, a local. So it is a global, and A = 31 |
-| `$0096` | `CALL GLOBAL` | 60 | Where it is: twice 31, added to where the globals are in RAM. `PL` and `PP` = `$14EE` |
-| `$009C` | `LDA PL+`, `LMP`, `LDA M+`, `STA A1H`, and the same for the low byte | 80 | `A1H` and `A1L` = `$23AE` |
-| `$00A5` | `JMP OP2B` | 82 | The second operand is a byte |
-| `$0076` | `OP2B: INC PCL`, `JZ`, `LMP`, `LDA M+` | 92 | `$B4` |
-| `$007B` | `STA A2L+`, `STI #0` | 96 | `A2L` = `$B4`. MAR is on `A2H` then, which gets the 0 |
-| `$007E` | `LML OP,#>HANDLER`, `DISP` | 102 | The first byte again, in the other table: what does `$54` do? |
-| `$0505` | `H_ADD: LDA A1L`, `ADDS VL`, `LDA A1H`, `ADCS VH`, `JMP STORE` | 114 | `$23AE` + `$00B4` = `$2462`. `VL` and `VH` are other names for `A2L` and `A2H`: the sum is where a result belongs |
-| `$044E` | `STORE: INC PCL`, `JZ`, `LMP`, `LDA M+` | 124 | The fourth byte: 3 |
-| `$0453` | `JZ PUSHV`, `SUB #16`, `JNC STORE4`, `ADD FB`, `STA T` | 135 | Below 16: a local. `FB` says where this routine's locals start on the story's stack: this one is word 9 |
-| `$045C` | `LDA VH`, `LML T,#>STKH`, `STA M+`, and the same for the low byte | 149 | `$24` to `$0C09` and `$62` to `$0B09`: the stack's high bytes are one page of RAM and its low bytes another |
-| `$0464` | `NEXTA:` | | The next instruction. A copy of `NEXT` stands right here, so there is no jump |
+| `$0023` | `LMPA`, `STA OP` | 11 | MAR = `$3E19`, and A = `$54` |
+| `$0025` | `LML A,#>SHAPE`, `DISP` | 17 | MAR = `$0954`, a byte of the table `SHAPE`. `DISP` jumps to the place that the byte there names: the code for a variable and a byte |
+| `$0060` | `SH_VB: INC PCL`, `JZ`, `LMPA` | 26 | The next byte: `$2F` |
+| `$0064` | `JZ SHVB3`, `SUB #16`, `JNC SHVB4` | 32 | Not 0, the stack, and not below 16, a local. So it is a global, and A = 31 |
+| `$0094` | `CALL GLOBAL` | 58 | Where it is: twice 31, added to where the globals are in RAM. `PL` and `PP` = `$14EE` |
+| `$009A` | `LDA PL+`, `LMPA`, `STA A1H`, and the same for the low byte | 77 | `A1H` and `A1L` = `$23AE` |
+| `$00A2` | `JMP OP2B` | 79 | The second operand is a byte |
+| `$0075` | `OP2B: INC PCL`, `JZ`, `LMPA` | 88 | `$B4` |
+| `$0079` | `STA A2L+`, `STI #0` | 92 | `A2L` = `$B4`. MAR is on `A2H` then, which gets the 0 |
+| `$007C` | `LML OP,#>HANDLER`, `DISP` | 98 | The first byte again, in the other table: what does `$54` do? |
+| `$04C4` | `H_ADD: LDA A1L`, `ADDS VL`, `LDA A1H`, `ADCS VH`, `JMP STORE` | 110 | `$23AE` + `$00B4` = `$2462`. `VL` and `VH` are other names for `A2L` and `A2H`: the sum is where a result belongs |
+| `$041C` | `STORE: INC PCL`, `JZ`, `LMPA` | 119 | The fourth byte: 3 |
+| `$0420` | `JZ PUSHV`, `SUB #16`, `JNC STORE4`, `ADD FB`, `STA T` | 130 | Below 16: a local. `FB` says where this routine's locals start on the story's stack: this one is word 9 |
+| `$0429` | `LDA VH`, `LML T,#>STKH`, `STA M+`, and the same for the low byte | 144 | `$24` to `$0C09` and `$62` to `$0B09`: the stack's high bytes are one page of RAM and its low bytes another |
+| `$0431` | `NEXTA:` | | The next instruction. A copy of `NEXT` stands right here, so there is no jump |
 
-**149 steps: 20 millionths of a second.** An instruction with a branch, a call or a string is longer, and over a
+**144 steps: 20 millionths of a second.** An instruction with a branch, a call or a string is longer, and over a
 whole game the average is 259 steps, with the card's time in it.
 
 - **An instruction is found in two jumps by `DISP`.** The first, through the table `SHAPE`, goes by what *operands* it has. That is told by the
@@ -621,28 +620,28 @@ By the headings of `zork.asm`, from the listing:
 
 | Bytes | |
 |---|---|
-| 909 | The next instruction |
-| 408 | After an instruction |
-| 472 | Branch |
-| 322 | Call and return, and the stack |
-| 549 | Objects |
-| 323 | Properties |
-| 317 | The long sums |
+| 874 | The next instruction |
+| 399 | After an instruction |
+| 463 | Branch |
+| 320 | Call and return, and the stack |
+| 542 | Objects |
+| 315 | Properties |
+| 319 | The long sums |
 | 498 | Text |
-| 176 | The story's memory |
+| 175 | The story's memory |
 | 569 | The story on the card |
-| 723 | The screen |
-| 919 | read |
-| 198 | save, restore, restart, verify, quit |
-| 4,898 | Versions 5 and 8: their calls and returns, the stack's spill, the windows, styles, streams, tables, Unicode, and their other instructions |
-| 778 | Power on |
-| 1,019 | Filling the tables that an instruction's first byte leads by, `SHAPE` and `HANDLER`, for each version |
-| 464 | save and restore, of a game and of UNDO |
-| 195 | The alphabets |
-| 451 | The card, as B8Script and BASIC have it (banks/shared/sd.asm) |
+| 720 | The screen |
+| 926 | read |
+| 199 | save, restore, restart, verify, quit |
+| 4,870 | Versions 5 and 8: their calls and returns, the stack's spill, the windows, styles, streams, tables, Unicode, and their other instructions |
+| 798 | Power on |
+| 1,021 | Filling the tables that an instruction's first byte leads by, `SHAPE` and `HANDLER`, for each version |
+| 467 | save and restore, of a game and of UNDO |
+| 190 | The alphabets |
+| 453 | The card, as B8Script and BASIC have it (banks/shared/sd.asm) |
 | 3 | The jump at address 0 |
-| 1,327 | Not used: what is left before a place that `DISP` can reach |
-| **15,540** | 844 of the ROM's 16,384 are free |
+| 1,374 | Not used: what is left before a place that `DISP` can reach |
+| **15,495** | 889 of the ROM's 16,384 are free |
 
 **Every instruction of versions 3, 5 and 8 is there,** with `[MORE]`, the status line, the list of stories, saved
 games by name, and UNDO.

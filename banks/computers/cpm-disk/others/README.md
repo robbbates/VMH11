@@ -15,6 +15,11 @@ Picked out of [what there is](../../../../docs/cpm-programs.md). `tools/build_cp
 | [`algol`](algol) | C: | ALGOL-M | John Flynn and Mark Moranville, Naval Postgraduate School, 1977: made for the United States | CP/M Users Group disk 28. Six of its programs |
 | [`te`](te) | C: | A screen editor | Miguel Garcia. GPL 2: [`LICENSE`](te/LICENSE) | [MiguelVis/te](https://github.com/MiguelVis/te) `95d1d33`. Its `TE_ANSI.COM`, with another name. [Source](te/source), for MESCC |
 | [`el-e`](el-e) | C: | Electrical engineering and design | Joe Schrabal, WA2USS, 1979 and 1980. "All rights reserved but released free for non-commercial use". It runs under BASIC-E, Gordon Eubanks's, of the same school as ALGOL-M | SIG/M disk 26 |
+| [`kcalc`](kcalc) | C: | A scientific calculator | Kevin Boone. GPL 3: [`LICENSE`](kcalc/LICENSE) | [kevinboone/KCalc-CPM](https://github.com/kevinboone/KCalc-CPM) `dd48670`. Not changed. [Source](kcalc/source), for Manx's Aztec C, whose library of decimal numbers is in the program, as a compiler's always is |
+| [`cal`](cal) | C: | A calendar | Kevin Boone. GPL 3: [`LICENSE`](cal/LICENSE) | [kevinboone/cpm-cal](https://github.com/kevinboone/cpm-cal) `62615a6`. Not changed. [Source](cal/source) |
+| [`scalc`](scalc) | C: | A small calculator, decimal and hex | Kevin Boone. GPL 3: [`LICENSE`](scalc/LICENSE) | [kevinboone/cpm-scalc](https://github.com/kevinboone/cpm-scalc) `ba60641`. Not changed. [Source](scalc/source) |
+| [`suntimes`](suntimes) | C: | Sunrise, sunset and twilight | Kevin Boone. GPL 3: [`LICENSE`](suntimes/LICENSE) | [kevinboone/cpm-suntimes](https://github.com/kevinboone/cpm-suntimes) `05463b9`. Not changed. [Source](suntimes/source), for HI-TECH C |
+| [`wtd`](wtd) | C: | A to-do list | Miguel Garcia, FloppySoftware. GPL 2: [`LICENSE`](wtd/LICENSE) | [MiguelVis/RetroProjects](https://github.com/MiguelVis/RetroProjects) `5aabeda`, `wtd`. Not changed, but for a `TODO.TXT` of ours. [Source](wtd/source) |
 
 The two groups' disks are from [agn453/CPM-UG-Disks](https://github.com/agn453/CPM-UG-Disks) `8b25ca0`.
 

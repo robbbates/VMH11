@@ -7,10 +7,10 @@ New here? [The walkthrough](walkthrough.md) explains every block and every word 
 In each step one block talks on the bus and another listens. That is the move in the machine's name. Code in ROM and data in RAM are apart, with an address of their own each: that is the Harvard part. The program in ROM makes a second machine, whose programs and data share RAM: that one is Von Neumann's.
 
 - **11 chips, and no more.** Eight of them are 22V10s: two each for PC, MAR and the ALU, and one each for SEQ and CTL.
-- **There is no instruction register.** SEQ holds the number of the step, and goes from step to step by a table, [`gal/steps.txt`](../gal/steps.txt). 53 steps make 224 codes.
+- **There is no instruction register.** SEQ holds the number of the step, and goes from step to step by a table, [`gal/steps.txt`](../gal/steps.txt). 58 steps make 228 codes.
 - **16 registers,** which are the first cells of page `$FE`. Stacks live in RAM.
 - **One clock** of 7.3728 MHz, for the machine and the UART. The blocks get it as `CLKD`.
-- `INTR` and `/IRQ` reach SEQ, and nothing in it looks at them yet. They are there for a timer or a card of your own.
+- `INTR` and `/IRQ` reach SEQ. If one of them asks, a `DISP JNZ` or `DISP JNC` does not go. Nothing asks today: they are there for a timer or a card of your own.
 
 ## An instruction is a row of steps
 
@@ -24,6 +24,8 @@ The first is always FETCH: the ROM's byte goes to SEQ, and if it names a registe
 | `LMP` | RAM to MAR high | A to MAR low | | | |
 | Jump | ROM: the page | ROM to PC, with the page | | | |
 | `DISP` | RAM: the page | The same byte to PC | | | |
+| `LMPD` | RAM to MAR high | A to MAR low | RAM: the page | The same byte to PC | |
+| `LMPA` | RAM to MAR high | A to MAR low | RAM to A | | |
 | `RET` | ROM to MAR: a cell | RAM: the page | RAM to PC | | |
 | `CALL` | ROM to MAR: a cell | ROM to RAM: the page back | ROM to RAM: the low byte back | ROM: the page there | ROM to PC |
 

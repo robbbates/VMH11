@@ -19,6 +19,8 @@
 ;             LML x,#p loads both: the low half from x, and the high one is p
 ;  LMP        load both from a pointer: the high half from the cell MAR is on, the low half
 ;             from A. So LDA TL+ and LMP point MAR where T points
+;  LMPA       LMP, and then LDA M+: A = the byte that the pointer points at. It is one
+;             instruction, a byte and a step less than the two. LMPD is LMP and then DISP
 ;  STI #n     store a constant at M+. (The assembler makes a row of these one block
 ;             store, where the row has a 0 to end it, and LDM cell with STI one STC.
 ;             The bytes stored, MAR and A come out the same: docs/instruction-set.md.)
@@ -225,8 +227,7 @@ MSLOOP  = 244
         JZ  \1                  ;   and MAR is on the cell after it, which is IPH
         ENDM
         MACRO FETCHB            ; second half: A = the character
-        LMP                     ; MAR high = the cell MAR is on, IPH, and MAR low = A, IPL
-        LDA M+
+        LMPA                    ; MAR high = the cell MAR is on, IPH, and MAR low = A, IPL
         ENDM
         MACRO FETCHC            ; one time in 256: step IPH too, and then back to \1, which wants
         INC IPH                 ;   A = IPL and MAR on IPH, as FETCHA left them.
@@ -538,8 +539,7 @@ H_SUB:  NEED2
         PLACE
 H_BAT:  NEED1
         LDA TL+         ; ,  one byte (MAR goes on to TH)
-        LMP             ; MAR = T
-        LDA M+
+        LMPA            ; MAR = T
         STA TL+
         STI #0
         DONE
@@ -1433,8 +1433,7 @@ H_FETCH:                ; }
         PLACE
 H_AT:   NEED1
         LDA TL+         ; @  (MAR goes on to TH)
-        LMP             ; MAR = T
-        LDA M+
+        LMPA            ; MAR = T
         STA WL
         LDA TL+         ; and again, for the high byte
         LMP
@@ -1504,8 +1503,7 @@ H_ADDTO:                ; ^  add to a cell and fetch
         STA M+
         POPW            ; W = what to add
         LDA TL+         ; (MAR goes on to TH)
-        LMP             ; MAR = T
-        LDA M+
+        LMPA            ; MAR = T
         ADDS WL
         LML TL,#4
         LMH M+
@@ -1970,8 +1968,7 @@ PSEQ1:  LML N,#>TEXTS
 PSEQ2:  RET PSEQ
         LOOSE
 GETX:   LDA XL+         ; A and CH = the character at X, and X moves on. (MAR goes on to XH)
-        LMP             ; MAR = X
-        LDA M+
+        LMPA            ; MAR = X
         STA CH
         INC XL
         JNZ GETX1

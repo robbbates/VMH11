@@ -13,6 +13,7 @@
 ;     POP DSP    DSP is one less, and A = the byte it points at. The carry stays as it was
 ;     INM        MAR moves on by one, and nothing else happens
 ;     DISP       jump to the place that the RAM byte at MAR names, and move MAR on
+;     LMPD       LMP and DISP in one. LMPA is LMP and LDA M+ in one. Each is a byte and a step less than the two
 ;     PLACE      the next instruction stands at a place that DISP can reach
 ;     LOOSE      the piece from here to its first jump away may stand anywhere
 ;
@@ -20,7 +21,7 @@
 ;
 ;  1. A basic word is one byte, and that byte is where its code is: DISP jumps by it. So a word that you define is a
 ;     row of such bytes in RAM. IP points at the last byte that was read, and is stepped before the next one is. From one
-;     basic word to the next is 9 steps: the macro NEXT.
+;     basic word to the next is 8 steps: the macro NEXT.
 ;
 ;  2. A word of your own is three bytes in another word's row: CALL, and the address of its row, low half first. EXIT, the
 ;     byte that ; puts at the end, goes back.
@@ -165,27 +166,24 @@ MSR     = $FE           ; bit 7: the card's data line
 ;  Macros
 ; ============================================================
 
-; ---- The next word. 9 steps. A is IPL after INC, and MAR is on IPH: so LMP points MAR at the byte. If A is 0, IP
-;      has gone into its next page and IPH is behind. Then DISP does nothing, and NEXTC puts that right:
+; ---- The next word. 8 steps. A is IPL after INC, and MAR is on IPH: so LMPD points MAR at the byte. If A is 0, IP
+;      has gone into its next page and IPH is behind. Then LMPD does not jump, and NEXTC puts that right:
 ;      so the test costs no steps. A word starts with MAR on the byte after its own
         MACRO NEXT
         INC IPL
-        LMP
-        DISP JNZ
+        LMPD JNZ
         JMP NEXTC
         ENDM
-; ---- The same after a word that has \1 - 1 bytes with it. 11 steps
+; ---- The same after a word that has \1 - 1 bytes with it. 10 steps
         MACRO NEXTN
         LDA #\1
         ADDS IPL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         ENDM
 ; ---- Go on at the address in IP itself. A = IPL and MAR on IPH, as LDA IPL+ and STA IPL+ leave them
         MACRO GO
-        LMP
-        DISP
+        LMPD
         ENDM
 ; ---- Save T on the data stack. A = DSP afterwards. If that is $80, the stack is full
         MACRO PUSHT
@@ -316,8 +314,7 @@ P_CALL: LDA M+
         LDA #2                  ; on to the high half
         ADDS IPL
         JC  CALL3
-CALL1:  LMP
-        LDA M+
+CALL1:  LMPA
         STA IPH
         INC BK                  ; once in 16 times: is all else well?
         JZ  CALL4
@@ -572,8 +569,7 @@ SLIT2:  NEXT
         PLACE
 P_BRANCH: LDA M+
         ADDS IPL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
 ;: _BACK ( -- ) 1
         PLACE
@@ -612,8 +608,7 @@ ZBR1:   POPT
         INM
         LDA M+
         ADDS IPL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
 ; ---- IF in kernel.fs, where no jump is long: one byte in place of two
 ;: _0SKIP ( x -- ) 1
@@ -1054,13 +1049,11 @@ P_DSPSTORE: LDA TL
         PLACE
 P_FETCH: NEED 1
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         STA WL
         INC TL
         JZ  FET2
-FET1:   LMP
-        LDA M+
+FET1:   LMPA
         STA TH
         LDA WL
         STA TL
@@ -1073,8 +1066,7 @@ FET2:   INC TH
         PLACE
 P_CFETCH: NEED 1
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         STA TL
         STC TH,#0
         NEXT
@@ -1104,15 +1096,13 @@ P_2FETCH: NEED 1
         ADC #0
         STA XH
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         STA WL
         INC XL
         JNZ TWOF1
         INC XH
 TWOF1:  LDA XL+
-        LMP
-        LDA M+                  ; the high half comes first on the stack
+        LMPA                    ; the high half comes first on the stack
         STA (DSP)
         INC DSP
         LDA WL
@@ -1157,8 +1147,7 @@ P_CSTORE: NEED 2
         PLACE
 P_PSTORE: NEED 2
         LDA TL+                 ; W = the cell + n
-        LMP
-        LDA M+
+        LMPA
         STA WL
         LDA TL+
         LMP
@@ -1176,8 +1165,7 @@ P_PSTORE: NEED 2
         PLACE
 P_COUNT: NEED 1
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         STA C
         INC TL
         JNZ COUNT1
@@ -1235,8 +1223,7 @@ P_CMOVE: NEED 3
         CALL THREE
         JZ  P_DROP
 CMOVE1: LDA WL+
-        LMP
-        LDA M+
+        LMPA
         STA C
         INC WL
         JNZ CMOVE2
@@ -1267,8 +1254,7 @@ CMUP2:  DEC WL
         DEC XH
 CMUP3:  DEC XL
         LDA WL+
-        LMP
-        LDA M+
+        LMPA
         STA C
         CALL PUTX               ; (X is one too far then)
         LDA XL
@@ -1292,8 +1278,7 @@ SCAN1:  LDA WL
         OR  WH
         JZ  SCAN4
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         XOR J
         JZ  SCAN4
         INC TL
@@ -1315,12 +1300,10 @@ P_COMP: NEED 3
         CALL THREE
         JZ  COMP3
 COMP1:  LDA XL+
-        LMP
-        LDA M+
+        LMPA
         STA C
         LDA WL+
-        LMP
-        LDA M+
+        LMPA
         SUB C
         JC  COMP4
         JNZ COMP5
@@ -2044,8 +2027,7 @@ TON1:   LDA TL
         OR  TH
         JZ  TON9
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         SUB #'0'
         JC  TON9
         SUB #10
@@ -2173,8 +2155,7 @@ TYPE1:  LDA TL
         OR  TH
         JZ  P_DROP
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         STA C
         CALL SEND
         INC XL
@@ -2260,8 +2241,7 @@ GETC:   LDA RR
         OR  RQ
         JZ  GETC3
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         STA C
         INC XL
         JNZ GETC1
@@ -2368,8 +2348,7 @@ LNB2:   LML #<NB,#>NB
 LNB3:   LDA J
         JZ  LNB6
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         STA C
         SUB #'a'
         JC  LNB4
@@ -2407,8 +2386,7 @@ LOOKUP: LDA H                   ; the thread: 128 of them, 2 bytes each
 LKP1:   LDA XH
         JZ  LKP9
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         AND #31
         XOR LEN
         JNZ LKP5
@@ -2429,8 +2407,7 @@ LKP1:   LDA XH
         LDA LEN
         STA J
 LKP2:   LDA WL+
-        LMP
-        LDA M+
+        LMPA
         STA C
         LML ZP,#>NB
         LDA M+
@@ -2499,8 +2476,7 @@ FNM1:   LDA RR
         PLACE
 P_NTTOXT: NEED 1
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         STA C
         AND #31
         ADD #4
@@ -2511,8 +2487,7 @@ NTX1:   LDA C
         AND #ALIAS
         JZ  NTX2
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         STA WL
         LDA TL+
         LMP
@@ -2663,8 +2638,7 @@ P_THROW: LDA HND
 ; ============================================================
         MACRO SDGET             ; the next byte to write
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         STA SDT
         INC XL
         JNZ \1A
@@ -2885,8 +2859,7 @@ UNP5:   LDM IPL
         LDA IPL+
         GO
 GETW:   LDA WL+                 ; the next byte at W
-        LMP
-        LDA M+
+        LMPA
         STA C
         INC WL
         JNZ GETW1

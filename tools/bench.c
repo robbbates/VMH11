@@ -199,7 +199,7 @@ static void others(void) {                      /* everything on the board that 
     ADD(L[UART][37], loop || !(u.mcr & 1));
     ADD(L[UART][38], loop || !(u.mcr & 4));
     ADD(L[UART][35], loop || !(u.mcr & 8));
-    ADD(L[UART][33], !plain && (u.ier & 1 && u.nrx >= (u.fifo ? u.trigger : 1) || u.ier & 2 && !u.ntx || u.ier & 4 && u.lsr || u.ier & 8 && u.delta));    /* (nothing looks at it) */
+    ADD(L[UART][33], !plain && (u.ier & 1 && u.nrx >= (u.fifo ? u.trigger : 1) || u.ier & 2 && !u.ntx || u.ier & 4 && u.lsr || u.ier & 8 && u.delta));    /* (a DISP with F0 on looks at it) */
 }
 static void resolve(void) {
     for (int i = 0; i < nlist; i++) {
@@ -244,7 +244,7 @@ static void strobes(void) {                     /* RAM is written for as long as
     int rd = asked(), wr = told();
     if (plain) {
         if (u.writing && !wr && u.wa == 3) plain_lcr = u.wd;
-        if (u.reading && !rd && u.ra == 0 && akey < nkeys) akey++;
+        if (u.reading && (!rd || CLK_) && u.ra == 0 && akey < nkeys) akey++;     /* (each step is a read, as in the other two. Only random bytes do DISP here) */
         u.writing = u.reading = 0;
         if (wr) { u.writing = 1; u.wa = u.addr; u.wd = byte_in(UART, UD, 8); }
         if (rd) { u.reading = 1; u.ra = u.addr; }

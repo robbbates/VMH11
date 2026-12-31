@@ -318,8 +318,7 @@ PIAR:   OPERAND
         XOR #SAD
         JZ  SADGET
 PIAR9:  LDA TL+                 ; or it is only RAM: and a port that was stored to is that too
-        LMP
-        LDA M+
+        LMPA
 PIARET: RET PIAR
 
 ; ---- TIMGET: a read of a timer. At an odd address: $80 if it has run out, or 0. At an even one: how far it is.
@@ -1252,8 +1251,7 @@ STINDX: CALL OPERND             ; JMP (nn,X)
         JNC STIND1
         INC TH
 STIND1: LDA TL+
-        LMP
-        LDA M+
+        LMPA
         STA ROW
         LDA TL+
         LMP
@@ -1306,8 +1304,7 @@ TRAP:   LDA T1L
         LDA TH
         STA T1H
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         STA T1B
         STC TRAPB,#$E3
         CALL POKE

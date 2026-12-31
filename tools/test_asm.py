@@ -124,6 +124,8 @@ FORMS = [                           # (what, the lines, is the first X a registe
     ('LML M+ uses it first', 'LDA X\n LML M+\n RET S', False),
     ('LML M+,#p too', 'LDA X\n LML M+,#7\n RET S', False),
     ('LMP uses it', 'LDA X\n LMP\n RET S', False),
+    ('LMPA uses it', 'LDA X\n LMPA\n RET S', False),
+    ('LMPD uses it', 'LDA X\n LMPD', False),
     ('STI uses it', 'LDA X\n STI #3\n RET S', False),
     ('INM uses it', 'LDA X\n INM\n RET S', False),
     ('DISP uses it', 'LDA X\n DISP', False),
@@ -143,6 +145,7 @@ FORMS = [                           # (what, the lines, is the first X a registe
     ('it is no register', 'LDA Y\n RET S', False),
     ('asked for the register', 'LDA X+\n LMP\n RET S', True),
     ('asked for the cell', 'LDA X=\n RET S', False),
+    ('LMPD JNZ is no jump away', 'LDA X\n LML A,#7\n LMPD JNZ\n RET S', True),
 ]
 
 
@@ -244,7 +247,8 @@ STOPS = [('LDAS X', 'no LDAS'), ('ANDS X', 'no ANDS'), ('JMP A', 'goes to a labe
          ('STC $F8,#1', 'UART'), ('LDM $FB\n STI #3', 'UART'), ('INC $F9', 'UART'), ('ADDS $F8', 'UART'), ('LDA', 'operand'), ('NOP', 'unknown'),
          ('LDA #256', 'does not fit'), ('JMP NOWHERE', 'unknown name'), ('STA #5', 'no such instruction'), ('INC A', 'no such instruction'),
          ('POP M+', 'no such instruction'), ('JMP E\n ORG $2000\nF: JMP F\n PLACE\nH: INM', 'lower 8K'),
-         ('INM\n WAYS E\n INM', 'just before a DISP'), ('RET NOBODY', 'unknown name')]
+         ('INM\n WAYS E\n INM', 'just before a DISP'), ('RET NOBODY', 'unknown name'),
+         ('LMPD JZ', 'LMPD JNZ or LMPD JNC')]
 
 
 def prefixes():
@@ -299,6 +303,16 @@ def macros():
     print('macros: 2 written out')
 
 
+def pairs():
+    """--pairs: LMP with a DISP or LDA M+ behind it. Not where something can jump between the two, and not for a condition that LMPD has not."""
+    for lines, want in (('LMP\n LDA M+', ['LMPA']), ('LMP\nL: LDA M+', []), ('LMP\n DISP JNZ', ['LMPD JNZ']), ('LMP\n DISP JNC', ['LMPD JNC']), ('LMP\n DISP JZ', []),
+                        ('LMP\n LDA X', []), (' MACRO TWO\n LMP\n LDA M+\n ENDM\n TWO', ['LMPA']), ('LMPA\n LMPD JNZ', [])):
+        got = [one for _, one in assemble(f'X = 3\nS: LDM X\n {lines}\nE: JMP E\n').two_in_one()]
+        if got != want:
+            fail(f'{lines!r}: {got}, not {want}')
+    print('pairs: 8 programs')
+
+
 def stops():
     for line, want in STOPS:
         try:
@@ -319,6 +333,7 @@ if __name__ == '__main__':
     places()
     prefixes()
     macros()
+    pairs()
     stops()
     print('PASS' if not fails else f'{fails} FAILED')
     sys.exit(bool(fails))

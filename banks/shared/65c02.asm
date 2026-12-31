@@ -11,13 +11,14 @@
 ;     M+      the RAM byte MAR points at; MAR then moves on by one
 ;     A       the accumulator itself. The 6502's own A is the cell AA
 ;
-;  docs/cheat-sheet.md has every instruction. These four carry this ROM:
+;  docs/cheat-sheet.md has every instruction. These carry this ROM:
 ;     LML x,#p   MAR = page p, and x as the low half. x is a cell, or M+, or A. The 6502's zero page
 ;                is LML x,#0 and its stack LML SP,#1, and A is not needed for either
 ;     LMP        MAR's high half = the byte MAR points at, and its low half = A. After LDA PCL+
 ;                or ADDS PCL, MAR is on PCH and A is PCL: so LMP points MAR at the program
+;     LMPA       LMP, and LDA M+ behind it: one instruction, a byte and a step less than the two
 ;     DISP       jump to the place that the RAM byte at MAR names, and move MAR on. DISP JNC does it
-;                only if the carry is off
+;                only if the carry is off. LMPD is LMP and DISP in one, with JNC, with JNZ or always
 ;     INM        move MAR on by one
 ;  PLACE $41  not an instruction: the piece from here to its first jump away stands at the
 ;             place that DISP reaches by the byte $41
@@ -60,7 +61,7 @@
 ;            the number added, the sum, and CF as it was. With VC = 1, the flag is simply bit 6 of VM
 ;
 ;  AFTER EVERY INSTRUCTION comes the macro NEXT: PC goes on by the instruction's length, MAR is pointed
-;  there, and DISP. It is 9 steps for a length of one, and 11 for two or three. Every handler ends with its
+;  there, and DISP. It is 8 steps for a length of one, and 10 for two or three. Every handler ends with its
 ;  own copy.
 ;
 ;  WHAT THE ROM THAT TAKES THIS IN MUST GIVE, before the INCLUDE:
@@ -114,22 +115,20 @@ IFL     = $11           ; the interrupt flag
 ;  Macros
 ; ============================================================
 
-; ---- The next instruction. \1 is how long this one was, 2 or 3: 11 steps.
-;      If adding the length carries, PC has gone into the next page. Then DISP does nothing, and the
+; ---- The next instruction. \1 is how long this one was, 2 or 3: 10 steps.
+;      If adding the length carries, PC has gone into the next page. Then LMPD does not jump, and the
 ;      jump after it goes to put PCH right: so that test costs no steps.
         MACRO NEXT
         LDA #\1
         ADDS PCL                ; A = PCL, and MAR is on PCH,
-        LMP                     ;   so now MAR is at the next code
-        DISP JNC                ; that code is the place its handler is at. Go there
+        LMPD JNC                ;   so MAR goes to the next code. That is the place its handler is at: go there
         JMP NEXTC
         ENDM
-; ---- The same for an instruction of one byte: 9 steps. INC leaves the carry alone, but A is 0 just when
-;      PCL has come round, and LMP leaves A alone
+; ---- The same for an instruction of one byte: 8 steps. INC leaves the carry alone, but A is 0 just when
+;      PCL has come round, and LMPD leaves A alone
         MACRO NEXT1
         INC PCL
-        LMP
-        DISP JNZ
+        LMPD JNZ
         JMP NEXTC
         ENDM
 
@@ -226,8 +225,7 @@ IFL     = $11           ; the interrupt flag
         LML TL,#0
         LDA M+                  ;   and its low half
         LDM TH
-        LMP
-        LDA M+
+        LMPA
         ENDM
         MACRO INDXA             ; STA ($12,X)
         LDA M+
@@ -253,8 +251,7 @@ IFL     = $11           ; the interrupt flag
         LML TL,#0
         ADD M+
         JC  \1
-        LMP
-        LDA M+
+        LMPA
         ENDM
 ; LDA ($12) is the same with nothing to add. Only a pointer at $FF goes the long way
         MACRO INDV
@@ -264,8 +261,7 @@ IFL     = $11           ; the interrupt flag
         JZ  \1
         LML TL,#0
         LDA M+
-        LMP
-        LDA M+
+        LMPA
         ENDM
         MACRO INDYA             ; STA ($12),Y
         LDA M+
@@ -389,8 +385,7 @@ BRK1:   LDA PCH
         LDA M+
         STA PCH
         LDA PCL+
-        LMP
-        DISP
+        LMPD
 
 ; ---- LDA, LDX, LDY
         PLACE $A9               ; LDA #n
@@ -630,8 +625,7 @@ STAIOS: LDA AA
         PLACE $0C               ; TSB nn
         ABSA
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         STA VV
         AND AA
         STA ZR
@@ -641,8 +635,7 @@ STAIOS: LDA AA
         PLACE $1C               ; TRB nn
         ABSA
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         STA VV
         AND AA
         STA ZR
@@ -1360,8 +1353,7 @@ DSBC4:  LDA AA
         MACRO ONTHTL            ; on the byte at TH and TL, in an instruction of three bytes. \1 as above
         \1
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         \2 A
         STA VV
         FLAGS
@@ -1468,8 +1460,7 @@ TAKEN:  OPERAND
         JN  BACK
         ADD #2
         ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
 ; Backwards, a sum that does NOT carry has gone into the page before. SUB makes the offset one more, and always borrows, and the
 ; borrow is the other one: so $FE, for ever round itself, carries as it should. (An offset of $FF jumps to the offset itself, which
@@ -1489,8 +1480,7 @@ BACK1:  SUB #$FF
         JN  BRAB
         ADD #2
         ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         LOOSE BRAPAGE
 BRAB:   LOOPED BRABT
@@ -1503,8 +1493,7 @@ BRAB1:  ADD #2
         JMP GO
         LOOSE BRAPAGE
 BRAF:   ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
 
 ; ---- BBR and BBS: a branch if a bit of a byte in zero page is off, or on. \1 is the bit
@@ -1561,8 +1550,7 @@ BITGO:  OPERAND                 ; taken: PC goes on by 3 and the offset, which i
         JN  BITB
         ADD #3
         ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         LOOSE BITPAGE
 BITB:   LOOPED BITBT
@@ -1575,16 +1563,14 @@ BITB1:  ADD #3
         JMP GO
         LOOSE $0F
 BITF1:  ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
 
 ; ---- NEXTC: PCL came round to 0 or past it, so PCH goes on by one. GO: to the instruction at PC
         LOOSE $01
 NEXTC:  INC PCH
 GO:     LDA PCL+
-        LMP
-        DISP
+        LMPD
 
 ; ---- JMP, JSR, RTS, RTI
         PLACE $4C               ; JMP nn
@@ -1597,8 +1583,7 @@ GO:     LDA PCL+
         JUMPED
         LDA TL
         STA PCL+
-        LMP
-        DISP
+        LMPD
         PLACE $6C               ; JMP (nn). (An NMOS 6502 took the high half of JMP ($12FF) from $1200)
         ABSA
 JMPI:   LDA TL+
@@ -1607,11 +1592,9 @@ JMPI:   LDA TL+
         LDA M+
         STA PCH
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         STA PCL+
-        LMP
-        DISP
+        LMPD
         PLACE $7C               ; JMP (nn,X)
         ABSIA XX
         JMP JMPI
@@ -1626,13 +1609,11 @@ JSR1:   LDA PCH
         LDA PCL
         PUSHA
         LDA PCL+
-        LMP
-        LDA M+
+        LMPA
         STA PCH
         LDA TL
         STA PCL+
-        LMP
-        DISP
+        LMPD
         LOOSE $00
 JSRC:   INC PCH
         JMP JSR1

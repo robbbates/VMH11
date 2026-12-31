@@ -645,7 +645,7 @@ int main(int argc, char **argv) {
     int hits = getenv("BENCH_HIT") != 0;
     unsigned now = 0;
     while (steps - wait_steps < max) {
-        if (s == 17 && jump_taken()) {
+        if (s == DISP_LOW && jump_taken()) {
             if (boundary(ram[mar])) { if (s == FETCH) continue; break; }
             if (!strcmp(ended, "loop")) break;
         }

@@ -21,6 +21,7 @@ Every instruction of VMH11, by what it is for. [`cheat-sheet.pdf`](cheat-sheet.p
 | `LDA cell` | `18 cc` | 2 | 3 | A = cell | cell |
 | `LDA #n` | `08 nn` | 2 | 2 | A = n |  |
 | `LDA M+` | `10` | 1 | 2 | A = the byte at MAR | + 1 |
+| `LMPA` | `5C` | 1 | 4 | LMP, then LDA M+, in one | both new, + 1 |
 | `POP i` | `E0+i` | 1 | 4 | i - 1, then A = the byte it points to | at that byte |
 | `POP cell` | `64 cc` | 2 | 5 | the same with a cell | at that byte |
 
@@ -89,6 +90,9 @@ Every instruction of VMH11, by what it is for. [`cheat-sheet.pdf`](cheat-sheet.p
 | `Jcc label` | `30+c pp ll` | 3 | 3 | jump, if the condition holds |  |
 | `Jcc label` | `38+c ll` | 2 | 2 | the same, inside this page |  |
 | `DISP` | `40+c` | 1 | 3 | jump by the RAM byte at MAR | + 1 |
+| `LMPD` | `57` | 1 | 5 | LMP, then DISP, in one | both new, + 1 |
+| `LMPD JNZ` | `56` | 1 | 5 | LMP, then DISP JNZ | both new, + 1 |
+| `LMPD JNC` | `55` | 1 | 5 | LMP, then DISP JNC | both new, + 1 |
 | `CALL X` | `62 xx ....` | 6 | 6 | way back to X's two cells. Go to X | X's cells + 2 |
 | `RET X` | `63 xx` | 2 | 4 | go back by X's two cells | X's cells + 2 |
 
@@ -122,8 +126,8 @@ Every instruction of VMH11, by what it is for. [`cheat-sheet.pdf`](cheat-sheet.p
 |---|---|---|
 | `00` op A | `40` DISP | `80` LDA r |
 | `08` op #n | `48` LML | `90` STA r |
-| `10` op M+ | `50` LMH, LDM, LMP | `A0` INC r |
-| `18` op cell | `58` stores, INM | `B0` ADDS r |
+| `10` op M+ | `50` LMH, LDM, LMP(D) | `A0` INC r |
+| `18` op cell | `58` stores, INM, LMPA | `B0` ADDS r |
 | `20` opS cell | `60` STC CALL RET POP | `C0` LML r,#p |
 | `28` opS M+ | `68` free | `D0` STC v / LML i |
 | `30` Jcc long | `70` free | `E0` XOR v / POP i |

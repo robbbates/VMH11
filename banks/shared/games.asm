@@ -214,8 +214,7 @@ TX1:    CALL POLL
         LOOSE
 PUTS:   LDM SPL
         LDA M+
-        LMP
-        LDA M+
+        LMPA
         JZ  PUTS9
         CALL TX
         INC SPL

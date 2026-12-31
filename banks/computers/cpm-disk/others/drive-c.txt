@@ -8,6 +8,12 @@ ALGOLM LUNAR   ALGOL-M compiles LUNAR.ALG, and RUNALG LUNAR runs it.
 TE NAME        A screen editor. Miguel Garcia, GPL 2
 RUN EL-E       Antennas, coils, filters, power supplies. Joe Schrabal,
                WA2USS: free for use without profit. EBASIC is its BASIC
+KCALC 1/3+14   A calculator with decimals, sines and roots. KCALC alone waits
+               for more. SCALC is a small one for whole numbers and hex
+CAL 12 2026    A month. SUNTIMES says when the sun rises and sets: its manual
+               is SUNTIMES.TXT. All four by Kevin Boone, GPL 3
+WTD            What to do: a list of tasks, kept in TODO.TXT. HELP has the
+               commands. Miguel Garcia, GPL 2
 
 The licences, and the sources of those under the GPL:
 github.com/robbbates/VMH11, banks/computers/cpm-disk/others

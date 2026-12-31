@@ -34,8 +34,8 @@ ORDER = (CLOCKS + DATA + STAGE + CTL + P[:6] + ['PCC'] + P[6:] + ['F0', 'F1', 'F
 # Step 1d: PC13 first. If it is right, PC and its jumps are, and it is down this list
 ORDER_1D = (STAGE + CTL + ['F0', 'F1', 'F2'] + [f'A{i}' for i in range(16)])
 # If it stands still, so do PC8 to PC12, and the six say which page freerun3.asm stopped on
-TRAPS = {0x03: 'PC3 D3', 0x04: 'PC4 D4', 0x05: 'PC5 D5', 0x06: 'PC6 D6', 0x07: 'PC7 D7', 0x10: 'PC8 P0 D0', 0x11: 'PC8 P0 D0', 0x20: 'PC9 P1 D1', 0x22: 'PC9 P1 D1',
-         0x30: 'PC10 P2 D2', 0x34: 'PC10 P2 D2', 0x14: 'PC11 P3 D3', 0x1C: 'PC11 P3 D3', 0x26: 'PC12 P4 D4', 0x36: 'PC12 P4 D4', 0x0B: 'PC13 P5', 0x2B: 'PC13 P5',
+TRAPS = {0x03: 'PC3 D3', 0x04: 'PC4 D4', 0x05: 'PC5 D5', 0x06: 'PC6 D6 S1', 0x07: 'PC7 D7 S1', 0x10: 'PC8 P0 D0', 0x11: 'PC8 P0 D0', 0x20: 'PC9 P1 D1', 0x22: 'PC9 P1 D1',
+         0x30: 'PC10 P2 D2', 0x34: 'PC10 P2 D2', 0x14: 'PC11 P3 D3', 0x1C: 'PC11 P3 D3', 0x26: 'PC12 P4 D4 S1', 0x36: 'PC12 P4 D4', 0x0B: 'PC13 P5', 0x2B: 'PC13 P5',
          0x00: 'PC_LD S1'}
 # If it moves, but at the wrong rate, in kHz
 JUMPS = [(14.7, 'PC_LD', ('U1',)), (11.5, 'D1', ('U1',)), (223.4, 'D2', ('U1',)), (368.6, 'D2', ('U1',))]
@@ -120,7 +120,7 @@ def look_1a(seen, fault):
     if seen.get('ROM_OE') == 'high':                            # no byte ever comes from the ROM
         if all(still(seen.get(s, right[s])) for s in ('S0', 'S1', 'S2', 'S3', 'S4', 'S5')):
             return 'ROM_OE: high, and S0 to S5 all still', ('RST', 'CLKD'), ('U3',)
-        return 'ROM_OE: high, and some of S0 to S5 move', ('ROM_OE', 'S1', 'S2'), ('U4',)
+        return 'ROM_OE: high, and some of S0 to S5 move', ('ROM_OE', 'S1', 'S2', 'S3', 'S5'), ('U4',)
     if near(seen.get('ROM_OE', 'low'), 3) and all(seen.get(d) == 'high' for d in ('D0', 'D2', 'D5', 'D7')):
         return 'ROM_OE: 2.4576 MHz, and all eight data lines high: an empty ROM bank', ('BANK2', 'BANK3', 'BANK4', 'ROM_OE'), ()
     if near(seen.get('PC13', 'low'), 25) and near(seen.get('PC12', 'low'), 25):
@@ -162,13 +162,13 @@ def look_1b(seen, fault):
             return 'D0 to D7: all wrong, and all alike', (*STAGE, 'F0', 'F1', 'F2'), ('U3', 'U4')
         if len(wrong) == 8:
             return 'D0 to D7: all wrong, and each another way', ('PC0',), ('U9',)
-        return f'{len(wrong)} data lines: the wrong frequency', tuple(DATA), ('U3',)
+        return f'{len(wrong)} data lines: the wrong frequency', (*DATA, 'S4', 'S5'), ('U3',)
     first = next((line for line in ORDER if line in seen), None)
     if first in ('F0', 'F1', 'F2'):
         n = int(first[1])
         if still(seen[first]):
             return f'{first}: {seen[first]}', (first, f'PC{4 - n}'), ('U3',)
-        return f'{first}: the wrong frequency', ('D0', 'D1', 'D2'), ()
+        return f'{first}: the wrong frequency', ('D0', 'D1', 'D2', 'F0', 'F1'), ()
     return listed(seen, fault['right']['1b']['k'])
 
 
@@ -244,6 +244,8 @@ def look(fault):
             return '3 No RAM, with U10 in', ('IO', 'RD', 'WR'), ('U10',)
         if re.search(r'(3 RAM: \$|3 RAM: cell)', line):
             return line, (), ('U10',)
+        if '4 The machine: DISP' in line:
+            return line, ('INTR', 'IRQ'), ()
         if re.search(r'4 The (ALU|machine): ', line):
             return line, (), ()
     if page in SIGNS and r['why'] in ('repeats', 'waits', 'steps'):

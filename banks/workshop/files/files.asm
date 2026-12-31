@@ -148,8 +148,7 @@ TENTHS  = 256           ; a wait of n tenths of a second is TENTHS-n
 ; ---- macros
         MACRO GET               ; A = the byte that a pointer points at: GET X's low half
         LDA \1+
-        LMP
-        LDA M+
+        LMPA
         ENDM
         MACRO PUT               ; store SDT where a pointer points: PUT low half,high half
         LDA \2                  ;   A cannot hold the page and the byte at once. So the page is first
@@ -582,8 +581,7 @@ BLOCK4: INC CNTL
         XOR CRCH
         JNZ BAD
         INC BL                  ; (the CRC is never at the end of a page)
-        LMP
-        LDA M+
+        LMPA
         XOR CRCL
         JNZ BAD
         LDA BNO                 ; is it the one that is wanted?

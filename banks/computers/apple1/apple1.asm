@@ -95,8 +95,7 @@ PIAR:   OPERAND
         XOR #$01
         JZ  PIARET              ; $D013: 0
 PIAR9:  LDA TL+                 ; or it is only RAM
-        LMP
-        LDA M+
+        LMPA
 PIARET: RET PIAR
         LOOSE
 PIASCR: LDA LSR
@@ -232,8 +231,7 @@ BAD1:   LDA PCL
         LDA #' '
         CALL EMIT
         LDA PCL+
-        LMP
-        LDA M+
+        LMPA
         CALL HEX
         JMP WARM
 

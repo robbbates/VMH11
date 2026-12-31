@@ -57,9 +57,9 @@ def main():
         for program in PROGRAMS:
             typed = program + '\x1a'
             model = subprocess.run([path('model'), 'trace', path('rom'), path('ram'), str(STEPS), typed, '0', '0', '0'],
-                                   check=True, capture_output=True, text=True).stdout.split('\n')
+                                   check=True, stdout=subprocess.PIPE, text=True).stdout.split('\n')
             js = subprocess.run(['node', path('shell.js'), path('page.js'), program, str(STEPS)],
-                                check=True, capture_output=True, text=True).stdout.split('\n')
+                                check=True, stdout=subprocess.PIPE, text=True).stdout.split('\n')
             for i in range(STEPS):
                 if model[i] != js[i]:
                     sys.exit(f'{program!r}, step {i + 1}: the model has {model[i]}, the page {js[i]}. (PC MAR A carry step)')

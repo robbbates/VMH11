@@ -49,7 +49,7 @@ Take `CAT`, with the cursor on the `T`:
 | Backspace: GS moves down by one. The `R` is in the gap, and so it is gone | `CA` ........ `T` |
 | Arrow left: the `A` is carried over the gap | `C` ........ `AT` |
 
-So a letter costs the same at the start of 50,000 bytes and at their end. What costs is a jump: all that lies between is carried over, 37 steps for each byte.
+So a letter costs the same at the start of 50,000 bytes and at their end. What costs is a jump: all that lies between is carried over, 36 steps for each byte.
 
 ### The screen is drawn by comparing
 
@@ -102,23 +102,23 @@ Any change is this: at one place, some bytes went out and others came in. Those 
 
 ## Sizes
 
-9,498 bytes of 16,384.
+9,476 bytes of 16,384.
 
 | | Bytes |
 |---|---|
-| Power-on, all the texts, and what comes back after a RESET | 1,188 |
-| What each key does | 863 |
-| Changing the text, and moving the gap | 829 |
-| Laying out a row, and rows up and down | 590 |
-| Ctrl-Z | 463 |
-| Cut, copy and put in | 415 |
-| Find | 295 |
-| Brackets | 289 |
-| Drawing | 1,284 |
-| The bottom line, and what is typed there | 708 |
-| Keys coming in | 349 |
-| The list, opening, saving, and what can go wrong | 1,439 |
-| The card: `sd.asm` | 446 |
+| Power-on, all the texts, and what comes back after a RESET | 1,320 |
+| What each key does | 856 |
+| Changing the text, and moving the gap | 638 |
+| Laying out a row, and rows up and down | 771 |
+| Ctrl-Z | 461 |
+| Cut, copy and put in | 412 |
+| Find | 297 |
+| Brackets | 295 |
+| Drawing | 1,280 |
+| The bottom line, and what is typed there | 710 |
+| Keys coming in | 343 |
+| The list, opening, saving, and what can go wrong | 1,641 |
+| The card: `sd.asm` | 452 |
 
 **RAM:** 50,686 bytes for the text and its gap, which never closes below 510. 4K for what was cut and 4K for what Ctrl-Z can bring back. The rest is the screen's copy, the ring of keys, a sector and small things.
 
@@ -134,8 +134,8 @@ On the fast model, so by the count of its steps at 7.3728 MHz. No board has done
 | Enter in the middle of the screen | 0.1 ms | 28 ms |
 | Down at the bottom of the screen | 1.4 ms | 33 ms |
 | PgDn | 41 ms | 61 ms |
-| From the top of 50,000 bytes to the end | 246 ms | 300 ms |
-| To find a word at the end of 50,000 bytes | 532 ms | 592 ms |
+| From the top of 50,000 bytes to the end | 239 ms | 293 ms |
+| To find a word at the end of 50,000 bytes | 532 ms | 591 ms |
 
 "With the screen" is until the last byte has gone out. The row itself is there earlier, and the bottom line comes after it. Saving 50,000 bytes takes 3.6 seconds, and opening them 4.1, on a card that needs as long as the model's does.
 

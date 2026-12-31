@@ -19,51 +19,60 @@ NC       /WR      /RD      MARH_LD  MARL_LD  MAR_CNT  A_LD     /A_OE    CLKD    
 ; While reset is held, nobody writes. Reset clears SEQ's six bits at once, but not to the nanosecond. In between, S0-S5
 ; can spell a step that writes. /RST gets here before SEQ's outputs move, so /WR stays off.
 
-ROM_OE  = S2 * /S4              ; rom_marh, c_op, c_ops, c_dec, c_pop and 11 more
-        + /S1 * S2              ; FETCH, rom_ram+, rom_ram+2, block, rom_marl_p and 9 more
-        + /S0 * /S1 * S3 * S5   ; op_rom, rom_marl, c_lml
-        + S0 * S2               ; rom_ram+, rom_ram+2, rom_marh, c_ops, c_dec and 10 more
+ROM_OE  = /S1 * S3 * S4 * /S5        ; FETCH, rom_ram+, block, c_ldm
+        + /S0 * S2 * /S4             ; c_op, c_pop, c_sta, c_sta_i, c_lml and 3 more
+        + /S0 * /S1 * S3 * /S4 * S5  ; op_rom, c_lml_p
+        + S0 * S1 * S2               ; rom_ram+2, c_ops, c_dec, c_stc, c_stc2 and 3 more
+        + S0 * S2 * /S5              ; rom_ram+, rom_marh, c_stc, c_stc2, jump_low and 3 more
+        + S1 * S2 * S3               ; rom_ram+2, rom_marl_p, c_op, c_dec, c_stc2 and 3 more
+        + S0 * S2 * S3               ; rom_ram+, rom_ram+2, rom_marh, c_dec, c_stc2 and 2 more
+        + /S0 * S1 * /S2 * S4 * S5   ; rom_marl
 
-RD      = S0 * /S2 * /S3        ; cell_op, disp_low, ret_low
-        + S1 * /S2 * /S4        ; op_ram+, op_ram, cell_op, cell_dec, cell_dec_pop and 1 more
-        + S1 * /S2 * /S3        ; cell_op, ram_marl_p, inm, ram_marl_sta
-        + /S2 * /S3 * S5        ; ram_marl, ram_marl_p, disp_page
-        + S0 * /S2 * S5         ; cell_dec_pop, ram_marh, ram_marh_lmp, ret_page
+RD      = S1 * /S2 * /S4        ; op_ram+, op_ram, cell_op, cell_dec_pop, ram_marl_p and 2 more
+        + S0 * /S2 * /S3        ; cell_op, cell_dec, inm, disp_low, disp_irq and 2 more
+        + S1 * /S2 * /S3        ; cell_op, cell_dec, ram_marl_p, lmpa_marh, ram_marl_sta and 2 more
+        + /S2 * /S3 * S5        ; cell_dec, ram_marl, ram_marl_p, inm, disp_page and 1 more
+        + S0 * /S2 * S5         ; cell_dec, ram_marh, ram_marh_lmp, lmpd_marh, inm and 1 more
 
-A_OE    = /S1 * /S2 * S3 * /S5  ; op_a, a_ram_ptr, a_ram_ptr_pop, a_marh
-        + /S0 * S1 * S2 * S4    ; a_ram, a_marl_p
-        + /S0 * S1 * S3 * S4    ; a_ram+, a_marl
+A_OE    = /S1 * /S2 * S3 * /S4 * /S5  ; op_a
+        + /S0 * S2 * /S3 * S4         ; a_ram, a_marl_p, lmpd_marl, lmpa_marl
+        + S1 * /S2 * S3 * S4 * /S5    ; a_ram+, a_marh
+        + /S0 * /S1 * S3 * S4 * S5    ; a_ram_ptr_pop, a_marl
+        + S0 * /S1 * S2 * /S3 * S5    ; a_ram_ptr
 
-A_LD    = /S0 * /S2 * S3 * /S4  ; op_a, op_rom, op_ram+, op_ram
-        + S0 * S1 * /S2 * /S4   ; cell_op, cell_dec, cell_dec_pop
+A_LD    = S0 * S1 * /S2 * /S4 * /S5  ; cell_op, cell_dec_pop
+        + /S0 * /S2 * S3 * /S4       ; op_a, op_rom, op_ram+, op_ram
+        + S1 * /S2 * /S3 * S4 * S5   ; cell_dec
 
-PC_LD   = S0 * /S1 * /S3 * /S4 * /S5   ; call_to_low, ret_low
-        + /S0 * /S1 * /S2 * /S3 * /S5  ; RESET, WAKE
-        + S0 * /S3 * S4 * /S5 * T      ; jump_low, jump_short, disp_low
+PC_LD   = S0 * /S1 * /S3 * /S4 * /S5    ; call_to_low, ret_low
+        + /S0 * /S1 * /S2 * /S3 * /S5   ; RESET, WAKE
+        + S0 * S2 * /S3 * S4 * /S5 * T  ; jump_low, jump_short
+        + S0 * /S1 * /S3 * /S5 * T      ; jump_low, disp_low, call_to_low, ret_low
 
-MARL_LD = S1 * S2 * /S4             ; c_op, c_ops, c_dec, c_pop, c_stc and 3 more
-        + S2 * /S4 * S5             ; c_op, c_ops, c_dec, c_pop, c_sta and 3 more
-        + /S0 * S4 * S5             ; a_marl, rom_marl, ram_marl, a_marl_p, rom_marl_p and 1 more
-        + /S0 * /S1 * S3 * S4       ; FETCH, a_ram_ptr, rom_marl
-        + /S0 * /S3 * /S4 * /S5     ; ram_marl_sta, c_sta_i, c_call
-        + S0 * /S2 * S3 * S4 * /S5  ; a_ram_ptr_pop
+MARL_LD = S1 * S2 * /S4              ; c_op, c_ops, c_dec, c_pop, c_stc and 3 more
+        + S0 * /S1 * /S2 * S3 * /S5  ; c_ldm
+        + /S0 * /S1 * S2             ; FETCH, a_ram_ptr_pop, lmpd_marl, lmpa_marl, c_sta and 3 more
+        + /S0 * S4 * S5              ; a_ram_ptr_pop, a_marl, rom_marl, ram_marl, a_marl_p and 2 more
+        + /S0 * S1 * /S3 * /S4       ; ram_marl_p, ram_marl_sta, c_pop, c_call
+        + S2 * /S4 * S5              ; a_ram_ptr, c_op, c_ops, c_dec, c_pop and 2 more
 
-MARH_LD = S1 * S2 * /S4         ; c_op, c_ops, c_dec, c_pop, c_stc and 3 more
-        + S0 * /S1 * S3 * /S4   ; a_marh, rom_marh, ram_marh, c_ldm
-        + S0 * /S1 * /S2 * S5   ; ram_marh, ram_marh_lmp
-        + S2 * /S4 * S5         ; c_op, c_ops, c_dec, c_pop, c_sta and 3 more
-        + /S0 * S2 * /S3 * /S4  ; c_pop, c_sta_i, c_lml_p, c_call
+MARH_LD = S1 * S2 * /S4              ; c_op, c_ops, c_dec, c_pop, c_stc and 3 more
+        + S0 * /S2 * S3 * S4         ; a_marh, ram_marh, ram_marh_lmp, c_ldm
+        + /S0 * S2 * /S4             ; c_op, c_pop, c_sta, c_sta_i, c_lml and 3 more
+        + S0 * /S1 * S3 * /S4        ; rom_marh, lmpd_marh
+        + /S0 * S1 * /S2 * /S3 * S4  ; lmpa_marh
 
 MAR_CNT = /S0 * S1 * /S2 * S3 * /S5  ; op_ram+, a_ram+
-        + S2 * S3 * S4               ; FETCH, rom_ram+, rom_ram+2, call_page, call_low
-        + S0 * /S1 * /S2 * /S3       ; disp_low, ret_low
-        + S0 * S1 * /S2 * S4         ; ret_page
-        + S1 * /S2 * S4 * /S5        ; a_ram+, inm
-        + /S0 * /S1 * S2 * S4 * /S5  ; FETCH, block
+        + S0 * S2 * S3 * S4          ; rom_ram+, rom_ram+2, call_page, call_low
+        + S0 * /S1 * /S2 * /S3       ; inm, disp_low, ret_low
+        + /S0 * /S1 * S3 * S4 * /S5  ; FETCH, block
+        + S0 * S1 * /S2 * /S4 * S5   ; ret_page
 
-WR      = /S0 * S2 * /S3 * S4 * /S5 * /CLK * /RST  ; a_ram, block
-        + /S2 * S3 * S4 * /S5 * /CLK * /RST        ; a_ram+, a_ram_ptr, a_ram_ptr_pop
-        + S0 * S2 * S3 * S4 * /CLK * /RST          ; rom_ram+, rom_ram+2, call_page, call_low
+WR      = /S0 * S1 * S2 * /S3 * S4 * /S5 * /CLK * /RST  ; a_ram
+        + /S0 * /S2 * S3 * S4 * /S5 * /CLK * /RST       ; a_ram+, block
+        + S0 * S2 * S3 * S4 * /CLK * /RST               ; rom_ram+, rom_ram+2, call_page, call_low
+        + /S1 * S2 * S3 * S4 * S5 * /CLK * /RST         ; a_ram_ptr_pop, call_low
+        + S0 * /S1 * S2 * S5 * /CLK * /RST              ; a_ram_ptr, call_low
 
 CLKD    = CLK                   ; the clock for every other GAL
 

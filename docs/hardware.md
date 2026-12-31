@@ -67,7 +67,7 @@ $4F         c_lml_p       -    LML cell,#p        3   4
 ```
 
 So `LML cell,#p` is FETCH, `c_lml_p`, `ram_marl_p`, `rom_marh`, and back to FETCH: four steps. The last of them is shared by all five
-instructions that end with a page. There are 53 steps for 224 codes, and 11 numbers are free.
+instructions that end with a page. There are 58 steps for 228 codes, and 6 numbers are free.
 
 **The step after a step** is worked out in one of two ways:
 
@@ -146,6 +146,14 @@ A jump is two bytes, in two steps that follow each other: first the page (addres
 same byte each time: its low five bits as the page, and then all of it as the low byte. So
 one byte in a table is a whole jump, to one of [256 places](instruction-set.md#places). They are all in the lower 8K: SEQ keeps P5 at 0 in that step.
 
+**`LMPD` and `LMPA` are two instructions that run on into each other.** An interpreter points MAR at the next byte with `LMP`, and then does `DISP` or `LDA M+` with that byte.
+`LMP` is FETCH and two steps, and so is `DISP`. The second FETCH only brought an instruction that was known beforehand. So `LMPD` has two steps like `LMP`'s, and they go on to `DISP`'s two: five steps in place of six,
+and one byte in place of two. `LMPA` goes on to the last step of `LDA M+` in the same way: four in place of five.
+
+**A `DISP` can hear a knock.** The last step of a `DISP` or `LMPD` that goes is `disp_low`. If `/IRQ` is low or the UART's INTR is high at that moment, a `DISP` with F0 on (`JNZ`, `JNC`, `JCZ`, `JNN`) takes the step
+`disp_irq` instead, which moves nothing. So the program goes on behind the `DISP`, as it does when the condition was false. `DISP` alone and `LMPD` alone have F0 off, and always go. It costs no step when nobody asks. **Today
+nobody does:** `/IRQ` is held high, and no ROM turns on an interrupt in the UART. It is there for a card with a timer.
+
 A jump that is not taken has no `PC_LD`, and PC just goes on. A jump can land on any byte of the 16K.
 
 ## Counting
@@ -187,15 +195,15 @@ selected for a moment after MAR had left it, and could see a false read.
 | PCH | 10 | 12 of 12 | 58 | `PC13`: 11 of 14 |
 | MARL | 10 | 11 of 12 | 74 | `A7`: 11 of 12 |
 | MARH | 9 and 1 as an input | 12 of 12 | 69 | `A15`: 12 of 12 |
-| SEQ | 10 | 10 of 12, and INTR and /IRQ | 89 | `S3`: 16 of 16 |
-| CTL | 10 | 9 of 12 | 38 | `RD`: 5 of 10 |
+| SEQ | 10 | 12 of 12 | 101 | `S1`: 14 of 14, and `S5`: 12 of 12 |
+| CTL | 10 | 9 of 12 | 47 | `ROM_OE`: 8 of 10 |
 | ALUL | 9 and 1 as an input | 12 of 12 | 99 | `C2`: 16 of 16 |
 | ALUH | 9 and 1 as an input | 12 of 12 | 105 | `C6`: 16 of 16 |
 
-That is 572 products of 960. The ALU is the full one: its sum bits use all the room that their pins have, or nearly. CTL has plenty of room, and SEQ some: `S3` and `S4` use all
-that their pins have. A new instruction may need another search for numbers.
+That is 593 products of 960. The ALU is the full one: its sum bits use all the room that their pins have, or nearly. CTL has plenty of room, and SEQ a little: `S1` and `S5` use all
+that their pins have. A new instruction would need another search for numbers.
 
-**What is free:** no output of any GAL that could be a register. Two inputs of SEQ, but for the tracks on them (INTR and /IRQ, which nothing uses yet), three of CTL (pins 9, 10 and 13), and one each of PCL and MARL. 11 numbers for steps, and 32 codes. `tools/gal.py` stops if an output has more
+**What is free:** no output of any GAL that could be a register. Three inputs of CTL (pins 9, 10 and 13), and one each of PCL and MARL. 6 numbers for steps, and 28 codes. `tools/gal.py` stops if an output has more
 products than its pin has room for.
 
 ## Timing

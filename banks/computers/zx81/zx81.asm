@@ -327,14 +327,12 @@ SCANT:  LDA TOPL
         STA HH
         STC EE,#<SHADOW
         STC DD,#>SHADOW
-; ---- one character: 32 steps if it is the same, and there are 768
+; ---- one character: 30 steps if it is the same, and there are 768
 CELL:   LDA EE+
-        LMP
-        LDA M+
+        LMPA
         STA AA                  ; what the terminal shows
         LDA LL+
-        LMP
-        LDA M+
+        LMPA
         XOR AA
         JNZ DIFF
 SAME:   INC LL
@@ -366,16 +364,14 @@ DIFF1:  LDA GOAL                ; is there room in this frame? GOAL - HEAD is 0 
         STA M+
         CALL SEND
         LDA LL+                 ; is S on the end of the line?
-        LMP
-        LDA M+
+        LMPA
         XOR #$76
         JZ  SAME1
         JMP SAME
 ; ---- the end of a row. The line has to go on: if there is little in the ring, a bit of the screen goes in again
         LOOSE
 ROWEND: LDA LL+
-        LMP
-        LDA M+
+        LMPA
         XOR #$76
         JNZ ROWE1
         INC LL
@@ -435,8 +431,7 @@ RESEND1:
         STC ATTR,#2             ; (at the start of a row nothing is taken for granted)
 RESEND2:
         LDA EE+
-        LMP
-        LDA M+
+        LMPA
         STA HX
         CALL SEND
         INC EE
@@ -1528,8 +1523,7 @@ FULLUP: LDA #<M_FULL
         LOOSE
 NAME:   STC TP,#0
 NAME1:  LDA EE+
-        LMP
-        LDA M+
+        LMPA
         STA CODE
         AND #$3F
         LML A,#>CHL

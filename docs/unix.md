@@ -4,7 +4,7 @@ The machine becomes a PDP-11/40 without memory management: 56K of memory, a cons
 card. It starts the disk on drive 0, as a PDP-11 does. It was made to run **MINI-UNIX**: the sixth edition of Bell Labs' Unix, of 1975, cut down by
 Heinz Lycklama for the PDP-11s without memory management.
 
-The source is [`pdp11.asm`](../banks/computers/pdp11/pdp11.asm), 14,496 bytes. **None of this has been near the board or a real card.** It runs in
+The source is [`pdp11.asm`](../banks/computers/pdp11/pdp11.asm), 14,318 bytes. **None of this has been near the board or a real card.** It runs in
 `tools/model.c` and on [the simulator page](../simulator/index.html).
 
 - [Which file to fetch](#which-file-to-fetch), [on the simulator page](#on-the-simulator-page), [on a card](#on-a-card), [what to type until `#`](#what-to-type-until-)
@@ -196,15 +196,15 @@ ROM knows a piece of a program, and does not only play a PDP-11. What the progra
 | 6 | `STC R_OP,#>ADDW,#<ADDW` and `JMP S6WH` | The place only knows three things: this is `ADD`, the source is `X(R)`, and R is one of R4 to R7 |
 | 17 | Bits 6 and 7 of the low byte look up which: the table `TSRC1` says R5's cell, and it goes in `SRP` | `LML IRL,#>TSRC1` points MAR into the table with the low byte itself, so there is nothing to shift |
 | 12 | PC + 2, MAR there | The number 4 |
-| 26 | The number + R5, low and high, into `XL` and `XH` | The source's address |
+| 25 | The number + R5, low and high, into `XL` and `XH` | The source's address |
 | 4 | High byte + `$20`: a carry? | If so it is in the top 8K, where the devices are |
 | 24 | MAR there, and the word into `TL` and `TH`. `SHR` on the way: an odd address? | An odd one has to trap. `TL` and `TH` stay, for V's note |
 | 18 | `TDST` by the low byte: a register's cell, or `$80` and more for the other ways. R0's cell goes in `XL`, and `$FE` is planted. `RET OP` | Now R0 has an address like any word in memory. `RET` through a cell goes to what the first line had stored |
 | 32 | `ADDW`: MAR at the operand, `ADDS M` and `ADCS M`: the sum goes back to where it came from. The answer into `RESL` and `RESH`, C, and V's note "it was an ADD" | The only part that is about adding |
-| 13 | PC + 2, MAR there, the low byte in A, `DISP` | The next one |
-| **152** | | |
+| 12 | PC + 2, MAR there, the low byte in A, `DISP` | The next one |
+| **150** | | |
 
-`MOV 4(R5),R0` has its own code: 115 steps. `MOV R2,R3` takes 58, `ADD #5,R3` 73, and `INC R3` 52.
+`MOV 4(R5),R0` has its own code: 113 steps. `MOV R2,R3` takes 55, `ADD #5,R3` 71, and `INC R3` 51.
 
 To see any instruction so: `tools/pdp11_bench.c`, `one`.
 

@@ -21,6 +21,7 @@ SHEET = [
         ('LDA cell', 0x18, '18 cc', 'A = cell', 'cell'),
         ('LDA #n', 0x08, '08 nn', 'A = n', ''),
         ('LDA M+', 0x10, '10', 'A = the byte at MAR', '+ 1'),
+        ('LMPA', 0x5C, '5C', 'LMP, then LDA M+, in one', 'both new, + 1'),
         ('POP i', 0xE8, 'E0+i', 'i - 1, then A = the byte it points to', 'at that byte'),
         ('POP cell', 0x64, '64 cc', 'the same with a cell', 'at that byte'),
     ]),
@@ -74,6 +75,9 @@ SHEET = [
         ('Jcc label', 0x30, '30+c pp ll', 'jump, if the condition holds', ''),
         ('Jcc label', 0x38, '38+c ll', 'the same, inside this page', ''),
         ('DISP', 0x40, '40+c', 'jump by the RAM byte at MAR', '+ 1'),
+        ('LMPD', 0x57, '57', 'LMP, then DISP, in one', 'both new, + 1'),
+        ('LMPD JNZ', 0x56, '56', 'LMP, then DISP JNZ', 'both new, + 1'),
+        ('LMPD JNC', 0x55, '55', 'LMP, then DISP JNC', 'both new, + 1'),
         ('CALL X', 0x62, '62 xx ....', 'way back to X\'s two cells. Go to X', 'X\'s cells + 2'),
         ('RET X', 0x63, '63 xx', 'go back by X\'s two cells', 'X\'s cells + 2'),
     ]),
@@ -91,7 +95,7 @@ RULES = [
 ]
 MEMORY = [('$0000-$FDFF', 'RAM, by MAR'), ('$FE00-$FE0F', 'the 16 registers'), ('$FE10-$FEEF', 'cells'), ('$FEF0-$FEF7', 'the expansion header'), ('$FEF8-$FEFF', 'the UART'), ('$FF00-$FFFF', 'RAM, by MAR')]
 UART = [('F8', 'data'), ('F9', 'IER'), ('FA', 'FCR'), ('FB', 'LCR'), ('FC', 'MCR'), ('FD', 'LSR'), ('FE', 'MSR'), ('FF', 'scratch')]
-MAP = [('00', 'op A'), ('08', 'op #n'), ('10', 'op M+'), ('18', 'op cell'), ('20', 'opS cell'), ('28', 'opS M+'), ('30', 'Jcc long'), ('38', 'Jcc short'), ('40', 'DISP'), ('48', 'LML'), ('50', 'LMH, LDM, LMP'), ('58', 'stores, INM'), ('60', 'STC CALL RET POP'), ('68', 'free'), ('70', 'free'), ('78', 'free'),
+MAP = [('00', 'op A'), ('08', 'op #n'), ('10', 'op M+'), ('18', 'op cell'), ('20', 'opS cell'), ('28', 'opS M+'), ('30', 'Jcc long'), ('38', 'Jcc short'), ('40', 'DISP'), ('48', 'LML'), ('50', 'LMH, LDM, LMP(D)'), ('58', 'stores, INM, LMPA'), ('60', 'STC CALL RET POP'), ('68', 'free'), ('70', 'free'), ('78', 'free'),
        ('80', 'LDA r'), ('90', 'STA r'), ('A0', 'INC r'), ('B0', 'ADDS r'), ('C0', 'LML r,#p'), ('D0', 'STC v / LML i'), ('E0', 'XOR v / POP i'), ('F0', 'ADCS v / STA (i)')]
 
 

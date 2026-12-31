@@ -1,6 +1,6 @@
 # Software for CP/M: what there is, and what its owners say
 
-As of 30 December 2026. **The best of it is on the ready card:** [the list, with what allows each](../banks/computers/cpm-disk/others/README.md).
+As of 31 December 2026. **The best of it is on the ready card:** [the list, with what allows each](../banks/computers/cpm-disk/others/README.md).
 
 "Runs" means that it was started on ROM bank 9 in the model, each instruction held against the reference, and did what the line says. No more than that was tried. Everything else was only read.
 
@@ -22,6 +22,8 @@ As of 30 December 2026. **The best of it is on the ready card:** [the list, with
 | [TE](https://github.com/MiguelVis/te) | A screen editor, in many builds | GPL 2 | Runs. `TE_ANSI.COM` needs a new name, for CP/M does not take the `_` |
 | [VEDIT](https://github.com/johnsonjh/VEDIT) | A strong screen editor of the time | "Freely shared ... for non-commercial purposes", with its notice | Starts, on a new file. It has to be set up for the terminal |
 | [UNZIP](https://github.com/agn453/UNZIP-CPM-Z80) | Zip files | Unlicense | |
+| [`KCALC`](https://github.com/kevinboone/KCalc-CPM), [`CAL`](https://github.com/kevinboone/cpm-cal), [`SCALC`](https://github.com/kevinboone/cpm-scalc), [`SUNTIMES`](https://github.com/kevinboone/cpm-suntimes) | Two calculators, a calendar, sunrise and sunset, by Kevin Boone | GPL 3 | Run. `SUNTIMES` was tried for London |
+| [`WTD`](https://github.com/MiguelVis/RetroProjects) | A to-do list, by FloppySoftware | GPL 2 | Runs. It wants a `TODO.TXT` to begin with |
 | Z8E | A debugger that shows everything on one screen | Public domain, by its author's word | |
 
 **Also tried:** a [lunar lander](https://github.com/georgekauffman/My-CPM-Lunar-Lander) for the 8080 plays, but says nothing of a licence. MINCE, a small Emacs, wants to be set up first, and its owners' yes is not clear.

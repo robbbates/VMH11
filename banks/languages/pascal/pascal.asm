@@ -11,6 +11,7 @@
 ;     LDA r+     fetch a register, and leave MAR on the cell after it
 ;     LMP        MAR's high half = the byte at MAR, and its low half = A. So LDA XL+ and LMP point MAR at the
 ;                address in XL and XH
+;     LMPA       LMP, and then LDA M+, in one instruction: a byte and a step less. LMPD is LMP and then DISP
 ;     INC r      the register is one more, and so is A. MAR is on the cell after it, as LMP wants
 ;     DISP       jump to the place that the RAM byte at MAR names, and move MAR on
 ;     CALL X/Y   call X at its other way in, Y
@@ -236,21 +237,19 @@ MSR     = $FE           ; bit 7: the card's data line
 ;  Macros
 ; ============================================================
 
-; ---- The next instruction. 9 steps. A is IPL after INC, and MAR is on IPH: so LMP points MAR at the
-;      code. If A is 0, the program has gone into its next page and IPH is behind. Then DISP does nothing,
+; ---- The next instruction. 8 steps. A is IPL after INC, and MAR is on IPH: so LMPD points MAR at the
+;      code. If A is 0, the program has gone into its next page and IPH is behind. Then LMPD does not jump,
 ;      and NEXTC puts that right: so the test costs no steps
         MACRO NEXT1
         INC IPL
-        LMP
-        DISP JNZ
+        LMPD JNZ
         JMP NEXTC
         ENDM
-; ---- The same after an instruction of \1 bytes. 11 steps
+; ---- The same after an instruction of \1 bytes. 10 steps
         MACRO NEXT
         LDA #\1
         ADDS IPL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         ENDM
 ; ---- Push A in the window
@@ -283,12 +282,11 @@ MSR     = $FE           ; bit 7: the card's data line
         ENDM
 ; ---- Push the RAM word at X. (A word's address is always even, so only XL moves)
         MACRO LOADX
-        ATX
-        LDA M+
+        LDA XL+
+        LMPA
         PUSHA
         INC XL
-        LMP
-        LDA M+
+        LMPA
         PUSHA
         ENDM
 ; ---- Store A at the address in \1 (low) and \2 (high). UU is used
@@ -321,12 +319,10 @@ MSR     = $FE           ; bit 7: the card's data line
 ; ---- \1 and \2 = the RAM word at X. XL goes on to the next word, and is 0 if XH has to go on too
         MACRO FETCH
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         STA \1
         INC XL
-        LMP
-        LDA M+
+        LMPA
         STA \2
         INC XL
         ENDM
@@ -352,8 +348,7 @@ MSR     = $FE           ; bit 7: the card's data line
         MACRO VARG
         INC IPL
         JZ  \1
-        LMP
-        LDA M+
+        LMPA
         JN  \1
         ADD A
         ADD GL
@@ -365,8 +360,7 @@ MSR     = $FE           ; bit 7: the card's data line
         MACRO VARM
         INC IPL
         JZ  \1
-        LMP
-        LDA M+
+        LMPA
         JN  \1
         ADD A
         ADD ML
@@ -383,8 +377,7 @@ MSR     = $FE           ; bit 7: the card's data line
         LOOSE
 NEXTC:  INC IPH
         LDA IPL+
-        LMP
-        DISP
+        LMPD
 
 ; ---- The window is full: an error, "stack overflow"
         LOOSE
@@ -678,8 +671,7 @@ OVER:   LDA #4
         PUSHA
         LDA ML+
         ADD #\1+1
-        LMP
-        LDA M+
+        LMPA
         PUSHA
         ROOM
         NEXT1
@@ -693,8 +685,7 @@ OVER:   LDA #4
         PUSHA
         LDA GL+
         ADD #\1+1
-        LMP
-        LDA M+
+        LMPA
         PUSHA
         ROOM
         NEXT1
@@ -787,12 +778,10 @@ LOAD:   LOADX
         ADD #\1
         STA XL+
         JC  SINDC
-        LMP
-        LDA M+
+        LMPA
         PUSHA
         INC XL
-        LMP
-        LDA M+
+        LMPA
         PUSHA
         NEXT1
         ENDM
@@ -820,14 +809,12 @@ SINDC:  INC XH
         LOOSE
 NB:     INC IPL
         JZ  NB1
-        LMP
-        LDA M+
+        LMPA
         RET NB
         LOOSE
 NB1:    INC IPH
         LDA IPL+
-        LMP
-        LDA M+
+        LMPA
         RET NB
 
 ; ---- The parameter that the manual calls "big": below 128 it is one byte. If not, that byte less 128 is the high half
@@ -852,15 +839,13 @@ BIG1:   LDA YL
         LOOSE
 XGLOB:  INC IPL                 ; (CALL BIG, written out for two bytes: what stands after a program's large arrays is that far off)
         JZ  XGLOB1
-        LMP
-        LDA M+
+        LMPA
         JNN XGLOB1
         AND #$7F
         STA YH
         INC IPL
         JZ  XGLOB2
-        LMP
-        LDA M+
+        LMPA
         STA YL
         ADDS YL
         LDA YH
@@ -914,24 +899,22 @@ XOUT3:  LDA YL
         RET XOUT
 ; ---- X = the word at X
         LOOSE
-XLINK:  ATX
-        LDA M+
+XLINK:  LDA XL+
+        LMPA
         STA UU
         INC XL
-        LMP
-        LDA M+
+        LMPA
         STA XH
         LDA UU
         STA XL
         RET XLINK
 ; ---- T = the word at X, and X goes on to the next word
         LOOSE
-TWORD:  ATX
-        LDA M+
+TWORD:  LDA XL+
+        LMPA
         STA TL
         INC XL
-        LMP
-        LDA M+
+        LMPA
         STA TH
         INC XL
         JNZ TWORD1
@@ -1014,13 +997,11 @@ STORET: STOW
         PLACE 199               ; LDCI: push the two bytes that follow
         INC IPL
         JZ  LDCI2
-        LMP
-        LDA M+
+        LMPA
         PUSHA
         INC IPL
         JZ  LDCI3
-        LMP
-        LDA M+
+        LMPA
 LDCI1:  PUSHA
         ROOM
         NEXT1
@@ -1051,8 +1032,7 @@ LDCI3:  DEC IPL
         PLACE 164               ; IXA: an array: + the top word times the size of an element
         INC IPL
         JZ  IXA1
-        LMP
-        LDA M+
+        LMPA
         XOR #1
         JNZ IXA1
         POPW TL,TH              ; elements of one word
@@ -1394,8 +1374,7 @@ STAY:   NEXT 2
 UJP1:   JN  FAR
         ADD #2
         ADDS IPL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         LOOSE
 JUMP:   LDA IPL+
@@ -1415,17 +1394,15 @@ FAR2:   CALL SELF
         LDA XL
         STA IPL
 GO:     LDA IPL+
-        LMP
-        DISP
+        LMPD
 ; ---- X = X - the word at X. Places in a procedure are written so
         LOOSE
-SELF:   ATX
-        LDA M+
+SELF:   LDA XL+
+        LMPA
         STA UU
         LDA XL+
         ADD #1
-        LMP
-        LDA M+
+        LMPA
         STA VV
         LDA XL
         SUB UU
@@ -1567,8 +1544,7 @@ LDC1:   LDA CL
         JZ  LDC2
 LDC3:   INC IPL                 ; (CALL NB, written out)
         JZ  LDC5
-        LMP
-        LDA M+
+        LMPA
 LDC4:   PUSHA
         ROOM
         DEC CL
@@ -1626,13 +1602,12 @@ LDM3:   LDA #-2
         ADDS XL
         JC  LDM5
         DEC XH
-LDM5:   ATX
-        LDA M+
+LDM5:   LDA XL+
+        LMPA
         PUSHA
         LDA XL+
         ADD #1
-        LMP
-        LDA M+
+        LMPA
         PUSHA
         ROOM
         DEC CL
@@ -1688,8 +1663,8 @@ COPY:   LDA CL
         LOOSE
 COPY1:  LDA CH
         JZ  COPY5
-COPY2:  ATX
-        LDA M+
+COPY2:  LDA XL+
+        LMPA
         STA UU
         LDA YH
         LML YL,#>SCR
@@ -1720,8 +1695,7 @@ COPY5:  RET COPY
         LDA XH
         ADCS TH
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         PUSHA
         LDA #0
         PUSHA
@@ -1748,8 +1722,8 @@ COPY5:  RET COPY
         JNZ RANGE
         LDA TL
         JZ  RANGE
-        ATX
-        LDA M+
+        LDA XL+
+        LMPA
         SUB TL
         JC  RANGE
         NEXT1
@@ -1762,8 +1736,8 @@ COPY5:  RET COPY
         STC ZP,#<RSTR
         CALL ASTRING
 SAS1:   POPW YL,YH
-        ATX
-        LDA M+
+        LDA XL+
+        LMPA
         STA CL
         LDA VV
         SUB CL
@@ -1851,12 +1825,11 @@ FIELD1: LDA #$FF
 FIELD2: RET FIELD
         PLACE 186               ; LDP: load a field
         CALL FIELD
-        ATX
-        LDA M+
+        LDA XL+
+        LMPA
         STA TL
         INC XL
-        LMP
-        LDA M+
+        LMPA
         STA TH
         JMP LDP1
         LOOSE
@@ -1907,8 +1880,8 @@ STP1:   LDA K1
 STP2:   LDA YL                  ; the word without the field, and the field put in
         XOR #$FF
         STA YL
-        ATX
-        LDA M+
+        LDA XL+
+        LMPA
         AND YL
         ORS TL
         LDA YH
@@ -1916,8 +1889,7 @@ STP2:   LDA YL                  ; the word without the field, and the field put 
         STA YH
         LDA XL+
         ADD #1
-        LMP
-        LDA M+
+        LMPA
         AND YH
         ORS TH
         JMP STORET
@@ -2615,8 +2587,7 @@ MIX3:   LDA VV
 MIXB:   XOR FLA
         STA UU
         LDA YL+
-        LMP
-        LDA M+
+        LMPA
         XOR FLB
         AND UU
         XOR FLB
@@ -2680,8 +2651,7 @@ ADJL2:  LDA K1
         XOR #189
         JNZ NOTHERE
         LDA IPL+
-        LMP
-        DISP
+        LMPD
         LOOSE
 ADJL3:  NEXT1
 ; ---- Y = the byte of the long set A that bit X belongs to. A = the bit
@@ -2730,8 +2700,7 @@ INNL:   LDA #2
         CALL BITAT
         STA UU
         LDA YL+
-        LMP
-        LDA M+
+        LMPA
         AND UU
         JZ  FALSE
         JMP TRUE
@@ -2759,8 +2728,7 @@ SRSL:   ADD #SMAX+1
 SRSL1:  CALL BITAT
         STA UU
         LDA YL+
-        LMP
-        LDA M+
+        LMPA
         OR  UU
         POKE YL,YH
         LDA XL                  ; was that the last?
@@ -2844,12 +2812,11 @@ ANSWER: AND OPM
 CMPB:   LDA CL
         OR  CH
         JZ  CMPB5
-        ATX
-        LDA M+
+        LDA XL+
+        LMPA
         STA UU
         LDA YL+
-        LMP
-        LDA M+
+        LMPA
         SUB UU
         JC  CMPB6
         JNZ CMPB7
@@ -2910,12 +2877,11 @@ CMPSTR1:
         STC ZP,#<RSTR
         CALL ASTRING
 CMPSTR2:
-        ATX
-        LDA M+
+        LDA XL+
+        LMPA
         STA K1
         LDA YL+
-        LMP
-        LDA M+
+        LMPA
         STA K2
         INC XL                  ; to their first characters
         JNZ CMPSTR3
@@ -3030,8 +2996,7 @@ CALLP:  CALL NB
         STA SNO
         LDA SGL
         LDM SGH
-        LMP
-        LDA M+
+        LMPA
         XOR SNO
         JZ  CALLP               ; (it is this one)
         JMP CXP1
@@ -3294,8 +3259,8 @@ TABLE1: CALL SELF
         STA NJL
         LDA XH
         STA NJH
-        ATX
-        LDA M+
+        LDA XL+
+        LMPA
         JZ  NATIVE
         LDA M+
         STA LEX
@@ -3380,18 +3345,16 @@ OUTER4: RET OUTER
         LOOSE
 OUTER2: LDA JTL                 ; as many of the frames around the running one as its level is above the one that is wanted.
         LDM JTH                 ;   (The 1979 interpreter goes up the callers until a level is right. That is the same frame, for a
-        LMP                     ;   procedure can only call what it can see, and it is a longer way)
-        LDA M+
+        LMPA                    ;   procedure can only call what it can see, and it is a longer way)
         LDA M+
         SUB LEX
         JN  OUTER4
         STA CL
-OUTER3: ATX                     ; (CALL XLINK, written out)
-        LDA M+
+OUTER3: LDA XL+                 ; (CALL XLINK, written out)
+        LMPA
         STA UU
         INC XL
-        LMP
-        LDA M+
+        LMPA
         STA XH
         LDA UU
         STA XL
@@ -3426,8 +3389,8 @@ RNP1:   CALL NB
         STA XH
         JMP RNP2
         LOOSE
-RNP2:   ATX
-        LDA M+
+RNP2:   LDA XL+
+        LMPA
         STA WAIT
         LDA ML
         STA XL
@@ -3486,8 +3449,7 @@ RNP12:  LDA TL
         JZ  RNP9
 RNP8:   LDA SGL                 ; another segment: this one is used once less
         LDM SGH
-        LMP
-        LDA M+
+        LMPA
         STA SNO
         CALL INTABLE
         LML ZP,#>INTSEG
@@ -3588,8 +3550,7 @@ GETSEG: LDA SNO                 ; 6 bytes for each
         JNZ SYSIO
         LDA NSL
         LDM NSH
-        LMP
-        LDA M+
+        LMPA
         XOR SNO
         JNZ NOPROC
         CALL INTABLE
@@ -3799,8 +3760,8 @@ MVR2:   LDA #-1
         ADDS YL
         JC  MVR3
         DEC YH
-MVR3:   ATX
-        LDA M+
+MVR3:   LDA XL+
+        LMPA
         POKE YL,YH
         DEC CL
         JNZ MVR1
@@ -3857,8 +3818,8 @@ SCN1:   LDA TL
         LDA TH
         XOR CH
         JZ  SCN9
-SCN2:   ATX
-        LDA M+
+SCN2:   LDA XL+
+        LMPA
         XOR VV
         JZ  SCN3
         LDA #1
@@ -4021,8 +3982,8 @@ ENDOF:  LDA XL
         STA XL
         LDA TH
         STA XH
-        ATX
-        LDA M+
+        LDA XL+
+        LMPA
         STA CL
         LDA XL
         SUB #4
@@ -4046,8 +4007,7 @@ ENDOF1: CALL SELF
 THATONE:
         LDA NSL
         LDM NSH
-        LMP
-        LDA M+
+        LMPA
         XOR K3
         JNZ THATONE1
         LDA CL
@@ -4075,15 +4035,15 @@ S_IDS:  POPW YL,YH              ; the text
         LML #<WNAME,#>WNAME
         TEXT "        "
         STC ZP,#<WNAME
-        ATX
-        LDA M+
+        LDA XL+
+        LMPA
         JMP IDS2                ; the first letter
         LOOSE
 IDS1:   INC XL
         JNZ IDS1A
         INC XH
-IDS1A:  ATX
-        LDA M+
+IDS1A:  LDA XL+
+        LMPA
         CALL UPPER
         STA UU
         XOR #'_'
@@ -4227,8 +4187,8 @@ UPPER1: LDA UU
 S_TRS:  POPW XL,XH
         STC ZP,#TK
         STC CL,#8
-TRS1:   ATX
-        LDA M+
+TRS1:   LDA XL+
+        LMPA
         STA (ZP)
         INC XL
         JNZ TRS2
@@ -4243,8 +4203,8 @@ TRS3:   LDA XL
         LDA XH
         STA RH
         STC ZP,#TK
-TRS4:   ATX
-        LDA M+
+TRS4:   LDA XL+
+        LMPA
         STA UU
         LML ZP
         LDA M+
@@ -4989,8 +4949,8 @@ CONSOLE:
 CONS1:  LDA LENL
         OR  LENH
         JZ  CONS3
-        ATX
-        LDA M+
+        LDA XL+
+        LMPA
         CALL CONOUT
         CALL ONX
         JMP CONS1
@@ -5639,8 +5599,8 @@ SDWR:   LDA #$58                ; command 24
         CALL SDX/SDRCV          ; a byte's gap, and then $FE says that the sector follows
         LDA #$FE
         CALL SDX
-SDWR1:  ATX
-        LDA M+
+SDWR1:  LDA XL+
+        LMPA
         CALL SDX
         INC XL
         JNZ SDWR2

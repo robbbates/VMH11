@@ -136,7 +136,8 @@ class Bench:
 
 def prove():
     """The good board, with a flash of its own, and tools/model.c: PC, MAR, A, the carry and the step's number are the same after every step.
-    The same runs as tools/compare.py, but longer, and with the board's own legs between the fuses."""
+    The same runs as tools/compare.py, but longer, and with the board's own legs between the fuses. And then each ROM that is in the flash,
+    from the power switch on, with a few keys typed at it."""
     import compare
     import harness_vmh11
     harness_vmh11.build()
@@ -147,6 +148,11 @@ def prove():
     jobs += [('B8Script', None, typed, 1_000_000, text, symbols['PROG'], kept if text else ())
              for typed, text in (('\x07', b'1i! 1( i@# " "$ i@1+:i! 11<)\0'), ('\x07', b'2/%#" "$# 300 300*# 5x! 3x^#\0'), ('1 ac\x1b[Db\r1\x05\x08x\r\x17', b''))]
     b8script = open(places.rom('b8script.bin'), 'rb').read().ljust(16384, b'\xff')
+    flash = open(FLASH, 'rb').read()
+    for bank in range(28):                                              # (28 and up are the test ROM and the free runs, for the board's own UART)
+        rom = flash[bank * 16384:(bank + 1) * 16384]
+        if rom.strip(b'\xff'):
+            jobs.append((f'ROM bank {bank}', rom, '1+2\r A\r', 600_000, b'', 0, ()))
     done = collections.Counter()
     with tempfile.TemporaryDirectory() as folder:
         flash, image, states = (os.path.join(folder, name) for name in ('flash', 'ram', 'states'))

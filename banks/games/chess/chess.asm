@@ -1319,8 +1319,7 @@ UNPAC9: RET UNPACKM
         MACRO WORTH             ; A = what the piece in the cell \1 is worth on \2, and 128 more
         LDA \2
         LDM \1
-        LMP
-        LDA M+
+        LMPA
         ENDM
         LOOSE
 MOVE:   LML FROM,#BOARD
@@ -1367,21 +1366,18 @@ PKEY:   ADD #ZPAGE
         JNZ PKEY9
         LDA SQ
         LDM ZP
-        LMP
-        LDA M+
+        LMPA
         XORS PK1
         LDA SQ
         ADD #8
         LDM ZP
-        LMP
-        LDA M+
+        LMPA
         XORS PK2
         LDA #ZPAGE
         ADDS ZP
         LDA SQ
         LDM ZP
-        LMP
-        LDA M+
+        LMPA
         XORS PK3
 PKEY9:  RET PKEY
 ; ---- the piece CAP on SQ is no more, or it is there now: the score alone. A piece on the board counts what it is worth on its square and 128
@@ -1637,27 +1633,23 @@ ZKEY:   ADD #ZPAGE
         STA ZP
         LDA SQ
         LDM ZP
-        LMP
-        LDA M+
+        LMPA
         XORS KEY1
         LDA SQ
         ADD #8
         LDM ZP
-        LMP
-        LDA M+
+        LMPA
         XORS KEY2
         LDA #ZPAGE
         ADDS ZP
         LDA SQ
         LDM ZP
-        LMP
-        LDA M+
+        LMPA
         XORS KEY3
         LDA SQ
         ADD #8
         LDM ZP
-        LMP
-        LDA M+
+        LMPA
         XORS KEY4
         RET ZKEY
 ; ---- and of what is not a piece: the file of the square A that a pawn has jumped over, or 0, and the rights to castle. (Junk that no piece uses:
@@ -2939,10 +2931,10 @@ AGING1: LML I,#GOOD
 ; ============================================================
 ;  The table of positions: what was found out about a position is kept, for it often comes again by another order of the same moves
 ; ============================================================
-        MACRO SEENAT            ; MAR = this position's byte in the block of pages that HP is in
+        MACRO SEENAT            ; A = this position's byte in the block of pages that HP is in
         LDA KEY1
         LDM HP
-        LMP
+        LMPA
         ENDM
         MACRO BLOCK             ; HP goes on to another block: \1 more
         LDA #<\1
@@ -2962,30 +2954,24 @@ PROBE:  LML PLY,#P_TF
         ADD #T_K2
         STA HP
         SEENAT
-        LDA M+
         XOR KEY2
         JNZ PROBE8
         BLOCK T_K3-T_K2
         SEENAT
-        LDA M+
         XOR KEY3
         JNZ PROBE8
         BLOCK T_K4-T_K3
         SEENAT
-        LDA M+
         XOR KEY4
         JNZ PROBE8
         BLOCK T_DF-T_K4
         SEENAT
-        LDA M+
         STA U
         BLOCK T_F-T_DF
         SEENAT
-        LDA M+
         TOPLY P_TF
         BLOCK T_T-T_F
         SEENAT
-        LDA M+
         TOPLY P_TT
         LDA PLY
         XOR #PLY0
@@ -2999,11 +2985,9 @@ PROBE:  LML PLY,#P_TF
         JC  PROBE8
         BLOCK T_L-T_T
         SEENAT
-        LDA M+
         STA VL
         BLOCK T_H-T_L
         SEENAT
-        LDA M+
         STA VH
         SUB #MATEH              ; a mate in so many moves from there is one in PLY moves more from the first position
         JC  PROBE2
@@ -3706,8 +3690,7 @@ LOOKUP: STC CNT,#0
         STC I,#0
 LOOKU1: LDA I
         LDM T
-        LMP
-        LDA M+
+        LMPA
         STA PF
         INC I
         JNZ LOOKU2
@@ -3727,8 +3710,7 @@ LOOKU2: LDA PF
         LOOSE
 LOOKU4: LDA I
         LDM T
-        LMP
-        LDA M+
+        LMPA
         STA PT
         INC I
         JNZ LOOKU5

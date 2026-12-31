@@ -104,6 +104,6 @@ If `banks/computers/cpm-disk/ext/turbo/` has `TURBO.COM`, `TURBO.MSG` and `TURBO
 
 Lite's programs have the names of the full ones and are not the same, so they have a user area to themselves. The tiny games are left out, and `HEXLOAD`, which loads hex from a PC.
 
-**Drives B: and C: have programs by other people:** games, a language model, a C compiler, Forth, ALGOL, an editor, and a radio amateur's sums. [Whose they are, and what allows them](others/README.md).
+**Drives B: and C: have programs by other people:** games, a language model, a C compiler, Forth, ALGOL, an editor, a radio amateur's sums, calculators, a calendar and a to-do list. [Whose they are, and what allows them](others/README.md).
 
 The lists are at the top of `tools/build_cpm.py`.

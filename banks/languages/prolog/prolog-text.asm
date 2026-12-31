@@ -15,8 +15,7 @@ GETCH0: LDA SRC+1               ; is a sector of the file used up?
         JZ  SECTOR
 GETCH2: LDA SRC
         LDM SRC+1
-        LMP
-        LDA M+
+        LMPA
         STA CH
         INC SRC
         JNZ GETCH3
@@ -86,8 +85,7 @@ KIND1:  LDA #CK_LOW
         LOOSE
 FINDOP: LDA TV
         LDM TV+1
-        LMP
-        LDA M+
+        LMPA
         SHR A
         JNC FINDO9
         LDM OPR

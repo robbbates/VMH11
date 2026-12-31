@@ -42,7 +42,8 @@
 ; ---- Three things of the real machine are used all through this file:
 ;   LDA X+, LMP       X is a register pair, low half first: MAR = the address in it. LDA X+ leaves MAR on the high half, and
 ;                     LMP takes that and A. LDA M+, LMP does the same with a pointer that MAR is on: so a chain of
-;                     pointers is followed without putting any of them away.
+;                     pointers is followed without putting any of them away. LMPA is LMP and LDA M+ in one instruction, a byte and
+;                     a step less than the two, and LMPD is LMP and DISP.
 ;   Storing through a pointer. A has to hold the byte, so it cannot also bring the address to MAR. The low half comes from
 ;                     its register. The high half is first left in the page SCR, at the pointer's low byte, where LMH M+
 ;                     fetches it: LML X,#>SCR and LMH M+. SCR is used for nothing else.
@@ -236,14 +237,12 @@ LOCAL_  = $80
         ENDM
         MACRO FIRST             ; FIRST s: A = the first byte of what s points at: what kind of thing it is
         LDA \1+
-        LMP
-        LDA M+
+        LMPA
         ENDM
         MACRO BYTE              ; BYTE s,n: A = byte n of it. (A value divides by 4, so this never carries)
         LDA \1+
         ADD #\2
-        LMP
-        LDA M+
+        LMPA
         ENDM
         MACRO HALF1             ; HALF1 d,s: d = the first half of the cons s. d and s are not the same
         FIRST \2
@@ -284,16 +283,13 @@ LOCAL_  = $80
         AND #2
         JNZ \1
         INC X                   ; (X steps through its cell. It ends as the second half, so nobody sees it on the way)
-        LMP
-        LDA M+
+        LMPA
         STA E+1
         INC X
-        LMP
-        LDA M+
+        LMPA
         STA M
         INC X
-        LMP
-        LDA M+
+        LMPA
         STA X+1
         LDA M
         STA X
@@ -400,8 +396,7 @@ LOCAL_  = $80
         ELSE
         LDA FREE+
         JZ  \1                  ; (0 is: that was the last of its page, and FREE+1 has not moved on yet)
-        LMP
-        LDA M+
+        LMPA
         SHR A
         JNC \1
         ENDIF
@@ -473,8 +468,7 @@ LOCAL_  = $80
         LDA IPL                 ;   (An instruction never lies across two pages: see the core)
         INM
         ADD #\1
-        LMP
-        LDA M+
+        LMPA
         ENDM
         MACRO OPS2              ; The two registers of an instruction that names two: OA and OB.
         LDA M+                  ;   (When a handler starts, MAR is on the instruction's second
@@ -513,8 +507,9 @@ LOCAL_  = $80
         BYTE \2,2
         ENDM
         MACRO SDGET             ; what the card's routines ask of this ROM. The next byte to write
-        AIM SDY                 ;   is the one at SDY,
-        LDA M+
+        LDA SDY                 ;   is the one at SDY,
+        INM
+        LMPA
         JMP \1
         ENDM
         MACRO SDPUT             ;   a byte that was read goes to where SDY points (through a
@@ -585,10 +580,8 @@ BACK0:  LDM HP                  ; (DONE has just taken the short stack's first b
 BACK:   LDA #-2
         ADDS SPL                ; A = SPL, and MAR is on SPH
         JNC BACKDN              ; (after adding -2 the carry is on when nothing was borrowed)
-        LMP
-        LDA M+
-        LMP                     ; MAR = that address, and A = its low byte
-        DISP
+        LMPA
+        LMPD                    ; MAR = that address, and A = its low byte
 BACKDN: CALL LOWER,BACK         ; (what is wanted is in the page below)
 ; ---- And back. BACK comes here with A = the place that waited, for which these registers were saved.
         PLACE
@@ -658,17 +651,14 @@ VALUE:  DONE
 ;      Nearly always that is a name that no frame has. Then the chain goes from E to the name, and from the second half of
 ;      that to the function.
 FORM:   LDA E+
-        LMP
-        LDA M+
-        LMP
-        LDA M+                  ; the kind of the first thing
+        LMPA
+        LMPA                    ; the kind of the first thing
         AND #LOCAL_+SYMBOL_
         XOR #SYMBOL_
         JNZ HEAD                ; no name, or one that may be in a frame
         INM
         LDA M+
-        LMP
-        LDA M+                  ; the kind of what it stands for
+        LMPA                    ; the kind of what it stands for
         AND #$32
         XOR #2
         JNZ FORM1
@@ -706,11 +696,9 @@ FN2:    LDA M+
         JZ  FNARGS              ; no arguments
         LDA T+
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         ADD #3
-        LMP
-        LDA M+
+        LMPA
         JNZ FNARGS              ; more than two
         BYTE T,3
         JZ  FNARGS              ; only one
@@ -724,17 +712,14 @@ FN2:    LDA M+
         CALL ATOM
         LDA T+
         ADD #2
-        LMP
-        LDA M+
-        LMP
-        LDA M+
+        LMPA
+        LMPA
         STA E
         AND #2
         JNZ BADT2
         LDA T+
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         LMP
         INM
         LDA M+
@@ -774,19 +759,14 @@ ATOM1:  COPY V,E
 ATOM2:  LDA ENV+1
         JZ  ATOMG               ; (outside every function)
         LDA ENV+
-        LMP
-        LDA M+
-        LMP
-        LDA M+
-        LMP
-        LDA M+                  ; the low byte of the first name
+        LMPA
+        LMPA
+        LMPA                    ; the low byte of the first name
         XOR E
         JNZ ATOM3
         LDA ENV+
-        LMP
-        LDA M+
-        LMP
-        LDA M+
+        LMPA
+        LMPA
         LMP
         INM
         LDA M+                  ; and its high byte
@@ -794,17 +774,14 @@ ATOM2:  LDA ENV+1
         JNZ ATOM5
         LDA ENV+                ; it is the first name: so the first value
         ADD #2
-        LMP
-        LDA M+
-        LMP
-        LDA M+
+        LMPA
+        LMPA
         STA V
         AND #2
         JNZ ATOM4               ; (there are no values: this is nil's own first byte)
         LDA ENV+
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         LMP
         INM
         LDA M+
@@ -813,25 +790,18 @@ ATOM2:  LDA ENV+1
 ATOM3:  AND #2                  ; (a low byte divides by 4. So this is on if there are no names, or just a name after a dot:
         JNZ ATOM5               ;   then the byte was the first of a symbol)
         LDA ENV+
-        LMP
-        LDA M+
-        LMP
-        LDA M+
+        LMPA
+        LMPA
         ADD #2
-        LMP
-        LDA M+
-        LMP
-        LDA M+                  ; the second name
+        LMPA
+        LMPA                    ; the second name
         XOR E
         JNZ ATOM6
         LDA ENV+
-        LMP
-        LDA M+
-        LMP
-        LDA M+
+        LMPA
+        LMPA
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         LMP
         INM
         LDA M+
@@ -839,23 +809,18 @@ ATOM3:  AND #2                  ; (a low byte divides by 4. So this is on if the
         JNZ ATOM5
         LDA ENV+
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         ADD #2
-        LMP
-        LDA M+
-        LMP
-        LDA M+
+        LMPA
+        LMPA
         STA V
         AND #2
         JNZ ATOM4
         LDA ENV+
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         LMP
         INM
         LDA M+
@@ -891,13 +856,14 @@ FIND1:  LDA Q+1
         LDA Q
         ADD #2
         STA V
-        AIM Q
-        LDA M+
-        LMP
-        LDA M+
+        LDA Q
+        INM
+        LMPA
+        LMPA
         STA N
-        AIM Q
-        LDA M+
+        LDA Q
+        INM
+        LMPA
         LMP
         INM
         LDA M+
@@ -938,60 +904,47 @@ FIND5:  HEAD1 V                 ; found: its value is the first half of the cons
         RET FIND
 FINDON: COPY Q,ENV              ; from the third name of the innermost frame on. (ATOM has looked at the first two.)
         LDA ENV+                ;   N, M = what comes after two names
-        LMP
-        LDA M+
-        LMP
-        LDA M+
+        LMPA
+        LMPA
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         STA N
         LDA ENV+
-        LMP
-        LDA M+
-        LMP
-        LDA M+
+        LMPA
+        LMPA
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         ADD #3
-        LMP
-        LDA M+
+        LMPA
         STA M
         LDA ENV+                ; V = the address of the half that has what comes after two values
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         ADD #2
         STA V
         LDA ENV+
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         ADD #3
-        LMP
-        LDA M+
+        LMPA
         STA V+1
         JMP FIND2
-FIND6:  AIM Q                   ; the next frame out: the first thing after the inside's names
-        LDA M+
+FIND6:  LDA Q                   ; the next frame out: the first thing after the inside's names
+        INM
+        LMPA
         ADD #2
-        LMP
-        LDA M+
-        LMP
-        LDA M+
+        LMPA
+        LMPA
         STA D
-        AIM Q
-        LDA M+
+        LDA Q
+        INM
+        LMPA
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         LMP
         INM
         LDA M+
@@ -1040,18 +993,14 @@ RETNIL: NILTO V
         PLACE
 PROGN3: JMP PROGN1
 COND4:  LDA X+                  ; X = the clause's body: the second half of the first of X
-        LMP
-        LDA M+
+        LMPA
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         STA M
         LDA X+
-        LMP
-        LDA M+
+        LMPA
         ADD #3
-        LMP
-        LDA M+
+        LMPA
         STA X+1
         LDA M
         STA X
@@ -1060,10 +1009,8 @@ COND4:  LDA X+                  ; X = the clause's body: the second half of the 
         JMP BACK                ; it has none: the clause comes to its test
 ; ---- CALLF: ENV is a call: the cons in front, and the values. Nothing waits on the short stack.
 CALLF:  LDA ENV+
-        LMP
-        LDA M+
-        LMP
-        LDA M+
+        LMPA
+        LMPA
         AND #2
         JNZ BUILTIN
 ; A closure: ENV is its frame just as it is. Its body is worked out there. (Ctrl-C is looked for here: nothing goes on for
@@ -1072,24 +1019,18 @@ CALLF:  LDA ENV+
         AND #1
         JNZ CALLF8
 CALLF1: LDA ENV+                ; X = the body: the inside's second half's second half
-        LMP
-        LDA M+
+        LMPA
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         STA X
         LDA ENV+
-        LMP
-        LDA M+
+        LMPA
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         ADD #3
-        LMP
-        LDA M+
+        LMPA
         STA X+1
 ; ---- PROGN: work out each form of the list X, and V = what the last comes to. Nothing waits for the last one: so a
 ;      function that ends by calling another, or itself, leaves nothing on the stack.
@@ -1106,24 +1047,18 @@ BADX_1: JMP BADX=               ; (see TWINS)
         ORG  $0500
         PLACE
 CLOS:   LDA E+                  ; E's first word stands for a closure. T = its inside
-        LMP
-        LDA M+
+        LMPA
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         STA T
         LDA E+
-        LMP
-        LDA M+
+        LMPA
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         ADD #3
-        LMP
-        LDA M+
+        LMPA
         STA T+1
 ; ---- ARGS: T is what the cons in front is to name, and the arguments are the rest of the form E.
 ARGS:   ALONE ARGS8
@@ -1637,18 +1572,14 @@ HEAD7:  COPY E,X
 ; ============================================================
         LOOSE
 FNARGS: LDA E+                  ; T = the value of the first word of E
-        LMP
-        LDA M+
+        LMPA
         ADD #2
-        LMP
-        LDA M+
+        LMPA
         STA T
         LDA E+
-        LMP
-        LDA M+
+        LMPA
         ADD #3
-        LMP
-        LDA M+
+        LMPA
         STA T+1
         JMP ARGS
         LOOSE
@@ -2529,12 +2460,10 @@ NEXT2:  LDA #3
         LOOSE
 NEXT1:  LDA #2
 NEXTA:  ADDS IPL                ; IPL = IPL + A, and MAR is now on IPH
-        LMP
-        DISP                    ; the byte there is the whole jump: its handler's place
+        LMPD                    ; the byte there is the whole jump: its handler's place
         LOOSE
 NEXT:   INC IPL
-        LMP
-        DISP
+        LMPD
 ; ---- TAKE1, TAKE2: an instruction's jump is taken. Its last byte is where to: the low byte
 ;      of that address less one, in this same page.
         LOOSE
@@ -2555,15 +2484,13 @@ TAKE1:  OPND 1
 LOAD:   STA OFF
         LML OB
         ADD M+                  ; A = the low byte of where. (It does not carry: the pointer divides by 4)
-        LMP
-        LDA M+
+        LMPA
         STA N                   ; the low byte
         LDA OFF
         ADD #1
         LML OB
         ADD M+
-        LMP
-        LDA M+                  ; the high byte
+        LMPA                    ; the high byte
         LML OA
         INM
         STA M+
@@ -2625,8 +2552,7 @@ PUSHR9: CALL NEWPAGE,PUSHR
 POPR:   LDA #-2
         ADDS SPL                ; (A = SPL, and MAR is on SPH)
         JNC POPR9               ; (after adding -2 the carry is on when nothing was borrowed)
-        LMP
-        LDA M+                  ; the low byte
+        LMPA                    ; the low byte
         LML OA
         STA M+
         BYTE SPL,1              ; the high byte
@@ -2641,8 +2567,7 @@ POPR9:  CALL LOWER,POPR
         LOOSE
 TYPEOF: LML OB
         LDA M+
-        LMP
-        LDA M+
+        LMPA
         STA CH
         AND #2
         JZ  TYPE9
@@ -2658,8 +2583,7 @@ TYPE9:  RET TYPEOF
         LOOSE
 PAIR:   LML OB
         LDA M+
-        LMP
-        LDA M+
+        LMPA
         AND #2
         JZ  PAIR9
         LML OB
@@ -3209,8 +3133,9 @@ I_SETVAL:                       ; SETVAL: the symbol X gets the value V, in its 
         CALL OWN,NEXT
         PLACE
 I_NOTOWN:                       ; NOTOWN a: go to a unless the symbol W has the mark that OWN gives
-        AIM W
-        LDA M+
+        LDA W
+        INM
+        LMPA
         AND #OWNED
         JZ  TAKE1
         JMP NEXT1
@@ -3228,8 +3153,9 @@ I_ISSYM:                        ; ISSYM r: r must be a symbol, nil too
 ; ============================================================
 ; ---- GETB: CH = A = the byte at SRC, and SRC moves on.
         LOOSE
-GETB:   AIM SRC
-        LDA M+
+GETB:   LDA SRC
+        INM
+        LMPA
         STA CH
         INC SRC
         JNZ GETB1
@@ -3370,8 +3296,9 @@ TOKEN1: LDA CH
         XOR #>SDEND
         JNZ TOKEN2
         CALL SECTOR
-TOKEN2: AIM SRC                 ; a look at the next character
-        LDA M+
+TOKEN2: LDA SRC                 ; a look at the next character
+        INM
+        LMPA
         SUB #33
         JC  TOKEN9
         SUB #7                  ; (

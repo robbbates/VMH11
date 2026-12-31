@@ -177,7 +177,7 @@ From the pin table of TI's datasheet, SLLS177I, for the FN package. Pins 1, 12, 
 | 20, 21, 22 | /WR1, WR2, ground |
 | 24, 25, 26, 27, 28 | /RD1, RD2, DDIS, /TXRDY, /ADS |
 | 29, 30, 31 | A2, A1, A0 |
-| 32, 33 | /RXRDY, INTRPT. INTRPT goes to SEQ, where nothing looks at it yet |
+| 32, 33 | /RXRDY, INTRPT. INTRPT goes to SEQ. No ROM turns it on |
 | 35, 36, 37, 38 | /OUT2, /RTS, /DTR, /OUT1 |
 | 39 | MR |
 | 40, 41, 42, 43 | /CTS, /DSR, /DCD, /RI |
@@ -227,9 +227,9 @@ J4, a 2 x 12 header, for a chip of your own at `$FEF0` to `$FEF7`. [The panel](p
 **CLKD is the machine's own clock,** 7.3728 MHz: MAR and PC change just after it rises, and `/WR` ends there. R9 keeps the wire out here from upsetting the clock of the
 seven GALs. A chip here can count it: that is a timer, which VMH11 has none of.
 
-**/IRQ is for asking to be heard.** It is high, by 10k in RN1, and a chip pulls it low with an open-drain output, so several can share it. **Today nothing in the machine
-looks at it:** it ends at SEQ's pin 13, for a step that doesn't exist yet. A chip that changes it with CLKD changes it just after the clock rises, so it stands still by
-the time that anybody would look. Until then a program can ask the chip itself, by reading it.
+**/IRQ is for asking to be heard.** It is high, by 10k in RN1, and a chip pulls it low with an open-drain output, so several can share it. It ends at SEQ's pin 13.
+**While it is low, a `DISP` or `LMPD` with `JNZ` or `JNC` does not go,** and the program runs on behind it. So a ROM has to be written for it: today's would think that
+PC had crossed a page. A chip that changes it with CLKD changes it just after the clock rises, so it stands still by the time that SEQ looks.
 
 A second UART fits: CS0 to IO, CS1 to A4, /CS2 to A3, and its clock from CLKD, for 7.3728 MHz makes every usual baud rate. A chip here must let go of the bus when `/RD` goes high,
 and take a byte from it when `/WR` does.
@@ -244,8 +244,8 @@ button is pressed. /RST goes to SEQ and to CTL, and to no other GAL. The UART wa
 spell a step that writes. That could have put a sliver on /WR and spoilt a byte of RAM, which a reset is meant to keep. /RST gets to CTL before
 SEQ's outputs move. `tools/test_gals.py` tries every number.
 
-**INTR and /IRQ are tracks for later.** The UART's interrupt line goes to pin 2 of SEQ, and the expansion header's to pin 13. No fuse looks at them. With them a `DISP`
-could one day ask "does anybody want something?" at no cost in steps, and the emulated processors could have interrupts. **They go to SEQ and not to CTL,** for they change at any
+**INTR and /IRQ ask to be heard.** The UART's interrupt line goes to pin 2 of SEQ, and the expansion header's to pin 13. A `DISP JNZ` or `DISP JNC` that is about to go
+looks at both, [at no cost in steps](hardware.md#jumps). Nothing asks today. With a chip that does, the emulated processors could have interrupts. **They go to SEQ and not to CTL,** for they change at any
 moment. A register of SEQ's looks once, at the clock's edge. If the two steps that can follow differ in one bit, whatever it caught is one of the two.
 
 /RST can end at any moment, even just as the clock rises, and then one register may catch that

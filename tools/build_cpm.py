@@ -53,7 +53,7 @@ LITE = ['programs/B8SCALC', 'programs/FORM', 'programs/MANDEL', 'programs/MON', 
         'games/IDOL', 'games/INVADERS', 'games/KLONDIKE', 'games/LIFE', 'games/LIGHTS', 'games/MASTER', 'games/MAZE3D', 'games/MERCHANT',
         'games/MINES', 'games/NIBBLE', 'games/QUBIC', 'games/REVERSI', 'games/ROBOTS', 'games/SUPERTRK', 'games/TETRIS', 'games/WUMPUS']
 # ---- drives B: and C:, by other people: every file of these folders of banks/computers/cpm-disk/others/, but for licences, which README.TXT names
-OTHERS = {'B': ['signal-seeker', 'gorilla', 'cwordle', 'lighthouse', 'ftm', 'guess'], 'C': ['hitech', 'f83', 'algol', 'te', 'el-e']}
+OTHERS = {'B': ['signal-seeker', 'gorilla', 'cwordle', 'lighthouse', 'ftm', 'guess'], 'C': ['hitech', 'f83', 'algol', 'te', 'el-e', 'kcalc', 'cal', 'scalc', 'suntimes', 'wtd']}
 TURBO = os.path.join(places.CPM, 'ext', 'turbo')
 OURS = [('programs/LANDER.BAS', 'a moon landing for Tiny BASIC: B8S BASIC.B8S LANDER.BAS'),
         ('programs/TREK.BAS', 'a small Star Trek for Tiny BASIC: B8S BASIC.B8S TREK.BAS')]

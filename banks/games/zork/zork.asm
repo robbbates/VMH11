@@ -11,6 +11,7 @@
 ;     LDA X+     the same, and what follows counts on it that MAR is on the cell after X now
 ;     LMP        MAR's high half = the RAM byte at MAR, and its low half = A. So LDA X+, LMP goes where
 ;                the two cells at X point, low half first
+;     LMPA       LMP, and then LDA M+: A = the byte there. One instruction, a byte and a step less than the two
 ;     DISP       jump to the place that the RAM byte at MAR names
 ;     CALL X,Y   call X, and have it come back to Y.   CALL X/Y   call X at its other way in, Y
 ;     PLACE      not an instruction: the next line starts at a place that DISP can reach
@@ -35,9 +36,8 @@
 ;     program is
 ;               INC PCL         ; A = PCL, and MAR is on PCP
 ;               JZ  PAGE        ; once in 256 times: on to the next page
-;       BACK:   LMP             ; MAR = PCP and PCL
-;               LDA M+          ; the byte
-;     and that is 10 steps. The slot that PCP is in is never the one that is used again. PC stands on
+;       BACK:   LMPA            ; MAR = PCP and PCL, and A = the byte there
+;     and that is 9 steps. The slot that PCP is in is never the one that is used again. PC stands on
 ;     the last byte that was read, not on the next one.
 ;
 ;  4. Two jumps by DISP lead to what an instruction does. Its first byte is looked up in the table SHAPE,
@@ -389,7 +389,7 @@ PAGELEN = 22            ; lines of story before it waits: the screen is 24, and 
         ENDM
 
 ; ---- The program goes on in its next page. Such a piece stands behind every JZ after an INC PCL, and goes
-;      back to the LMP that follows there: MAR on PCP again, and A = PCL, which is 0
+;      back to the LMPA that follows there: MAR on PCP again, and A = PCL, which is 0
         MACRO PAGEON
         CALL PCPAGE
         LDA PCL+
@@ -421,8 +421,7 @@ PAGELEN = 22            ; lines of story before it waits: the screen is 24, and 
 ;      word may lie across the end of a page: MAR counts on into the next
         MACRO WORDTO
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         STA \1H
         LDA PL+
         LMP
@@ -473,8 +472,7 @@ RESET:  JMP START
         PLACE
 NEXT:   INC PCL
         JZ  NEXT2
-NEXT1:  LMP
-        LDA M+
+NEXT1:  LMPA
         STA OP
         LML A,#>SHAPE           ; what kinds of operands has it?
         DISP
@@ -488,8 +486,7 @@ NEXT2:  PAGEON NEXT1
         MACRO FETCH
         INC PCL
         JZ  \1
-        LMP
-        LDA M+
+        LMPA
         STA OP
         LML A,#>SHAPE
         DISP
@@ -504,8 +501,7 @@ NEXT2:  PAGEON NEXT1
         PLACE
 SH_BB:  INC PCL                 ; a byte and a byte
         JZ  SHBB1
-SHBB2:  LMP
-        LDA M+
+SHBB2:  LMPA
         STA A1L+
         STI #0                  ; (A1H)
         JMP OP2B
@@ -514,16 +510,14 @@ SHBB1:  PAGEON SHBB2
         PLACE
 SH_VB:  INC PCL                 ; a variable and a byte
         JZ  SHVB1
-SHVB2:  LMP
-        LDA M+
+SHVB2:  LMPA
         JZ  SHVB3
         SUB #16
         JNC SHVB4
         LOCALTO A1
 OP2B:   INC PCL                 ; the second: a byte
         JZ  OP2B1
-OP2B2:  LMP
-        LDA M+
+OP2B2:  LMPA
         STA A2L+
         STI #0                  ; (A2H)
         LML OP,#>HANDLER        ; and to the instruction itself
@@ -538,8 +532,7 @@ OP2B1:  PAGEON OP2B2
         PLACE
 SH_BV:  INC PCL                 ; a byte and a variable
         JZ  SHBV1
-SHBV2:  LMP
-        LDA M+
+SHBV2:  LMPA
         STA A1L+
         STI #0
         JMP OP2V
@@ -548,16 +541,14 @@ SHBV1:  PAGEON SHBV2
         PLACE
 SH_VV:  INC PCL                 ; two variables
         JZ  SHVV1
-SHVV2:  LMP
-        LDA M+
+SHVV2:  LMPA
         JZ  SHVV3
         SUB #16
         JNC SHVV4
         LOCALTO A1
 OP2V:   INC PCL                 ; the second: a variable
         JZ  OP2V1
-OP2V2:  LMP
-        LDA M+
+OP2V2:  LMPA
         JZ  OP2V3
         SUB #16
         JNC OP2V4
@@ -581,13 +572,11 @@ OP2V4:  GLOBTO A2
         PLACE
 SH_L:   INC PCL
         JZ  SHL1
-SHL2:   LMP
-        LDA M+
+SHL2:   LMPA
         STA A1H
         INC PCL
         JZ  SHL3
-SHL4:   LMP
-        LDA M+
+SHL4:   LMPA
         STA A1L
         LML OP,#>HANDLER
         DISP
@@ -596,8 +585,7 @@ SHL3:   PAGEON SHL4
         PLACE
 SH_B:   INC PCL
         JZ  SHB1
-SHB2:   LMP
-        LDA M+
+SHB2:   LMPA
         STA A1L+
         STI #0
         LML OP,#>HANDLER
@@ -606,8 +594,7 @@ SHB1:   PAGEON SHB2
         PLACE
 SH_V:   INC PCL
         JZ  SHV1
-SHV2:   LMP
-        LDA M+
+SHV2:   LMPA
         JZ  SHV3
         SUB #16
         JNC SHV4
@@ -630,21 +617,18 @@ SHV4:   GLOBTO A1
         PLACE
 SH_N:   INC PCL
         JZ  SHN1
-SHN2:   LMP
-        LDA M+
+SHN2:   LMPA
 SHN3:   ADD A                   ; (SH_N2 comes here, with the first of its two bytes)
         STA TY
         JC  VA1V
         JN  VA1B
         INC PCL                 ; the first is two bytes: the routine of a call
         JZ  VA1L1
-VA1L2:  LMP
-        LDA M+
+VA1L2:  LMPA
         STA A1H
         INC PCL
         JZ  VA1L3
-VA1L4:  LMP
-        LDA M+
+VA1L4:  LMPA
         STA A1L
 VA2:    LDA TY
         ADD A
@@ -662,8 +646,7 @@ VA1L1:  PAGEON VA1L2
 VA1L3:  PAGEON VA1L4
 VA1B:   INC PCL
         JZ  VA1B1
-VA1B2:  LMP
-        LDA M+
+VA1B2:  LMPA
         STA A1L+
         STI #0
         JMP VA2
@@ -671,8 +654,7 @@ VA1B1:  PAGEON VA1B2
 VA1V:   JN  VARGO0              ; (no operand at all)
         INC PCL
         JZ  VA1V1
-VA1V2:  LMP
-        LDA M+
+VA1V2:  LMPA
         JZ  VA1V3
         SUB #16
         JNC VA1V4
@@ -686,8 +668,7 @@ VA1V4:  GLOBTO A1
 
 VA2B:   INC PCL
         JZ  VA2B1
-VA2B2:  LMP
-        LDA M+
+VA2B2:  LMPA
         STA A2L+
         STI #0
         JMP VA3
@@ -695,8 +676,7 @@ VA2B1:  PAGEON VA2B2
 VA2V:   JN  VARGO1
         INC PCL
         JZ  VA2V1
-VA2V2:  LMP
-        LDA M+
+VA2V2:  LMPA
         JZ  VA2V3
         SUB #16
         JNC VA2V4
@@ -720,8 +700,7 @@ VA2V4:  GLOBTO A2
 
 VA3B:   INC PCL
         JZ  VA3B1
-VA3B2:  LMP
-        LDA M+
+VA3B2:  LMPA
         STA A3L+
         STI #0
         JMP VA4
@@ -729,8 +708,7 @@ VA3B1:  PAGEON VA3B2
 VA3V:   JN  VARGO2
         INC PCL
         JZ  VA3V1
-VA3V2:  LMP
-        LDA M+
+VA3V2:  LMPA
         JZ  VA3V3
         SUB #16
         JNC VA3V4
@@ -753,8 +731,7 @@ VA3V4:  GLOBTO A3
 
 VA4B:   INC PCL
         JZ  VA4B1
-VA4B2:  LMP
-        LDA M+
+VA4B2:  LMPA
         STA A4L
         LDM A4H
         STI #0
@@ -763,8 +740,7 @@ VA4B1:  PAGEON VA4B2
 VA4V:   JN  VARGO3
         INC PCL
         JZ  VA4V1
-VA4V2:  LMP
-        LDA M+
+VA4V2:  LMPA
         JZ  VA4V3
         SUB #16
         JNC VA4V4
@@ -792,13 +768,11 @@ VARGO3: STC NARG,#3
 ; ---- Two bytes of the program: the first in FT, and the second in A
 BIG:    INC PCL
         JZ  BIG1
-BIG2:   LMP
-        LDA M+
+BIG2:   LMPA
         STA FT
         INC PCL
         JZ  BIG3
-BIG4:   LMP
-        LDA M+
+BIG4:   LMPA
         RET BIG
 BIG1:   PAGEON BIG2
 BIG3:   PAGEON BIG4
@@ -812,8 +786,7 @@ STOREB: STA VL+
         STI #0                  ; (VH)
 STORE:  INC PCL
         JZ  STORE3
-STORE1: LMP
-        LDA M+
+STORE1: LMPA
         JZ  PUSHV
 STORE2: SUB #16                 ; (H_STOREV comes here)
         JNC STORE4
@@ -986,13 +959,11 @@ H_LOADW:
         JZ  LOADW1
         STA PP
 LOADW2: LDA PL+
-        LMP
-        LDA M+
+        LMPA
         STA VH
         INC PL
         JZ  LOADW3
-LOADW4: LMP
-        LDA M+
+LOADW4: LMPA
         STA VL
         JMP STORE
 LOADW1: CALL PPAGE/SETP,LOADW2
@@ -1046,8 +1017,7 @@ H_STOREB:
 BZ:     JZ  BTRUE
 BFALSE: INC PCL
         JZ  BF1
-BF2:    LMP                     ; (a save that failed comes here)
-        LDA M+
+BF2:    LMPA                    ; (a save that failed comes here)
         JN  BSKIP
         SUB #$42                ; $42 to $7F: 2 to 63. Less, and it borrows
         JC  BF3
@@ -1060,8 +1030,7 @@ BF3:    ADD #$42
         JMP BFAR
 BTRUE:  INC PCL
         JZ  BT1
-BT2:    LMP                     ; (a save that worked comes here)
-        LDA M+
+BT2:    LMPA                    ; (a save that worked comes here)
         JNN BSKIP
         SUB #$C2                ; $C2 to $FF
         JC  BT3
@@ -1089,8 +1058,7 @@ BFAR1:  LDA OFX
         STA A1H
         INC PCL
         JZ  BFAR2
-BFAR3:  LMP
-        LDA M+
+BFAR3:  LMPA
         STA A1L
         LDA A1H
         JNZ JUMP
@@ -1227,8 +1195,7 @@ UP2:    CALL GLOBAL
         STA A1L
         JZ  UP5
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         STA A1H
         RET UP
 UP5:    LDA PL+
@@ -1269,8 +1236,7 @@ DOWN2:  CALL GLOBAL
         XOR #$FF
         JZ  DOWN5
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         STA A1H
         RET DOWN
 DOWN5:  LDA PL+
@@ -1349,8 +1315,7 @@ H_CALL: LDA A1L+
         STA PCX
         CALL PCPAGE/SETPC
         LDA PCL+
-        LMP
-        LDA M+                  ; how many locals. PC stands on that byte
+        LMPA                    ; how many locals. PC stands on that byte
         JZ  NEXT
         STA DC
         LDA NARG                ; the values from the call come first,
@@ -1403,14 +1368,12 @@ CALL8:  DEC DC
         JZ  NEXT
 CALL2:  INC PCL                 ; the other locals start as the routine says: two bytes for each
         JZ  CALL9
-CALL10: LMP
-        LDA M+
+CALL10: LMPA
         LML SP,#>STKH
         STA M+
         INC PCL
         JZ  CALL11
-CALL12: LMP
-        LDA M+
+CALL12: LMPA
         LML SP,#>STKL
         STA M+
         INC SP
@@ -1498,8 +1461,7 @@ PROPS_  = 7
         LOOSE
 OBJRD:  OBJECT FO
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         RET OBJRD
 ; ---- The byte FO of object A = OV
         LOOSE
@@ -1519,8 +1481,7 @@ H_GETPARENT:
         LDA A1L
         OBJECT #PARENT
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         JMP STOREB
         PLACE
 H_GETSIB:
@@ -1532,8 +1493,7 @@ H_GETCHILD:
         LDA A1L
         OBJECT #CHILD
 GETREL: LDA PL+                 ; it is stored, and then there is a branch if there is one
-        LMP
-        LDA M+
+        LMPA
         STA VL+
         STI #0
         CALL PUTV
@@ -1544,8 +1504,7 @@ GETREL: LDA PL+                 ; it is stored, and then there is a branch if th
 H_JIN:  LDA A1L
         OBJECT #PARENT
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         XOR A2L
         JZ  BTRUE
         JMP BFALSE
@@ -1554,8 +1513,7 @@ H_JIN:  LDA A1L
         LOOSE
 PUTV:   INC PCL
         JZ  PUTV1
-PUTV2:  LMP
-        LDA M+
+PUTV2:  LMPA
         JZ  PUTV3
         SUB #16
         JNC PUTV4
@@ -1599,8 +1557,7 @@ ATTR:   LDA A2L
         LDA A1L
         OBJECT FO
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         RET ATTR
         PLACE
 H_TESTATTR:
@@ -1719,8 +1676,7 @@ PTAB:   LDA VERS
         LDA A1L
         OBJECT #PROPS_
 PTAB1:  LDA PL+                 ; its address as the story has it: high byte, low byte
-        LMP
-        LDA M+
+        LMPA
         STA T
         LDA PL+
         LMP
@@ -1735,8 +1691,7 @@ PTAB1:  LDA PL+                 ; its address as the story has it: high byte, lo
         LOOSE
 PROPS:  CALL PTAB
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         ADD A                   ; (a name can be 255 words: the carry is a page)
         STA T
         LDA #0
@@ -1753,8 +1708,7 @@ PROPS1: LDA T
         LOOSE
 FINDP:  CALL PROPS
 FINDP1: LDA PL+
-        LMP
-        LDA M+
+        LMPA
         STA SZ
         AND #31
         SUB A2L
@@ -1796,8 +1750,7 @@ H_GETPROP:
         AND #$E0
         JNZ GETPROP1
         LDA PL+                 ; one byte
-        LMP
-        LDA M+
+        LMPA
         JMP STOREB
         LOOSE
 GETPROP1:
@@ -1844,8 +1797,7 @@ GETNEXT1:
         ADCS PP
 GETNEXT2:
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         AND #31
         JMP STOREB
         PLACE
@@ -1861,8 +1813,7 @@ H_GETPLEN:
         ADD #>DYN
         STA PP
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         STA SZ
         CALL PLEN,STOREB
         PLACE
@@ -2129,13 +2080,11 @@ PRINTZ: CALL PPAGE/SETP
 PRLITZ: CALL PRSTART            ; (P stands on the byte before the string, and PP is right)
 PRZW:   INC PL                  ; the next two bytes. P moves on just before it is used, as PC does
         JZ  PRZW1
-PRZW2:  LMP
-        LDA M+
+PRZW2:  LMPA
         STA WH
         INC PL
         JZ  PRZW3
-PRZW4:  LMP
-        LDA M+
+PRZW4:  LMPA
         STA WL
         LDM ZK
         STI #3
@@ -2388,8 +2337,7 @@ PRADDR1:
         LOOSE
 PRNAME: CALL PTAB
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         JZ  PRNAME1             ; a name of no words is no name: nothing is printed
         LDA PP
         SUB #>DYN
@@ -2450,8 +2398,7 @@ SETP1:  LDA PX
 ; ---- A = the byte at P, and P moves on. PP has to be right: CALL PPAGE/SETP first
         LOOSE
 RDB:    LDA PL+
-        LMP
-        LDA M+
+        LMPA
         STA FT
         INC PL
         JZ  RDB1
@@ -3392,8 +3339,7 @@ DIB3:   LDA CNL                 ; below: the first it can be is the one after
         JMP DIB0
         LOOSE
 DIC0:   LDA PL+                 ; P is at an entry: is its first byte the same?
-DIC1:   LMP
-        LDA M+
+DIC1:   LMPA
         XOR E0
         JZ  DIC4
 DIC2:   INC CNL
@@ -3627,8 +3573,7 @@ VERIFY2:
         CALL PPAGE/SETP
 VERIFY3:
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         ADDS SUML
         JC  VERIFY6
 VERIFY4:
@@ -3771,8 +3716,7 @@ MORE7:  LDA XH
         LOOSE
 ONE:    INC PCL
         JZ  ONE1
-ONE2:   LMP
-        LDA M+
+ONE2:   LMPA
         RET ONE
 ONE1:   PAGEON ONE2
 
@@ -3851,8 +3795,7 @@ DOCALL3: LDA PCH                 ; the first word: the PC
         STC PX,#$FF
         CALL PCPAGE/SETPC
         LDA PCL+
-        LMP
-        LDA M+                  ; how many locals. PC stands on that byte
+        LMPA                    ; how many locals. PC stands on that byte
         JZ  NEXT
         STA DC
         STC AI,#ARGS
@@ -4028,16 +3971,14 @@ UNSPL2: LDA SPN                 ; and the page comes back below them. (PL is the
         ADD #>SPILL             ;   aim MAR at the page's byte DC)
         STA PL
 UNSPL3: LDA DC+
-        LMP
-        LDA M+
+        LMPA
         LML DC,#>STKL
         STA M+
         INC DC
         JNN UNSPL3
         STC T,#0
 UNSPL4: LDA DC+
-        LMP
-        LDA M+
+        LMPA
         LML T,#>STKH
         STA M+
         INC T
@@ -4324,8 +4265,7 @@ ATTR5:  LDA A2L
         TOX A1
         CALL OBJ5
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         RET ATTR5
         PLACE
 H_TESTATTR5:
@@ -4450,8 +4390,7 @@ SIZE51: LDA SZ
 SIZE52: STC PLN,#1
         RET SIZE5
 SIZE53: LDA PL+
-        LMP
-        LDA M+
+        LMPA
         AND #63
         JNZ SIZE54
         LDA #64
@@ -4465,8 +4404,7 @@ SIZE55: RET SIZE5
 FINDP5: CALL PROPS
 FINDP51:
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         STA SZ
         AND #63
         SUB A2L
@@ -4492,8 +4430,7 @@ H_GETPROP5:
         XOR #1
         JNZ GETPROP1
         LDA PL+                 ; one byte
-        LMP
-        LDA M+
+        LMPA
         JMP STOREB
         LOOSE
 GETPROP5:
@@ -4536,8 +4473,7 @@ GETNEXT5:
         ADCS PP
 GETNEXT6:
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         AND #63
         JMP STOREB
         PLACE
@@ -4553,8 +4489,7 @@ H_GETPLEN5:
         ADD #>DYN
         STA PP
         LDA PL+
-        LMP
-        LDA M+
+        LMPA
         JN  GETPLEN52
         AND #$40                ; there is one size byte: 1 or 2
         JZ  GETPLEN51

@@ -301,7 +301,6 @@ static void paste_start(void) {
 }
 static void paste_end(void) { slow_uart = pasting = 0; ncame = 0; stop = 0; }
 
-enum { DISP_LOW = 17 };                 /* the step disp_low, by its number in gal/steps.txt */
 static void junk(void) {                /* power on: nothing is known but that PC is 0 and the UART is reset */
     for (unsigned i = 0; i < 65536; i++) ram[i] = rand();
     mar = rand() & 0xFFFF; a = rand() & 255; cy = rand() & 1;

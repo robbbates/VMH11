@@ -35,8 +35,8 @@ added to or compared into 0 to 7.
 |---|---|
 | `$80` to `$FF` | The first digit is the instruction, and the second is the register: `$93` is `STA 3`. With `$D`, `$E` and `$F` it matters if the register is below 8: `$E3` is `XOR 3`, and `$EB` is `POP 11` |
 | `$00` to `$47` | The last three bits are the function, or the condition of a jump: `$1C` is `$18` + 4, `ADD cell` |
-| `$48` to `$64` | One instruction each, but for `$55` to `$57`, `$5C` and `$5E`, which are free |
-| `$65` to `$7F` | Free: with those five it is 32 codes. What they do is not defined, and the assembler never writes them |
+| `$48` to `$64` | One instruction each, but for `$5E`, which is free |
+| `$65` to `$7F` | Free: with `$5E` it is 28 codes. What they do is not defined, and the assembler never writes them |
 
 ## The functions
 
@@ -94,11 +94,25 @@ Instructions that touch no RAM leave it alone.
 | The byte of page p that X points to | `LML X,#p` | 2 or 3 | 3 or 4 |
 | A fixed address | `LML #n,#p` | 3 | 3 |
 | Where a pointer of two registers points, low half first | `LDA X`, `LMP` | 2 | 5 |
+| The same, and take the byte there | `LDA X`, `LMPA` | 2 | 6 |
+| The same, and jump by the byte there | `LDA X`, `LMPD` | 2 | 7 |
 | The byte after that, moving the pointer on | `INC X`, `LMP` | 2 | 6 |
 
 The fewer bytes and steps are for a register. **`LMP`** takes the high half from the RAM byte at MAR and the low half from A. After `LDA X` or `INC X`, A is the pointer's low half and MAR is on
 its high half, so everything is in place. That pair is how an interpreter goes to its program's next byte. Once in 256 times the low half comes round to 0, and
 the high half has to move on too: `JZ` finds that, for A is 0 then.
+
+**`LMPA` is `LMP` and `LDA M+` in one, and `LMPD` is `LMP` and [`DISP`](#jumps) in one.** Each is a byte and a step less than the two. `LMPD` takes `JNZ` or `JNC` as `DISP` does: `INC X`, `LMPD JNZ` goes to the
+next instruction of an interpreter, and falls through when the low half has come round to 0. When it falls through, MAR has moved on past the byte, just as after `LMP`, `DISP JNZ`.
+
+| Two | One |
+|---|---|
+| `LMP`, `LDA M+` | `LMPA` |
+| `LMP`, `DISP` | `LMPD` |
+| `LMP`, `DISP JNZ` | `LMPD JNZ` |
+| `LMP`, `DISP JNC` | `LMPD JNC` |
+
+The two are still right where a program jumps to the second of them. `tools/asm.py --pairs` lists where they stand in a source.
 
 ## Stacks
 
@@ -125,7 +139,10 @@ That is with SP in an index register. In any other cell each instruction takes a
 byte of the page that its own second byte is in. A source says `JZ X`, and the assembler writes the short one where it can.
 
 **`DISP`** jumps by one byte of RAM, the one at MAR. The page is its low five bits, and the low byte is all of it: the byte `$A5` is a jump to `$05A5`. It takes a condition,
-and MAR moves on whether it jumps or not. This is how a program in RAM picks what the ROM does next.
+and MAR moves on whether it jumps or not. This is how a program in RAM picks what the ROM does next. `LMPD` points MAR there first.
+
+**A `DISP` that would go may stay, if somebody asks.** With `JNZ`, `JNC`, `JCZ` or `JNN` it looks at `/IRQ` and the UART's interrupt line. If either asks, it does not jump, and the program goes on behind it. MAR
+has not moved then: it is still on the byte, where it would be one further if the condition had been false. Nothing asks today, so no ROM looks which of the two it was.
 
 ### Places
 

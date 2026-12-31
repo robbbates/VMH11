@@ -18,6 +18,7 @@ The tools are plain Python 3, with nothing to install. Run them from the reposit
 | `python3 tools/steps.py` | `CTL.pld` and `SEQ.pld`, out of the table of steps, `gal/steps.txt` |
 | `python3 tools/gal.py gal/*.pld` | The eight `.jed` files that a programmer burns. It stops if an equation does not fit |
 | `sh tools/build_roms.sh` | Every ROM (`.asm` to `.lst` and `.bin`), and `banks/shared/flash.bin` with all of them, for the flash chip |
+| `python3 tools/asm.py FILE.asm --pairs` | One ROM, and where in it an `LMP` has a `DISP` or `LDA M+` behind it that could be [one with it](instruction-set.md#pointing-mar-at-something) |
 | `python3 tools/build_simulator.py --clone ../B8Script` | `simulator/index.html` (B) |
 | `python3 tools/build_stepper.py` | `stepper/index.html`. Build the ROMs first |
 | `python3 tools/cheat_sheet.py --pdf` | `docs/cheat-sheet`, as `.md`, `.html` and `.pdf` |
@@ -52,7 +53,7 @@ Nearly every ROM is held against a second version of the same thing, written apa
 | Forth | `python3 tools/test_forth.py` (C, 1 minute). `suite`, `ours`, `leaks`, `programs`, `paste` or `times` for a part. After a change in `kernel.fs`: `python3 tools/forth_rows.py` first | `tools/forth_words.py 'DUP DROP'`, and `INCLUDE SIEVE.FTH` |
 | UCSD Pascal | `python3 tools/test_pascal.py` (C) | `tools/test_pascal.py speed` |
 | CP/M | `python3 tools/test_z80.py` (C, B, F, 2 minutes). `zexdoc` is ten minutes on four processors | `tools/test_z80.py speed` |
-| FLEX, 6809 | `python3 tools/test_6809.py` (C, B, F, 15 minutes) | `tools/test_6809.py speed` |
+| FLEX, 6809 | `python3 tools/test_6809.py` (C, B, F, 20 seconds) | `tools/test_6809.py speed` |
 | Apple 1 | `python3 tools/test_apple1.py` (C, B, F) | `tools/test_apple1.py speed` |
 | KIM-1 | `python3 tools/test_kim1.py` (C), and `tools/test_kim1_games.py` | `tools/test_kim1.py speed` |
 | Zork | `python3 tools/test_zork.py` (C, F) | `tools/test_zork.py speed` |
@@ -71,7 +72,7 @@ Nearly every ROM is held against a second version of the same thing, written apa
 | Command | Shows |
 |---|---|
 | `python3 tools/test_simulator.py` | The page's machine against the fast model, in every ROM (C, N, B) |
-| `node tools/test_page.js` | The page in a browser: its buttons, its card, each ROM used as a person would (P, 3 minutes). `--mine`, `--flex`, `--pascal`, `--chip8` for a part |
+| `node tools/test_page.js` | The page in a browser: its buttons, its card, each ROM used as a person would (P, 11 minutes). `--mine`, `--flex`, `--pascal`, `--chip8` for a part |
 | `python3 tools/test_stepper.py` | The stepper's machine against the fast model (C, N) |
 
 ## A card for a real machine

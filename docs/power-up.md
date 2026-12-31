@@ -213,7 +213,7 @@ no ALU and no UART, and it is the first sign of life.
 | `/ROM_OE` | And | Look at |
 |---|---|---|
 | High | `S0` to `S5` all stand still | SEQ is held in its first step: `/RST` at U3 pin 3, `CLKD` at U3 pin 1 |
-| High | Some of them move | `S1`, U3 pin 20 to U4 pin 3. `S2`, U3 pin 19 to U4 pin 4. `/ROM_OE` itself, stuck: pull U9 and look again. Then U4 |
+| High | Some of them move | `S1`, U3 pin 20 to U4 pin 3. `S2`, U3 pin 19 to U4 pin 4. `S3`, pin 18 to pin 5. `S5`, pin 16 to pin 7. `/ROM_OE` itself, stuck: pull U9 and look again. Then U4 |
 | Low | All six as in the list below | `/ROM_OE` itself, or U4 |
 | Low | They aren't | U3: is it SEQ? |
 | Low | `D0`, `D2`, `D5` and `D7` move | This is ROM bank 30: the +1 toggle, U9 pin 29 |
@@ -292,11 +292,11 @@ one needs no scope. **Do it on the data pins of the empty sockets too:** the chi
 | Two are slower than the others, and the same | Those two are joined |
 | All eight are wrong, and all the same | A line of the step's number: `S5`, U3 pin 16 to U4 pin 7, first. Then `S0` to `S4`. Then `F0`, `F1`, `F2`, joined to a data line at the empty socket of U6 |
 | All eight are wrong, and each another way | `PC0` at U9 pin 12. If that is good, `S5` at U4 pin 7 |
-| Some are wrong, and some right | A data leg of U3: pins 4 to 7 |
+| Some are wrong, and some right | A data leg of U3: pins 4 to 7. Then `S4` and `S5` at U4 pins 6 and 7 |
 | `F0` stands still | `PC4` at U9 pin 8. **This is the first time that it matters which byte the ROM gives.** Then U3 pin 14 |
 | `F1` stands still | `PC3` at U9 pin 9. Then U3 pin 15 |
 | `F2` stands still | `PC2` at U9 pin 10. Then U3 pin 22 |
-| One of the three has another frequency | Two of `D0`, `D1`, `D2` are joined |
+| One of the three has another frequency | Two of `D0`, `D1`, `D2` are joined. Or `F0` and `F1` are: U3 pins 14 and 15, U6 pins 6 and 7 |
 
 ### 1c. ROM bank 31 again, and MARL and MARH
 
@@ -356,6 +356,8 @@ One address line that is wrong is one data leg of its chip: `A0` to `A7` have th
 | 1x0110 | `$26`, `$36` | `PC12` | U9 pin 4 | `D4`, U2 pin 7 |
 | x01011 | `$0B`, `$2B` | `PC13` | U9 pin 28 | `P5`, U3 pin 23 to U2 pin 11 |
 | 000000 | `$00` | All of the page | | `PC_LD`, U2 pin 10. Or `S1`, U2 pin 13 |
+
+Page `$06`, `$07` or `$26`, and the legs in its row are good: `S1`, from U3 pin 20 to U4 pin 3 and U2 pin 13.
 
 **`PC13` moves, but at another rate:**
 
@@ -480,7 +482,8 @@ It stops at the first fault, with a line that says what and where. After a line 
 | `3 INC or DEC is wrong. S0: U5 pin 14, U6 pin 10` | `S0` doesn't get into one of the two, so an `INC` there is a `LDA` |
 | `3 RAM: $5A3C holds $41, not $43` | A bad RAM chip, or a RAM or a machine that is [too slow](#a-machine-that-is-only-just-too-slow) |
 | `4 The ALU, U5 or U6: ADD` | Every function was tried with 8,192 pairs of numbers. Step 2 has shown that the wires are good: so the chip, its fuses, or its speed |
-| `4 The machine: ...` | The kind of instruction, and the chips that make it. A fuse in one of them, or speed |
+| `4 The machine: DISP. U3, U4` | First two lines that must be quiet: `INTR`, U3 pin 2, low, and `/IRQ`, U3 pin 13, high. If one of them asks all the time, no `DISP JNZ` goes. Then U3 and U4 |
+| `4 The machine: ...`, anything else | The kind of instruction, and the chips that make it. A fuse in one of them, or speed |
 | `5 The serial line: nothing comes back` | U11 pin 17 to pin 10, `/BAUDOUT` to `RCLK`: the UART can't hear without it. This is its own loop inside the chip: neither the cable nor J2 is in it |
 | `5 The serial line: the FIFOs` | It is not a TL16C550C, or it is a bad one. A plain 16450 has none |
 | `Note: /CTS is high...` | Not a fault yet: JP2 is fitted and the cable is not holding it low. Is the terminal open, with RTS/CTS on? Or R7 |
@@ -639,25 +642,25 @@ the cheapest instrument on the bench.
 
 ## What nothing here finds
 
-Of the 1,468 ways to break the board, the ladder finds 1,384, and for 1,247 of those the first place that this guide sends you to is the right one.
-For 117 it says only which chips. For 18 it sends you to the wrong place first. That is counted with nothing done in step 0 but the clock, which leaves out its meter: that finds all 352 pairs of joined pins by itself.
+Of the 1,468 ways to break the board, the ladder finds 1,396, and for 1,263 of those the first place that this guide sends you to is the right one.
+For 118 it says only which chips. For 15 it sends you to the wrong place first. That is counted with nothing done in step 0 but the clock, which leaves out its meter: that finds all 353 pairs of joined pins by itself.
 
-**The 18:**
+**The 15:**
 
-- **Eight are one leg that is cut on its way in, at a chip that seemed good in step 1:** `D7`, `D6`, `S5` at U3 pins 4, 5, 16, `S5`, `T` at U4 pins 7, 11, `/RD` at U1 pin 3, `D1` at U7 pin 10, `PC0` at U9 pin 12. The
-  machine is lost, and something else shows it. **So if a wire is good, and so are the chips that have just gone in, probe the legs of U3 and U4 next.**
+- **Five are one leg that is cut on its way in, at a chip that seemed good in step 1:** `D7` at U3 pin 4, `T` at U4 pin 11, `/RD` at U1 pin 3, `S1` at U2 pin 13, `D1` at U7 pin 10. The
+  machine is lost, and something else shows it. **So if a wire is good, and so are the chips that have just gone in, probe the legs of the chips from step 1 next,** U3 and U4 first.
 - Eight are pins joined, and step 0 finds those too. Two are two GALs swapped, where it isn't the chip in the way that shows it.
 
-**The 80 that nothing finds,** with everything saying `All good`:
+**The 72 that nothing finds,** with everything saying `All good`:
 
 | What | Does it matter? | What finds it |
 |---|---|---|
-| `INTR`, `/IRQ`: stuck, cut, or joined to a neighbour, on J4 too | Not today: nothing looks at them | Step 0: 10k from U3 pin 13 to +5V, and U3 pin 2 to U11 pin 33 |
+| `INTR`, `/IRQ`: stuck, cut, or joined to a neighbour, on J4 too | `INTR` low for ever, or `/IRQ` high: only to a program that uses interrupts, which then never hears one. The other way the test ROM finds it: `4 The machine: DISP`. A leg that floats can do either | Step 0: 10k from U3 pin 13 to +5V, and U3 pin 2 to U11 pin 33 |
 | `/RST` at U4 pin 8, cut and reading high | Hardly: a reset could then, once in a very long time, spoil a byte of RAM. Reading low, step 1d finds it: `/WR` never moves | Step 0: `/RST` on U4 pin 8 |
 | `/DTR`, `/OUT1`, `/OUT2`: stuck, cut, or joined to each other, to `/RTS` or to `INTR` | Only to the SD card | `p`, with a meter on J3 |
 | `/DCD` high for ever, cut, or joined to `/RI`, `/DSR` or +5V | Only to the SD card: it is never heard | `p`: join J3 pin 3 to pin 1, and see if the screen says so |
 | `C1` to `C3` and `C5` to `C7`: the leg cut | No. Those pins go nowhere: the chip reads its own output inside | |
-| `RESET` low for ever, joined to ground on J4, or that leg of U11 cut | Perhaps. The ROM sets every register that it uses, but a real UART is meant to be reset | Step 0: press the button, and J4 pin 20 goes high |
+| `RESET` low for ever, joined to ground, or its leg at U11 or U10 cut | Perhaps. The ROM sets every register that it uses, but a real UART is meant to be reset | Step 0: press the button, and J4 pin 20 goes high |
 | `/CTS` low for ever, or that leg cut and reading low | Only when the terminal says stop | Hold a long listing with the terminal: it should stop |
 | `/CS2` low for ever, or that leg cut and reading low | No: low is right. But a leg that floats may not stay low | Step 0: 10k from JP3 pin 1 to ground |
 | `/DSR`, `/RI` high for ever, cut, or joined to each other | No. Nothing uses them | |
@@ -665,7 +668,7 @@ For 117 it says only which chips. For 18 it sends you to the wrong place first. 
 | `/RD` at U1 pin 3, cut and reading low | It does no harm like that. But a leg that floats can also read high, and then the machine is lost at step 3 | Look at U1's legs |
 
 And what no simulator can know: edges that ring, a supply that dips, a joint that opens when the board is warm, a leg that touches its spring only on some days, how much a floating input really
-picks up, and whether a real card minds any of the twelve things above.
+picks up, and whether a real card minds any of the things above.
 
 **A chip that is turned round isn't in those numbers.** This is worked out: a DIP that is back to front has its power the wrong way round, for ground and +5V are at opposite corners of all of them. It takes a great deal of current, and the supply's limit or F1 stops it. The board should come to no harm. The chip probably does.
 
@@ -688,7 +691,7 @@ One is enough to see that the machine is alive. But it can only show what it use
 | MAR | Only counts | The data pins of U7 and U8, and their load lines |
 | CTL and SEQ | One instruction, two steps | Half of their outputs never move |
 
-Without the other two, those faults come out at step 2, where three new chips have just gone in and most of them look the same: a blank terminal. With them, 252 of the 1,468
+Without the other two, those faults come out at step 2, where three new chips have just gone in and most of them look the same: a blank terminal. With them, 254 of the 1,468
 faults are seen in step 1, by these two. They cost two ROM banks of the 32.
 
 ### The test ROM

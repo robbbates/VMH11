@@ -132,7 +132,7 @@ Because the low part still has to be read from the *old* place. If the page chan
 
 Two chips run the show, and they share the work in a way that is worth knowing.
 
-**SEQ knows where we are.** There are 53 *kinds* of step, and each has a number. SEQ holds the number of the one that is happening now, and at every tick it changes to the number of the one that follows. After a FETCH, the instruction decides which that is. After any other step it is always the same: step 26 is followed by a FETCH, whatever brought us there. (One step can also follow itself: the one that copies a text repeats until a 0 goes by.) The whole table is in [`gal/steps.txt`](../gal/steps.txt).
+**SEQ knows where we are.** There are 58 *kinds* of step, and each has a number. SEQ holds the number of the one that is happening now, and at every tick it changes to the number of the one that follows. After a FETCH, the instruction decides which that is. After any other step it is always the same: step 26 is followed by a FETCH, whatever brought us there. (One step can also follow itself: the one that copies a text repeats until a 0 goes by.) The whole table is in [`gal/steps.txt`](../gal/steps.txt).
 
 SEQ keeps one thing more from the instruction: three bits that tell the ALU *which* sum to do. So adding and subtracting are the same steps, and only those three bits differ.
 
@@ -223,7 +223,18 @@ The first is easy. For the second you might expect a long list of questions: is 
 
 How can one byte be an address of 14 bits? It can't name every address. But it can name 256 different ones, and the pieces of code are simply put at those. There is an instruction for it, `DISP`, and it uses the trick from stop 4. It lays the *same byte* on the bus twice. The first time, PC remembers its low bits, and that is the page. The second time, the whole byte is the low part: `$01` gives page 1, byte 1, and so `$0101`. So a single byte is a whole jump, in three steps, however many commands the language has.
 
-**That one instruction is why this machine is quick at being other computers.** Reading the next command and getting to its code takes 24 steps in B8Script. To add two numbers takes 20 more. (That is with its checks for mistakes. Without them it is 16 and 14.) Then the same again for the next character, for ever.
+**The jump and the way to it are one instruction.** Before that jump, MAR has to be pointed at the byte. For a long time that was an instruction of its own, `LMP`, and every one of the interpreters did `LMP` and then `DISP`, millions of times a second. But if the same thing always follows, why fetch it? Each FETCH is a step that brings one byte, and here everybody knew what the byte would be. So `LMP` can now *run on*:
+
+| | Steps | Bytes |
+|---|---|---|
+| `LMP`, then `DISP` | FETCH, page to MAR, low byte to MAR; FETCH, page to PC, low byte to PC: **6** | 2 |
+| **`LMPD`,** both in one | FETCH, page to MAR, low byte to MAR, page to PC, low byte to PC: **5** | 1 |
+
+`LMPA` is the same for `LMP` and `LDA M+`, "point there and take the byte": 4 steps in place of 5. One step sounds like nothing. But interpreters do little else, so all of them became 2% to 4% quicker, and some 100 to 400 bytes smaller. It cost no chip and no wire, only other fuses in SEQ and CTL.
+
+**The same jump can hear a knock.** Two wires come to SEQ from outside: one from the UART, and one from the expansion plug. If either asks for attention, a `DISP` that was about to jump doesn't, and the ROM goes on with what stands behind it. That costs no step, for SEQ looks at the wires while it is choosing the next step anyway. Nothing asks yet. It is there for the day that somebody plugs in a clock that ticks.
+
+**`DISP` is why this machine is quick at being other computers.** Reading the next command and getting to its code takes 23 steps in B8Script. To add two numbers takes 20 more. (That is with its checks for mistakes. Without them it is 15 and 14.) Then the same again for the next character, for ever.
 
 **The ROMs that are other computers are the same loop.** A real Z80 processor reads a byte and does what it says. So an interpreter whose "language" is the Z80's own instructions *is* a Z80, as far as any program can tell. Put CP/M on the card, and it starts. The same goes for the 6502 of an Apple 1, and the 6809.
 
@@ -303,27 +314,29 @@ That is why Lisp needs a *garbage collector*. When you are done with a list, its
 
 ## Where the steps came from
 
-There are 53 steps, and each has a number. Those are two different jobs.
+There are 58 steps, and each has a number. Those are two different jobs.
 
-**What the steps are was worked out by thinking.** For each instruction: which bytes have to move, and in what order? Each move is a step. Then instructions share their endings. Every one that finishes by loading MAR's page from the ROM ends in the same step, whatever came before. That is how 53 steps make 224 instructions.
+**What the steps are was worked out by thinking.** For each instruction: which bytes have to move, and in what order? Each move is a step. Then instructions share their endings. Every one that finishes by loading MAR's page from the ROM ends in the same step, whatever came before. That is how 58 steps make 228 instructions.
 
 **What number each step has was found by a search.** To the machine it makes no difference whether a step is number 42 or number 7. To the 22V10s it does. Each of their outputs can combine only 8 to 16 conditions, such as "bit 5 is 1, bit 4 is 0, bit 2 is 1, and the rest doesn't matter". So steps that want the same wire on should have numbers that one such condition covers:
 
 | Step | Its number, in bits |
 |---|---|
-| `c_op` | `101110` |
-| `c_ops` | `100111` |
-| `c_dec` | `101111` |
-| `c_pop` | `100110` |
-| `c_sta` | `100101` |
-| `c_lml` | `101100` |
-| `c_lml_p` | `100100` |
-| `c_ldm` | `101101` |
-| **One condition covers all eight** | **`10x1xx`** |
+| `c_sta` | `000100` |
+| `c_sta_i` | `001100` |
+| `c_stc` | `000111` |
+| `c_stc2` | `001111` |
+| `c_call` | `000110` |
+| `c_ret` | `001110` |
+| `call_to_low` | `000101` |
+| `rom_marh` | `001101` |
+| **One condition covers all eight** | **`00x1xx`** |
 
-There are some 10 to the 81st ways to hand out the numbers, about as many as there are atoms in the universe, so nobody tries them all. The search starts with a random one, swaps two numbers, and counts. Better is kept. Worse is sometimes kept too, less and less often, so that it does not get stuck on the first small hill. It takes a minute or two for some hundred thousand swaps. The numbers in the machine came out of such a search. [The program is here.](../tools/step-search/README.md)
+In all eight the ROM talks, so that is one condition of the wire that lets it.
 
-**Does only one bit change from step to step, as in a Gray code?** No. Usually two or three do. It could not be otherwise: FETCH goes on to 37 different steps, and a number of six bits has only six neighbours. For some nanoseconds CTL sees a mixture of the old number and the new one, and for nearly every wire that does no harm, since nobody looks until the tick. The one exception is the order to read, because of the UART (stop 5). So the search also had to find numbers in which no mixture gives that order by mistake.
+There are some 10 to the 86th ways to hand out the numbers, more than there are atoms in the universe, so nobody tries them all. The search starts with a random one, swaps two numbers, and counts. Better is kept. Worse is sometimes kept too, less and less often, so that it does not get stuck on the first small hill. It takes a minute or two for some hundred thousand swaps. The numbers in the machine came out of such a search. [The program is here.](../tools/step-search/README.md)
+
+**Does only one bit change from step to step, as in a Gray code?** No. Usually two or three do. It could not be otherwise: FETCH goes on to 39 different steps, and a number of six bits has only six neighbours. For some nanoseconds CTL sees a mixture of the old number and the new one, and for nearly every wire that does no harm, since nobody looks until the tick. The one exception is the order to read, because of the UART (stop 5). So the search also had to find numbers in which no mixture gives that order by mistake.
 
 ## Words you will meet
 
@@ -342,7 +355,7 @@ There are some 10 to the 81st ways to hand out the numbers, about as many as the
 | **Pointer** | A number that is an address |
 | **Product** | One condition in a 22V10's output: "this is 1 and that is 0 and ...". An output is the OR of 8 to 16 of them |
 | **ROM bank** | One 16K part of the flash chip. The toggles choose one of 32 |
-| **Step** | What the machine does in one tick of the clock: usually, one byte is moved. There are 53 kinds of it |
+| **Step** | What the machine does in one tick of the clock: usually, one byte is moved. There are 58 kinds of it |
 | **Toggles** | The five switches that choose the ROM bank |
 
 A name that starts with `/`, such as `/RD`, is a wire that is on when it is low. That is a habit of electronics, and means nothing more.

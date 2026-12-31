@@ -23,6 +23,7 @@
 ;     INC X and DEC X leave the new value in A too, and leave the carry alone.
 ;     LDA X+ is a register, and leaves MAR on the cell after it. If that cell is X's high half,
 ;       LMP then points MAR where X points: MAR's high half from the cell, its low half from A.
+;       LMPA does that, and then LDA M+ too, in one instruction.
 ;     LML X,#>PAGE points MAR at place X of a page. Whatever can be a table with one byte for each
 ;       X is one here: an address or a number is two such tables, its low bytes and its high ones.
 ;     DISP jumps to the place that the RAM byte at MAR names. What is jumped to stands at a PLACE.
@@ -291,8 +292,7 @@ STR     = 12            ;   or a string
         LDA TPL+
         ENDM
         MACRO FETCHB            ; second half: A = C = the byte there
-        LMP
-        LDA M+
+        LMPA
         STA C
         ENDM
         MACRO NEGATE            ; \1 and \2 are the halves of a number: 0 less that
@@ -466,8 +466,7 @@ NEXTLN: INC TPL
         JNZ NL2
         INC TPH
 NL1:    LDA TPL+        ; TP is where a line starts
-NL2:    LMP
-        LDA M+          ; its length. 0 is the end of the program
+NL2:    LMPA            ; its length. 0 is the end of the program
         JZ  READY
         LDA TPL
         STA CURL
@@ -476,8 +475,7 @@ NL2:    LMP
         JNC NL3
         INC TPH
         LDA TPL+
-NL3:    LMP
-        LDA M+
+NL3:    LMPA
         STA C
         LDA TRF         ; TRON: show the line's number first
         JZ  STMT
@@ -533,8 +531,7 @@ ENDST2: LDA C           ; neither a colon nor the end: only ELSE may be here, an
         PLACE
 S_REM:  CALL CURX       ; X = this line
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         ADD XL
         STA TPL
         LDA XH
@@ -627,8 +624,7 @@ EV_PUSH:
         PUSHT
         FETCHA EV_PSH1
 EV_PSH1:
-        LMP             ; (FETCHB, but nobody will look at C before the next byte is there)
-        LDA M+
+        LMPA            ; (FETCHB, but nobody will look at C before the next byte is there)
         OPERAND
 EV_DO:  DOOPN
 EV_NUMU:
@@ -701,24 +697,20 @@ EV_VAR4:
         JNN EV_VAR45    ; there is still more
 EV_VAR5:
         LDA NS+         ; (the variable is at NS in page NP: see LMP at the start of this file)
-        LMP
-        LDA M+
+        LMPA
         STA TL
         LDA NS+         ; X is $80 places on
         OR  #$80
-        LMP
-        LDA M+
+        LMPA
         STA TX
         LDA #HIP        ; H and E are in the other set of pages
         ADDS NP
         LDA NS+
-        LMP
-        LDA M+
+        LMPA
         STA TH
         LDA NS+
         OR  #$80
-        LMP
-        LDA M+
+        LMPA
         STA TE
         LDA PND
         JMP EV_NUM8
@@ -744,8 +736,7 @@ EV_VAR7:
         LDA NP
         STA TH
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         JZ  EV_VAR8     ; It has none yet. But the note is itself a 0, which is what a string of no
         STA TH          ;   characters starts with: so T is right as it is
         LDM TL
@@ -790,8 +781,7 @@ EV_PS1: LDA TL
 EV_NEXT:
         FETCHA EV_NXT1
 EV_NXT1:
-        LMP             ; (see EV_PSH1)
-        LDA M+
+        LMPA            ; (see EV_PSH1)
         OPERAND
         LOOSE
 EVS_DO: DOOPS
@@ -807,8 +797,7 @@ EV_STR1:
         LDA TPH
         STA TH
         LDA TL+         ; its length: TP goes to its last character
-        LMP
-        LDA M+
+        LMPA
         ADDS TPL
         JNC EV_STR7
         INC TPH
@@ -849,14 +838,12 @@ EV_WH1: FETCHB
         SUB #'('
         JZ  EV_WH2
         LDA NS+
-        LMP
-        LDA M+
+        LMPA
         STA TL
         LDA #HIP
         ADDS NP
         LDA NS+
-        LMP
-        LDA M+
+        LMPA
         STA TH
         STC TX,#0,#0
         LDA C
@@ -1582,8 +1569,7 @@ OS_ADD: CALL GETLEFT           ; W = the left side
         ADD #1
         STA TSK
         LDA WL+
-        LMP
-        LDA M+
+        LMPA
         ADD #1
         STA YL
         JMP CAT2
@@ -1607,8 +1593,7 @@ CAT2:   CALL APPSTR/APPT
         PLACE
 OS_REL: CALL GETLEFT           ; the left one goes to X and N: its first character, and its length
         LDA WL+
-        LMP
-        LDA M+
+        LMPA
         STA N
         LDA WL
         ADD #1
@@ -1617,20 +1602,17 @@ OS_REL: CALL GETLEFT           ; the left one goes to X and N: its first charact
         ADC #0
         STA XH
         LDA TL+         ; and the right one to T and D2
-        LMP
-        LDA M+
+        LMPA
         STA D2
         JMP RELS3
         LOOSE
 RELS1:  LDA D2
         JZ  RELS7       ; the right one ran out first: the left one is greater
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         STA D
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         SUB D
         JC  RELS5
         JNZ RELS7
@@ -1823,8 +1805,7 @@ XTOTP:  LDA XL
 ;      their bytes may look like a token, or like the 0. IF, READ and DEF look along lines with this ----
         LOOSE
 SKIPTO: LDA XL+         ; (GETX, written out)
-        LMP
-        LDA M+
+        LMPA
         STA CH
         INC XL
         JNZ SKT1
@@ -1870,8 +1851,7 @@ NXDATA: CALL SKIPDATA
 NXLINE: LDA XL
         STA D
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         JZ  NXT9
         LDA #3          ; step over the length and the number
         ADDS XL
@@ -1909,8 +1889,7 @@ S_CONT: LDA CNTH
         STA TPL
 ; ---- carry on at TP, which has just been changed ----
 RESUME: LDA TPL+
-        LMP
-        LDA M+
+        LMPA
         STA C
         JMP STMT
 
@@ -2306,8 +2285,7 @@ NEXTUP: LDA YL          ; the variable's E: whole if it is 0. (It is at YL + $80
         JC  NEXTX
 NEXTGO: TEXTBACK        ; round again, from after the FOR
         LDA TPL+
-        LMP
-        LDA M+
+        LMPA
         STA C
         JMP ENDST
 NEXTBIG:                ; The variable is now 32768 or more, which is too big to be whole, and so it
@@ -2501,8 +2479,7 @@ GETV2:  SUB #1
 ; A string variable. In the first set of pages is the page that the string lives in. If that is 0
 ; it has none yet, and takes one now.
 GETVS:  LDA NS+
-        LMP
-        LDA M+
+        LMPA
         JNZ GETVS1
         LDA HBH         ; The arrays' bottom goes down to the start of the page below it, and
         SUB EOPH        ;   that page is the string's. It must be above the one the program ends in
@@ -2696,8 +2673,7 @@ STORES: STC YL,#0       ; Y = where the string goes, its length first
         CALL GETX       ;   which holds D2 characters
         STA D2
         LDA TL+         ; N = how many there are
-        LMP
-        LDA M+
+        LMPA
         STA N
         LDA D2
         SUB N
@@ -2738,8 +2714,7 @@ STS3:   LDA #0          ; Y = HB less D2 and 1 more. (The 1 goes in as a borrow)
 STS4:   LDA YH
         JZ  STS9        ; (no characters, and no block: it is the 0 it was)
 STS5:   LDA TL+
-        LMP
-        LDA M+
+        LMPA
         CALL PUTY/PUTY1
         CALL APPSTR/APPT
 STS9:   RET STORES
@@ -2793,8 +2768,7 @@ APPT:   LDA TL          ; (CALL APPSTR/APPT)
         LDA TH
         STA XH
 APPSTR: LDA XL+
-        LMP
-        LDA M+
+        LMPA
         STA N
         INC XL
         JNZ APPN
@@ -2806,8 +2780,7 @@ APPN:   LDA N
         SUB N
         JC  E_LS
 APPN1:  LDA XL+         ; a character
-        LMP
-        LDA M+
+        LMPA
         STA D
         LDA YH          ; (through a pointer: see COPY)
         LML YL,#>SCR
@@ -2933,15 +2906,13 @@ FS_TM:  ATCLOSE WAITS
         PLACE
 FS_LEN: ATCLOSE WAITS   ; (T is the address of the string's length)
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         JMP BYTE
         PLACE
 F_PEEK: ATCLOSE WAITN
         CALL TOADR
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
 BYTE:   STA TL          ; the answer is the byte in A
         LDM TH
         STI #0
@@ -2950,8 +2921,7 @@ BYTE:   STA TL          ; the answer is the byte in A
         PLACE
 FS_ASC: ATCLOSE WAITS
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         JZ  E_FC        ; an empty string has no first character
         LDA M+
         JMP BYTE
@@ -3224,8 +3194,7 @@ INS2:   LDA TL          ; YL and MT = b$'s address, for T goes along it
         LDA TH
         STA MT
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         STA D           ; D = its length
 INS3:   LDA SLEN        ; are there D characters from here on?
         SUB SS
@@ -3253,8 +3222,7 @@ INS4:   LDA N
         INC TH
 INS5:   CALL GETX
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         XOR CH
         JZ  INS4
         INC SS
@@ -3273,8 +3241,7 @@ FIRST:  LDA ATYP
         LDA M+
         STA WH
         LDA WL+
-        LMP
-        LDA M+
+        LMPA
         STA SLEN
         RET FIRST
 ; ---- A = T, but no less than 0 and no more than SLEN ----
@@ -3303,8 +3270,7 @@ O_ARR1: LDA NS
         SUB #WSLOT
         JNC O_WARR      ; (an element of a % array, or of a string array)
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         STA WL
         LDA TL+
         LMP
@@ -3333,8 +3299,7 @@ O_ARR1: LDA NS
 O_WARR: SUB #SSLOT-WSLOT
         JNC O_SARR
         LDA TL+         ; (its two bytes are in one page)
-        LMP
-        LDA M+
+        LMPA
         STA WL
         LDA TL+
         LMP
@@ -3354,8 +3319,7 @@ O_SARR: LDA TL+         ; a string: T = its block. If it has none, its first byt
         JZ  EVS_CL2
         STA N
         LDA TL+
-        LMP
-        LDA M+
+        LMPA
         STA TL
         LDA N
         STA TH
@@ -3404,8 +3368,7 @@ PRS1:   LDA N
         JZ  PRS2
         DEC N
         LDA XL+         ; (GETX, written out)
-        LMP
-        LDA M+
+        LMPA
         STA CH
         INC XL
         JNZ PRS15
@@ -3453,8 +3416,7 @@ PRINT8: CALL CRLF,ENDST
 ; ---- A = CH = the byte X points at, and X moves on ----
         LOOSE
 GETX:   LDA XL+
-        LMP
-        LDA M+
+        LMPA
         STA CH
         INC XL
         JNZ GETX1
@@ -5342,8 +5304,7 @@ STO0:   CALL FINDLN     ; X = where it is, or where it belongs. (T is still its 
         LDA D2
         JNZ STO1
         LDA XL+         ;   or from after the old line of this number, which goes
-        LMP
-        LDA M+
+        LMPA
         ADD XL
         STA SL
         LDA XH
@@ -5437,8 +5398,7 @@ FINDLN: LDM XL
         STI #<PROG
         STI #>PROG
 FIND1:  LDA XL+
-        LMP
-        LDA M+          ; its length
+        LMPA            ; its length
         JZ  FIND3       ; the end of the program
         STA N
         LDA XL+         ; its number, less T: the low bytes,
@@ -5767,23 +5727,20 @@ EV_DEFN:
         LDA #FNPL-$20   ; (NAME made it an array's, $20 up)
         ADDS NS
         LDA NS+
-        LMP
-        LDA M+
+        LMPA
         LML SP,#>VLO
         STA M+
         LDA #HIP
         ADDS NP
         LDA NS+
-        LMP
-        LDA M+
+        LMPA
         JZ  E_UF        ; no DEF has been done for it
         LML SP,#>VHI
         STA M+
         LDA #$100-FNPL-$20      ; and the DEF's CURL
         ADDS NS
         LDA NS+
-        LMP
-        LDA M+
+        LMPA
         LML SP,#>VX
         STA M+
         LDA #FNB
@@ -5893,8 +5850,7 @@ SWAPV:  LDA TL          ; L
         LOOSE
 SWB:    STA K
         LDA NS+
-        LMP
-        LDA M+
+        LMPA
         STA N
         LDA NP          ; (through a pointer: see COPY)
         LML NS,#>SCR
@@ -5929,8 +5885,7 @@ ELEM0:  DEC SP
         LDA M+
         STA NS          ; (the place where the array's address is kept)
 ELEM1:  LDA NS+         ; X = the array: the low half,
-        LMP
-        LDA M+
+        LMPA
         STA XL
         LDA NS          ;   (which is 0 for an array of strings: what is at its place in this set of pages
         SUB #SSLOT      ;   is the stack of GOSUB and FOR)
@@ -5938,15 +5893,13 @@ ELEM1:  LDA NS+         ; X = the array: the low half,
 ELEM15: LDA #HIP        ;   and the high one
         ADDS NP
         LDA NS+
-        LMP
-        LDA M+
+        LMPA
         STA XH
         JZ  ELEM4
         LDA #0          ; Is T as much as the number of its elements, or more? (The borrow goes in
         SUB #1          ;   first, for them to be equal to count as well)
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         SBB TL
         LDA XL+
         LMP
@@ -6114,24 +6067,20 @@ LOADV:  LDA VPL
         LDA VPH
         STA NP
         LDA NS+         ; (MAR is now at NP, for LMP: the page)
-        LMP
-        LDA M+
+        LMPA
         STA WL
         LDA NS+
         OR  #$80
-        LMP
-        LDA M+
+        LMPA
         STA WX
         LDA #HIP
         ADDS NP
         LDA NS+
-        LMP
-        LDA M+
+        LMPA
         STA WH
         LDA NS+
         OR  #$80
-        LMP
-        LDA M+
+        LMPA
         STA WE
         RET LOADV
 

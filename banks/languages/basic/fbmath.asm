@@ -1150,23 +1150,19 @@ FCOSF   = RSG           ;   1 for COS, 0 for SIN
 KW:     STC PG,#>KONS
 GETN:   STA BJ
         INM
-        LMP
-        LDA M+
+        LMPA
         STA WL
         LDA #$40
         ADDS BJ
-        LMP
-        LDA M+
+        LMPA
         STA WH
         LDA #$40
         ADDS BJ
-        LMP
-        LDA M+
+        LMPA
         STA WX
         LDA #$40
         ADDS BJ
-        LMP
-        LDA M+
+        LMPA
         STA WE
         RET KW
 ; ---- T = constant A, and W = what T was. CALL KT/TENT: T = 10 to the power A, A from 0 to 38 ----

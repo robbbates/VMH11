@@ -131,7 +131,7 @@ yours before the first try.
 - **The clock's long branch,** to the UART, starts at R6. Keep R6 close to the oscillator, and CLK
   between X1, CTL and R6 short.
 - **`/RST` to U4 pin 8, `INTR` to U3 pin 2 and `/IRQ` to U3 pin 13** are slow lines, and none is in a hurry. Only `/IRQ` is weak, held up by 10k: keep it off `CLKD`.
-  `INTR` and `/IRQ` may change places if that is easier: nothing looks at them yet. Then change `SEQ_HEAD` in `tools/steps.py` too. `/RST` has fuses, so it stays on pin 8.
+  `INTR` and `/IRQ` may change places if that is easier: SEQ treats them alike, but for which way is on. Then change `SEQ_HEAD` in `tools/steps.py` too. `/RST` has fuses, so it stays on pin 8.
 - **R9 stays beside CTL,** next to R1. The long track to J4 comes after it, with ground along it if there is room.
 - `/WR`, CLK and CLKD are in the **Clock** net class, and +5V and GND in **Power**.
 - The chips in a row are 7.4 mm apart, pin to pin, and 10.4 mm where one is a square socket.

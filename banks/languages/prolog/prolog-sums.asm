@@ -60,8 +60,7 @@ EVAL4:  LDA Y+1                 ; the functors that are sums have a page of symb
         JZ  SUMS_
         LDA Y+                  ; how many arguments: byte 4 of the symbol
         ADD #3
-        LMP
-        LDA M+
+        LMPA
         STA M
         LDA W                   ; W is the term's address and 1: so its first argument is at W + 1,
         ADD #3
@@ -94,8 +93,7 @@ LOADB1: LDA W                   ; (they may lie in two pages)
         JNC LOADB2
         INC W+1
 LOADB2: LDA W+
-        LMP
-        LDA M+
+        LMPA
         STA (S)
         INC S
         XOR #R0+4

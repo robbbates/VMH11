@@ -52,7 +52,6 @@ static void read_cfg(const char *path) {
     fclose(f);
 }
 /* The ROM's cells and places, looked up once */
-enum { DISP_LOW = 17 };                 /* the step disp_low, by its number in gal/steps.txt */
 #define NAMES X(ACL) X(ACH) X(IFB) X(DFB) X(IBB) X(PCL) X(PCH) X(CPH) X(JPH) X(EV) X(MQLO) X(MQHI) X(SCN) X(GTFL) X(SFB) X(SPL) X(FLG) \
     X(IEN) X(TWT) X(KBUF) X(KLEFT) X(RSL) X(RSH) X(RCL) X(RCH) X(RDL) X(RDH) X(RML) X(RMH) X(SDUP) X(COLD) X(PL) X(PH) X(SCR) X(NOJUMP) X(GOTO) X(BOOT) X(F7GO) X(INTGO) X(KEY) X(F_KEY) X(F_PR) X(F_RK)
 #define X(n) static unsigned c_##n;

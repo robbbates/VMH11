@@ -13,9 +13,9 @@ import sys
 import asm                                            
 
 CELLS = 'TL=$00;TH=$01;SL=$02;SH=$03;WL=$04;WH=$05;DSP=$08;IPL=$0A;IPH=$0B'     # T is the top cell, S the one below it
-NEXT = 'INC IPL;LMP;DISP JNZ'
-NEXT2 = 'LDA #2;ADDS IPL;LMP;DISP JNC'                  # after a word with one byte behind it,
-NEXT3 = 'LDA #3;ADDS IPL;LMP;DISP JNC'                  # and with two
+NEXT = 'INC IPL;LMPD JNZ'
+NEXT2 = 'LDA #2;ADDS IPL;LMPD JNC'                  # after a word with one byte behind it,
+NEXT3 = 'LDA #3;ADDS IPL;LMPD JNC'                  # and with two
 
 
 def push(x):
@@ -31,7 +31,7 @@ def move(a, b):
 
 
 SWAP2 = 'LDA TL;STA WL;LDA SL;STA TL;LDA WL;STA SL;LDA TH;STA WL;LDA SH;STA TH;LDA WL;STA SH'      # T and S change places
-FETCH = 'LDA TL+;LMP;LDA M+;STA WL;INC TL;JZ X;LMP;LDA M+;STA TH;LDA WL;STA TL'
+FETCH = 'LDA TL+;LMPA;STA WL;INC TL;JZ X;LMPA;STA TH;LDA WL;STA TL'
 STORE1 = 'LDA TH;LML TL,#$FF;STA M+;STA M+'
 STORE2 = 'LML TL,#$FF;LMH M+;STA M+'
 HI = 'LML DSP,#$03'                                     # with none in registers the high halves are in a page of their own
@@ -64,7 +64,7 @@ WAYS = {
         'OVER': ['POP DSP;INM;INM;STA M+', HI, 'LDA M+;INM;STA M+;LDA #2;ADDS DSP'],
         'SWAP': ['POP DSP;STA WL;LML DSP;INM;LDA M+;STA (DSP);LDA WL;LML DSP;INM;STA M+', HI, 'LDA M+;STA WL;LDA M+', HI,
                  'STA M+;LDA WL', HI, 'INM;STA M+;INC DSP'],
-        '@': ['LML DSP;LDA M+;STA TL', HI, 'LDA M+;STA TH;LDA TL+;LMP;LDA M+;STA (DSP);INC TL;JZ X;LMP;LDA M+', HI, 'STA M+'],
+        '@': ['LML DSP;LDA M+;STA TL', HI, 'LDA M+;STA TH;LDA TL+;LMPA;STA (DSP);INC TL;JZ X;LMPA', HI, 'STA M+'],
         'a number': ['LDA M+;LML DSP;INM;STA M+', HI, 'INM;STI #0;INC DSP', NEXT2],
         'IF': ['LML DSP;LDA M+', HI, 'OR M+;JZ X;DEC DSP', NEXT3],
         '!': ['LML DSP;LDA M+;STA TL', HI, 'LDA M+;LML TL,#$FF;STA M+;STA M+;POP DSP', STORE2, 'INC TL;JZ X', HI, 'LDA M+', STORE2,
@@ -74,7 +74,7 @@ WAYS = {
 def steps(pieces):
     """The steps of a word that does not jump away, with the way to the next."""
     text = ';'.join(pieces)
-    if 'DISP' not in text:
+    if 'LMPD' not in text:
         text += ';' + NEXT
     source = CELLS.replace(';', '\n') + '\n' + ''.join(f'        {line}\n' for line in text.split(';')) + 'X:      JMP X\n'
     total = 0

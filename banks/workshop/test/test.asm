@@ -136,7 +136,8 @@ R_SDMNT = $30
 HDR     = $F0           ; $F0 to $F7: whatever is on the expansion header
 RBR     = $F8           ; UART: character in, or out. With the speed switch on: the divisor,
 DLM     = $F9           ;   low half here and high half here
-IER     = $F9           ; which interrupts are on. Nothing is wired to them, so this is four bits to spare
+IER     = $F9           ; which interrupts are on: four bits to spare while RAM is not proved. While one of them asks, SEQ does not let a
+                        ;   DISP JNZ or DISP JNC go. Nothing comes to a DISP while this is in use, and a reset makes it 0
 FCR     = $FA           ; its 16-character buffers. Read, it says whether they are on
 LCR     = $FB           ; bit 7 is the speed switch
 MCR     = $FC           ; bit 4: the loop inside. Bits 0, 2, 3: the card's pins. $22: flow control
@@ -693,6 +694,31 @@ D8:     DISP JCZ
         PLACE
 D9:     LDA M+
         JMP DBACK
+        PLACE
+E1:     LDA M+
+        IS  @DX,XLMPD
+        LDA #$FF
+        ADD #3          ; A = 2, and a carry
+        LDM W0
+        LMPD JNC
+        LDA M+
+        IS  @E2,XLMPD
+        LDA #3
+        ADD #0          ; no carry
+        LDM W0
+        LMPD JNC
+        JMP XLMPD
+        PLACE
+E2:     LDA M+
+        IS  @E3,XLMPD
+        LDA #$FF
+        ADD #5          ; A = 4, and a carry
+        LDM W0
+        LMPD JMP
+        JMP XLMPD
+        PLACE
+E3:     LDA M+
+        JMP EBACK
 
 ; ---- k: every key comes back, with its number. A ! before it: the line status says it came wrong.
 KEYS:   SAY "Type. Esc ends\r\n\0"
@@ -1804,6 +1830,14 @@ MP1:    STA M+
         LMP             ; the byte at MAR is the page, and A the low half: MAR = $4052
         LDA M+
         IS  $52,XLMP
+        LDA #$62
+        LML #$12,#$41
+        LMPA            ; the same, and then LDA M+ too, in one instruction: A = the byte at $4062,
+        IS  $62,XLMPA
+        LDA M+          ;   and MAR = $4063
+        IS  $63,XLMPA
+        LML #$52,#$40   ; (and where INM begins)
+        LDA M+
         INM             ; MAR = $4054
         LDA M+
         IS  $54,XINM
@@ -2151,6 +2185,28 @@ CL1:    IS  $3F,XCALL
         JMP XDISP
 DBACK:  IS  $99,XDISP
 
+; ---- LMPD: LMP and DISP in one. W0 is the page, $42, and A the low half. Each condition is tried where it doesn't hold, and then where it
+;      does. After each, the byte that MAR is on shows that LMP was done, and that MAR moved on by one. The codes go on at E1, E2 and E3.
+        LML #$00,#$42
+        STI #@DX        ; $4200: LMPD JNZ with A = 0. (No carry: JNC would go)
+        STI #@E1        ; $4201: LMPD JNZ with A = 1
+        STI #@DX        ; $4202: LMPD JNC with a carry. (A is not 0: JNZ would go)
+        STI #@E2        ; $4203: LMPD JNC with none
+        STI #@E3        ; $4204: LMPD, with A not 0 and a carry
+        STI #$77        ; $4205
+        STC W0,#$42
+        LDA #0
+        ADD #0
+        LDM W0
+        LMPD JNZ
+        LDA M+
+        IS  @E1,XLMPD
+        LDA #1
+        LDM W0
+        LMPD JNZ
+        JMP XLMPD
+EBACK:  IS  $77,XLMPD
+
 ; ---- The conditions, with every A and both carries. A condition that does not hold adds its own number to
 ;      the sum: 1 for JMP, 2 for JCZ, and so on to 128. The long jumps, and then the short ones.
         CALL SIG0
@@ -2351,6 +2407,7 @@ XBLK:   WRONG "a block store. U3\0"
 XSTC:   WRONG "STC cell. U3, U4\0"
 XMAR:   WRONG "LML or LMH. U3, U4\0"
 XLMP:   WRONG "LMP. U3, U4\0"
+XLMPA:  WRONG "LMPA. U3, U4\0"
 XINM:   WRONG "INM. U4\0"
 XOPM:   WRONG "op M+. U3, U4\0"
 XOPC:   WRONG "op cell. U3, U4\0"
@@ -2375,19 +2432,10 @@ XRLMI:  WRONG "LML i. U3, U7\0"
 XRPOP:  WRONG "POP i. U3, U7\0"
 XCALL:  WRONG "CALL, RET. U1, U2, U3\0"
 XDISP:  WRONG "DISP. U3, U4\0"
+XLMPD:  WRONG "LMPD. U3, U4\0"
 XCOND:  WRONG "a condition. U6\0"
 XSHRT:  WRONG "a short jump. U3, U4\0"
 XCNT:   WRONG "MAR counting. U7, U8\0"
-XUAND:  ALUBAD "AND\0"
-XUOR:   ALUBAD "OR\0"
-XUXOR:  ALUBAD "XOR\0"
-XUADD:  ALUBAD "ADD\0"
-XUADC:  ALUBAD "ADC\0"
-XUSUB:  ALUBAD "SUB\0"
-XUSBB:  ALUBAD "SBB\0"
-XUSHR:  ALUBAD "SHR A\0"
-XUINC:  ALUBAD "INC\0"
-XUDEC:  ALUBAD "DEC\0"
 
 ; ============================================================
 ;  5. The serial line
@@ -2522,3 +2570,15 @@ ST3:    LDA #$06        ; the card's clock, /OUT1, is low for a moment. (Its sel
         JZ  ST2
         SAY "Note: /DSR or /RI is low. RN1, U11 pins 41 43 38\r\n\0"
         JMP ST2
+
+; ---- And what part 4 says if one of the ALU's functions is wrong. (There was room here for this too)
+XUAND:  ALUBAD "AND\0"
+XUOR:   ALUBAD "OR\0"
+XUXOR:  ALUBAD "XOR\0"
+XUADD:  ALUBAD "ADD\0"
+XUADC:  ALUBAD "ADC\0"
+XUSUB:  ALUBAD "SUB\0"
+XUSBB:  ALUBAD "SBB\0"
+XUSHR:  ALUBAD "SHR A\0"
+XUINC:  ALUBAD "INC\0"
+XUDEC:  ALUBAD "DEC\0"

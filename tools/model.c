@@ -572,6 +572,7 @@ static unsigned uart_read(unsigned reg) {
 
 static void uart_write(unsigned reg, unsigned v) {
     static const int triggers[4] = {1, 4, 8, 14};
+    if (reg == 1 && !speed_mode && v & 15 && !sim_uart) fault("the UART's interrupts turned on: then INTR keeps DISP JNZ and DISP JNC from going");
     if (reg == 2) { room = v & 1 ? 16 : 1; trigger = triggers[v >> 6]; }
     if (reg == 4) { card_pins(v); flow = (v & 0x22) == 0x22; }
     if (reg == 3) { lcr = v; speed_mode = v & 0x80; }
@@ -794,7 +795,7 @@ static int run(int argc, char **argv) {
 
     /* For finding a fault: MODEL_TRACE=file, MODEL_NEXT=address of the inner loop, and MODEL_SHOW=cells, as
        "0,1,2,3,6": each time it comes there, a line with what they hold, and the steps so far. MODEL_NEXT=disp
-       is every DISP: the line begins with where MAR is, the byte there and the next four. And in the end RAM goes
+       is every DISP and LMPD: the line begins with where MAR is, the byte there and the next four. And in the end RAM goes
        into MODEL_TRACE's file with .ram behind its name. tools/prolog_trace.py uses that */
     FILE *debug = getenv("MODEL_TRACE") ? fopen(getenv("MODEL_TRACE"), "w") : 0;
     int disp = debug && getenv("MODEL_NEXT") && !strcmp(getenv("MODEL_NEXT"), "disp");
@@ -810,14 +811,14 @@ static int run(int argc, char **argv) {
     while (steps < maxsteps) {
         if (profile) prof_steps[s == FETCH ? pc : at]++;
         if (watch) watch_step();
+        if (debug && (disp ? s == DISP_PAGE && jump_taken() : s == FETCH && pc == debug_at)) {
+            if (disp) for (int i = -1; i < 5; i++) fprintf(debug, "%u ", i < 0 ? mar : ram[(mar + i) & 0xFFFF]);
+            for (const char *c = show; c; c = strchr(c, ',') ? strchr(c, ',') + 1 : 0) fprintf(debug, "%u ", ram[0xFE00 + strtoul(c, 0, 0)]);
+            fprintf(debug, "%llu\n", steps);
+        }
         if (s == FETCH) {
             if (profile) prof_times[pc]++;
             at = pc;
-            if (debug && (disp ? rom[pc] == 0x40 : pc == debug_at)) {
-                if (disp) for (int i = -1; i < 5; i++) fprintf(debug, "%u ", i < 0 ? mar : ram[(mar + i) & 0xFFFF]);
-                for (const char *c = show; c; c = strchr(c, ',') ? strchr(c, ',') + 1 : 0) fprintf(debug, "%u ", ram[0xFE00 + strtoul(c, 0, 0)]);
-                fprintf(debug, "%llu\n", steps);
-            }
             if (pc == exit_at) { ended = "exit"; break; }
             if (loader_at && pc == loader_at) {                     /* the loader's work is done for it */
                 memcpy(ram + prog_at, text, plen + 1);

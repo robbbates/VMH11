@@ -69,8 +69,7 @@ UNP8:   LDA  #$80               ; and how many
         ADC  H+1
         STA  X+1
 UNP81:  LDA  X+
-        LMP
-        LDA  M+
+        LMPA
         CALL UNPUT
         INC  X
         JNZ  UNP82
@@ -82,8 +81,7 @@ UNP82:  DEC  CNT
 ; ---- the carry = the answer to the question P
         LOOSE
 ASK:    LDA  P+
-        LMP
-        LDA  M+
+        LMPA
         STA  LESS               ; the chance of a 1. If it is a 1, W's low byte is less than that
         LDA  W
         SUB  LESS
@@ -165,8 +163,7 @@ UNBIT1: STA  BITS
         LOOSE
 UNFETCH:
         LDA  S+
-        LMP
-        LDA  M+
+        LMPA
         STA  CH
         INC  S
         JNZ  UNFET1

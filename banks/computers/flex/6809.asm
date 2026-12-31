@@ -13,7 +13,7 @@
 ;        A 6809 program must keep out of there. All the rest is the 6809's, $FF00 to $FFFF with its vectors too
 ;     2. An instruction's code is its handler's address, by DISP: PLACE $86 is the code $86, LDA #.
 ;        PC stays on the code until the instruction is done. Its last lines move PC on and go to the next
-;        one: NEXT 2 for an instruction of two bytes. That takes 11 steps, and nothing shorter does it
+;        one: NEXT 2 for an instruction of two bytes. That takes 10 steps, and nothing shorter does it
 ;     3. A byte is stored through the page SCR: the macros PLANT and ATPLANT
 ;     4. After $10 or $11 the second code is the handler's address too. The prefix's handler puts it into
 ;        JH and JL and RET J goes there, as the Z80's ROM does after $CB. It moves PC on by one first, so a
@@ -194,28 +194,25 @@ K_16    = 2
 ;  Macros
 ; ============================================================
 
-; ---- The next instruction, after one of one byte. 9 steps
+; ---- The next instruction, after one of one byte. 8 steps
         MACRO NEXT1
         INC PCL
-        LMP
-        DISP JNZ                ; the code there is the place its handler is at. Go there
+        LMPD JNZ                ; the code there is the place its handler is at. Go there
         JMP NEXTC
         ENDM
 
-; ---- The same after an instruction of \1 bytes, 2 to 4. 11 steps
+; ---- The same after an instruction of \1 bytes, 2 to 4. 10 steps
         MACRO NEXT
         LDA #\1
         ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         ENDM
 
-; ---- The instruction that PC is at now: after one that has moved PC itself. 8 steps
+; ---- The instruction that PC is at now: after one that has moved PC itself. 7 steps
         MACRO NEXT0
         LDA PCL+
-        LMP
-        DISP
+        LMPD
         ENDM
 
 ; ---- PC = PC + \1. \2 is the next line
@@ -564,8 +561,8 @@ K_16    = 2
         INM
         LDA M+
         STA \1L
-        ATPAIR EL
-        LDA M+
+        LDA EL+
+        LMPA
         STA \1H
         ENDM
         MACRO LD16
@@ -827,8 +824,7 @@ GO:     NEXT0                   ; the instruction at PC: from a reset, or a jump
         JN  BBACK
         ADD #2
         ADDS PCL
-        LMP                     ; (MAR was on PCH)
-        DISP JNC
+        LMPD JNC                ; (MAR was on PCH)
         JC  NEXTC               ; (which it is, here. JC and not JMP, for the place's piece goes on after this)
         ENDM
         PLACE $20               ; BRA: MAR is on the offset still
@@ -836,8 +832,7 @@ GO:     NEXT0                   ; the instruction at PC: from a reset, or a jump
         JN  BBACK
         ADD #2
         ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
 
 ; ---- A branch back: an offset from $80 up is one below 0, A - 256. It is written out for each page where a branch
@@ -851,8 +846,7 @@ BBACK:  ADD #2
         DISP JC                 ; A - 256: if the low half came round, the high half stays
         JNC PREVC               ; (which it is, here. JNC and not JMP, for the piece goes on)
 BBF:    ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         LOOSE $00
 BBACK_0:ADD #2
@@ -862,8 +856,7 @@ BBACK_0:ADD #2
         DISP JC                 ; A - 256: if the low half came round, the high half stays
         JNC PREVC               ; (which it is, here. JNC and not JMP, for the piece goes on)
 BBF_0:  ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         LOOSE $02
 BBACK_2:ADD #2
@@ -873,8 +866,7 @@ BBACK_2:ADD #2
         DISP JC                 ; A - 256: if the low half came round, the high half stays
         JNC PREVC               ; (which it is, here. JNC and not JMP, for the piece goes on)
 BBF_2:  ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         LOOSE $04
 BBACK_4:ADD #2
@@ -884,8 +876,7 @@ BBACK_4:ADD #2
         DISP JC                 ; A - 256: if the low half came round, the high half stays
         JNC PREVC               ; (which it is, here. JNC and not JMP, for the piece goes on)
 BBF_4:  ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         LOOSE $05
 BBACK_5:ADD #2
@@ -895,8 +886,7 @@ BBACK_5:ADD #2
         DISP JC                 ; A - 256: if the low half came round, the high half stays
         JNC PREVC               ; (which it is, here. JNC and not JMP, for the piece goes on)
 BBF_5:  ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         LOOSE $06
 BBACK_6:ADD #2
@@ -906,8 +896,7 @@ BBACK_6:ADD #2
         DISP JC                 ; A - 256: if the low half came round, the high half stays
         JNC PREVC               ; (which it is, here. JNC and not JMP, for the piece goes on)
 BBF_6:  ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         LOOSE $07
 BBACK_7:ADD #2
@@ -917,8 +906,7 @@ BBACK_7:ADD #2
         DISP JC                 ; A - 256: if the low half came round, the high half stays
         JNC PREVC               ; (which it is, here. JNC and not JMP, for the piece goes on)
 BBF_7:  ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         LOOSE                   ; BSR's way back: PC is past the instruction already, so no 2 on the offset
 BBACK3: ADDS PCL
@@ -1049,8 +1037,8 @@ LTAKE:  ATCODE1                 ; after $10, a long branch that is taken
         LDA M+
         STA TH
         PCADD 2,LBSR1           ; PC on the offset's low half,
-LBSR1:  ATCODE
-        LDA M+
+LBSR1:  LDA PCL+
+        LMPA
         STA TL
         PCADD 1,LBSR2           ;   and past it: where to come back to
 LBSR2:  SDOWN2 LBSR3
@@ -1070,8 +1058,7 @@ BSR2:   PUSHPC
         LDA TB
         JN  BBACK3              ; (PC is past the instruction already: so no 2 on it)
         ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
 
 ; ---- JSR: PC is moved past the instruction first, and pushed. Then it is the address handed over
@@ -1097,12 +1084,11 @@ JSRGO1: PUSHPC
         STA PCH
         LDA EL
         STA PCL+                ; (MAR is on PCH now)
-        LMP
-        DISP
+        LMPD
 
         PLACE $39               ; RTS
-RTSGO:  ATPAIR SL
-        LDA M+                  ; PC's high half, from where S points,
+RTSGO:  LDA SL+
+        LMPA                    ; PC's high half, from where S points,
         STA PCH
         ATPAIR SL
         INM
@@ -1797,8 +1783,7 @@ M16B_X: LMP
         ADD XL
         STA EL
         LDA PCL+
-        LMP
-        LDA M+                  ; and then its high half
+        LMPA                    ; and then its high half
         ADC XH
         RET IDX
         PLACE $100,$8A ; no mode
@@ -1894,8 +1879,7 @@ M16B_Y: LMP
         ADD YL
         STA EL
         LDA PCL+
-        LMP
-        LDA M+                  ; and then its high half
+        LMPA                    ; and then its high half
         ADC YH
         RET IDX
         PLACE $100,$AA ; no mode
@@ -1991,8 +1975,7 @@ M16B_U: LMP
         ADD UL
         STA EL
         LDA PCL+
-        LMP
-        LDA M+                  ; and then its high half
+        LMPA                    ; and then its high half
         ADC UH
         RET IDX
         PLACE $100,$CA ; no mode
@@ -2088,8 +2071,7 @@ M16B_S: LMP
         ADD SL
         STA EL
         LDA PCL+
-        LMP
-        LDA M+                  ; and then its high half
+        LMPA                    ; and then its high half
         ADC SH
         RET IDX
         PLACE $100,$EA ; no mode
@@ -2261,8 +2243,8 @@ M16P1:  ATCODE1
         LDA M+                  ; its low half, and the 2
         ADD #2
         STA TL
-        ATCODE
-        LDA M+
+        LDA PCL+
+        LMPA
         ADC #0
         STA TH
         LDA TL
@@ -2276,8 +2258,8 @@ MX16I:  PCADD 2,MX16I1          ; [n16]: PC on the address's first byte
 MX16I1: ATCODE1
         LDA M+
         STA EL
-        ATCODE
-        LDA M+
+        LDA PCL+
+        LMPA
         JMP IND
 
 ; ---- [ ]: the address is the two bytes at the address that the mode works out. A place whose mode is short
@@ -2789,8 +2771,8 @@ TNONE:  STC TH,#$FF,#$FF
         ENDM
 ; ---- Pull a byte from \1 into \2, and a pair into \2H \2L
         MACRO PULL8
-        ATPAIR \1L
-        LDA M+
+        LDA \1L+
+        LMPA
         STA \2
         LDA #1
         ADDS \1L
@@ -2798,8 +2780,8 @@ TNONE:  STC TH,#$FF,#$FF
         ADCS \1H
         ENDM
         MACRO PULL16
-        ATPAIR \1L
-        LDA M+
+        LDA \1L+
+        LMPA
         STA \2H
         ATPAIR \1L
         INM
@@ -3814,8 +3796,8 @@ CMPS_X:
         PLACE $00      ; NEG <
         LDA LCR
         JZ  COLD                ; (the machine is just reset: LCR is 0 only then)
-        ATCODE
-        LDA M+                  ; the code that is being done. If it is not $00, this is the postbyte $FF,
+        LDA PCL+
+        LMPA                    ; the code that is being done. If it is not $00, this is the postbyte $FF,
         JNZ MX16I               ;   whose place is the ROM's last byte and runs on into this one
         E_DIR
         JMP NEG_X
@@ -3904,8 +3886,9 @@ CMPS_X:
         INC_FL
         NEXT 3
         PLACE $0D      ; TST <
-        M_DIR
-        LDA M+
+        LDA M+                  ; (M_DIR, and A = the byte there)
+        LDM DPR
+        LMPA
         NZV0
         NEXT 2
         PLACE $6D      ; TST ,
@@ -3946,8 +3929,7 @@ CMPS_X:
 JMP_X:  STA PCH                 ; PC = the address handed over, and on there
         LDA EL
         STA PCL+                ; (MAR is on PCH now)
-        LMP
-        DISP
+        LMPD
 
 ; ---- the same with the postbyte's address
         LOOSE WHOLE
@@ -4208,7 +4190,7 @@ KEYWAIT: CALL KEYIN
 ;      What they leave in the registers and in memory is what FLEX's code would leave, but for memory below S,
 ;      where FLEX's own code would have left its ways back and the registers that it kept.
 
-; ---- EL and EH = the address of the FCB, in WL and WH, + \1. And MAR there
+; ---- EL and EH = the address of the FCB, in WL and WH, + \1
         MACRO W_AT
         LDA #\1
         ADD WL
@@ -4216,7 +4198,6 @@ KEYWAIT: CALL KEYIN
         LDA #0
         ADC WH
         STA EH
-        ATPAIR EL
         ENDM
 
 ; ---- FBYTE: the next byte of the file whose FCB is at WL and WH, read as FLEX's FMS reads it, if it is a byte of
@@ -4232,8 +4213,9 @@ KEYWAIT: CALL KEYIN
 FBYTE:  LML #$FC,#$CC           ; $CCFC
         LDA M+
         JNZ FBNO
-        ATPAIRC WL
-        LDA M+                  ; 0: the next byte
+        LDA WL
+        INM
+        LMPA                    ; 0: the next byte
         JNZ FBNO
         LDA M+                  ; (1)
         LDA M+                  ; 2: open to read, or to write
@@ -4242,7 +4224,8 @@ FBYTE:  LML #$FC,#$CC           ; $CCFC
         XOR #3                  ; (2 XOR 1)
         JNZ FBNO
         W_AT 59
-        LDA M+
+        LDA EL+
+        LMPA
         STA T1
         JN  FBSECT              ; a binary file: the next byte, whatever it is
         JZ  FBSECT              ; a text file: the next byte, unless FLEX has something to do with it
@@ -4255,7 +4238,8 @@ FBYTE:  LML #$FC,#$CC           ; $CCFC
         JMP FBYES
         LOOSE
 FBSECT: W_AT 34
-        LDA M+
+        LDA EL+
+        LMPA
         JZ  FBNO                ; the sector is used up: FLEX reads the next one
         STA T2
         ADD #64                 ; the byte is at the FCB + 64 + that
@@ -4269,8 +4253,8 @@ FBSECT: W_AT 34
         LDA TH
         ADC WH
         STA EH
-        ATPAIR EL
-        LDA M+
+        LDA EL+
+        LMPA
         STA TB
         LDA T1
         JN  FBTAKE
@@ -4293,14 +4277,16 @@ FBTAKE: W_AT 34                 ; the next byte's place, one on
 FWRITE: LDA AA
         STA TB
         W_AT 59
-        LDA M+
+        LDA EL+
+        LMPA
         JN  FWBYTE              ; a binary file: any byte
         JNZ FBNO                ; spaces being counted
         LDA TB
         XOR #$20
         JZ  FBNO
 FWBYTE: W_AT 34
-        LDA M+
+        LDA EL+
+        LMPA
         STA T2
         XOR #4                  ; 4: the sector is full, and FLEX writes it out and starts the next
         JZ  FBNO
@@ -4581,8 +4567,8 @@ DWRITE: CALL DSECTOR
         JNZ DERR
 DWRITE1:
         PLANT HP,TL             ; a byte from the 6809's memory to SDBUF
-        ATPAIR EL
-        LDA M+
+        LDA EL+
+        LMPA
         ATPLANT TL
         STA M+
         INC EL
@@ -4674,8 +4660,8 @@ DRIVEX: STC R_FAIL,#>DRVX8,#<DRVX8
         LDA XH
         ADC #0
         STA EH
-        ATPAIR EL
-        LDA M+
+        LDA EL+
+        LMPA
         STA T2
         SUB #4
         JNC DRVX7               ; drive 4 and up: none
@@ -5042,8 +5028,8 @@ FPATCH1:
         RET FPATCH
 ; ---- TH and TL + the CNT bytes from the address in EL and EH
         LOOSE
-FSUM:   ATPAIR EL
-        LDA M+
+FSUM:   LDA EL+
+        LMPA
         ADDS TL
         JNC FSUM1
         INC TH

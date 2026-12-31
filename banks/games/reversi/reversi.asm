@@ -468,8 +468,7 @@ UNTURN: LDM BK
         MACRO LONG              ; a row of six or more. Its two cells are the address of its number
         LDM \1
         LDA M+
-        LMP
-        LDA M+
+        LMPA
         ADDS SUML
         JNC E_\1
         INC SUMH
@@ -950,11 +949,8 @@ RELINK: LML S,#PREV
 ;  still the same position: one time in 65,536 another one looks like it. Then the score is wrong, but the move is still
 ;  tried like any other.
 ; ============================================================
-        MACRO SEENAT            ; MAR = the position's byte in the block TTH points to
-        LDA KEY1+
-        LMP
-        ENDM
-        MACRO BLOCK             ; and on to another block, \1 further
+; ---- LDA KEY1+ and LMPA: A = the position's byte in the block that TTH points to. BLOCK: on to another block, \1 further
+        MACRO BLOCK
         LDA #<\1*16
         ADDS TTH
         ENDM
@@ -963,22 +959,22 @@ PROBE:  LDA KEY2
         AND #15
         ADD #SEEN
         STA TTH
-        SEENAT
-        LDA M+
+        LDA KEY1+
+        LMPA
         XOR KEY3
         JNZ PROBE9
         BLOCK 1
-        SEENAT
-        LDA M+
+        LDA KEY1+
+        LMPA
         XOR KEY4
         JNZ PROBE9
         BLOCK 1
-        SEENAT                  ; how deep it was looked at, and what the score means
-        LDA M+
+        LDA KEY1+               ; how deep it was looked at, and what the score means
+        LMPA
         STA T
         BLOCK 2
-        SEENAT
-        LDA M+
+        LDA KEY1+
+        LMPA
         TOPLY P_TM
         LDA PLY                 ; (the first position has to give a move, so it is always looked at)
         XOR #PLY0
@@ -989,8 +985,8 @@ PROBE:  LDA KEY2
         SUB #3
         JNC PROBE9
         BLOCK -1
-        SEENAT
-        LDA M+
+        LDA KEY1+
+        LMPA
         STA V
         LDA T
         JZ  PROBE8              ; 0: just so much
@@ -2346,8 +2342,7 @@ UNP1:   LDA UH                  ; is there something already?
         STA PT2
         LDM PT2
         LDA M+
-        LMP
-        LDA M+
+        LMPA
         JNZ UNP7
         LDA UMID
         XOR #2
@@ -2487,14 +2482,12 @@ PUTAT:  LDA PT2+1
         LOOSE
 FIVE:   LDM PTR
         LDA M+
-        LMP
-        LDA M+
+        LMPA
         STA T
         LDA PTR                 ; (it is even, so nothing is carried)
         ADD #1
         LDM PTR+1
-        LMP
-        LDA M+
+        LMPA
         STA U
         LDA PHASE
         JZ  FIVE1

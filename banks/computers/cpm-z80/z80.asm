@@ -218,8 +218,8 @@ RWFAIL: LDA #1
 ;      to follow. It goes when another sector is wanted, when the keyboard is asked for
 ;      anything, and at a warm start
         MACRO GET               ; a byte from the record to page \1. \2 is the next line
-        ATPAIR EE
-        LDA M+
+        LDA EE+
+        LMPA
         LML TL,#>\1
         STA M+
         INC EE
@@ -588,20 +588,20 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
 ; ---- Start the card, and read CP/M to where it runs: SYSSECS sectors, from the first of
 ;      CP/M's part of the card, which is sector 524,288.
 ;      Then the BIOS's calls are changed to this ROM's. The BIOS starts with a row of jumps, so each call can be found
-;      there: \1 is which jump. WAS looks for the code that has to be there, and NOW puts the new one in its place, after $ED.
+;      there: \1 is which jump. After ATCALL, WAS looks for the code that has to be there, and NOW puts the new one in its place, after $ED.
 ;      If there is another code, it is not a BIOS that this ROM knows
-        MACRO ATCALL            ; MAR = where that jump goes to, and \2 on
+        MACRO ATCALL            ; get ready to point MAR at where that jump goes to, and \2 on
         AT  BIOS+1+\1+\1+\1
         LDA M+
         ADD #\2
-        LMP
         ENDM
         MACRO WAS
-        LDA M+
+        LMPA
         XOR #\1
         JNZ NOCARD
         ENDM
         MACRO NOW
+        LMP
         STI #$ED
         STI #\1
         ENDM

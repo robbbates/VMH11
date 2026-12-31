@@ -34,7 +34,7 @@ static unsigned long long since[8], litfor[8];
 static void one(void) {
     if (watch) watch_step();
     if (s == FETCH) at = pc;
-    if (s == 17 && jump_taken()) instr++;           /* the second half of a DISP that jumps: an instruction of the 6502 begins */
+    if (s == DISP_LOW && jump_taken()) instr++;           /* the second half of a DISP that jumps: an instruction of the 6502 begins */
     step();
 }
 static unsigned long long until_us(double us) { return steps + (unsigned long long)(us * 7.3728 + 0.5); }
@@ -101,7 +101,7 @@ int main(int argc, char **argv) {
             unsigned long long end = until_us(number);
             int met = 0;
             while (steps < end && !met) {
-                met = s == 17 && jump_taken() && (ram[0xFE00] | ram[0xFE01] << 8) == where;
+                met = s == DISP_LOW && jump_taken() && (ram[0xFE00] | ram[0xFE01] << 8) == where;
                 if (!met) one();
             }
             puts(met ? "yes" : "no");

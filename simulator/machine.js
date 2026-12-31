@@ -213,6 +213,14 @@ class Machine {
       }
       return true;
     };
+    const lmp = () => { steps++; mar = load() << 8 | a; steps++; };                      // LMP: the byte at MAR is the page, and A the low half
+    const disp = f => {                 // DISP: the byte at MAR is both halves of a jump. (On the board it stays if /IRQ or the UART asks: here nobody does)
+      const jump = taken(f);
+      steps++; const page = load();
+      steps++; const low = load();
+      if (jump) pc = (page & 31) << 8 | low;
+      on();
+    };
 
     while (steps < until) {
       const code = next(), f = code & 7;
@@ -262,13 +270,7 @@ class Machine {
           if (taken(f)) pc = page | low;
           break;
         }
-        case 0x8: {                                                             // DISP: the byte at MAR is both halves of a jump
-          const jump = taken(f);
-          steps++; const page = load();
-          steps++; const low = load();
-          if (jump) pc = (page & 31) << 8 | low;
-          on(); break;
-        }
+        case 0x8: disp(f); break;                                               // DISP
         case 0x9:                                                               // LML: from A, #n, M+ or a cell, and then the same with ,#p
           steps++;
           if ((f & 3) === 3) { cell(); steps++; }
@@ -281,7 +283,11 @@ class Machine {
             case 0x51: steps++; mar = mar & 0xFF | next() << 8; break;          // LMH #n
             case 0x52: steps++; mar = mar & 0xFF | load() << 8; break;          // LMH M+
             case 0x53: steps++; cell(); break;                                  // LDM cell
-            case 0x54: steps++; mar = load() << 8 | a; steps++; break;          // LMP
+            case 0x54: lmp(); break;                                            // LMP
+            case 0x55: lmp(); disp(5); break;                                   // LMPD JNC: LMP, and straight on into DISP JNC
+            case 0x56: lmp(); disp(3); break;                                   // LMPD JNZ
+            case 0x57: lmp(); disp(0); break;                                   // LMPD
+            case 0x5C: lmp(); steps++; a = load(); on(); break;                 // LMPA: LMP, and straight on into LDA M+
             case 0x58: steps++; store(a); on(); break;                          // STA M+
             case 0x59: steps++; store(next()); on(); break;                     // STI #n
             case 0x5A: steps++; load(); on(); break;                            // INM

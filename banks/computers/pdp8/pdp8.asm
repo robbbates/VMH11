@@ -123,12 +123,11 @@ SCR     = $FD00         ; PLANTING. To store A through a pointer, MAR has to be 
 ;  Macros
 ; ============================================================
 
-; ---- The next instruction. 13 steps: PC + 1 word, MAR there, the low byte into A, and DISP by the high one
+; ---- The next instruction. 12 steps: PC + 1 word, MAR there, the low byte into A, and DISP by the high one
         MACRO NEXT
         LDA #2
         ADDS PCL
-        LMP
-        LDA M+
+        LMPA
         DISP JNC
         JMP NEXTC
         ENDM
@@ -137,41 +136,39 @@ SCR     = $FD00         ; PLANTING. To store A through a pointer, MAR has to be 
         MACRO SKIP
         LDA #4
         ADDS PCL
-        LMP
-        LDA M+
+        LMPA
         DISP JNC
         JMP NEXTC
         ENDM
 
-; ---- AC + the word that MAR is at. \1 is the pointer that brought it there
+; ---- AC + a word: MAR is on its page, and A = its low byte. \1 is the pointer that A came from
         MACRO TADD
-        LDA M+
+        LMPA
         ADDS ACL
         INC \1                  ; (INC leaves the carry, and MAR on the pointer's page. The word's low byte is even: no page ends here)
-        LMP
-        LDA M+
+        LMPA
         ADCS ACH
         NEXT
         ENDM
 
-        MACRO ANDD
-        LDA M+
+        MACRO ANDD              ; (the same for AND)
+        LMPA
         AND ACL
         STA ACL
         ANDH \1
         ENDM
         MACRO ANDH              ; (the high half)
         INC \1
-        LMP
-        LDA M+
+        LMPA
         OR  #$E0                ; L stays
         AND ACH
         STA ACH
         NEXT
         ENDM
 
-; ---- The word that MAR is at + 1. \1 is a name of its own
+; ---- A word + 1: MAR is on its page, and A = its low byte. \1 is a name of its own
         MACRO ISZD
+        LMP
         LDA #2
         ADDS M+
         JC  I\1
@@ -231,8 +228,8 @@ J\1:    INC \2
         STA M+
         ENDM
 
-; ---- BY A POINTER. The instruction's low byte is in A. \2 is EL for a pointer in page 0, and CL for one in this page. MAR goes to the
-;      operand, in the data field, and PL and PH too. \1 is a name of its own. PTRA and PTRB have the rare ways:
+; ---- BY A POINTER. The instruction's low byte is in A. \2 is EL for a pointer in page 0, and CL for one in this page. PL and PH get
+;      the operand's address, in the data field. Then A = its low byte and MAR is on PH, as TADD, ANDD and ISZD want it. \1 is a name of its own. PTRA and PTRB have the rare ways:
 ;        words 010 to 017 (octal) of page 0 count by themselves: + 1 first
 ;        fields 4 to 7 are at $80 and up, so JN finds them, and only they are looked at again for field 7
         MACRO PTR
@@ -246,10 +243,8 @@ B\1:    INM
         STA PH
         JN  H\1
 C\1:    LDA \2+
-        LMP
-        LDA M+
+        LMPA
         STA PL+
-        LMP
         ENDM
 
 ; ---- The same for a store, with no need of PH: the page is in A at C, and PL has the low byte
@@ -261,8 +256,7 @@ C\1:    LDA \2+
 B\1:    LDA M+
         STA PL
         INC \2
-        LMP
-        LDA M+
+        LMPA
         XOR DFB
         JN  H\1
 C\1:    PLANT PL
@@ -306,8 +300,7 @@ A\1:    ADD #$10
 H\1:    ADD #$20
         JNC C\1
         LDA \2+
-        LMP
-        LDA M+
+        LMPA
         STA PL
         ENDM
         MACRO HIGHS             ; the same for PTRS
@@ -322,8 +315,7 @@ H\1:    STA PH
 ; ============================================================
         PLACE $00               ; AND, page 0. A reset comes here too, for PC is 0 then
         STA EL+
-        LMP
-        LDA M+
+        LMPA
         AND ACL
         STA ACL
         LDA LCR
@@ -333,7 +325,6 @@ H\1:    STA PH
 COLDJ:  JMP COLD
         PLACE $01               ; AND, this page
         STA CL+
-        LMP
         ANDD CL
         PLACE $02
         PTR ANDZ,EL
@@ -354,11 +345,9 @@ COLDJ:  JMP COLD
 
         PLACE $04               ; TAD, "two's complement add": the commonest instruction of all
         STA EL+
-        LMP
         TADD EL
         PLACE $05
         STA CL+
-        LMP
         TADD CL
         PLACE $06
         PTR TADZ,EL
@@ -379,13 +368,11 @@ COLDJ:  JMP COLD
 
         PLACE $08               ; ISZ, "increment, and skip if zero"
         STA EL+
-        LMP
         ISZD ZE
         LOOSE $08
         ISZL ZE,EL
         PLACE $09
         STA CL+
-        LMP
         ISZD ZC
         LOOSE $09
         ISZL ZC,CL
@@ -423,8 +410,7 @@ ISZW:   LDA PCL
         LDA PCH
         STA XH
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         XOR PCL
         JNZ ISZW2
         LDA XL+
@@ -492,19 +478,17 @@ DCAZ1:  PLANT EL
 ;
 ;  CIF 10 (and 20, ...) puts the new field into IBB. The pointer of JMP and JMS is still read in the old field, IFB
 ; ============================================================
-        PLACE $15               ; JMP, this page. 12 steps
+        PLACE $15               ; JMP, this page. 11 steps
         STA PCL
         LDM JPH
-        LMP
-        LDA M+
+        LMPA
         DISP
 
         PLACE $24               ; EVJMP: the same with something in EV. The page's low byte is in PCL already
 EVJMP:  INC TURN
         JZ  EVJMP1
         LDA PCL+
-        LMP
-        LDA M+
+        LMPA
         DISP
         LOOSE $04
 EVJMP1: LDA PCL
@@ -529,8 +513,7 @@ EVJMP1: LDA PCL
 B\1:    LDA M+
         STA PCL
         INC \2
-        LMP
-        LDA M+
+        LMPA
         XOR IBB
         STA PCH
         STA CPH
@@ -538,8 +521,7 @@ B\1:    LDA M+
         LDA EV
         JNZ JMPEV
         LDA PCL+
-        LMP
-        LDA M+
+        LMPA
         DISP
         ENDM
         PLACE $16
@@ -556,8 +538,7 @@ JMPEV:  STC JPH,#>NOJUMP        ; (JMPI wrote over it)
         INC TURN
         JZ  JMPEV1
         LDA PCL+
-        LMP
-        LDA M+
+        LMPA
         DISP
         LOOSE
 JMPEV1: LDA PCL
@@ -592,8 +573,7 @@ JMPEV1: LDA PCL
         LDA #2                  ; and the program goes on after that word
         ADD PL
         STA PCL+
-        LMP
-        LDA M+
+        LMPA
         DISP JNC
         JMP NEXTC
         LOOSE
@@ -632,8 +612,7 @@ JMSEV1: LDA #2
         LDA #2
         ADD PL
         STA PCL+
-        LMP
-        LDA M+
+        LMPA
         DISP JNC
         JMP NEXTC
 
@@ -645,8 +624,7 @@ JMSEV1: LDA #2
 B\1:    LDA M+
         STA PL
         INC \2
-        LMP
-        LDA M+
+        LMPA
         XOR IBB
 T\1:    PLANT PL
         STA CPH                 ; (PCH is still the old one)
@@ -670,8 +648,7 @@ T\1:    PLANT PL
         LDA #2
         ADD PL
         STA PCL+
-        LMP
-        LDA M+
+        LMPA
         DISP JNC
         JMP NEXTC
         ENDM
@@ -706,8 +683,7 @@ NEXTC1: LDA PCH
         LDA PCH
         STA JPH
 NEXTC2: LDA PCL+
-        LMP
-        LDA M+
+        LMPA
         DISP
 
 ; ---- JMSG: JMS the careful way, to PL and PH. JMSV: the way back is in VL and VH already
@@ -786,8 +762,7 @@ GOTO:   LDA IFB
         LDA #>NOJUMP
         STA JPH
 GOTO1:  LDA PCL+
-        LMP
-        LDA M+
+        LMPA
         DISP
         LOOSE
 GOTO7:  LDA PL
@@ -817,8 +792,7 @@ RD7:    LDA PH
         LDA PL
         ADC #0
         STA XL+                 ; (and the carry is off)
-        LMP
-        LDA M+
+        LMPA
         STA VL                  ; w7 to w0
         LDA XH
         SHR A                   ; $70 + hhh, and the fourth h is the carry
@@ -831,8 +805,7 @@ RD7:    LDA PH
         SHR A                   ; the last h is the carry
         LDA YL
         LDM XH
-        LMP
-        LDA M+
+        LMPA
         JNC RD71
         SHR A                   ; the upper half. (The carry comes in at the top, and goes with the AND)
         SHR A
@@ -876,8 +849,7 @@ WR7:    LDA PH
         ADC #0
         STA YL
         LDM XH
-        LMP
-        LDA M+
+        LMPA
         STA TL                  ; the byte with two halves
         LDA XH                  ; its page is planted
         LML YL,#>SCR
@@ -1115,7 +1087,6 @@ F7M6:   LDA CNT
         ADD #$20
         JC  \1
         LDA PL+
-        LMP
         ENDM
         LOOSE
 F7AND:  WHERE7 AND7
@@ -2818,8 +2789,7 @@ SDWR1:  LDA WCNT
         ADD #$20
         JC  SDWR6
         LDA BL+
-        LMP
-        LDA M+
+        LMPA
         STA VL
         LDA BL+
         LMP

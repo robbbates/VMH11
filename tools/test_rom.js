@@ -193,7 +193,7 @@ const keep = card => new Map([...card.sectors].map(([n, d]) => [n, Uint8Array.fr
     if (c) for (let i = parseInt(c[1], 16); i <= parseInt(c[2] || c[1], 16); i++) codes.push(i);
   }
   const never = codes.filter(c => !ran.has(c)).map(c => c.toString(16)), odd = [...ran].filter(c => !codes.includes(c)).map(c => c.toString(16));
-  check(`all ${codes.length} codes run before "All good"`, codes.length === 224 && !never.length, never);
+  check(`all ${codes.length} codes run before "All good"`, codes.length === 228 && !never.length, never);
   check('and none that is not defined', !odd.length, odd);
 }
 

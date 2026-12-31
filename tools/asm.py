@@ -5,7 +5,7 @@
     python3 tools/asm.py banks/languages/b8script/b8script.asm --name banks/languages/b8script/b8script-checked --set CHECKED
 
 Writes .lst (listing with every byte), .bin (for the flash: 16,384 bytes, or 8,192 if that is enough) and .json (for the other
-tools). --name gives them another name than the source's. --set NAME makes NAME 1, for IF (below).
+tools). --pairs shows where LMPD or LMPA could stand: see there. --name gives them another name than the source's. --set NAME makes NAME 1, for IF (below).
 --size N lets the program be N bytes, to see how big something is that does not fit. No .bin
 is written for one that is too big. --pack looks much longer for where the LOOSE pieces
 go, and leaves fewer bytes unused before the places (see anneal). It takes some seconds.
@@ -26,7 +26,7 @@ The two forms of LDA, STA and XOR do not leave MAR in the same place. As a cell 
 and as a register it moves on to the cell after X. A line that says LDA X means the first of the
 two: MAR is on X afterwards. So the short form is taken only where nobody will ever see the
 difference. From the line on, every way that the program can go is followed, through labels and
-both ways at a jump, until MAR is set again. If some way uses MAR first (M+, STI, DISP, LMP ...),
+both ways at a jump, until MAR is set again. If some way uses MAR first (M+, STI, DISP, LMP, LMPA ...),
 or if it cannot be told where a way goes, the long form stays, and the listing says why:
 
     18 02   LDA TL              ; (a cell, not a register: STA M+ uses MAR)
@@ -175,6 +175,10 @@ One source can make several builds:
         ...
         ENDIF
 
+LMP and then DISP, DISP JNZ or DISP JNC is one instruction, LMPD, and LMP and then LDA M+ is LMPA: a byte less and a step less. This
+program never makes one out of the two by itself: a source shows what the machine does. But at the end it says how many such pairs there
+are that nothing jumps into the middle of, and with --pairs it says where.
+
 CALL X/Y calls X at its other entry point Y: the return address still goes in X's cells.
 
 TEXT stores characters in RAM from where MAR points, and leaves MAR after the last one:
@@ -267,11 +271,12 @@ CALL_SIZE = 6                       # bytes in a CALL
 CODES = {c.written: c for c in steps.codes()}       # every instruction in gal/steps.txt, by how it is written there
 
 
-def code_of(written, number=0):
+def code_of(written, number=None):
     """The code of an instruction, by the way gal/steps.txt writes it. number is the function, the
-    condition or the register, where the code has one in it."""
+    condition or the register, where the code has one in it.
+    Without it, it is the first code that is written that way."""
     c = CODES[written]
-    byte = c.first + number - (c.first & 7 if c.f == 'f' else 0)
+    byte = c.first if number is None else c.first + number - (c.first & 7 if c.f == 'f' else 0)
     assert c.first <= byte <= c.last, (written, number)
     return byte
 
@@ -531,8 +536,12 @@ class Assembler:
         see find_forms and near."""
         if op == 'CODE':
             return [self.byte(operand, final, op)]
-        if op in ('INM', 'LMP'):
+        if op in ('INM', 'LMP', 'LMPA'):
             return [code_of(op)]
+        if op == 'LMPD':                                    # LMPD (or LMPD JMP: see DISP), LMPD JNZ and LMPD JNC. There are no others
+            if operand not in ('', 'JMP', 'JNZ', 'JNC'):
+                raise SystemExit(f'LMPD {operand}: it is LMPD alone, LMPD JNZ or LMPD JNC')
+            return [code_of(f'LMPD {operand}' if operand in ('JNZ', 'JNC') else 'LMPD')]
         if not operand and op != 'DISP':
             raise SystemExit(f'{op}: ' + ('it needs an operand' if op in FUNCTION or op in CONDITION or op in AND_STORES else 'unknown instruction'))
         if op == 'CALL':                                    # CALL X  CALL X,Y  CALL X/Y  CALL X/Y,Z
@@ -955,7 +964,7 @@ class Assembler:
                 if where in self.why:
                     text = f'{text:47} ; ({self.why[where]})'
                 if ways_here:
-                    if small_op != 'DISP':
+                    if small_op not in ('DISP', 'LMPD'):
                         raise SystemExit(f'WAYS stands just before a DISP, not before {small_op} {small_operand}'.rstrip())
                     self.ways_of[len(self.flow)], ways_here = ways_here, []
                 if parts is not None:
@@ -1072,7 +1081,7 @@ class Assembler:
         without looking, or None, neither. '?' : it cannot be told what it does."""
         if op in ('PLACE', 'CODE', 'FILL'):
             return '?'
-        if op in ('STI', 'INM', 'DISP', 'LMP') or operand == 'M+' or operand.startswith('M+,'):
+        if op in ('STI', 'INM', 'DISP', 'LMP', 'LMPD', 'LMPA') or operand == 'M+' or operand.startswith('M+,'):
             return 'uses'
         if op in CONDITION or op == 'LMH' or op != 'LML' and (operand == 'A' or operand[:1] == '#'):
             return None
@@ -1150,10 +1159,10 @@ class Assembler:
             self.ways_of[i] = [name for g in given for name in (sorted(p for p in placed if p.startswith(g[:-1])) if g.endswith('*') else [g])]
         ways, into, lost = [], {}, set()                # lost: it cannot be told where these go
         for i, (_, op, operand) in enumerate(flow):
-            to = [] if op == 'RET' or op == 'JMP' or op == 'DISP' and not operand else [i + 1]
+            to = [] if op == 'RET' or op == 'JMP' or op in ('DISP', 'LMPD') and not operand else [i + 1]
             if op in CONDITION:
                 to.append(goes_to(operand.rstrip('= ')))
-            elif op == 'DISP':
+            elif op in ('DISP', 'LMPD'):
                 to += [goes_to(name) for name in self.ways_of[i]] if i in self.ways_of else places
             elif op == 'CALL':
                 routine, _, then = operand.partition(',')
@@ -1241,7 +1250,8 @@ class Assembler:
         """Is this line of the source a jump away, or a macro that ends with one?"""
         words = re.sub(r'^\w+:', '', strip_comment(line)).split(None, 1)
         if words and words[0] in self.macros:
-            return bool(self.macros[words[0]]) and self.ends_away(self.macros[words[0]][-1])
+            operand = words[1].strip() if len(words) > 1 else ''        # (it can matter: LMPD jumps away, and LMPD JNZ may not)
+            return bool(self.macros[words[0]]) and self.ends_away(self.macros[words[0]][-1].replace('\\1', operand))
         return self.jumped_away([(0, [0], strip_comment(line), '')]) if words else False
 
     def each(self, lines):
@@ -1590,7 +1600,7 @@ class Assembler:
         text = next((strip_comment(text) for _, code, text, kind in reversed(out) if code and kind not in ('pad', 'packed')), 'JMP')   # (not ORG's bytes)
         words = re.sub(r'^\w+:', '', text).replace('+ ', '', 1).split(None, 1)
         operand = words[1] if len(words) > 1 else ''
-        return words[0] in ('JMP', 'RET') or words[0] == 'DISP' and not operand or words[0] == 'CALL' and ',' in operand
+        return words[0] in ('JMP', 'RET') or words[0] in ('DISP', 'LMPD') and not operand or words[0] == 'CALL' and ',' in operand
 
     def settle(self):
         """Go through the program until no address moves. Only then is it held to the size of
@@ -1666,13 +1676,27 @@ class Assembler:
         return out
 
 
+    def two_in_one(self):
+        """Every LMP that could be an LMPD or an LMPA: (its address, what would stand there). Not one with a label between the two,
+        for something may jump there."""
+        at = {key: address for key, (address, _, _, _) in zip(self.owner, self.unsorted)}
+        entered, out = set(self.label_at.values()), []
+        for i, ((key, op, _), (_, then, operand)) in enumerate(zip(self.flow, self.flow[1:])):
+            if op == 'LMP' and i + 1 not in entered:
+                if then == 'DISP' and operand in ('', 'JMP', 'JNZ', 'JNC'):
+                    out.append((at[key], f'LMPD {operand}'.strip()))
+                elif (then, operand) == ('LDA', 'M+'):
+                    out.append((at[key], 'LMPA'))
+        return sorted(out)
+
+
 def one_try(job):
     """For smallest: a program put together with these dice. A program that does not fit gives its message."""
     source, flags, size, folder, dice = job
     try:
         result = Assembler(source, flags, size, folder, pack=True, dice=dice)
-        result.watch = result.chosen()
-        return {name: getattr(result, name) for name in ('rom', 'symbols', 'listing', 'unused', 'watch')}
+        result.watch, result.two = result.chosen(), result.two_in_one()
+        return {name: getattr(result, name) for name in ('rom', 'symbols', 'listing', 'unused', 'watch', 'two')}
     except SystemExit as e:
         return str(e)
 
@@ -1710,7 +1734,7 @@ if __name__ == '__main__':
         result = smallest(source, flags, size, os.path.dirname(path), tries)
     else:
         result = Assembler(source, flags, size, os.path.dirname(path), pack='--pack' in args)
-        result.watch = result.chosen()
+        result.watch, result.two = result.chosen(), result.two_in_one()
     base = args[args.index('--name') + 1] if '--name' in args else path[:-4]
     with open(base + '.lst', 'w') as f:
         for address, code, text, kind in result.listing:
@@ -1727,4 +1751,7 @@ if __name__ == '__main__':
             f.write(bytes(result.rom).ljust(PLACES_END if len(result.rom) <= PLACES_END else ROM_SIZE, b'\xFF'))
     json.dump(dict(rom=result.rom, symbols=result.symbols, listing=result.listing, watch=result.watch), open(base + '.json', 'w'))
     left = ROM_SIZE - len(result.rom) + result.unused
-    print(f'{base}: {ROM_SIZE - left} bytes, ' + (f'{left} free' if left >= 0 else f'{-left} more than the ROM holds'))
+    print(f'{base}: {ROM_SIZE - left} bytes, ' + (f'{left} free' if left >= 0 else f'{-left} more than the ROM holds')
+          + (f'. {len(result.two)} times LMP has a DISP or LDA M+ behind it that could be one with it: see --pairs' if result.two else ''))
+    if '--pairs' in args:
+        print('\n'.join(f'  ${address:04X}  {one}' for address, one in result.two))

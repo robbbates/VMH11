@@ -108,7 +108,7 @@ class Machine:
         self.net = {n: False for n in names.split()}
         for prefix, count in (('D', 8), ('A', 16), ('PC', 14), ('S', 6)):
             self.net.update({f'{prefix}{i}': False for i in range(count)})
-        self.net.update({n: True for n in ('ROM_OE', 'RD', 'WR', 'A_OE', 'NC')})
+        self.net.update({n: True for n in ('ROM_OE', 'RD', 'WR', 'A_OE', 'NC', 'IRQ')})     # (IRQ is the pin /IRQ: high, nobody asks. INTR is low)
         self.power_on()
 
     def power_on(self):

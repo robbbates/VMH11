@@ -141,20 +141,18 @@ ATWO    = $81           ; 5 cells
 ;  Macros
 ; ============================================================
 
-; ---- The next instruction, after one of one byte. 9 steps. docs/cpm.md follows it line by line
+; ---- The next instruction, after one of one byte. 8 steps. docs/cpm.md follows it line by line
         MACRO NEXT1
         INC PCL
-        LMP
-        DISP JNZ                ; the code there is the place its handler is at. Go there
+        LMPD JNZ                ; the code there is the place its handler is at. Go there
         JMP NEXTC
         ENDM
 
-; ---- The same after an instruction of \1 bytes, 2 to 4. 11 steps
+; ---- The same after an instruction of \1 bytes, 2 to 4. 10 steps
         MACRO NEXT
         LDA #\1
         ADDS PCL
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         ENDM
 
@@ -219,8 +217,7 @@ ATWO    = $81           ; 5 cells
 ; ---- Take a byte off the stack, to \1. It starts with SPL in A and MAR on SPH, and leaves them
 ;      so. \2 is the next line
         MACRO PULL
-        LMP
-        LDA M+
+        LMPA
         STA \1
         INC SPL
         JNZ \2
@@ -234,9 +231,9 @@ ATWO    = $81           ; 5 cells
         STA TL
         ENDM
 
-; ---- And then PC = that address: the high byte is fetched now. MAR = PC too, so only DISP
-;      is left to do. (Where it is written DISP JMP it is the same DISP, "always". But the assembler takes
-;      DISP alone for the end of a piece, and there the piece has more to it)
+; ---- And then PC = that address: the high byte is fetched now. Then MAR = PC too, and DISP, both by LMPD.
+;      TAKE JMP is the same: LMPD JMP is LMPD, "always". But the assembler takes LMPD alone for the end of a piece,
+;      and where JMP is written the piece has more to it
         MACRO TAKE              ; (a jump, not a call: before it comes JUMPED)
         ATCODE2
         LDA M+
@@ -244,7 +241,7 @@ ATWO    = $81           ; 5 cells
         LDA TL
         LANDED
         STA PCL+                ; (MAR is on PCH)
-        LMP
+        LMPD \1
         ENDM
 
 ; ---- The sign flag: A's top bit. In A is the answer, whose sign it is, unless POP AF found minus and zero at
@@ -281,7 +278,7 @@ ATWO    = $81           ; 5 cells
         LDA #$38
         STA TL
         JMP RSTGO
-; ---- LD r,r: one register to another. 4 steps, and the 9 of NEXT1
+; ---- LD r,r: one register to another. 4 steps, and the 8 of NEXT1
         MACRO MOV
         LDA \2
         STA \1
@@ -387,8 +384,8 @@ ATWO    = $81           ; 5 cells
         NEXT1
 ; ---- LD r,(HL): the byte at the address in H and L, to a register
         MACRO MOVFROM
-        ATPAIR LL
-        LDA M+
+        LDA LL+
+        LMPA
         STA \1
         NEXT1
         ENDM
@@ -476,13 +473,13 @@ ATWO    = $81           ; 5 cells
         LXI SPH,SPL
 ; ---- LD A,(BC), LD A,(DE), and the other way
         PLACE $0A               ; LD A,(BC)
-        ATPAIR CC
-        LDA M+
+        LDA CC+
+        LMPA
         STA AA
         NEXT1
         PLACE $1A               ; LD A,(DE)
-        ATPAIR EE
-        LDA M+
+        LDA EE+
+        LMPA
         STA AA
         NEXT1
         PLACE $02               ; LD (BC),A
@@ -501,14 +498,12 @@ ATWO    = $81           ; 5 cells
 ;      With the low byte in A, MAR is on the high byte: that is just what LMP wants
         PLACE $3A               ; LD A,(nn)
         LDA M+
-        LMP
-        LDA M+
+        LMPA
         STA AA
         NEXT 3
         PLACE $2A               ; LD HL,(nn)
         LDA M+
-        LMP
-        LDA M+
+        LMPA
         STA LL
         ATCODE1                 ; back to the address's low byte, and the same again
         LDA M+
@@ -863,43 +858,43 @@ EXAF2:  LDA AA
         WITH DOCP,AA
 ; with the byte at the address in H and L
         PLACE $86               ; ADD A,(HL)
-        ATPAIR LL
-        LDA M+
+        LDA LL+
+        LMPA
         DOADD
         NEXT1
         PLACE $8E               ; ADC A,(HL)
-        ATPAIR LL
-        LDA M+
+        LDA LL+
+        LMPA
         DOADC
         NEXT1
         PLACE $96               ; SUB (HL)
-        ATPAIR LL
-        LDA M+
+        LDA LL+
+        LMPA
         DOSUB
         NEXT1
         PLACE $9E               ; SBC A,(HL)
-        ATPAIR LL
-        LDA M+
+        LDA LL+
+        LMPA
         DOSBC
         NEXT1
         PLACE $A6               ; AND (HL)
-        ATPAIR LL
-        LDA M+
+        LDA LL+
+        LMPA
         DOAND
         NEXT1
         PLACE $AE               ; XOR (HL)
-        ATPAIR LL
-        LDA M+
+        LDA LL+
+        LMPA
         DOXOR
         NEXT1
         PLACE $B6               ; OR (HL)
-        ATPAIR LL
-        LDA M+
+        LDA LL+
+        LMPA
         DOOR
         NEXT1
         PLACE $BE               ; CP (HL)
-        ATPAIR LL
-        LDA M+
+        LDA LL+
+        LMPA
         DOCP
         NEXT1
 ; with the byte after the code. (The names are for half of IX: with that in A it is the same from there on)
@@ -1435,38 +1430,33 @@ DAA6:   STA AA
         LOWBYTE
 JTAKE:  JUMPED 3
         TAKE
-        DISP
         PLACE $C2               ; JP NZ,nn
         LOWBYTE
         LDA ZR
         JZ  JPNZ1
         JUMPED 3
-        TAKE
-        DISP JMP
+        TAKE JMP
 JPNZ1:  NEXT 3
         MACRO BACK              ; the test moved MAR: back to the byte after the code, and then TAKE
         JUMPED 3
         ATCODE1
         LOWBYTE
-        TAKE
+        TAKE JMP
         ENDM
         PLACE $CA               ; JP Z,nn
         LDA ZR
         JNZ JPZ1
         BACK
-        DISP JMP
 JPZ1:   NEXT 3
         PLACE $D2               ; JP NC,nn
         LDA CF
         JNZ JPNC1
         BACK
-        DISP JMP
 JPNC1:  NEXT 3
         PLACE $DA               ; JP C,nn
         LDA CF
         JZ  JPC1
         BACK
-        DISP JMP
 JPC1:   NEXT 3
         PLACE $E2               ; JP PO,nn
         LOWBYTE
@@ -1495,8 +1485,7 @@ JPM2:   NEXT 3
         LDA LL
         LANDED
         STA PCL+                ; (MAR is on PCH)
-        LMP
-        DISP
+        LMPD
 
 ; ---- JR and DJNZ: the byte after the code says how far, counted from the next instruction. 0 to $7F is on, and
 ;      $80 to $FF back. On: it is as if the instruction were that much longer. Back: adding $80 to $FF to PCL
@@ -1505,8 +1494,7 @@ JPM2:   NEXT 3
         ADD #2
         ADDS PCL
         LANDEDJ
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         ENDM
         MACRO JRBACK
@@ -1530,8 +1518,7 @@ JPM2:   NEXT 3
         ADD #2
 JR1:    ADDS PCL
         LANDEDJ
-        LMP
-        DISP JNC
+        LMPD JNC
         JMP NEXTC
         LOOSE
 JR2:    JRBACK
@@ -1599,7 +1586,6 @@ CALLT:  JUMPED 8
         SPDOWN CALL2
 CALL2:  PUSHPC 3
         TAKE
-        DISP
         PLACE $C4               ; CALL NZ,nn
         LOWBYTE
         LDA ZR
@@ -1648,8 +1634,8 @@ RETT:   JUMPED 3
         PULL PCL,RET1
 RET1:   PULL PCH,RET2
 RET2:   LANDEDR
-        ATCODE
-        DISP
+        LDA PCL+
+        LMPD
         PLACE $C0               ; RET NZ
         LDA ZR
         JZ  RNZ3
@@ -1658,8 +1644,8 @@ RET2:   LANDEDR
         PULL PCL,RNZ1
 RNZ1:   PULL PCH,RNZ2
 RNZ2:   LANDEDR
-        ATCODE
-        DISP JMP
+        LDA PCL+
+        LMPD JMP
 RNZ3:   NEXT1
         PLACE $C8               ; RET Z
         LDA ZR
@@ -1669,8 +1655,8 @@ RNZ3:   NEXT1
         PULL PCL,RZ1
 RZ1:    PULL PCH,RZ2
 RZ2:    LANDEDR
-        ATCODE
-        DISP JMP
+        LDA PCL+
+        LMPD JMP
 RZ3:    NEXT1
         PLACE $D0               ; RET NC
         LDA CF
@@ -1680,8 +1666,8 @@ RZ3:    NEXT1
         PULL PCL,RNC1
 RNC1:   PULL PCH,RNC2
 RNC2:   LANDEDR
-        ATCODE
-        DISP JMP
+        LDA PCL+
+        LMPD JMP
 RNC3:   NEXT1
         PLACE $D8               ; RET C
         LDA CF
@@ -1691,8 +1677,8 @@ RNC3:   NEXT1
         PULL PCL,RC1
 RC1:    PULL PCH,RC2
 RC2:    LANDEDR
-        ATCODE
-        DISP JMP
+        LDA PCL+
+        LMPD JMP
 RC3:    NEXT1
         PLACE $E0               ; RET PO
         CALL PV
@@ -1740,8 +1726,7 @@ RSTGO1: PUSHPC 1
         LDA TL
         LANDED
         STA PCL+
-        LMP
-        DISP
+        LMPD
 
 ; ============================================================
 ;  The stack
@@ -1807,8 +1792,8 @@ POPAF2: LDA TL
 
 ; ---- EX (SP),HL: H and L change places with the two bytes on top of the stack
         PLACE $E3               ; EX (SP),HL
-        ATPAIR SPL
-        LDA M+
+        LDA SPL+
+        LMPA
         STA TL                  ; what L will be
         ATPAIR SPL
         INM
@@ -1843,8 +1828,8 @@ PREVC:  DEC PCH
         LMH A
         DISP
         LOOSE
-GO:     ATCODE
-        DISP
+GO:     LDA PCL+
+        LMPD
 
 ; ---- The next instruction after one of two, three or four bytes, for the handlers that have no room for their own copy
         LOOSE
@@ -2085,50 +2070,50 @@ SHIFTED:STA ZR+
 ; a byte in memory. The one at H and L is fetched to VV here. DDCB, below, has its own in VV already, and comes in at the second
 ; label. Where the answer goes is in R_ROT
         LOOSE
-RLCHL:  ATPAIR LL
-        LDA M+
+RLCHL:  LDA LL+
+        LMPA
         STA VV
 RLCV:   DORLC VV
         RET ROT
         LOOSE
-RRCHL:  ATPAIR LL
-        LDA M+
+RRCHL:  LDA LL+
+        LMPA
         STA VV
 RRCV:   DORRC VV
         RET ROT
         LOOSE
-RLHL:   ATPAIR LL
-        LDA M+
+RLHL:   LDA LL+
+        LMPA
         STA VV
 RLV:    DORL VV
         RET ROT
         LOOSE
-RRHL:   ATPAIR LL
-        LDA M+
+RRHL:   LDA LL+
+        LMPA
         STA VV
 RRV:    DORR VV
         RET ROT
         LOOSE
-SLAHL:  ATPAIR LL
-        LDA M+
+SLAHL:  LDA LL+
+        LMPA
         STA VV
 SLAV:   DOSLA VV
         RET ROT
         LOOSE
-SRAHL:  ATPAIR LL
-        LDA M+
+SRAHL:  LDA LL+
+        LMPA
         STA VV
 SRAV:   DOSRA VV
         RET ROT
         LOOSE
-SLLHL:  ATPAIR LL
-        LDA M+
+SLLHL:  LDA LL+
+        LMPA
         STA VV
 SLLV:   DOSLL VV
         RET ROT
         LOOSE
-SRLHL:  ATPAIR LL
-        LDA M+
+SRLHL:  LDA LL+
+        LMPA
         STA VV
 SRLV:   DOSRL VV
         RET ROT
@@ -2431,8 +2416,8 @@ BITTED: STA ZR+
         RESR $7F,AA
         LOOSE
 RESHL:  STA TL
-        ATPAIR LL
-        LDA M+
+        LDA LL+
+        LMPA
         AND TL
         STA TL
         PLANT HH,LL
@@ -2660,8 +2645,7 @@ SBCHL2: STA ZR+
         MACRO LDRRNN
         ATCODE2
         LDA M+
-        LMP
-        LDA M+
+        LMPA
         STA \2
         ATCODE2
         LDA M+
@@ -2801,8 +2785,8 @@ LDAI:   STA AA
         NEXT 2
 ; ---- RRD and RLD: the low digit of A and the two digits at the address in H and L go round, to the right or to the left
         PLACE $ED,$67           ; RRD
-        ATPAIR LL
-        LDA M+
+        LDA LL+
+        LMPA
         STA TL                  ; the two digits
         AND #15
         STA WL                  ; the low one goes to A
@@ -2820,8 +2804,8 @@ LDAI:   STA AA
         AND #15                 ;   and the top one down
         JMP RRD1
         PLACE $ED,$6F           ; RLD
-        ATPAIR LL
-        LDA M+
+        LDA LL+
+        LMPA
         STA TL
         SHR A
         SHR A
@@ -2907,8 +2891,8 @@ INC1:   STA ZR+
 ;      N are off, and P/V is on unless BC is 0 now. The carry, S and Z stay
         MACRO MOVE              ; the byte itself
         PLANT DD,EE
-        ATPAIR LL
-        LDA M+
+        LDA LL+
+        LMPA
         ATPLANT EE
         STA M+
         ENDM
@@ -2993,8 +2977,8 @@ LDDR3:  DEC CC
 ; ---- CPI and CPD: A is compared with the byte that HL points to, HL moves on, and BC is one less. The flags are as
 ;      after CP, but P/V is on unless BC is 0 now, and the carry stays
         MACRO SEE
-        ATPAIR LL
-        LDA M+
+        LDA LL+
+        LMPA
         STA HX
         LDA AA+
         SUB M+
@@ -3124,8 +3108,7 @@ XYGET:  ATCODE2
         ATXYL
         ADD M+
         JC  XYGET2
-        LMP                     ; (MAR is on the high half)
-        LDA M+
+        LMPA                    ; (MAR is on the high half)
         RET XYGET
         LOOSE
 XYGET2: STA TL
@@ -3140,8 +3123,7 @@ XYGET5: LML TL
 XYGET3: ATXYL
         ADD M+
         JNC XYGET4
-        LMP
-        LDA M+
+        LMPA
         RET XYGET
         LOOSE
 XYGET4: STA TL
@@ -3554,8 +3536,7 @@ DECXY1: STA ZR+
         PLACE $DD,$2A           ; LD IX,(nn)
         ATCODE2
         LDA M+
-        LMP
-        LDA M+
+        LMPA
         STA (XP)
         ATCODE2
         LDA M+
@@ -3650,8 +3631,8 @@ POPXY2: LDA EL
         STA M+
         NEXT 2
         PLACE $DD,$E3           ; EX (SP),IX
-        ATPAIR SPL
-        LDA M+
+        LDA SPL+
+        LMPA
         STA EL                  ; what its low half will be
         ATPAIR SPL
         INM
@@ -3674,8 +3655,7 @@ POPXY2: LDA EL
         LDA M+
         LANDED
         STA PCL+
-        LMP
-        DISP
+        LMPD
         PLACE $DD,$F9           ; LD SP,IX
         ATXYL
         LDA M+

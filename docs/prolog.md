@@ -688,7 +688,7 @@ With the family of [step 4](#4-rules). `python3 tools/prolog_trace.py -f FILE.PL
 
 A routine cannot call itself on VMH11, for `CALL` keeps the way back in cells of the routine's own. So in the core `DO` and `BACK` have a small stack for that, and what waits for an inner term goes on the work stack: how loosely the outer one may bind, and what comes next.
 
-`anna` is a name. `W` is a variable: it gets a cell on the heap, and `W = that cell` goes on a list, for the answer. After the closing bracket the three words `grandparent/2`, `anna` and the cell of `W` become a term. Then the reader looks for an operator, finds the full stop, and gives the term back. **60,000 steps, 8 thousandths of a second.** 13,000 of them were for the new name `W`, most of those to find room for it.
+`anna` is a name. `W` is a variable: it gets a cell on the heap, and `W = that cell` goes on a list, for the answer. After the closing bracket the three words `grandparent/2`, `anna` and the cell of `W` become a term. Then the reader looks for an operator, finds the full stop, and gives the term back. **59,000 steps, 8 thousandths of a second.** 13,000 of them were for the new name `W`, most of those to find room for it.
 
 **3. The dialogue** is Prolog. This is the clause of the library that runs now, a little shortened:
 
@@ -702,35 +702,35 @@ $do(G, V) :- $cp(B), call(G), $cp(C), $show(V), $end(B, C).
 
 ```
  step   instruction              what it does
-64117   P_USER  grandparent/2    one clause, and no other: no choice point
-64428     FIRST 0                compares: slot 0 = anna
-64503     FIRST 1                slot 1 = the cell of W
-64578     NECK                   from here on it builds
-64602     AGAIN 0                argument 1 = anna
-64683     FIRST 2                argument 2 = Y, a new cell on the heap
-64815     CALL 3, parent/2       a frame: what comes after this, and slots 0 to 2
-64866   P_USER  parent/2         the first argument is anna. The first clause fits, and the second could:
+62272   P_USER  grandparent/2    one clause, and no other: no choice point
+62570     FIRST 0                compares: slot 0 = anna
+62642     FIRST 1                slot 1 = the cell of W
+62714     NECK                   from here on it builds
+62737     AGAIN 0                argument 1 = anna
+62817     FIRST 2                argument 2 = Y, a new cell on the heap
+62948     CALL 3, parent/2       a frame: what comes after this, and slots 0 to 2
+62996   P_USER  parent/2         the first argument is anna. The first clause fits, and the second could:
                                  A CHOICE POINT, which says: next is the second
-66262     CONST anna             compares: the same
-66367     CONST bert             the argument is open: Y = bert. It is older than the choice point: so on the trail with it
-66657     PROCEED                done: the slots come back from the frame
-66906     AGAIN 2                argument 1 = Y: bert
-66987     AGAIN 1                argument 2 = W
-67068     EXEC parent/2          the last goal: no frame
-67109   P_USER  parent/2         the first argument is bert. The first two clauses are skipped, the third fits, and the fourth
+64375     CONST anna             compares: the same
+64475     CONST bert             the argument is open: Y = bert. It is older than the choice point: so on the trail with it
+64759     PROCEED                done: the slots come back from the frame
+64994     AGAIN 2                argument 1 = Y: bert
+65074     AGAIN 1                argument 2 = W
+65154     EXEC parent/2          the last goal: no frame
+65193   P_USER  parent/2         the first argument is bert. The first two clauses are skipped, the third fits, and the fourth
                                  does not: no choice point
-67687     CONST bert             the same
-67792     CONST dora             W = dora. On the trail
-68082     PROCEED                done: back to $do
+65734     CONST bert             the same
+65834     CONST dora             W = dora. On the trail
+66118     PROCEED                done: back to $do
 ```
 
-**3,965 steps for the whole question: half a thousandth of a second.**
+**3,846 steps for the whole question: half a thousandth of a second.**
 
-**5. The answer.** `$cp` finds another choice point than before, so there may be more. `$show` writes the name `W`, ` = `, and the value: in Prolog, for a term can be anything, with operators and brackets. That takes longest of all, 70,000 steps. Then `$end` waits for a key.
+**5. The answer.** `$cp` finds another choice point than before, so there may be more. `$show` writes the name `W`, ` = `, and the value: in Prolog, for a term can be anything, with operators and brackets. That takes longest of all, 68,000 steps. Then `$end` waits for a key.
 
-**6. `;`** makes `$end` fail. That goes back to the newest choice point: `parent(anna, Y)`. `dora` and `bert` go out of their cells, the heap and the stack are as they were at step 64866, and it goes on with the clause `parent(anna, carl)`. It is the last that can fit, so the choice point is taken off first. `carl` leads to `eva`, and now `$cp` says that nothing is left: a full stop, and no waiting.
+**6. `;`** makes `$end` fail. That goes back to the newest choice point: `parent(anna, Y)`. `dora` and `bert` go out of their cells, the heap and the stack are as they were at step 62996, and it goes on with the clause `parent(anna, carl)`. It is the last that can fit, so the choice point is taken off first. `carl` leads to `eva`, and now `$cp` says that nothing is left: a full stop, and no waiting.
 
-From Enter to the answer: 139,000 steps, 0.02 seconds.
+From Enter to the answer: 135,000 steps, 0.02 seconds.
 
 ## The collector
 
@@ -785,19 +785,19 @@ Each is explained again in the source where it is used.
 
 | | Seconds |
 |---|---|
-| Power-on to the prompt | 9.3 |
-| `X = f(1).`, from Enter to the next prompt | 0.08 |
-| A loop that counts down from 1,000 | 0.42 |
-| `fib(15, F)` with cuts: 1,973 calls | 1.6 |
+| Power-on to the prompt | 9.5 |
+| `X = f(1).`, from Enter to the next prompt | 0.09 |
+| A loop that counts down from 1,000 | 0.35 |
+| `fib(15, F)` with cuts: 1,973 calls | 1.5 |
 | `FAMILY`: `grandparent(anna, Who)` | 0.02 |
-| `ZEBRA`: who owns it? | 0.34 |
-| `QUEENS`: eight of them, the first way | 1.6 |
+| `ZEBRA`: who owns it? | 0.33 |
+| `QUEENS`: eight of them, the first way | 1.5 |
 | `LETTERS`: SEND + MORE = MONEY | 2.9 |
-| `KNIGHT`: 25 squares, and drawn | 3.7 |
-| `NUMBERS`: the primes up to 100 | 0.54 |
+| `KNIGHT`: 25 squares, and drawn | 3.6 |
+| `NUMBERS`: the primes up to 100 | 0.53 |
 | Reading a program of 760 letters from the card | 0.63 |
 
-**The usual measure** is reversing a list of 30 with `append`, 496 calls: **4,300 LIPS**, logical inferences per second. For comparison, as others have reported it: micro-PROLOG on a Z80 some 120, C-Prolog on a VAX some 2,000, and the compiler on the big DEC-10 some 9,000. (As reported by others, and not measured here.)
+**The usual measure** is reversing a list of 30 with `append`, 496 calls: **4,350 LIPS**, logical inferences per second. For comparison, as others have reported it: micro-PROLOG on a Z80 some 120, C-Prolog on a VAX some 2,000, and the compiler on the big DEC-10 some 9,000. (As reported by others, and not measured here.)
 
 A loop of 100,000 rounds runs through: 45 seconds, and memory stays as it was.
 

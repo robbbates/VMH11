@@ -34,7 +34,7 @@ The CRC is worked out bit by bit, some 200 steps for a byte. A byte takes 640 to
 
 ## Sizes
 
-2,990 bytes of 16,384.
+2,998 bytes of 16,384.
 
 | | Bytes |
 |---|---|

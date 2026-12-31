@@ -27,6 +27,9 @@ import places
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
 
+LMPD = {0x55: 5, 0x56: 3, 0x57: 0}      # LMPD JNC, LMPD JNZ and LMPD: the code, and the number of its condition
+
+
 class Machine:
     def __init__(self, rom='lisp'):
         self.rom = open(places.rom(rom + '.bin'), 'rb').read().ljust(16384, b'\xff')
@@ -107,6 +110,23 @@ class Machine:
     def cell(self, number):
         self.mar = 0xFE00 | number
 
+    def disp(self, c):
+        """The byte at MAR is both halves of a jump: its low five bits the page, and all of it the low half."""
+        byte = self.read(self.mar)
+        if self.holds(c):
+            self.pc = (byte & 31) << 8 | byte
+        self.on()
+        self.steps += 1
+
+    def goes(self):
+        """If the next instruction is a DISP or an LMPD, and it will jump: the address of the byte that it jumps by. If not, None."""
+        op = self.rom[self.pc]
+        if op >> 3 == 8 and self.holds(op & 7):
+            return self.mar
+        if op in LMPD and self.holds(LMPD[op]):
+            return self.ram[self.mar] << 8 | self.a
+        return None
+
     def step(self):
         """One instruction of the real machine. The codes are those of docs/cheat-sheet.md, in its order."""
         op = self.fetch()
@@ -173,11 +193,7 @@ class Machine:
             if self.holds(f):
                 self.pc = to
         elif group == 8:                                    # DISP
-            byte = self.read(self.mar)
-            if self.holds(f):
-                self.pc = (byte & 31) << 8 | byte
-            self.on()
-            self.steps += 1
+            self.disp(f)
         elif group == 9:                                    # LML x, and LML x,#p
             if f & 3 == 3:
                 self.cell(self.fetch())
@@ -194,10 +210,17 @@ class Machine:
             self.high(self.read(self.mar))
         elif op == 0x53:                                    # LDM cell
             self.cell(self.fetch())
-        elif op == 0x54:                                    # LMP
+        elif op in (0x54, 0x55, 0x56, 0x57, 0x5C):          # LMP. And LMPD JNC, LMPD JNZ, LMPD and LMPA, which run on
             self.high(self.read(self.mar))
             self.low(self.a)
             self.steps += 1
+            if op == 0x5C:                                  # into LDA M+
+                self.a = self.read(self.mar)
+                self.on()
+                self.steps += 1
+            elif op != 0x54:                                # into DISP
+                self.disp(LMPD[op])
+                self.steps += 1
         elif op == 0x58:                                    # STA M+
             self.write(self.mar, self.a)
             self.on()
@@ -347,8 +370,8 @@ def main():
             m.keys += lines[typed]
             typed += 1
             tracing = not args.quiet and typed >= args.first
-        if tracing and m.rom[m.pc] >> 3 == 8 and m.holds(m.rom[m.pc] & 7):      # DISP, and it will jump: MAR is on an instruction of the core
-            ip = m.mar
+        ip = m.goes() if tracing else None          # DISP, and it will jump: this is where an instruction of the core is
+        if ip is not None:
             code = m.ram[ip]
             if not s['CORE'] <= ip < s['BACKS']:
                 deep = m.reg('SPL') - s['STACK']

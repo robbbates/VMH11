@@ -170,6 +170,10 @@ def seq(steps):
             terms.append((whole(fetch) + literals(D, p), 'code: ' + few([c[0].written for i, c in enumerate(all_codes) if c and i & p[0] == p[1]])))
         if fetch.number >> b & 1 and not block.number >> b & 1:
             terms.append((whole(block) + [f'/D{i}' for i in range(7, -1, -1)], "block: the byte was 0, so it is done"))
+        low, irq = steps['disp_low'].number, steps['disp_irq'].number
+        if (low ^ irq) >> b & 1:                    # the one bit in which the two differ. (check() sees to it that it is one, and on in disp_irq)
+            for line in ('IRQ', 'INTR'):
+                terms.append((whole(steps['disp_page']) + ['F0', line], f'disp_irq: F0 is on, and {line} asks. So do not go'))
         out.append((f'S{b}.R', terms))
     want = [None] * 64
     for n, s in at.items():
@@ -224,9 +228,11 @@ CLKD     INTR     /RST     D7       D6       D5       D4       D3       D2      
 ;   code: ...   this step is FETCH, and the instruction is on the bus. Its first step is next
 ; P5 is not of the sequencer's. It is the sixth bit of a jump's page, remembered for one step for PCH, which
 ; has no pin to take D5 in by.
-; INTR is the UART's interrupt line, and /IRQ the expansion header's. Nothing looks at them yet. The tracks are there so that a DISP can,
-; one day. They come here and not to CTL, for they change at any moment. A register looks once, at the clock's edge, and if the two steps that could
-; follow differ in one bit, then whatever it caught is one of the two.
+; INTR is the UART's interrupt line, and /IRQ the expansion header's. A DISP JNZ or DISP JNC (F0 is on) looks at both as it goes from its first
+; step to its second. If one of them asks, the step that follows is disp_irq and not disp_low, and PC stays. Nobody asks today:
+; every ROM leaves the UART's interrupts off, and a resistor holds /IRQ high. It is there for a timer on a card.
+; They come here and not to CTL, for they change at any moment. A register looks once, at the clock's edge. The two steps that can
+; follow differ in one bit, so whatever it caught is one of the two.
 ; F0-F2 are the function for the ALU, or the condition of a jump. They are taken at a FETCH too.
 ; They are mostly the last three bits of the code. For a register's instruction they are what
 ; gal/steps.txt says.
@@ -241,7 +247,7 @@ def files():
     s = SEQ_HEAD + '\n'.join(equation(n, t) for n, t in seq(steps))
     s += '\n; Reset clears all ten: that is step 0, RESET, where the ROM is silent and PC is cleared. /RST may end at any moment, even\n'
     s += '; just as the clock rises. The step after it, WAKE, differs in one bit only. So this chip is\n; in one or in the other, whatever it caught of that edge, and the ROM first talks at the FETCH that follows.\n\nAR = RST\n'
-    s += '\nDESCRIPTION\n   1  CLKD     the clock, from CTL\n   2  INTR     from the UART. Not used\n   3  /RST     from the reset chip\n   4  D7       D7-D0: the bus, for the instruction, and for the 0 that ends a block\n  13  /IRQ     from the expansion header. Not used\n  14  F0       F0-F2 to the ALU\n  16  S5       S0-S5 to CTL. Some go on: see docs/wiring.md\n'
+    s += '\nDESCRIPTION\n   1  CLKD     the clock, from CTL\n   2  INTR     from the UART: high when it asks\n   3  /RST     from the reset chip\n   4  D7       D7-D0: the bus, for the instruction, and for the 0 that ends a block\n  13  /IRQ     from the expansion header: low when a card asks\n  14  F0       F0-F2 to the ALU\n  16  S5       S0-S5 to CTL. Some go on: see docs/wiring.md\n'
     return {'CTL': c, 'SEQ': s}
 
 
@@ -260,6 +266,9 @@ def check():
             assert bit(n, OPS) == ((n.startswith('cell_')) == OPS_IS), n
         assert not {'MARL_LD', 'MAR_CNT'} <= s.lines or n == 'FETCH', n
         assert len(s.lines & {'ROM_OE', 'RD', 'A_OE'}) == (n not in ('RESET', 'WAKE')), n
+    low, irq = steps['disp_low'].number, steps['disp_irq'].number
+    assert low & irq == low and bin(low ^ irq).count('1') == 1, 'disp_irq has to be disp_low with one bit more'
+    assert steps['disp_page'].then == 'disp_low' and steps['disp_irq'].lines == {'RD'}
     for c in codes():
         if c.step == 'block':
             continue
@@ -289,7 +298,7 @@ def flickers():
     n = {name: s.number for name, s in steps_.items()}
     products = [(sum(1 << S.index(x.strip('/')) for x in t), sum(1 << S.index(x) for x in t if x[0] != '/')) for t, _ in dict(ctl(steps_))['RD']]
     on = [any(x & care == value for care, value in products) for x in range(64)]
-    ways = {(n[a], n[s.then]) for a, s in steps_.items() if s.then in n and a not in ('RESET', 'WAKE')} | {(n['FETCH'], n[c.step]) for c in codes()}
+    ways = {(n[a], n[s.then]) for a, s in steps_.items() if s.then in n and a not in ('RESET', 'WAKE')} | {(n['FETCH'], n[c.step]) for c in codes()} | {(n['disp_page'], n['disp_irq'])}
 
     def between(a, b):
         """a, and every mixture on the way to b."""
@@ -315,10 +324,11 @@ def header():
     steps_ = table()
     c = '/* Made by tools/steps.py from gal/steps.txt, for tools/model.c. */\n'
     c += 'enum { ' + ', '.join(f'IS_{n} = {1 << i}' for i, n in enumerate(LINES + ['PC_LD_IF', 'F_ZERO', 'UNTIL_0', 'SHORT', 'COUNTS', 'LOWER_8K'])) + ' };\n'
-    c += f'enum {{ FETCH = {steps_["FETCH"].number} }};\n'
+    c += '/* (disp_page and disp_low are for the test benches: an interpreter goes to its next instruction in them, by DISP or by LMPD) */\n'
+    c += 'enum { ' + ', '.join(f'{n.upper()} = {steps_[n].number}' for n in ('FETCH', 'disp_page', 'disp_low')) + ' };\n'
     c += '/* DO(number, lines, the step after it). SHORT and COUNTS are the two bits of the number that have a second job */\n#define ALL_STEPS'
     for s in steps_.values():
-        if s.then == 'code' or s.name in ('RESET', 'WAKE'):
+        if s.then == 'code' or s.name in ('RESET', 'WAKE', 'disp_irq'):       # (nobody pulls /IRQ in the model, so it never gets to disp_irq)
             continue
         lines = ['PC_LD_IF' if l == 'PC_LD?' else l for l in s.lines] + ['F_ZERO'] * (s.f == 'F=0') + ['UNTIL_0'] * (s.then == 'block/FETCH')
         lines += ['SHORT'] * (s.name == 'jump_short') + ['COUNTS'] * s.name.startswith('cell_') + ['LOWER_8K'] * (s.name == 'disp_page')

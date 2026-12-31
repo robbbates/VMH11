@@ -204,8 +204,7 @@ SV2A:   LMP
         STI #<FLAGS
         STI #>FLAGS
 SV3:    LDA XL+
-SV3A:   LMP
-        LDA M+
+SV3A:   LMPA
         JNZ SV6
 SV4:    INC XL
         JNZ SV3A
@@ -553,8 +552,7 @@ PI5:    INC COUNT
         JNZ PI4
 ; ---- W = W + 10 a(i): a is taken as E, and E times 2 and times 8 go in
         LDA XL+
-        LMP
-        LDA M+
+        LMPA
         STA CH
         LDA XL+
         LMP
