@@ -41,14 +41,14 @@ UCSD p-System's volumes.
     python3 tools/card.py take CARD.IMG OS8-0: DISK     and off it. del CARD.IMG OS8-0: clears the drive.
                                                     tools/os8.py and docs/pdp8.md
 
-An image is the card's sectors from the first one on, up to the last that holds something. It is some 800 MB long, and nearly
+An image is the card's sectors from the first one on, up to the last that holds something. It is some 832 MB long, and nearly
 all of that is zeros. So give it a name that ends in .gz or .xz, CARD.IMG.gz, and it is packed: all of these commands take one,
 and so do Raspberry Pi Imager and balenaEtcher, which put it on a real card. A plain one takes no room for its zeros either, where
-the PC's disk can leave them out. Reading the card's first 800 MB back gives an image to take apart.
+the PC's disk can leave them out. Reading the card's first 832 MB back gives an image to take apart.
 `make` always writes the whole directories, zeros and all, so that nothing an old card had there is left to be taken for files.
 docs/sd-card.md has the layout. In short:
 
-    A folder for each kind of file: B8S, BAS, LSP, FTH, PL, Z, CH8, PTP, A1 and TXT, which has all that go in no other.
+    A folder for each kind of file: B8S, BAS, LSP, FTH, PL, Z, CH8, PTP, A1, P and TXT, which has all that go in no other.
     banks/shared/folders.asm has their numbers. Folder f starts at sector 65,536 f, and there
     sector 0 to 15          is its directory. Each sector has 16 entries of 16 bytes in its first
                             half. Entry 0 of sector 0 is not a file: it starts with the mark, "B1"
@@ -129,7 +129,7 @@ PLAIN = set(range(7, 14)) | {27} | set(range(32, 256))      # what a text is mad
 # ---- The folders of our own files: a name, and the high byte of the sector where it starts. The ROMs have them from the same file
 FOLDERS = {name: int(number, 16) for name, number in
            re.findall(r'^F_(\w+)\s*=\s*\$(\w\w)', open(os.path.join(HERE, '..', 'banks', 'shared', 'folders.asm')).read(), re.M)}
-ALSO = {'FS': 'FTH', 'FB': 'FTH', '4TH': 'FTH', 'SAV': 'Z'}    # endings that go in a folder of another name
+ALSO = {'FS': 'FTH', 'FB': 'FTH', '4TH': 'FTH', 'SAV': 'Z', 'ROM': 'P'}    # endings that go in a folder of another name
 
 
 def folder_of(name):

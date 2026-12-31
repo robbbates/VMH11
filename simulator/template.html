@@ -70,8 +70,8 @@ body.kim.front #front{display:grid;place-items:center;padding-top:40px}
 #views{display:none;position:absolute;z-index:3;top:3px;right:6px;gap:6px;cursor:default}body.kim #views{display:flex}
 #views button{min-height:32px;background:#141a2e;color:#eef1fb;border-color:#59658f}#views button.new{border-color:#ff9158;color:#ff9158}
 body.kim.front #screen{visibility:hidden}
-/* The half blocks lie over the text, on a canvas of their own: see blocks() */
-#screen{position:relative}#blocks{position:absolute;left:0;top:0;pointer-events:none}
+/* The half blocks lie under the text, on a canvas of their own: see drawBlocks() */
+#screen{position:relative;isolation:isolate}#blocks{position:absolute;left:0;top:0;z-index:-1;pointer-events:none}
 </style>
 <div id="desk">
   <div class="side" id="left"></div>
@@ -177,7 +177,7 @@ body.over #banks table{max-width:420px}body.touch #banks td,body.touch #banks td
   </div>
   <div class="more line">
     <button class="sw" id="cardin" role="switch" aria-checked="true" aria-label="The SD card is in its slot"><i></i>Card</button>
-    <select id="cardwhere" aria-label="Which part of the card the list and the buttons are for"><optgroup label="Our own folders"><option value="B8S">B8Script's folder</option><option value="BAS">BASIC's folder</option><option value="LSP">Lisp's folder</option><option value="FTH">Forth's folder</option><option value="PL">Prolog's folder</option><option value="Z">Zork's folder: stories, saved games</option><option value="CH8">CHIP-8's folder</option><option value="PTP">The KIM-1's folder: paper tapes</option><option value="A1">The Apple 1's folder</option><option value="TXT">Texts, and all others</option></optgroup><optgroup label="CP/M's drives"><option value="d0">Drive A:</option><option value="d1">Drive B:</option><option value="d2">Drive C:</option><option value="d3">Drive D:</option><option value="d4">Drive E:</option><option value="d5">Drive F:</option><option value="d6">Drive G:</option><option value="d7">Drive H:</option><option value="d8">Drive I:</option><option value="d9">Drive J:</option><option value="d10">Drive K:</option><option value="d11">Drive L:</option><option value="d12">Drive M:</option><option value="d13">Drive N:</option><option value="d14">Drive O:</option><option value="d15">Drive P:</option></optgroup><optgroup label="Other machines' disks"><option value="4">Pascal's unit 4: the system</option><option value="5">Unit 5: utilities</option><option value="9">Unit 9: your own work</option><option value="10">Unit 10: example programs</option><option value="11">Unit 11</option><option value="12">Unit 12</option><option value="f0">FLEX's drive 0: the system</option><option value="f1">FLEX's drive 1</option><option value="f2">FLEX's drive 2</option><option value="f3">FLEX's drive 3</option><option value="r0">The PDP-11's drive 0: it starts from this</option><option value="r1">The PDP-11's drive 1</option><option value="r2">The PDP-11's drive 2</option><option value="r3">The PDP-11's drive 3</option><option value="e0">The PDP-8's drive 0: OS/8</option><option value="e1">The PDP-8's drive 1</option></optgroup><option value="all">The whole card</option></select>
+    <select id="cardwhere" aria-label="Which part of the card the list and the buttons are for"><optgroup label="Our own folders"><option value="B8S">B8Script's folder</option><option value="BAS">BASIC's folder</option><option value="LSP">Lisp's folder</option><option value="FTH">Forth's folder</option><option value="PL">Prolog's folder</option><option value="Z">Zork's folder: stories, saved games</option><option value="CH8">CHIP-8's folder</option><option value="PTP">The KIM-1's folder: paper tapes</option><option value="A1">The Apple 1's folder</option><option value="P">The ZX81's folder</option><option value="TXT">Texts, and all others</option></optgroup><optgroup label="CP/M's drives"><option value="d0">Drive A:</option><option value="d1">Drive B:</option><option value="d2">Drive C:</option><option value="d3">Drive D:</option><option value="d4">Drive E:</option><option value="d5">Drive F:</option><option value="d6">Drive G:</option><option value="d7">Drive H:</option><option value="d8">Drive I:</option><option value="d9">Drive J:</option><option value="d10">Drive K:</option><option value="d11">Drive L:</option><option value="d12">Drive M:</option><option value="d13">Drive N:</option><option value="d14">Drive O:</option><option value="d15">Drive P:</option></optgroup><optgroup label="Other machines' disks"><option value="4">Pascal's unit 4: the system</option><option value="5">Unit 5: utilities</option><option value="9">Unit 9: your own work</option><option value="10">Unit 10: example programs</option><option value="11">Unit 11</option><option value="12">Unit 12</option><option value="f0">FLEX's drive 0: the system</option><option value="f1">FLEX's drive 1</option><option value="f2">FLEX's drive 2</option><option value="f3">FLEX's drive 3</option><option value="r0">The PDP-11's drive 0: it starts from this</option><option value="r1">The PDP-11's drive 1</option><option value="r2">The PDP-11's drive 2</option><option value="r3">The PDP-11's drive 3</option><option value="e0">The PDP-8's drive 0: OS/8</option><option value="e1">The PDP-8's drive 1</option></optgroup><option value="all">The whole card</option></select>
     <select id="cardfiles" aria-label="The files on that part of the card"></select>
     <button id="cardadd" title="A file from this computer or phone goes on that part of the card">Add a file</button><button id="cardget" title="The file that is picked in the list, as a file here">Save the file</button><button id="carddel">Delete it</button>
     <button id="cardfmt" title="That part of the card as it was at the start: each of our folders with the programs, stories and games of the page, drives A: to D: with CP/M, its programs and what else came on them, the other drives empty, Pascal's units 4, 5 and 10 with what came on them, FLEX's drive 0 with FLEX, its others empty disks, the PDP-11's drives as they are in your folder, or empty, and the PDP-8's drive 0 with OS/8">Format</button><button id="cardopen" title="An image in place of that part of the card">Open an image</button><button id="cardsave" title="That part of the card as one file">Save the image</button>
@@ -216,7 +216,7 @@ const term = {
     this.dirty = new Array(ROWS).fill(true);
     this.r = this.c = this.top = 0; this.bottom = ROWS - 1;
     this.look = BASE; this.saved = [0, 0, BASE];
-    this.show = true; this.wrapOn = true; this.wrap = false; this.state = 0; this.args = ''; this.all256 = false;
+    this.show = true; this.wrapOn = true; this.wrap = false; this.state = 0; this.args = ''; this.all256 = false; this.tells = false;
   },
   blank() { return Array.from({ length: COLS }, () => [32, BASE]); },
   touchAll() { this.dirty.fill(true); },
@@ -257,7 +257,7 @@ const term = {
     this.look = l;
   },
   csi(end) {
-    const priv = this.args[0] === '?', p = this.args.replace('?', '').split(';').map(x => parseInt(x, 10) || 0);
+    const priv = this.args[0] === '?', p = this.args.replace(/^[?=]/, '').split(';').map(x => parseInt(x, 10) || 0);
     const n = p[0] || 1, row = this.rows[this.r];
     switch (end) {
       case 'H': case 'f': this.go(n - 1, (p[1] || 1) - 1); break;
@@ -289,7 +289,9 @@ const term = {
         break;
       }
       case 's': this.saved = [this.r, this.c, this.look]; break;
-      case 'u': this.go(this.saved[0], this.saved[1]); this.look = this.saved[2]; break;
+      case 'u':
+        if (this.args[0] === '=') { this.tells = !!(p[0] & 2); break; }        // the machine wants to be told when a key is let go: see letGo
+        this.go(this.saved[0], this.saved[1]); this.look = this.saved[2]; break;
       case 'n':
         if (p[0] === 6) this.reply(`\x1b[${this.r + 1};${this.c + 1}R`);
         else if (p[0] === 5) this.reply('\x1b[0n');
@@ -335,10 +337,11 @@ const term = {
   },
 };
 const lines = Array.from({ length: ROWS }, () => $('screen').appendChild(document.createElement('div')));
-// Three of the PC's 256 characters are drawn: the upper half block, the lower one, and the whole block. (Of the others only those are
+// Six of the PC's 256 characters are drawn: the upper half block, the lower one, the whole block, the left half, and two greys. (Of the others only those are
 // right that a browser has at the same place.) No font's own would do, for with those a hair of the background shows between two of them.
 // So they are rectangles on a canvas, and each begins on the very pixel where the one beside it ends
-const BLOCKS = { 0xDF: [0, 1], 0xDC: [1, 2], 0xDB: [0, 2] }, blocks = $('screen').appendChild(document.createElement('canvas'));      // from which half to which
+const BLOCKS = { 0xDF: [0, 1], 0xDC: [1, 2], 0xDB: [0, 2], 0xDD: [0, 2, 0.5], 0xB0: [0, 2, 1, 0.3], 0xB1: [0, 2, 1, 0.55] };     // from which half to which, how much of the width, and how bright
+const blocks = $('screen').appendChild(document.createElement('canvas'));
 blocks.id = 'blocks';
 let cellW = 0, cellH = 0;                       // a character's size, in pixels of the screen, and not whole numbers
 function sizeBlocks() {
@@ -353,10 +356,15 @@ function drawBlocks(r) {
   g.clearRect(0, half(2 * r), blocks.width, half(2 * r + 2) - half(2 * r));
   if (!term.all256) return;
   term.rows[r].forEach(([ch, look], c) => {
-    const part = BLOCKS[ch]; if (!part) return;
-    const x = Math.round(c * cellW), y = half(2 * r + part[0]);
-    g.fillStyle = look.fg < 0 ? '#dfe6f2' : PALETTE[look.fg];
-    g.fillRect(x, y, Math.round((c + 1) * cellW) - x, half(2 * r + part[1]) - y);
+    const part = BLOCKS[ch]; if (!part && !look.rev) return;
+    const ink = look.fg < 0 ? '#dfe6f2' : PALETTE[look.fg], paper = look.bg < 0 ? '#05070d' : PALETTE[look.bg];
+    const x = Math.round(c * cellW), whole = Math.round((c + 1) * cellW) - x;
+    if (look.rev) { g.fillStyle = ink; g.fillRect(x, half(2 * r), whole, half(2 * r + 2) - half(2 * r)); }      // (what is in reverse is drawn here too, or a hair would show between it and a block)
+    if (!part) return;
+    const y = half(2 * r + part[0]);
+    g.fillStyle = look.rev ? paper : ink; g.globalAlpha = part[3] || 1;
+    g.fillRect(x, y, Math.round((c + (part[2] || 1)) * cellW) - x, half(2 * r + part[1]) - y);
+    g.globalAlpha = 1;
   });
 }
 const linked = text => text.split(/(https?:\/\/[\w.\/~-]*[\w\/])/).map((part, i) => {       // a web address that the machine writes can be clicked
@@ -379,7 +387,7 @@ function draw() {                               // only the rows that changed
       else {
         let fg = look.fg < 0 ? '' : PALETTE[look.fg + (look.bold && look.fg < 8 ? 8 : 0)], bg = look.bg < 0 ? '' : PALETTE[look.bg];
         if (look.rev) [fg, bg] = [bg || '#05070d', fg || '#dfe6f2'];
-        s.style.color = fg; s.style.background = bg;
+        s.style.color = fg; if (!(look.rev && term.all256)) s.style.background = bg;
         if (look.bold) s.style.fontWeight = 700;
       }
       parts.push(s);
@@ -466,8 +474,8 @@ function tick(now) {
 
 const TOGGLES = [['sw2', 1], ['sw3', 2], ['sw4', 4], ['sw5', 8], ['sw6', 16]];
 // Which of the panel's keys mean something to each ROM, and which ROMs send their program back. A ROM of the person's own has them all
-const KEYS = { b8s: [7, 3, 12, 16, 14], basic: [7, 3, 12, 14], lisp: [3], prolog: [3], forth: [3], cpm: [3], apple: [3], kim: [], zork: [], files: [], bench: [], pascal: [], flex: [3], unix: [3], os8: [3], test: [], free: [], edit: [], chip8: [], reversi: [], chess: [] };
-const FOLDER_OF = { basic: 'BAS', lisp: 'LSP', forth: 'FTH', prolog: 'PL', zork: 'Z', chip8: 'CH8', kim: 'PTP', apple: 'A1', files: 'TXT', edit: 'TXT' };       // the card's folder for each ROM
+const KEYS = { b8s: [7, 3, 12, 16, 14], basic: [7, 3, 12, 14], lisp: [3], prolog: [3], forth: [3], cpm: [3], apple: [3], kim: [], zork: [], files: [], bench: [], pascal: [], flex: [3], unix: [3], os8: [3], test: [], free: [], edit: [], chip8: [], reversi: [], chess: [], zx81: [3] };
+const FOLDER_OF = { basic: 'BAS', lisp: 'LSP', forth: 'FTH', prolog: 'PL', zork: 'Z', chip8: 'CH8', kim: 'PTP', apple: 'A1', files: 'TXT', edit: 'TXT', zx81: 'P' };       // the card's folder for each ROM
 const SAVES = ['b8s', 'basic', 'lisp', 'prolog'];
 function showBank() {
   const b = m.bank;
@@ -480,10 +488,10 @@ function showBank() {
   showBanks();
   $('cardwhere').value = kinds[b] === 'cpm' ? 'd0' : kinds[b] === 'pascal' ? '9' : kinds[b] === 'flex' ? 'f1' : kinds[b] === 'unix' ? 'r0' : kinds[b] === 'os8' ? 'e0' : FOLDER_OF[kinds[b]] || 'B8S';
   kimShows();
-  const own = ['edit', 'chip8', 'reversi', 'chess'].includes(kinds[b]) ? kinds[b] : '';
+  const own = ['edit', 'chip8', 'reversi', 'chess', 'zx81'].includes(kinds[b]) ? kinds[b] : '';
   if (own !== padsOf) {
-    if (isChip()) chipPads(); else pads({ edit: EDIT_PADS, reversi: REVERSI_PADS, chess: CHESS_PADS }[own] || [[], []]);
-    if (padsOf === 'chip8') { term.show = true; term.all256 = false; term.touchAll(); }      // (a real Picoterm would stay without a cursor if you left in the middle of a game: docs/chip8.md)
+    if (isChip()) chipPads(); else if (isZx()) zxPads(); else pads({ edit: EDIT_PADS, reversi: REVERSI_PADS, chess: CHESS_PADS }[own] || [[], []]);
+    if (padsOf === 'chip8' || padsOf === 'zx81') { term.show = true; term.all256 = false; term.touchAll(); }      // (a real Picoterm would stay without a cursor if you left in the middle of a game: docs/chip8.md)
   }
   padsOf = own;
   fillMenu(); showCard();
@@ -529,7 +537,7 @@ function breakBoard(id) {
 function restart(power) {
   job = keep = null; m.stopSending();
   if (power) { m.powerUp(); term.reset(); } else m.reset();
-  m.panel.fingers = []; m.panel.keys = 0; chipHeld.clear(); started = m.steps;
+  m.panel.fingers = []; m.panel.keys = 0; chipHeld.clear(); zxHeld.clear(); started = m.steps;
   m.out = []; m.card.wrong = []; m.panel.wrong = [];                // (a reset in the middle of a byte is not the ROM's fault)
 }
 $('reset').onclick = () => { restart(false); say(); };
@@ -586,6 +594,7 @@ const isUnix = () => kinds[m.bank] === 'unix';
 const isOs8 = () => kinds[m.bank] === 'os8';
 const isChip = () => kinds[m.bank] === 'chip8';
 const isReversi = () => kinds[m.bank] === 'reversi';
+const isZx = () => kinds[m.bank] === 'zx81';
 const isChess = () => kinds[m.bank] === 'chess';
 function chooseRom(kind) {                      // go to that language's ROM bank. A ROM the person put in stays
   if (names[m.bank] && (kinds[m.bank] === kind || !kinds[m.bank] || (kind === 'basic' && isBasic()))) return;
@@ -736,9 +745,9 @@ const stories = () => card.in && card.ours() ? card.files('Z').filter(f => /\.z.
 // A person's own files. simulator/start.cmd puts what is in the folder VMH11-files, beside the repository's folder, into
 // MY_FILES: [{path, data}], with data in base64. A folder says which ROM its files are for, and for a file that is in none
 // its name does. What the page has already is left out
-const FOLDERS = { b8script: 'b8s', basic: 'basic', lisp: 'lisp', prolog: 'prolog', forth: 'forth', pascal: 'pascal', cpm: 'cpm', z80: 'cpm', flex: 'flex', 6809: 'flex', unix: 'unix', pdp11: 'unix', os8: 'os8', pdp8: 'os8', zork: 'zork', apple1: 'apple', kim1: 'kim', chip8: 'chip8' };
+const FOLDERS = { b8script: 'b8s', basic: 'basic', lisp: 'lisp', prolog: 'prolog', forth: 'forth', pascal: 'pascal', cpm: 'cpm', z80: 'cpm', flex: 'flex', 6809: 'flex', unix: 'unix', pdp11: 'unix', os8: 'os8', pdp8: 'os8', zork: 'zork', apple1: 'apple', kim1: 'kim', chip8: 'chip8', zx81: 'zx81' };
 const ENDINGS = [[/\.b8s$/i, 'b8s'], [/\.bas$/i, 'basic'], [/\.lsp$/i, 'lisp'], [/\.pl$/i, 'prolog'], [/\.(fth|4th|fs|fb)$/i, 'forth'], [/\.(pas|text|code|vol)$/i, 'pascal'], [/\.com$/i, 'cpm'], [/\.(dsk|cmd)$/i, 'flex'],
-  [/\.rk(05)?(\.gz)?$/i, 'unix'], [/\.(z[1-8]|zblorb|zlb|blb|blorb)$/i, 'zork'], [/\.a1$/i, 'apple'], [/\.ptp$/i, 'kim'], [/\.ch8$/i, 'chip8']];
+  [/\.rk(05)?(\.gz)?$/i, 'unix'], [/\.(z[1-8]|zblorb|zlb|blb|blorb)$/i, 'zork'], [/\.a1$/i, 'apple'], [/\.ptp$/i, 'kim'], [/\.ch8$/i, 'chip8'], [/\.p$/i, 'zx81']];
 const unpack = data => Uint8Array.from(atob(data), ch => ch.charCodeAt(0));
 const isRk = name => /^tape\d|\.(bin|rk|rk05|dsk|img)(\.gz)?$/i.test(name);     // a disk of the PDP-11's or the PDP-8's, by its name: Unix's come as tape1.bin.gz
 const ofRk = f => f.kind === 'unix' || f.kind === 'os8';
@@ -770,7 +779,7 @@ async function pickMine(f) {
     say(card.volThere(11) ? `${f.name} is unit 11: ${card.vol(11).name}, ${card.vol(11).files.length} files.` + behindPascal() : `${f.name} is on unit 11, but it is no volume of the p-System.`);
   }
   else if (isPascal()) await toUnit(file, onUnit() ? drive() : 9);
-  else if (isApple() || isKim() || isChip() || isProlog() || isForth()) await openFile(file);
+  else if (isApple() || isKim() || isChip() || isZx() || isProlog() || isForth()) await openFile(file);
   else { pads([[], []]); load(f.name, [...unpack(f.data)]); }
 }
 let fault = '';                                 // the one of machine.js's FAULTS that the board has now
@@ -788,6 +797,11 @@ function fillMenu() {
   if (isChip()) {
     const found = chipGames();
     $('prog').replaceChildren(new Option(found.length ? 'CHIP-8: pick a game…' : 'No games on the card', ''), ...found.map((g, i) => new Option(g.title, 'chip:' + i)), ...myFiles());
+    return;
+  }
+  if (isZx()) {
+    const found = zxPrograms();
+    $('prog').replaceChildren(new Option(found.length ? 'ZX81: pick a program…' : 'No programs on the card', ''), ...found.map(p => new Option(p.title, 'zx81:' + p.file)), ...myFiles());
     return;
   }
   const kind = kinds[m.bank], empty = !names[m.bank];
@@ -1079,6 +1093,77 @@ async function openChip(f) {                    // a game from the PC goes on th
   const n = chipGames().findIndex(g => g.file === name);
   if (n >= 0) playChip(n); else { restart(false); say(`${name} is on the card.`); }
 }
+// ROM bank 15, the ZX81. Its programs are the .P files in the card's folder P, and picking one types LOAD, which is one key there, and its
+// name. A program says in itself if it starts by itself: at $4029 is the line to go on with, and if that is where the screen begins, $400C,
+// there is none. Then RUN is typed too, one key as well
+const ZX_TITLES = { MAZEZAM: ['1k MazezaM', 'Push the rows aside and walk through. Q A O P or the arrows, R starts the room again, S skips it. By Malcolm Tyrrell'],
+  KNIGHTS: ['Knights Quest', 'W A S D. F to fight, R to run, B to bribe. By Simon Round'], FACTORY: ['Factory', 'Two brothers hand boxes up. Q A moves the left one, P L the right one. By Sebastien Andrivet'],
+  JUMP: ['ZX81 Jump', 'S starts. O P, and space jumps. By Adrian Pilkington'], PIRATES: ['Pirate Invaders', 'S starts. O P, and space fires. By Adrian Pilkington'],
+  SHOOTER: ['Space Shooter', 'S starts. Q A O P. By Adrian Pilkington'], ROIDS: ['Crazy Roids', 'S starts. O P, and space fires. By Adrian Pilkington'],
+  MAZES: ['ZX81 Mazes', 'S starts. Q A O P. By Adrian Pilkington'], CRIME: ['Crime City', 'The arrows steer, 0 stops, E gets out. By C. G. Hedley'],
+  CAR: ['Runaway Car', 'A number starts. A and L steer. By LardoBoffin'], GOTHIC: ['Gothic Four', 'A neural network writes the rooms. Type CRYPT or OPEN CHEST, and Enter. By Phil Gooch'],
+  CLOCK: ['Clock', 'Is its second a second? By Adrian Pilkington'], MAZEGEN: ['Maze Generation', 'S starts. By Adrian Pilkington'], SPARKLE: ['Sparkle', 'By Cleber Jean Barranco'],
+  STARDODG: ['Star Dodger', 'Stars come from the right. Q and Z. It takes some seconds to draw its sky. By James Lean'],
+  ZXMON: ['ZXMon, a monitor of 1983', 'It says itself what to do first. By David Gonzales'],
+  GUESS: ['Guess a number, in BASIC', 'K, which is LIST, and Enter show the program'], WAVES: ['Two waves, in BASIC', 'K, which is LIST, and Enter show the program'],
+  CATCH: ['Catch the stars, in BASIC', '5 and 8, or the arrows'] };
+function zxPrograms() {
+  if (!card.in || !card.ours('P')) return [];
+  const order = Object.keys(ZX_TITLES), at = f => { const i = order.indexOf(f.name.slice(0, -2)); return i < 0 ? order.length : i; };
+  return card.files('P').filter(f => /\.P$/.test(f.name)).sort((a, b) => at(a) - at(b)).map(f => ({ file: f.name, title: (ZX_TITLES[f.name.slice(0, -2)] || [f.name])[0] }));
+}
+function* pickingZx(name, starts, from) {
+  const last = () => String.fromCharCode(...term.rows[ROWS - 1].map(cell => cell[0])).replace(/ /g, '');
+  while (!/^K/.test(last()) && m.steps < from + 15 * CLOCK) yield;              // the cursor. (The ZX81 looks at all its memory first)
+  m.send(ascii(`j"${name.slice(0, -2).toLowerCase()}"\r`));
+  if (starts) return;
+  from = m.steps;
+  while (!/^0\/0/.test(last()) && m.steps < from + 15 * CLOCK) yield;           // its report: all is well
+  m.send(ascii('r\r'));
+}
+function playZx(name) {
+  const data = card.read(name, 'P'), word = at => data[at - 0x4009] | data[at - 0x4008] << 8, [title, how] = ZX_TITLES[name.slice(0, -2)] || [name, 'It is not one of ours, so this page does not know its keys'];
+  restart(false); term.reset(); running = name; job = pickingZx(name, word(0x4029) !== word(0x400C), m.steps);
+  say(`${title}. ${how}. ^L makes the picture narrow, ^C is BREAK, and Reset ends everything.`); focusKeys();
+}
+async function openZx(f) {                      // a program from the PC goes on the card, and starts
+  const data = new Uint8Array(await f.arrayBuffer()), name = realName(f.name).replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9_-]/g, '').toUpperCase().slice(0, 8) + '.P';
+  if (!/\.p(\.txt)?$/i.test(f.name)) { say(`${f.name} is no program for the ZX81: those are files that end in .P.`); return; }
+  const screen = (data[3] | data[4] << 8) - 0x4009;            // where its screen begins, which is a NEWLINE
+  if (data.length < 116 || data.length > 0x3FF7 || data[screen] !== 0x76) { say(`${f.name} does not look like a program for a ZX81 with 16K.`); return; }
+  const wrong = !card.in ? 'Put the card in first.' : !card.ours('P') ? 'Format its folder first.' : card.write(name, data, 'P');
+  if (wrong) { say(`${f.name} did not go on the card. ${wrong}`); return; }
+  chooseRom('zx81'); cardChanged(); playZx(name);
+}
+// While a program runs, the ROM asks to be told when a key is let go: ESC [ = 2 u, from kitty's keyboard protocol. Then what counts is how long
+// a key is down, as on a ZX81. A letter that is let go is ESC [ 97 ; 1 : 3 u, and an arrow is ESC [ 1 ; 1 : 3 A
+const zxHeld = new Map();                       // what holds a key down -> what was sent for it
+const zxTells = () => isZx() && term.tells;
+function zxDown(what, codes) { if (!zxHeld.has(what)) { zxHeld.set(what, codes); m.send(codes); } }
+function zxUp(what) {
+  const codes = zxHeld.get(what); if (!codes) return;
+  zxHeld.delete(what);
+  if (zxTells() && codes[0] !== 3) m.send(ascii(codes.length > 1 ? `\x1b[1;1:3${String.fromCharCode(codes[2])}` : `\x1b[${codes[0]};1:3u`));
+}
+// On a phone: the keys that games use
+function zxPads() {
+  pads([[], []]);
+  const grid = (columns, ...of) => { const d = document.createElement('div'); d.className = 'pad'; d.style.gridTemplateColumns = `repeat(${columns},auto)`; d.append(...of); return d; };
+  const game = label => {
+    const b = document.createElement('button'), codes = { '␣': [32], '⏎': [13] }[label] || ascii(label.toLowerCase()), hold = {};
+    b.className = 'game'; b.textContent = label;
+    b.onpointerdown = e => { e.preventDefault(); if (zxTells() && !job) zxDown(hold, codes); else press(codes); b.classList.add('down'); try { b.setPointerCapture(e.pointerId); } catch (x) {} };
+    b.onpointerup = b.onpointercancel = () => { zxUp(hold); b.classList.remove('down'); };
+    b.oncontextmenu = e => e.preventDefault();
+    return b;
+  };
+  const some = labels => labels.split(' ').map(game), left = () => some('Q W E A S D 5 Z 8'), right = () => some('0 O P 6 7 L ␣ F ⏎');
+  $('pl').style.gridTemplateColumns = 'repeat(3,auto)'; $('pl').replaceChildren(...left());
+  $('pr').style.gridTemplateColumns = 'repeat(3,auto)'; $('pr').replaceChildren(...right());
+  $('touch').classList.add('has');
+  $('left').replaceChildren(key('Menu', menu), grid(3, ...left()));
+  $('right').replaceChildren(key('Break', [3]), grid(3, ...right()));
+}
 // A story is started as a person would start it: the ROM lists the stories on the card and asks
 // which, and the page presses that one's number. With one story on the card the ROM asks nothing.
 const ZORK_KEYS = [['. n .', 'w . e', '. s .'], ['u d', 'l i', 'y Ret']];
@@ -1154,6 +1239,7 @@ $('prog').onchange = () => {
   if ($('prog').value.startsWith('mine:')) { const f = MINE[$('prog').value.slice(5)]; $('prog').value = ''; pickMine(f); focusKeys(); return; }
   if ($('prog').value.startsWith('story:')) { const name = $('prog').value.slice(6); $('prog').value = ''; playStory(name); return; }
   if ($('prog').value.startsWith('chip:')) { const n = +$('prog').value.slice(5); $('prog').value = ''; playChip(n); return; }
+  if ($('prog').value.startsWith('zx81:')) { const name = $('prog').value.slice(5); $('prog').value = ''; playZx(name); return; }
   const it = byId[$('prog').value]; if (!it) return;
   pads(it.keys);
   if (it.bench) { running = ''; job = timing(it); say(it.info); focusKeys(); } else if (it.apple) onApple(it); else if (it.kim) onKim(it); else if (it.forth) onForth(it.file, it.cmd, it.info); else if (it.unix || it.os8 || it.cmd) command(it); else if (it.prolog) toProlog(it.file, ascii(it.src), it.info); else load(it.file, ascii(it.src), it.info);
@@ -1164,6 +1250,7 @@ async function openFile(f) {
   if (/\.a1(\.txt)?$/i.test(f.name)) chooseRom('apple');
   if (/\.ptp(\.txt)?$/i.test(f.name)) chooseRom('kim');
   if (/\.ch8(\.txt)?$/i.test(f.name) || isChip()) { await openChip(f); return; }
+  if (/\.p(\.txt)?$/i.test(f.name) || isZx()) { await openZx(f); return; }
   if (/\.pl(\.txt)?$/i.test(f.name)) chooseRom('prolog');
   if (isProlog() && !/\.(com|bas|b8s|lsp)(\.txt)?$/i.test(f.name)) { pads([[], []]); toProlog(f.name, [...new Uint8Array(await f.arrayBuffer())]); return; }
   if (isKim()) {                                // a paper tape goes on the card. Its name starts with its number, two hex digits: it gets the next free one if it has none
@@ -1247,6 +1334,9 @@ const HELLO_BENCH = '<b>Benchmarks</b> in the machine\'s own instructions. Press
 const HELLO_CHIP = '<b>CHIP-8,</b> a processor of 1977 that never was one, and 50 games for it. The arrows choose one, and Enter plays it; or pick it from the list above. The line about each names its keys: '
   + '<code>1234</code> <code>QWER</code> <code>ASDF</code> <code>ZXCV</code> are the 16 that a CHIP-8 has. <code>Esc</code> is the list again, <code>P</code> a pause, <code>+</code> and <code>-</code> the speed. '
   + '<span class="mouse">A .ch8 file that you drop on the screen goes on the card and starts.</span>';
+const HELLO_ZX = '<b>A ZX81</b> of 1981, with 16K. Pick a program above, or type BASIC when the <code>K</code> is there. A key is a whole word then: <code>p</code> is PRINT, <code>r</code> RUN, <code>k</code> LIST, <code>j</code> LOAD. <code>Ctrl-K</code> shows the whole keyboard. '
+  + 'Try <code>p"hello"</code> and Enter. Backspace takes back, a capital is SHIFT with that key, <code>Ctrl-C</code> is BREAK. '
+  + '<span class="mouse">A .P file that you drop on the screen goes on the card and starts. One that draws in points shows nothing here.</span>';
 const HELLO_REVERSI = '<b>Reversi.</b> Type a square, <code>d3</code>, and Enter: the dots are where you may go. You are X, and start. <code>1</code> to <code>4</code> is how long it thinks, <code>T</code> takes back, <code>S</code> changes sides, <code>N</code> is a new game. '
   + 'It thinks while you think: the line under the board says how deep it has come. <code>Esc</code> makes it play at once.';
 const HELLO_CHESS = '<b>Chess.</b> Type a move as from and to, <code>e2e4</code>, and Enter. You are White, with the capital letters on light squares of their own. <code>N</code> is a knight. A king castles with his own move, <code>e1g1</code>, and <code>e7e8n</code> makes a knight of a pawn. '
@@ -1280,7 +1370,7 @@ function helloTest() {
 }
 function say(text) {                            // only this page's own texts hold markup. File names do not
   const el = $('say');
-  if (!text || INFO.has(text)) el.innerHTML = text || (!names[m.bank] ? HELLO_EMPTY : isBasic() ? HELLO_BASIC : isZ80() ? HELLO_Z80 + helloMine() : isCpm() ? HELLO_CPM + helloMine() : isLisp() ? HELLO_LISP : isProlog() ? HELLO_PROLOG : isForth() ? HELLO_FORTH : isZork() ? HELLO_ZORK : isTest() ? helloTest() : isApple() ? HELLO_APPLE : isKim() ? (plugged ? HELLO_KIM : HELLO_KIM_T) : isChip() ? HELLO_CHIP : isReversi() ? HELLO_REVERSI : isChess() ? HELLO_CHESS : isFiles() ? HELLO_FILES : isEdit() ? HELLO_EDIT : isBench() ? HELLO_BENCH : isPascal() ? HELLO_PASCAL : isFlex() ? HELLO_FLEX : isUnix() ? (rkThere('r0') ? HELLO_UNIX : HELLO_UNIX_NOT) : isOs8() ? (rkThere('e0') ? HELLO_OS8 : HELLO_OS8_NOT) : kinds[m.bank] === 'free' ? HELLO_FREE : HELLO); else el.textContent = text;
+  if (!text || INFO.has(text)) el.innerHTML = text || (!names[m.bank] ? HELLO_EMPTY : isBasic() ? HELLO_BASIC : isZ80() ? HELLO_Z80 + helloMine() : isCpm() ? HELLO_CPM + helloMine() : isLisp() ? HELLO_LISP : isProlog() ? HELLO_PROLOG : isForth() ? HELLO_FORTH : isZork() ? HELLO_ZORK : isTest() ? helloTest() : isApple() ? HELLO_APPLE : isKim() ? (plugged ? HELLO_KIM : HELLO_KIM_T) : isChip() ? HELLO_CHIP : isZx() ? HELLO_ZX : isReversi() ? HELLO_REVERSI : isChess() ? HELLO_CHESS : isFiles() ? HELLO_FILES : isEdit() ? HELLO_EDIT : isBench() ? HELLO_BENCH : isPascal() ? HELLO_PASCAL : isFlex() ? HELLO_FLEX : isUnix() ? (rkThere('r0') ? HELLO_UNIX : HELLO_UNIX_NOT) : isOs8() ? (rkThere('e0') ? HELLO_OS8 : HELLO_OS8_NOT) : kinds[m.bank] === 'free' ? HELLO_FREE : HELLO); else el.textContent = text;
   $('about').classList.remove('all'); measureSay();
 }
 const measureSay = () => { if (!$('about').classList.contains('all')) $('about').classList.toggle('long', $('say').scrollHeight > $('about').clientHeight + 4); };     // is it more than the strip shows?
@@ -1301,7 +1391,7 @@ const FILES = JSON.parse($('files').textContent);               // [{file, data}
 const onCard = st => st.data ? Uint8Array.from(atob(st.data), ch => ch.charCodeAt(0)) : Uint8Array.from(ascii(st.src.replace(/\x1a[^]*$/, '').replace(/\r\n?|\n/g, '\n').replace(/[^\n]$/, '$&\n').replace(/\n/g, '\r\n')));
 // The card as the page comes: our own part with all of its files, and CP/M's part from the page
 // itself, with CP/M and its programs on drive A:. Only the sectors that hold something are kept,
-// here and in the machine: the whole card would be 800 MB.
+// here and in the machine: the whole card would be 832 MB.
 const BUILT = new Map();
 {
   const built = JSON.parse($('cpmcard').textContent);
@@ -1522,7 +1612,7 @@ function showCard() {
     files = there ? card.files(folder) : [];
     head = !there ? 'A folder that is not formatted' : files.length ? `${files.length} file${files.length > 1 ? 's' : ''} of 255…` : 'Nothing in this folder yet';
   }
-  if (isZork() || isChip()) fillMenu();         // its list is the card's stories, or games
+  if (isZork() || isChip() || isZx()) fillMenu();       // its list is the card's stories, games or programs
   $('cardfiles').replaceChildren(new Option(head, ''), ...files.map(f => new Option(`${f.name}  ${f.length.toLocaleString('en')}`, f.name)));
   $('cardin').setAttribute('aria-checked', card.in);
 }
@@ -1785,7 +1875,7 @@ $('cardsave').onclick = async () => {
     if (size) give(w[0] === 'e' ? `OS8-${w[1]}.RK05` : `DRIVE${w[1]}.RK`, card.image(first, count)); else say(rkName(w).replace('the', 'The') + ' has no disk.');
     return;
   }
-  if (w === 'all') {                            // 800 MB, nearly all zeros: it is packed as it is made, and no more of it than a megabyte is ever there
+  if (w === 'all') {                            // 832 MB, nearly all zeros: it is packed as it is made, and no more of it than a megabyte is ever there
     say('Packing the whole card. It takes some seconds…');
     const pieces = card.pieces();
     const stream = new ReadableStream({ pull(to) { const { value, done } = pieces.next(); if (done) to.close(); else to.enqueue(value); } }).pipeThrough(new CompressionStream('gzip'));
@@ -1804,7 +1894,7 @@ $('cardimg').onchange = async e => {
   if (onRk()) { await rkImage(f, where()); return; }
   const w = where(), [first, count] = PARTS[w], head = new Uint8Array(await f.slice(0, 6).arrayBuffer());
   if (head[0] === 0xFD && head[1] === 0x37) { say(`${f.name} is packed by xz, which a browser cannot open. Pack it as .gz.`); return; }
-  // An image is read as it comes, a piece at a time, for that of a whole card is 800 MB. One that was packed by gzip is unpacked on the way
+  // An image is read as it comes, a piece at a time, for that of a whole card is 832 MB. One that was packed by gzip is unpacked on the way
   const packed = head[0] === 0x1F && head[1] === 0x8B, reader = (packed ? f.stream().pipeThrough(new DecompressionStream('gzip')) : f.stream()).getReader();
   const got = new Card();
   let n = 0, rest = new Uint8Array(0);
@@ -1842,6 +1932,10 @@ function press(codes, held) {
   if (m.feed.length) { if (codes[0] !== 3) return; m.stopSending(); }      // Ctrl-C ends what was being typed for you
   if (held && (m.unsent() || m.came.length)) return;            // a held key does not pile up
   if (ctrl) { setCtrl(false); if (codes.length === 1 && codes[0] >= 64) codes = [codes[0] & 31]; }
+  if (zxTells()) {                              // a button, or a phone's keyboard: down for a tenth of a second
+    if (held) return;
+    const what = {}; zxDown(what, codes); setTimeout(() => zxUp(what), 120); return;
+  }
   m.send(codes);
 }
 const NAMED = { Enter: [13], Backspace: [8], Tab: [9], Escape: [27], Delete: [127],
@@ -1870,11 +1964,13 @@ addEventListener('keydown', e => {
   else if (NAMED[e.key]) codes = NAMED[e.key];
   else if (e.key.length === 1 && e.key.charCodeAt(0) < 256) codes = [e.key.charCodeAt(0)];
   if (!codes) return;
-  e.preventDefault(); press(codes, e.repeat);
+  e.preventDefault();
+  if (zxTells() && !job && !ctrl) { if (!e.repeat) zxDown(e.code, codes); return; }
+  press(codes, e.repeat);
 });
 let holding = '';                               // the key of this computer that holds one of the panel's down
-addEventListener('keyup', e => { if (e.code === holding) { holding = ''; m.finger(-1); } chipUp(e.code); });
-addEventListener('blur', () => { if (holding) { holding = ''; m.finger(-1); } for (const what of chipHeld.keys()) chipUp(what); });
+addEventListener('keyup', e => { if (e.code === holding) { holding = ''; m.finger(-1); } chipUp(e.code); zxUp(e.code); });
+addEventListener('blur', () => { if (holding) { holding = ''; m.finger(-1); } for (const what of chipHeld.keys()) chipUp(what); for (const what of [...zxHeld.keys()]) zxUp(what); });
 addEventListener('paste', e => {
   const t = e.clipboardData.getData('text');
   e.preventDefault();

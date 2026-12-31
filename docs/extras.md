@@ -19,6 +19,7 @@ VMH11 can run more than this repository may hold. What is here has its author's 
 | **Zork's ROM** | Thousands of text adventures, most of them free | The IF Archive. [How to pick and add one](zork.md#putting-a-story-on-a-card) |
 | **Apple 1** | WozMon, and Apple's Integer BASIC | No written permission was found for either. As `WOZMON.A1` and `INTBASIC.A1` on the card they work: [what is not here](../banks/computers/apple1/software/README.md#what-is-not-here) |
 | **KIM-1** | More paper tapes, `.PTP` | [How to add one](kim1.md#the-card-is-the-tape) |
+| **ZX81** | Hundreds of programs, `.P`, *3D Monster Maze* among them | [What runs, and where they are](zx81.md#games) |
 | **CHIP-8** | More games, `.CH8` | [How to add one](chip8.md#a-game-of-your-own) |
 | **Forth** | Programs from the net | [What was tried](../banks/languages/forth/programs/README.md). `.FTH` or `.FS` |
 | **B8Script** | The newest games | [Its own repository](https://github.com/robbbates/B8Script) |

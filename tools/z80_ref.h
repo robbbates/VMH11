@@ -7,6 +7,15 @@
      - LDIR and its like are one instruction here, however many bytes they move
      - A $DD or $FD that changes nothing is an instruction of its own that does nothing */
 
+/* What is on the Z80's pins. CP/M's machine has no ports and nothing that interrupts, and that is what is here if nobody
+   says anything else. tools/zx81_ref.h does: it defines these four before it takes this file in. A port's address has 16 bits */
+#ifndef PORT_IN
+#define PORT_IN(port) 0xFF                          /* what is read there */
+#define PORT_OUT(port, v) ((void)(port), (void)(v))
+#define EI_DONE() ((void)0)                         /* EI was done, */
+#define DI_DONE() ((void)0)                         /*   or DI */
+#endif
+
 static uint8_t rmem[65536];
 static struct { uint8_t a, f, b, c, d, e, h, l; uint16_t ix, iy, pc, sp; uint8_t xa, xf, xb, xc, xd, xe, xh, xl, i, r7; } R;
 static struct { uint16_t at; uint8_t v, was; } wrote[65536 + 8];
@@ -152,8 +161,8 @@ static int step_ed(void) {
     int x = op >> 3 & 7, y = op & 7, n;
     uint16_t w, hl = HL();
     if (op >= 0x40 && op < 0x80) switch (y) {
-    case 0: v = 0xFF; if (x != 6) *reg(x) = v; R.f = (R.f & FC) | szp(v); return 12;    /* no ports: an input reads $FF */
-    case 1: return 12;
+    case 0: v = PORT_IN(getrp(0)); if (x != 6) *reg(x) = v; R.f = (R.f & FC) | szp(v); return 12;
+    case 1: PORT_OUT(getrp(0), x == 6 ? 0 : *reg(x)); return 12;
     case 2: {
         int cin = R.f & FC, y16 = getrp(x >> 1), sg, u;
         if (x & 1) { u = hl + y16 + cin; sg = (int16_t)hl + (int16_t)y16 + cin; n = (hl & 0xFFF) + (y16 & 0xFFF) + cin > 0xFFF; }
@@ -312,11 +321,12 @@ static int ref_step(void) {
     case 2: w = imm16(); if (cond(x)) R.pc = w; return cyc;
     case 3: switch (x) {
         case 0: R.pc = imm16(); return cyc;
-        case 2: imm8(); return cyc;
-        case 3: imm8(); R.a = 0xFF; return cyc;                 /* no ports */
+        case 2: v = imm8(); PORT_OUT(R.a << 8 | v, R.a); return cyc;
+        case 3: v = imm8(); R.a = PORT_IN(R.a << 8 | v); return cyc;
         case 4: w = rd16(R.sp); wr16(R.sp, hl); SETHL(w); return cyc;
         case 5: t = R.d; R.d = R.h; R.h = t; t = R.e; R.e = R.l; R.l = t; return cyc;
-        default: return cyc;                                    /* DI and EI */
+        case 6: DI_DONE(); return cyc;
+        default: EI_DONE(); return cyc;
         }
     case 4: w = imm16(); if (cond(x)) { push(R.pc); R.pc = w; cyc += 7; } return cyc;
     case 5:

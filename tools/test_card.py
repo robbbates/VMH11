@@ -286,6 +286,12 @@ def basic():
     run = Run('basic', text + b'RUN\rN\r', junk)
     if ok(run, 'FORMAT.BAS, told no') and run.image != cardfile.Card(junk):
         fail('FORMAT.BAS wrote to the card when told not to')
+    run = Run('basic', text + b'RUN\rP\r', junk)
+    want = cardfile.Card(junk)
+    want.put(cardfile.FOLDERS['P'] << 16, b'B1' + bytes(16 * 512 - 2))
+    if ok(run, 'FORMAT.BAS, for P alone') and run.image != want:
+        fail('FORMAT.BAS, told P, did something else than the folder P')
+    print(f'  and for the folder P alone {run.steps * 135.6e-9:.0f} seconds')
 
 
 def both(clone):
@@ -440,7 +446,7 @@ def pdp8():
             if run('add', image, name, disk).returncode or run('take', image, name, back).returncode or open(back, 'rb').read().ljust(6496 * 512, b'\0') != whole:
                 fail(f'{name} does not give back what it was given')
         listing = run('list', image).stdout
-        if listing.count('a PDP-8 disk, 76 files') != 2:
+        if listing.count('a PDP-8 disk, 93 files') != 2:
             fail('the list says ' + listing)
         for first in (491520, 499712):                                  # where the ROM looks
             with open(image, 'rb') as f:

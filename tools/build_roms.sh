@@ -11,6 +11,7 @@ asm languages/b8script/b8script.asm --name languages/b8script/b8script-plain &  
 asm languages/b8script/b8script.asm --name languages/b8script/b8script-checked --set CHECKED &               #    checked, with the loader
 asm languages/b8script/b8script.asm --name languages/b8script/b8script-editor --set EDITOR &                 #    unchecked, with the editor
 asm languages/basic/basic.asm &                                                                              # 1
+{ python3 ../tools/build_smalltalk.py > /dev/null && asm languages/smalltalk/smalltalk.asm; } &                # 2: Smalltalk, and LIBRARY.IMG for its card. It is not in the flash yet: only two steps of it are done
 asm languages/pascal/pascal.asm &                                                                            # 3: the p-machine that runs the UCSD p-System
 python3 ../tools/lisp_strip.py languages/lisp/PRELUDE.LSP languages/lisp/PRELUDE.MIN > /dev/null             #    Lisp's library, without its comments
 asm languages/lisp/lisp.asm &                                                                                # 4
@@ -26,6 +27,7 @@ asm computers/flex/6809.asm &                                                   
 { python3 ../tools/build_apple1.py rom && asm computers/apple1/apple1.asm; } &                               # 11: the 65C02, with the 6502 code that it puts into RAM
 { python3 ../tools/build_kim1.py rom && asm computers/kim1/kim1.asm; } &                                   # 12: the same 65C02 with digits, keys and timers, and the monitor
 asm computers/pdp8/pdp8.asm &                                                                                # 13: a PDP-8 with 32K words, for OS/8
+asm computers/zx81/zx81.asm --set SMALL &                                                                    # 15: a ZX81. SMALL: codes that no Z80 has are a crash, and not nothing
 asm computers/pdp11/pdp11.asm --set CLEARS &                                                                 # 14: a PDP-11/40, for MINI-UNIX. CLEARS: Unix's loop that clears memory, in one go
 
 # Games: 16 to 23
@@ -45,7 +47,7 @@ asm workshop/test/freerun.asm &                                                 
 wait
 python3 ../tools/make_flash.py \
     b8script.bin basic.bin - pascal.bin lisp.bin forth.bin prolog.bin - \
-    cpm.bin z80.bin 6809.bin apple1.bin kim1.bin pdp8.bin pdp11.bin - \
+    cpm.bin z80.bin 6809.bin apple1.bin kim1.bin pdp8.bin pdp11.bin zx81.bin \
     zork.bin chip8.bin chess.bin reversi.bin - - - - \
     files.bin bench.bin edit.bin - test.bin freerun3.bin freerun2.bin freerun.bin > /dev/null
 # A name that Windows does not take would stop every clone there

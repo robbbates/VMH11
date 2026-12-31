@@ -4,11 +4,11 @@
 ;
 ;  What the ROM that takes this in must give:
 ;    cells   FOLDER, the folder that sd.asm goes to. FI, FE, FP and FQ. And SDT
-;    FOLDT   75 bytes of RAM in one page, which FOLDERS fills once, at power-on
+;    FOLDT   80 bytes of RAM in one page, which FOLDERS fills once, at power-on
 ;    SDNAME  a file's name, with a 0 after it, all in one page
 ;
 ;  FOLDT is a row of five bytes for each ending: up to three letters, zeros up to the fourth byte, and then the folder's number. The first
-;  ten have the folders' own names, one for each. The rest are other endings for some of them.
+;  eleven have the folders' own names, one for each. The rest are other endings for some of them.
 ; ============================================================
         MACRO FOLDERS
         AT   FOLDT
@@ -32,6 +32,8 @@
         STI  #F_PTP
         TEXT "A1\0\0"
         STI  #F_A1
+        TEXT "P\0\0\0"
+        STI  #F_P
 FOLDTN  = HERE
         TEXT "FS\0\0"
         STI  #F_FTH
@@ -41,6 +43,8 @@ FOLDTN  = HERE
         STI  #F_FTH
         TEXT "SAV\0"
         STI  #F_Z
+        TEXT "ROM\0"
+        STI  #F_P               ; (ZX81.ROM)
 FOLDTE  = HERE
         ENDM
 

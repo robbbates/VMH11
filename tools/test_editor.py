@@ -1109,7 +1109,7 @@ ORDER = ['TXT'] + [f for f in cards.FOLDERS if f != 'TXT']       # as Tab goes t
 
 
 def folders(args):
-    """The ten folders: Tab shows the next, a file is saved in its own, and a name that is typed can say another."""
+    """The eleven folders: Tab shows the next, a file is saved in its own, and a name that is typed can say another."""
     c = cards.Card()
     c.format()
     for f in ORDER:
@@ -1139,7 +1139,7 @@ def folders(args):
     want['BAS', b'IN_BAS'] = b'xof BAS'
     same()
     # saved under a name with an ending: into that folder. There it may meet one of the same name, and then it asks
-    for name, folder in ((b'new.lsp', 'LSP'), (b'new.fs', 'FTH'), (b'new.4th', 'FTH'), (b'new.fb', 'FTH'), (b'new.sav', 'Z'), (b'new.z5', 'Z'), (b'new.a1', 'A1'),
+    for name, folder in ((b'new.lsp', 'LSP'), (b'new.fs', 'FTH'), (b'new.4th', 'FTH'), (b'new.fb', 'FTH'), (b'new.sav', 'Z'), (b'new.z5', 'Z'), (b'new.a1', 'A1'), (b'new.p', 'P'),
                          (b'new.b8s', 'B8S'), (b'new.pl', 'PL'), (b'new.ch8', 'CH8'), (b'new.ptp', 'PTP'), (b'new.bas', 'BAS')):
         m.type(b'\x01' + b'\x7f' * 12 + name + b'\r')
         want[folder, name.upper()] = b'xof BAS'
@@ -1166,7 +1166,7 @@ def folders(args):
     m.type(b'\x13')
     want['CH8', b'CHIP8.TXT'] = b'mine!'
     same()
-    return 'ten folders, twelve endings'
+    return 'eleven folders, thirteen endings'
 
 
 def others(args):

@@ -6,7 +6,7 @@ on the board changes: no GAL, no wire and no chip. It is still 11 chips.
 The same card holds CP/M's sixteen drives, 256 MB into it: [`cpm.md`](cpm.md#the-drives) has
 those, and ROM bank 8's own way with the card. ROM bank 9, [the Z80](z80.md), has the same routines and the same drives.
 From 64 MB on the card holds [the UCSD p-System's six volumes](#the-p-systems-volumes), for ROM bank 3. Zork's ROM, in bank 16, keeps its stories
-and its saved games in a folder of its own: [`zork.md`](zork.md#putting-a-story-on-a-card). CHIP-8's games are [`.CH8` files, with a list](chip8.md#a-game-of-your-own). The KIM-1's are [paper tapes with a number](kim1.md#the-card-is-the-tape). The Apple 1 in ROM bank 11 has [its own files](apple1.md#the-card) there,
+and its saved games in a folder of its own: [`zork.md`](zork.md#putting-a-story-on-a-card). CHIP-8's games are [`.CH8` files, with a list](chip8.md#a-game-of-your-own). The ZX81's are [`.P` files](zx81.md#starting-it), and its own ROM lies beside them. The KIM-1's are [paper tapes with a number](kim1.md#the-card-is-the-tape). The Apple 1 in ROM bank 11 has [its own files](apple1.md#the-card) there,
 and ROM bank 24 is [a file manager](files.md) that takes files from a PC over the serial line. This page is
 the languages' files, the wiring, and what goes over the wires, which is the same for every
 ROM that uses the card.
@@ -132,7 +132,7 @@ the wrong way around would destroy it.
 - It should say 5 V. A bare breakout for 3.3 V boards will not do.
 - The module's MISO comes out at 3.3 V. That is enough for the UART, which takes 2.0 V as high.
 - The card: **SDHC or SDXC, 4 GB or more.** Older cards, of 2 GB and less, count in bytes and
-  are turned away. Any size above works: all that the ROMs use together is the first 800 MB.
+  are turned away. Any size above works: all that the ROMs use together is the first 832 MB.
 
 ## How files lie on the card
 
@@ -150,7 +150,7 @@ A sector's number has three bytes that count (the fourth, the highest, is always
 | `$07` | 224 MB | The PDP-11's four drives, 2.4 MB each, and the PDP-8's two, 3.2 MB each: [`unix.md`](unix.md), [`pdp8.md`](pdp8.md) |
 | `$08` to `$0B` | 256 MB | CP/M's sixteen drives of 8 MB: [`cpm.md`](cpm.md#the-drives) |
 | `$0C` to `$0F` | 384 MB | Not used |
-| `$10` to `$18` | 512 MB | [The other nine folders](#the-folders) |
+| `$10` to `$19` | 512 MB | [The other ten folders](#the-folders) |
 
 ### The folders
 
@@ -167,7 +167,8 @@ Each kind of file has a folder of its own, with room for 255:
 | `$15` | `CH8` | `.CH8`, and the list, `CHIP8.TXT` | CHIP-8 |
 | `$16` | `PTP` | `.PTP` | The KIM-1 |
 | `$17` | `A1` | `.A1` | The Apple 1 |
-| `$18` | `TXT` | Everything else | The editor and the file manager start here |
+| `$18` | `TXT` | Everything else, and Smalltalk's `LIBRARY.IMG` | The editor and the file manager start here |
+| `$19` | `P` | `.P`, and `ZX81.ROM` | The ZX81 |
 
 - **A ROM that has one folder knows nothing of the others.** It says once, when it starts the card, which byte every sector's number begins with: two bytes of code in [`sd.asm`](../banks/shared/sd.asm). So a folder costs nothing to read, and a list shows no other language's files.
 - **The file manager, the editor and the PC's tools go by the ending.** `GAME.BAS` goes to `BAS`, wherever you are. A name whose ending is not in this table stays in the folder that you are in. The table for all of them is [`folders.asm`](../banks/shared/folders.asm).
@@ -209,12 +210,13 @@ An entry:
 free space. Its bytes start at sector 256 n and run on. **After a file's last byte comes a
 byte 0,** which is not counted in its length. Both ROMs lean on that 0 when they load. What
 follows it in the file's last sector may be anything. (A file that fills all of its 128K has
-no room for that 0, and has none. Neither language can load such a file anyway.)
+no room for that 0, and has none. Neither language can load such a file anyway. And a program that the
+ZX81 saved has any byte there: its length alone says where it ends.)
 
 - To delete is to put 0 in the entry's first byte.
 - To save under a name that is there is to write the file again, in the same place.
 - To save under a new name is to take the first free entry, counting from 1.
-- To format is to write 16 sectors of 0, and the mark last, in each of the ten folders. `FORMAT.BAS` and the tools do
+- To format is to write 16 sectors of 0, and the mark last, in each of the eleven folders. `FORMAT.BAS` and the tools do
   that. The ROMs never do.
 
 Text has CR LF at the end of each line.
@@ -280,7 +282,7 @@ Why so much room, and so little packed:
 ## Getting files to and from a PC
 
 Two tools know the layout, and a card's **image**: the card's sectors from the first one on,
-up to the last that holds something. The last folder begins 768 MB into it, so it is some 800 MB long, and nearly all
+up to the last that holds something. The last folder begins 768 MB into it, so it is some 832 MB long, and nearly all
 of that is zeros. Packed, as `CARD.IMG.gz`, it is as big as what is in it, and a megabyte more.
 
 - **[The simulator page](../simulator/index.html)** has a card in its machine, under the
@@ -306,7 +308,7 @@ and `cpm` puts CP/M itself on a card: [`cpm.md`](cpm.md#getting-a-program-on-to-
 `make` and "Format" leave CP/M's part of a card as it is.
 
 **Formatting a card.** The ROMs can't, so it is done here, once for each card.
-Without a folder, `make` gives a card with nothing on it: the mark in each of the ten folders, and zeros.
+Without a folder, `make` gives a card with nothing on it: the mark in each of the eleven folders, and zeros.
 **Written to a card, that formats it.** `tools/EMPTY.IMG.xz` is one ready made, 117K long. Afterwards a PC
 finds nothing it knows on the card and offers to format it: say no.
 
@@ -314,10 +316,13 @@ finds nothing it knows on the card and offers to format it: say no.
 itself, by `POKE` to the UART's pins, in under two minutes. It is also the card's rules in a form that is
 easy to read. On a new card it can't be loaded from the card, so paste it in.
 
+**A card from before the folder `P` was there** goes on working, but the ZX81 says `No folder P`. `FORMAT.BAS` with the answer `P` makes
+that one folder, in some ten seconds, and leaves all the others as they are.
+
 To put an image on a real card, use a program that writes an image to a card: Raspberry
 Pi Imager's "use custom" and balenaEtcher take a `.gz` or `.xz` as it is. On Linux:
 `xz -dc CARD.IMG.xz | dd of=/dev/sdX bs=4M`, or `gzip -dc` for a `.gz`. **Be sure of the device: this writes over whatever is there.**
-To take the files off a real card, read its first 800 MB to a file
+To take the files off a real card, read its first 832 MB to a file
 (`dd if=/dev/sdX bs=1M count=800 | gzip > CARD.IMG.gz`) and open that.
 
 Both tools store a file whose name ends in `.B8S`, `.BAS` or `.TXT` as text: CR LF at the

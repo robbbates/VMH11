@@ -36,6 +36,7 @@ Set the toggles, press reset, and it is another machine. Files live on an SD car
 | 12 | **A KIM-1** | The same 65C02 with six digits and a keypad, on [the panel](docs/panel.md) or on the terminal, and eight games of *The First Book of KIM*. [More](docs/kim1.md) |
 | 13 | **A PDP-8** | DEC's minicomputer of the 1960s, 12 bits wide and with one register. It runs OS/8, with BASIC, FORTRAN IV and TECO. [More](docs/pdp8.md) |
 | 14 | **A PDP-11** | An 11/40 that runs MINI-UNIX, the Unix of 1975 for the small ones. Its disk is not here: you fetch it. [More](docs/unix.md) |
+| 15 | **A ZX81** | Sinclair's of 1981, with 16K. One key is a whole word of BASIC, and its games play from the card at their own speed. [More](docs/zx81.md) |
 | 16 | **Zork** | Zork I, II and III, and most of the text adventures written since. [More](docs/zork.md) |
 | 17 | **CHIP-8** | Fifty small games of 64 by 32 dots, on the terminal, with the keyboard or the keys of [the panel](docs/panel.md). [More](docs/chip8.md) |
 | 18 | **Chess** | In the machine's own code, with all the rules. It thinks while you think. [More](docs/chess.md) |
@@ -45,7 +46,7 @@ Set the toggles, press reset, and it is another machine. Files live on an SD car
 | 26 | **A text editor** | The whole screen, for programs in any of these languages, or a letter. [More](docs/editor.md) |
 | 28 to 31 | **Tests** | For the first time a new board is switched on. [More](docs/power-up.md) |
 
-The other 8 are free.
+The other 7 are free.
 
 ## How can 11 chips do that?
 

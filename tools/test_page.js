@@ -11,6 +11,7 @@
        node tools/test_page.js --os8       only the PDP-8, number 23
        node tools/test_page.js --kim1      only the KIM-1, number 19
        node tools/test_page.js --chip8     only CHIP-8, number 21
+       node tools/test_page.js --zx81      only the ZX81, number 26
        node tools/test_page.js --games     only Reversi and chess, number 25
        node tools/test_page.js --basic     only BASIC, number 17
        node tools/test_page.js --forth     only Forth, number 24
@@ -82,6 +83,9 @@
       buttons are there.
    25. Reversi and chess: each thinks on your time, and a whole game is played, a move of the dots each time. On a phone, upright and sideways, four
       moves with the keys beside the screen.
+   26. The ZX81: the +8, +4, +2 and +1 toggles choose it. PRINT is typed with its one key, and a program runs and is stopped with BREAK. Its list has
+      the programs on the card: one that starts by itself, and one that RUN is typed for. A key is down as long as it is held. A .P file from the
+      PC starts, and a file that is none is told so. And on a phone, upright and sideways: the keys for games are there and work.
 */
 const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
 const { execFileSync } = require('child_process');
@@ -199,7 +203,7 @@ const wrong = what => { throw new Error(what); };
     }
     console.log('nothing moves from one ROM bank to another, and the table chooses one, on a phone too');
   };
-  if (!['--kim1', '--unix', '--chip8', '--prolog', '--games'].some(part => process.argv.includes(part))) await still();       // (a minute, and --still does it alone)
+  if (!['--kim1', '--unix', '--chip8', '--zx81', '--prolog', '--games'].some(part => process.argv.includes(part))) await still();       // (a minute, and --still does it alone)
   if (process.argv.includes('--still')) { await browser.close(); return; }
 
   await page.goto(PAGE);
@@ -808,6 +812,54 @@ const wrong = what => { throw new Error(what); };
   };
   if (process.argv.includes('--games')) { await reversi(); await chess(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (process.argv.length < 3 && has('reversi')) { await reversi(); await chess(); }
+  const zx81 = async () => {
+    const names = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'banks', 'computers', 'zx81', 'zx81.json'))).symbols;
+    const down = p => p.evaluate(at => vmh11.ram[at] !== 0xFF, 0xFE00 + names.COL1);
+    const near = s => s.split('\n').map(line => line.slice(0, 64).replace(/ /g, '')).join('\n');            // (each of its characters is two of ours)
+    const has = (text, ms = 15000) => until(JSON.stringify(text), s => near(s).includes(text), ms);
+    await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.goto(PAGE);
+    await toggles(15, 'ZX81');
+    await until('the K', s => near(s).trimEnd().endsWith('K'), 15000);
+    await page.keyboard.type('p"hello"\n'); await has('HELLO'); await has('0/0');
+    await page.keyboard.type('10p"hi"\n20g10\nr\n'); await has('HI\nHI\nHI');
+    await page.keyboard.press('Control+c'); await has('D/');
+    const programs = await page.evaluate(() => [...document.querySelectorAll('#prog option')].map(o => o.textContent));
+    if (programs.length !== 20 || programs[1] !== '1k MazezaM') wrong(`the menu has ${programs.length} lines: ${programs}`);
+    await page.selectOption('#prog', { label: 'Guess a number, in BASIC' }); await has('WHATISIT?');
+    await page.selectOption('#prog', { label: '1k MazezaM' }); await has('PRESSANYKEY');
+    await page.keyboard.press('Enter'); await page.waitForTimeout(700);
+    await page.keyboard.down('p'); await page.waitForTimeout(600);
+    if (!await down(page)) wrong('P is held, and the ZX81 has no key down');
+    await page.keyboard.up('p'); await page.waitForTimeout(200);
+    if (await down(page)) wrong('P is up again, and the ZX81 has a key down');
+    await has('IO');                              // the person is one step inside the door
+    await page.setInputFiles('#file', path.join(__dirname, '..', 'README.md'));
+    if (!await saidSoon(s => s.includes('is no program for the ZX81'))) wrong('a file that is no program: ' + await said());
+    const mine = path.join(TMP, 'my guess.p');
+    fs.copyFileSync(path.join(__dirname, '..', 'banks', 'computers', 'zx81', 'software', 'programs', 'GUESS.P'), mine);
+    await page.setInputFiles('#file', mine);
+    if (!await saidSoon(s => s.startsWith('MYGUESS.P'))) wrong('a program from the PC: ' + await said());
+    await has('WHATISIT?');
+    for (const [what, viewport] of [['upright', { width: 390, height: 844 }], ['sideways', { width: 844, height: 390 }]]) {
+      const p = await (await browser.newContext({ ...devices['iPhone 13'], viewport, screen: viewport, defaultBrowserType: undefined })).newPage();
+      p.on('pageerror', e => errors.push(e.message));
+      await p.goto(PAGE);
+      const all = () => p.evaluate(() => [...document.querySelectorAll('#screen div')].map(d => d.textContent.trimEnd()).join('\n'));
+      const sees = async t => { for (let i = 0; i < 150; i++) { if (near(await all()).includes(t)) return; await p.waitForTimeout(100); } wrong(`the phone never showed ${t}:\n${await all()}`); };
+      await p.evaluate(() => { for (const t of ['sw2', 'sw3', 'sw4', 'sw5']) document.getElementById(t).click(); });
+      await p.waitForTimeout(500);
+      await p.evaluate(() => { const s = document.getElementById('prog'); s.value = 'zx81:MAZEZAM.P'; s.onchange(); });
+      await sees('PRESSANYKEY');
+      const tap = async label => { await p.locator('.game:visible', { hasText: label }).tap(); await p.waitForTimeout(700); };
+      await tap('⏎'); await tap('P'); await sees('IO');
+      const out = await p.evaluate(() => [...document.querySelectorAll('.game')].map(b => b.getBoundingClientRect()).filter(r => r.width && (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight)).length);
+      if (out) wrong(`on a phone ${what} ${out} of the keys are outside the window`);
+      await p.context().close();
+    }
+    console.log('the ZX81: PRINT, a program and BREAK, its programs from the menu, a key that is held, a .P from the PC, and a phone upright and sideways');
+  };
+  if (process.argv.includes('--zx81')) { await zx81(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (process.argv.length < 3 && has('zx81')) await zx81();
   if (process.argv.includes('--chip8')) { await chip8(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (process.argv.length < 3 && has('chip8')) await chip8();
   if (process.argv.includes('--os8')) { await os8(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
@@ -866,7 +918,7 @@ const wrong = what => { throw new Error(what); };
       const keys = '#touch, #keys, #left, #right';         // (the panel has a Save of its own, and it is not this one)
       const tap = async label => { await phone.locator(keys).locator(`button:visible:text-is("${label}")`).first().tap(); await phone.waitForTimeout(150); };
       await sees('the list', s => s.includes('(new text)'));
-      await tap('⇥'); await sees('the next folder', s => s.includes('The files in folder B8S') && s.includes('NIBBLE.B8S')); for (let i = 0; i < 9; i++) { await tap('⇥'); await phone.waitForTimeout(600); } await sees('the first again', s => s.includes('The files in folder TXT'));
+      await tap('⇥'); await sees('the next folder', s => s.includes('The files in folder B8S') && s.includes('NIBBLE.B8S')); for (let i = 0; i < 10; i++) { await tap('⇥'); await phone.waitForTimeout(600); } await sees('the first again', s => s.includes('The files in folder TXT'));
       await tap('↓'); await tap('↑'); await tap('Home'); await tap('⏎');
       await sees('an empty text', s => s.includes('(no name)'));
       await phone.locator('#kbd').pressSequentially('from a phone');

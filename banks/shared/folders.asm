@@ -13,3 +13,4 @@ F_CH8   = $15           ; CHIP-8's games
 F_PTP   = $16           ; the KIM-1's paper tapes
 F_A1    = $17           ; the Apple 1's
 F_TXT   = $18           ; everything else
+F_P     = $19           ; the ZX81's: its programs, and its ROM

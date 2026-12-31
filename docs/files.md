@@ -7,7 +7,7 @@ Set the ROM bank switches to 24 (+16 and +8 on, the others off) and press reset.
 
 | Type | |
 |---|---|
-| `F BAS` | Go to the folder `BAS`. The prompt always says where you are. `F` alone names all ten |
+| `F BAS` | Go to the folder `BAS`. The prompt always says where you are. `F` alone names all eleven |
 | `L` | List the folder's files, with their lengths, three on a line. When the screen is full it waits for a key, and Esc ends it |
 | `R NAME` | Receive a file by XMODEM, and keep it as NAME |
 | `R` | Receive files by YMODEM, one or many. The PC says what they are called |

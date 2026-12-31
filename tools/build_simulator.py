@@ -46,13 +46,29 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 #           unix: a PDP-11. Unix is not on the page: a person brings its disk. What is picked is typed at its prompt, #, once it is logged in
 #           os8: a PDP-8 with OS/8 on its drive 0: what is picked is typed at its dot
 #           chip8: the games are files on the card, and picking one presses the ROM's own keys. The page's keyboard holds down the panel's
+#           zx81: the programs are files on the card, and picking one types LOAD and its name
 #           reversi, chess: there is nothing to pick, and they have keys of their own on a phone
 #           test: the list is ways to break the board. free: there is nothing to load
 NAMES = {'b8script': ('B8Script', 'b8s'), 'basic': ('BASIC', 'basic'), 'cpm': ('CP/M on an 8080', 'cpm'), 'z80': ('CP/M on a Z80', 'cpm'), 'test': ('Test ROM', 'test'), 'lisp': ('Lisp', 'lisp'), 'prolog': ('Prolog', 'prolog'), 'forth': ('Forth', 'forth'),
          'zork': ('Zork and others', 'zork'), 'apple1': ('Apple 1', 'apple'), 'files': ('Files', 'files'), 'edit': ('Text editor', 'edit'), 'bench': ('Benchmarks', 'bench'), 'pascal': ('UCSD Pascal', 'pascal'),
          '6809': ('FLEX on a 6809', 'flex'), 'pdp11': ('PDP-11/40', 'unix'), 'pdp8': ('OS/8 on a PDP-8', 'os8'),
-         'kim1': ('KIM-1', 'kim'), 'chip8': ('CHIP-8', 'chip8'), 'reversi': ('Reversi', 'reversi'), 'chess': ('Chess', 'chess'),
+         'kim1': ('KIM-1', 'kim'), 'chip8': ('CHIP-8', 'chip8'), 'zx81': ('ZX81', 'zx81'), 'reversi': ('Reversi', 'reversi'), 'chess': ('Chess', 'chess'),
          'freerun3': ('Free run, 3', 'free'), 'freerun2': ('Free run, 2', 'free'), 'freerun': ('Free run', 'free')}
+
+
+def zx81_files():
+    """What the ZX81 has on the card: its own ROM, and its programs"""
+    programs = os.path.join(places.ZX81, 'programs')
+    return [(os.path.basename(path), open(path, 'rb').read()) for path in
+            [os.path.join(places.ZX81, 'ZX81.ROM'), *(os.path.join(programs, f) for f in sorted(os.listdir(programs)) if f.endswith('.P'))]]
+
+
+def zx81_terms():
+    """Whose they are. The GPL wants to be told where the source is, too: it is in the public repository"""
+    source, terms = 'Its source: github.com/robbbates/VMH11, in banks/computers/zx81/software/', os.path.join(places.ZX81, 'programs', 'terms')
+    return [("The ZX81's ROM, open81. Copyright (C) 1981 Nine Tiles Networks Ltd. " + source + 'open81', (places.ZX81, 'open81', 'LICENSE')),
+            ('FACTORY.P, by Sebastien Andrivet, and MAZEZAM.P, by Malcolm Tyrrell, for the ZX81. ' + source + 'programs/source', (places.ZX81, 'programs', 'source', 'factory', 'LICENSE')),
+            *((f'{f[:-4]}: programs for the ZX81', (terms, f)) for f in sorted(os.listdir(terms)))]
 
 
 def banks():
@@ -475,7 +491,7 @@ def main():
     image = lambda name: base64.b64encode(open(places.rom(name + '.bin'), 'rb').read().rstrip(b'\xFF')).decode()
     roms = [dict(name=NAMES[name][0], kind=NAMES[name][1], data=image(name)) if name else dict(name='', kind='', data='') for name in banks()]
     files = [{'file': file, 'data': base64.b64encode(open(os.path.join(places.APPLE1, 'files', file), 'rb').read()).decode()} for file in sorted(os.listdir(os.path.join(places.APPLE1, 'files')))]
-    files += [{'file': name, 'data': base64.b64encode(data).decode()} for name, data in [*build_kim1.files().items(), *build_chip8.files().items(), *forth_files()]]
+    files += [{'file': name, 'data': base64.b64encode(data).decode()} for name, data in [*build_kim1.files().items(), *build_chip8.files().items(), *zx81_files(), *forth_files()]]
     stories = [{'file': file, 'name': name, 'info': info, 'data': base64.b64encode(open(os.path.join(places.ZORK, file), 'rb').read()).decode()}
                for file, name, info in STORIES]
     card = built_card(args.clone)
@@ -489,7 +505,7 @@ def main():
         page = page.replace(f'/*{mark}*/', text)
     # the MIT licence wants its text to go along with every copy, and the page holds copies
     theirs = ''.join(f'\n\n{what}\n\n{read(*where)}' for what, where in (('Zork I, II and III', (places.ZORK, 'LICENSE.txt')), ('Tristam Island', (places.ZORK, 'terms', 'TRISTAM.txt')), ('The Ghosts of Blackwood Manor', (places.ZORK, 'terms', 'GHOSTS.txt')), ('Vanyar', (places.ZORK, 'terms', 'VANYAR.txt')), ('The Library of Horror', (places.ZORK, 'terms', 'PUNYINFORM.txt')), ('Microchess', (places.APPLE1, 'chess', 'LICENSE')),
-                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('Five games for the Apple 1', (places.APPLE1, 'games', 'c', 'LICENSE-2.0.txt')), ('Worple', (places.APPLE1, 'games', 'worple', 'LICENSE')), ('Mandelbrot 65', (places.APPLE1, 'games', 'mandelbrot65', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('Seven of the Pascal programs', (places.programs('pascal'), 'TEGA.TXT')), ('Three of the Lisp programs', (places.programs('lisp'), 'NORVIG.TXT')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ('Clash, chess for the PDP-8', (places.PDP8, 'clash', 'LICENSE.txt')), ('E8, an editor for the PDP-8', (places.PDP8, 'e8', 'COPYING.md')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md'))))
+                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('Five games for the Apple 1', (places.APPLE1, 'games', 'c', 'LICENSE-2.0.txt')), ('Worple', (places.APPLE1, 'games', 'worple', 'LICENSE')), ('Mandelbrot 65', (places.APPLE1, 'games', 'mandelbrot65', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('Seven of the Pascal programs', (places.programs('pascal'), 'TEGA.TXT')), ('Three of the Lisp programs', (places.programs('lisp'), 'NORVIG.TXT')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ('Clash, chess for the PDP-8', (places.PDP8, 'clash', 'LICENSE.txt')), ('E8, an editor for the PDP-8', (places.PDP8, 'e8', 'COPYING.md')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md')), *zx81_terms()))
     assert '</script' not in theirs and page.count('</body></html>') == 1
     page = page.replace('</body></html>', f'<script type="text/plain" id="licences">{theirs}\n</script>\n</body></html>')
     with open(os.path.join(ROOT, 'simulator', 'index.html'), 'w', encoding='utf-8') as f:

@@ -123,7 +123,12 @@ static int to_send;                     /* a character waits behind the one that
 static unsigned long long written_at;   /* when the ROM stored it */
 static unsigned long long sent_at;      /* when the one going out has gone */
 
+static int deep;                        /* the FIFO for what goes out holds 16 here, as in the chip, and each takes its time. For */
+static int nout;                        /*   a ROM that takes its time from the line (tools/zx81_bench.c). nout wait behind the one going out */
+static unsigned long long gap;          /* steps in which the line had nothing to do */
+
 static void slow_uart_catch_up(void) {
+    if (deep) for (; nout && steps >= sent_at; nout--) sent_at += char_steps;
     while (line_at < line_len && steps >= next_in) {
         if (stop && minds >= 0 && extra-- <= 0) { extra = 0; next_in = steps + char_steps; break; }
         uint8_t c = line[line_at++];
@@ -149,7 +154,7 @@ static void emit(int c) {
        MCR bit 0, /DTR   data to the card       MCR bit 3, /OUT2   select
        MCR bit 2, /OUT1  clock                  MSR bit 7, /DCD    data from the card
    The card takes a bit as the clock rises and changes its own as the clock falls. ---- */
-#define KEPT (25 << 16)                 /* sectors the model keeps: 800 MB, up to the end of the last folder */
+#define KEPT (26 << 16)                 /* sectors the model keeps: 832 MB, up to the end of the last folder */
 static struct {
     int there, in;                      /* a card is used at all; it is in the slot now */
     uint8_t *sec[KEPT];                 /* the sectors that hold something */
@@ -533,6 +538,11 @@ static int lsr_looks;                   /* BASIC: every read of the line status 
 static unsigned emit_at = 0xFFFF, at;   /*   but for the one at EMIT. at = the instruction being done */
 static long idle;                       /* looks in a row with nothing to give */
 
+static long faults;
+static void fault(const char *what) {
+    if (faults++ < 20) fprintf(stderr, "fault: %s, by the instruction at $%04X (step %llu)\n", what, at, steps);
+}
+
 static unsigned uart_read(unsigned reg) {
     if (reg == 6) return card_msr();
     if (reg == 3) return lcr;
@@ -547,7 +557,7 @@ static unsigned uart_read(unsigned reg) {
     }
     if (slow_uart) {
         slow_uart_catch_up();
-        if (reg == 5) return (to_send ? 0 : 0x20) | (ncame > 0);
+        if (reg == 5) return ((deep ? nout : to_send) ? 0 : deep && steps >= sent_at ? 0x60 : 0x20) | (ncame > 0);
         if (reg == 0 && !speed_mode && ncame) {
             uint8_t c = came[0];
             memmove(came, came + 1, --ncame);
@@ -567,7 +577,11 @@ static void uart_write(unsigned reg, unsigned v) {
     if (reg == 3) { lcr = v; speed_mode = v & 0x80; }
     else if (reg == 0 && !speed_mode) {
         emit(v);
-        if (slow_uart) { to_send = 1; written_at = steps; slow_uart_catch_up(); }
+        if (deep) {
+            slow_uart_catch_up();
+            if (steps >= sent_at) { gap += steps - sent_at; sent_at = steps + char_steps; }
+            else if (++nout > 16) { nout = 16; fault("a character sent with no room in the FIFO"); }
+        } else if (slow_uart) { to_send = 1; written_at = steps; slow_uart_catch_up(); }
     }
 }
 
@@ -582,11 +596,6 @@ static int jump_taken(void) {
     case 6: return a > 127;
     default: return a < 128;
     }
-}
-
-static long faults;
-static void fault(const char *what) {
-    if (faults++ < 20) fprintf(stderr, "fault: %s, by the instruction at $%04X (step %llu)\n", what, at, steps);
 }
 
 /* One step that is not FETCH: who talks, who listens, and what comes next. lines and next are the

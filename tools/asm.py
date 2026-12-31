@@ -100,6 +100,11 @@ A LOOSE piece can ask for a page, so that jumps to it from there are short:
                                 ;   through often, in a source that names its places. A cut costs 3 steps
 
 The pieces that ask are placed before all the others, the longest first, and whole.
+A label right after a jump away needs no LOOSE: it begins a piece all the same. (So a file that other ROMs share, as sd.asm is,
+can be taken in here too.)
+
+        LOOSE EACH              ; from here on a LOOSE need not be written: whatever comes behind a jump away is a piece
+                                ;   of its own. So a file that knows nothing of places, as sd.asm, can be taken in
 
 A program whose codes are sometimes two bytes, as a Z80's are after $CB, needs more places than DISP's 256.
 The ROM's program can jump to those by itself: it stores a page and a low byte in two cells, and RET goes there.
@@ -319,7 +324,7 @@ def read_sum(text):
     text = re.sub(r"'(.)'", lambda m: str(ord(m[1])), text)
     text = re.sub(r'\$([0-9A-Fa-f]+)', lambda m: str(int(m[1], 16)), text)
     names = re.findall(r'[A-Za-z_]\w*', text)
-    if not re.fullmatch(r'[\d+*-]+', re.sub(r'[A-Za-z_]\w*', '0', text)):
+    if not re.fullmatch(r'[\d+*^-]+', re.sub(r'[A-Za-z_]\w*', '0', text)):
         raise SystemExit(f'cannot read {text}')
     return int(text) if text.isdigit() else compile(text, 'operand', 'eval'), names
 
@@ -372,6 +377,8 @@ class Assembler:
             words = strip_comment(line).split()
             if words[:1] == ['MACRO']:
                 name = words[1]
+                if name in self.macros:
+                    raise SystemExit(f'the macro {name} is there twice')
                 self.macros[name] = []
             elif words[:1] == ['ENDM']:
                 name = None
@@ -380,6 +387,7 @@ class Assembler:
         # a macro that only stores bytes at M+ moves HERE on, as the lines it is made of would
         self.counted = {name for name, lines in self.macros.items()
                         if lines and all(line.split()[0] in ('STI', 'TEXT', 'WORD', 'BYTES') for line in lines)}
+        self.lines = self.more_loose(self.each(self.lines))
         self.pieces_of = self.find_pieces()             # a source with PLACE and a byte: every piece, in its order
         self.plan = None                                # what stands where: see lay_out
         self.loose = {} if self.pieces_of else self.find_loose()   # {first line: last line} of each LOOSE piece
@@ -428,6 +436,8 @@ class Assembler:
             words = strip_comment(line).split()
             if words[:1] == ['MACRO']:
                 name = words[1]
+                if name in macros:
+                    raise SystemExit(f'the macro {name} is there twice')
                 macros[name] = []
             elif words[:1] == ['ENDM']:
                 name = None
@@ -492,7 +502,7 @@ class Assembler:
         return ((code & mask) ^ page) << 8 | code
 
     def value(self, text, final):
-        """Work out an operand: numbers, $hex, 'c', names, + - *, and < or > for half an address."""
+        """Work out an operand: numbers, $hex, 'c', names, + - * and ^ (which is XOR), and < or > for half an address."""
         if text[0] in '<>':
             address = self.value(text[1:], final)
             return address & 255 if text[0] == '<' else address >> 8
@@ -1116,7 +1126,8 @@ class Assembler:
                  routine that comes to one shares with nobody.
           STI #R_X, in SQUEEZE too, says that a byte-code calls X, by storing the way back itself. That is a call at a time when no other routine is under way.
           inside the instructions that X can be under way at: those that can be reached from a CALL X, and
-                 from which RET X can be reached with no other CALL X on the way.
+                 from which RET X can be reached with no other CALL X on the way. (Unless X calls itself, which it may if
+                 the source names its R_X, and keeps the ways back on a stack.)
           meets  the routines called inside X, those called inside them, and so on."""
         flow, names = self.flow, {}                     # names: {a routine: its RETs and its CALLs}
         for i, (_, op, operand) in enumerate(flow):
@@ -1171,7 +1182,13 @@ class Assembler:
             return seen
         inside = {}
         for name, at in names.items():
-            inside[name] = reach(at['RET'] + sorted(lost), come, at['CALL']) & reach([into[i] for i in at['CALL'] if into[i] is not None], ways)
+            entries = [into[i] for i in at['CALL'] if into[i] is not None]
+            # a CALL X that X itself does before its RET X is no end of the way back: what comes before it is inside X too
+            nested = set()
+            if name not in mine:
+                seen = reach(entries, ways)
+                nested = {i for i in at['CALL'] if i in seen and reach([t for t in ways[i] if t not in entries], ways, entries) & set(at['RET'])}
+            inside[name] = reach(at['RET'] + sorted(lost), come, set(at['CALL']) - nested) & reach(entries, ways)
         called = {i: name for name, at in names.items() for i in at['CALL']}
         self.meets = {name: {called[i] for i in inside[name] if i in called} for name in names}
         while True:
@@ -1179,7 +1196,7 @@ class Assembler:
             if more == self.meets:
                 break
             self.meets = more
-        for name in names:
+        for name in mine:                               # (one whose R_X the source names may see to it by itself, with a stack)
             if name in self.meets[name]:
                 raise SystemExit(f'{name} can be called while it is under way, and it has only one way back')
 
@@ -1227,6 +1244,26 @@ class Assembler:
             return bool(self.macros[words[0]]) and self.ends_away(self.macros[words[0]][-1])
         return self.jumped_away([(0, [0], strip_comment(line), '')]) if words else False
 
+    def each(self, lines):
+        """After a line LOOSE EACH: put in the LOOSE before every piece that has none."""
+        out, on, ended, in_macro = [], False, False, False
+        for line in lines:
+            words = strip_comment(line).split()
+            if words == ['LOOSE', 'EACH']:
+                on = ended = True
+                continue
+            in_macro = in_macro or words[:1] == ['MACRO']
+            if on and words and not in_macro and words[0] not in ('RETURNS', 'TWINS') and not re.match(r'^\w+\s*=', line):
+                if words[0] in ('LOOSE', 'PLACE'):
+                    ended = False
+                elif ended:
+                    out.append('        LOOSE')
+                    ended = False
+                ended = ended or self.ends_away(line)
+            in_macro = in_macro and words[:1] != ['ENDM']
+            out.append(line)
+        return out
+
     def find_loose(self):
         """The LOOSE pieces: each runs from the line after LOOSE to its first jump away."""
         found = {}
@@ -1241,6 +1278,21 @@ class Assembler:
                 if number not in found:
                     raise SystemExit(f'LOOSE, line {number + 1} of what is assembled: the piece has no jump away to end it')
         return found
+
+    def more_loose(self, lines):
+        """In a source that names its places, a label right after a jump away begins a piece of its own, as if LOOSE stood before it."""
+        if not any(strip_comment(line).split()[:1] == ['PLACE'] and len(strip_comment(line).split()) > 1 for line in lines):
+            return lines
+        out, over, in_macro = [], False, False
+        for line in lines:
+            words = strip_comment(line).split()
+            if over and not in_macro and re.match(r'\w+:', line):
+                out.append('        LOOSE')
+            out.append(line)
+            in_macro = words[:1] == ['MACRO'] or in_macro and words[:1] != ['ENDM']
+            if words and not in_macro:
+                over = words[0] != 'ENDM' and self.ends_away(line)
+        return out
 
     def find_pieces(self):
         """For a source that names its places, PLACE with a byte: every piece, as (its PLACE or
@@ -1323,13 +1375,14 @@ class Assembler:
         reach = dict(room)                              # (room grows below, for a program that is too big on the way)
         hurry = []                                      # the pieces that go first, by their first lines
         while True:
-            content, free, made, cuts = {b: [fixed[b][0]] for b in order}, dict(room), {}, 0
+            content, made, cuts = {b: [fixed[b][0]] for b in order}, {}, 0
+            free, spot = [room[b] for b in order], {b: i for i, b in enumerate(order)}      # (by number, for max and index are quick on a list)
 
             def put(place, origin, lead, lumps, count):
                 """The first count of the lumps go to this place, and a jump to the rest if there is a rest."""
                 nonlocal cuts
                 content[place] += lead + [x for lump, _ in lumps[:count] for x in lump]
-                free[place] -= sum(size for _, size in lumps[:count])
+                free[spot[place]] -= sum(size for _, size in lumps[:count])
                 if count == len(lumps):
                     return []
                 cuts += 1
@@ -1337,7 +1390,7 @@ class Assembler:
                 jump, label = (n, which + 0.5), (then, -2) if type(then) is int else (then[0], then[1] - 0.25)
                 made[jump], made[label] = f'JMP ON{cuts}', f'ON{cuts}:'
                 content[place].append(jump)
-                free[place] -= 3
+                free[spot[place]] -= 3
                 return [(origin, [label], lumps[count:], place >> 8)]
 
             def fitting(lumps, bytes_):                 # how many of them go into so many bytes, with a jump after
@@ -1362,16 +1415,17 @@ class Assembler:
             while floating and stuck is None:
                 origin, lead, lumps, page = floating.pop(0)     # page: the one that jumps to it, if it is the rest of a piece
                 total = sum(size for _, size in lumps)
-                whole = [b for b in order if free[b] >= total and pages.get(origin, b >> 8) in (b >> 8, -1)]
+                most, asked = max(free), pages.get(origin, -1)
+                whole = [b for b, n in zip(order, free) if n >= total and asked in (b >> 8, -1)] if most >= total else []
                 if origin in pages and not whole:
                     raise SystemExit(f'line {origin + 1} of what is assembled: ' + (f'page ${pages[origin]:02X} has' if pages[origin] >= 0 else 'no place has')
                                      + f' no room for these {total} bytes')
-                place = min(whole, key=lambda b: (page not in (None, b >> 8), free[b], b)) if whole else max(order, key=lambda b: (free[b], -b))
-                count = len(lumps) if whole else fitting(lumps, free[place])
+                place = min(whole, key=lambda b: (page not in (None, b >> 8), free[spot[b]], b)) if whole else order[free.index(most)]
+                count = len(lumps) if whole else fitting(lumps, free[spot[place]])
                 if count:
                     floating = put(place, origin, lead, lumps, count) + floating
                     continue
-                left = total + sum(size for _, _, more, _ in floating for _, size in more) - sum(free.values())
+                left = total + sum(size for _, _, more, _ in floating for _, size in more) - sum(free)
                 first = lumps[0][0][-1][0] + 1
                 if left > 0 or origin in hurry and room[order[-1]] <= self.size:
                     room[order[-1]] += max(left, 0) + 64        # On the way every jump is a long one at first, so it may run on

@@ -7,6 +7,7 @@ Five toggles choose one of 32 ROM banks of 16K. The top two choose a shelf, and 
 | | **[`languages/`](languages)** | | | |
 | 0 | [`b8script`](languages/b8script) | [`b8script.asm`](languages/b8script/b8script.asm) | `utilities/`: four small programs that are in the ROM | [`interpreter.md`](../docs/interpreter.md) |
 | 1 | [`basic`](languages/basic) | [`basic.asm`](languages/basic/basic.asm), [`fbmath.asm`](languages/basic/fbmath.asm) | `programs/`, and [98 games](languages/basic/ahl) | [`basic.md`](../docs/basic.md) |
+| 2 | [`smalltalk`](languages/smalltalk) | [`smalltalk.asm`](languages/smalltalk/smalltalk.asm), and `codes.asm`, which `tools/build_smalltalk.py` makes | **Not finished, and not in `flash.bin` yet.** `LIBRARY.ST`, the library that is written in Smalltalk, and `LIBRARY.IMG`, the same for the card | |
 | 3 | [`pascal`](languages/pascal) | [`pascal.asm`](languages/pascal/pascal.asm) | [`psystem/`](languages/pascal/psystem/README.md): the UCSD p-System's disks. `programs/` | [`pascal.md`](../docs/pascal.md) |
 | 4 | [`lisp`](languages/lisp) | [`lisp.asm`](languages/lisp/lisp.asm), [`lisp-core.asm`](languages/lisp/lisp-core.asm) | `PRELUDE.LSP`, the library that is written in Lisp. `programs/` | [`lisp.md`](../docs/lisp.md) |
 | 5 | [`forth`](languages/forth) | [`forth.asm`](languages/forth/forth.asm), and [`kernel.fs`](languages/forth/kernel.fs), the part that is written in Forth. `tools/forth_rows.py` makes `words.asm` of it | [`programs/`](languages/forth/programs/README.md): Tetris and eleven more. `library/`: more words, for the card. [`tests/`](languages/forth/tests/README.md): the Forth 2012 test suite | [`forth.md`](../docs/forth.md) |
@@ -19,8 +20,9 @@ Five toggles choose one of 32 ROM banks of 16K. The top two choose a shelf, and 
 | 12 | [`kim1`](computers/kim1) | [`kim1.asm`](computers/kim1/kim1.asm), [`stores.asm`](computers/kim1/stores.asm) | [`software/`](computers/kim1/software/README.md): the monitor, eight games of *The First Book of KIM*, Microsoft BASIC | [`kim1.md`](../docs/kim1.md) |
 | 13 | [`pdp8`](computers/pdp8) | [`pdp8.asm`](computers/pdp8/pdp8.asm) | [`software/`](computers/pdp8/software/README.md): DEC's OS/8 on its disk. `programs/`: three small ones of ours | [`pdp8.md`](../docs/pdp8.md) |
 | 14 | [`pdp11`](computers/pdp11) | [`pdp11.asm`](computers/pdp11/pdp11.asm) | `programs/`: two test programs of our own. **Unix is not here:** [the readme](computers/pdp11/README.md) says where it is | [`unix.md`](../docs/unix.md) |
+| 15 | [`zx81`](computers/zx81) | [`zx81.asm`](computers/zx81/zx81.asm), `ports.asm` | [`software/`](computers/zx81/software/programs/README.md): nineteen programs, and [the ZX81's own ROM](computers/zx81/software/open81/README.md) | [`zx81.md`](../docs/zx81.md) |
 | | **[`games/`](games)** | | | |
-| 16 | [`zork`](games/zork) | [`zork.asm`](games/zork/zork.asm) | [`stories/`](games/zork/stories/README.md): the three Zorks | [`zork.md`](../docs/zork.md) |
+| 16 | [`zork`](games/zork) | [`zork.asm`](games/zork/zork.asm) | [`stories/`](games/zork/stories/README.md): the three Zorks, and five by other people | [`zork.md`](../docs/zork.md) |
 | 17 | [`chip8`](games/chip8) | [`chip8.asm`](games/chip8/chip8.asm) | [`software/`](games/chip8/software/README.md): fifty games, and their list | [`chip8.md`](../docs/chip8.md) |
 | 18 | [`chess`](games/chess) | [`chess.asm`](games/chess/chess.asm), `numbers.asm`, `book.asm` | | [`chess.md`](../docs/chess.md) |
 | 19 | [`reversi`](games/reversi) | [`reversi.asm`](games/reversi/reversi.asm), `turn.asm`, `rows.asm` | | [`reversi.md`](../docs/reversi.md) |
@@ -31,7 +33,7 @@ Five toggles choose one of 32 ROM banks of 16K. The top two choose a shelf, and 
 | 28 | [`test`](workshop/test) | [`test.asm`](workshop/test/test.asm) | | [`power-up.md`](../docs/power-up.md) |
 | 29 to 31 | [`test`](workshop/test) | `freerun3.asm`, `freerun2.asm`, `freerun.asm` | | [`power-up.md`](../docs/power-up.md) |
 
-[`shared/`](shared) has [`sd.asm`](shared/sd.asm), the SD card's routines that ten of the ROMs take in, [`panel.asm`](shared/panel.asm), the keys and digits of [the panel](../docs/panel.md), [`65c02.asm`](shared/65c02.asm) and [`65c02-calls.asm`](shared/65c02-calls.asm), the 65C02 that the Apple 1 and the KIM-1 have in common, [`games.asm`](shared/games.asm), what Reversi and chess share: the line, the screen, and thinking on your time, and `flash.bin`: all the ROM banks in one file, for the flash chip.
+[`shared/`](shared) has [`sd.asm`](shared/sd.asm), the SD card's routines that eleven of the ROMs take in, [`z80.asm`](shared/z80.asm) and [`z80-start.asm`](shared/z80-start.asm), the Z80 that CP/M and the ZX81 have in common, [`panel.asm`](shared/panel.asm), the keys and digits of [the panel](../docs/panel.md), [`65c02.asm`](shared/65c02.asm) and [`65c02-calls.asm`](shared/65c02-calls.asm), the 65C02 that the Apple 1 and the KIM-1 have in common, [`games.asm`](shared/games.asm), what Reversi and chess share: the line, the screen, and thinking on your time, and `flash.bin`: all the ROM banks in one file, for the flash chip.
 
 `sh tools/build_roms.sh` builds them all. The tools find a ROM through [`tools/places.py`](../tools/places.py), so a new ROM needs a line there, one in `build_roms.sh`, and one here.
 

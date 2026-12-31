@@ -214,9 +214,9 @@ def noise():
 def folders():
     """F goes to a folder. A name's ending can say another one, whatever that is: for R, S and D, and for each file that YMODEM brings."""
     m = Machine()
-    check('F', m.ask('f'), 'TXT B8S BAS LSP FTH PL Z CH8 PTP A1')
+    check('F', m.ask('f'), 'TXT B8S BAS LSP FTH PL Z CH8 PTP A1 P')
     check('no such folder', (m.ask('f nil'), m.here), ('Not found', b'TXT'))
-    sent = {name: name.encode() * 40 for name in ('a.b8s', 'b.bas', 'c.lsp', 'd.fth', 'e.fs', 'f.4th', 'g.fb', 'h.pl', 'i.z5', 'j.z8b', 'k.sav', 'l.ch8', 'm.ptp', 'n.a1', 'o.txt', 'p.bin', 'q')}
+    sent = {name: name.encode() * 40 for name in ('a.b8s', 'b.bas', 'c.lsp', 'd.fth', 'e.fs', 'f.4th', 'g.fb', 'h.pl', 'i.z5', 'j.z8b', 'k.sav', 'l.ch8', 'm.ptp', 'n.a1', 'r.p', 'zx81.rom', 'o.txt', 'p.bin', 'q')}
     for name, data in sent.items():
         open(os.path.join(m.dir.name, name), 'wb').write(data)
     check('F PL', (m.ask('f pl'), m.here), ('', b'PL'))

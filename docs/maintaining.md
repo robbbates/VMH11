@@ -30,6 +30,13 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 - **A value that must live through `FINDCELL`** has to be in a cell where the collector looks: `V`, `E`, `X`, `ENV`, `T`, `N` with `M`, `F`, `Y`, `Z`, `W`, or the long stack. `test_lisp.py --stress` finds the one that was forgotten.
 - A free cell has bit 0 on, and one in use has it off. Only while the collector runs is it the other way round.
 
+## Smalltalk
+
+- **`LIBRARY.IMG` and `codes.asm` are made.** Change `LIBRARY.ST`, and `tools/build_smalltalk.py` compiles it. After a change to the codes or the errors' texts the ROM takes only the new image: both have a number that says so.
+- **What can be in `LIBRARY.ST` should be:** it costs no ROM. A check of what a user typed belongs there.
+- **The compiler is in the ROM and in `tools/ref_smalltalk.py`,** and both have to make the same bytes. `tools/test_smalltalk.py` compiles every method with both, in some 15 seconds.
+- **`REC` calls itself.** What has to live through a `CALL REC/...` goes on its stack with `SAVE`, for the cells are the same ones inside.
+
 ## Prolog
 
 - **13 bytes are free, and the size of the ROM is a matter of luck:** it depends on the order in which the assembler lays the pieces, by up to 100 bytes. `--dice 3` in `build_roms.sh` is the order that fits now. After a change, `--tries 8` lays them eight times, takes the smallest and says which dice that were. If it says "cannot jump to ... at $40xx", it is too big. `--size 32768` tells by how much.
@@ -79,6 +86,14 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 - The tests type only when the program asks. What a key does that comes at another time is in `python3 tools/test_simulator.py pdp8`.
 - On the page, the parts of the card go by their first letter: `r0` is the PDP-11's, `e0` the PDP-8's. No other part may begin so.
 - `python3 tools/test_pdp8.py speed` before and after a change: one step more in `NEXT` is 2.5%.
+
+## The ZX81
+
+- **`banks/shared/z80.asm` is ROM bank 9's too.** What only the ZX81 wants goes in by the macros `JUMPED`, `LANDED`, `BLOCKED` and `PORTBC`, which each ROM has its own of. After a change, ROM bank 9 has to come out the same to the byte.
+- **It is built with `--set SMALL`.** Then the 190 codes after `$ED` that no Z80 has are a crash, and not nothing. That frees 190 small places all over the ROM. Without it the rest hardly fits, and the assembler takes minutes.
+- **`SHARE` and `FRAMEC` are the speed,** and both are measured, not reckoned: `python3 tools/test_zx81.py time` says how BASIC does against a second ZX81. More in `FRAMEC` makes a frame longer.
+- Page `TX2` of what it says is full to the last byte. `TX3` has room.
+- **Known, and left:** FAST is half as fast as a real one. Hi-res programs show nothing but a note. A capital in a game is SHIFT with that key, so with Caps Lock on a game does not know its keys.
 
 ## CHIP-8
 

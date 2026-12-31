@@ -76,6 +76,7 @@ Here another processor's instructions are done one at a time by this machine's. 
 | 12 | 65C02, the KIM-1 | 0.54 to 0.73 of a real KIM-1, over the 65C02's own test programs. It is the Apple 1's core, 0.5 to 0.6% slower for the ports and the time. A game's pauses take as long as they did |
 | 13 | PDP-8, for OS/8 | About 190,000 instructions a second: half of a PDP-8/I. Loops that only wait are done at once, so some programs feel quicker than that |
 | 14 | PDP-11/40, for MINI-UNIX | 9 microseconds for an average instruction, over a session of Unix, and 11 if none is done together with others. A real 11/40 took some 2 (remembered, not looked up). Compared by the job it is nearer to the PDP-11/10 that MINI-UNIX was made for: [how fast it is](unix.md#how-fast-it-is) |
+| 15 | Z80, for the ZX81 | SLOW is held back to a real one's speed: a `FOR` loop takes 1.05 of its time. FAST runs flat out, at half a real one's speed |
 | 17 | CHIP-8 | About 51,000 instructions a second in its fastest game. Most games want 420 to 1,800, and leave nine tenths of the time |
 | 3 | The p-machine | 70,000 to 91,000 p-codes a second: eight times an Apple II |
 

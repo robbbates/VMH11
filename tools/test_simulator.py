@@ -96,7 +96,7 @@ const s = Number(process.hrtime.bigint() - t) / 1e9;
 fs.writeSync(2, `${m.lost} ${Math.round((m.steps - from) / s / 7372800)}`);
 fs.writeFileSync(1, Buffer.from(m.out));
 '''
-# An image has 800 MB, nearly all zeros: they are looked at a megabyte at a time, and written as a hole
+# An image has 832 MB, nearly all zeros: they are looked at a megabyte at a time, and written as a hole
 IMAGES = '''
 function load(card, path) {
   const f = require('fs').openSync(path), part = Buffer.alloc(1 << 20), none = Buffer.alloc(1 << 20);

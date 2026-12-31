@@ -1,12 +1,83 @@
                          ; ============================================================
                          ;  CP/M 2.2 on a Z80, for VMH11: ROM bank 9.
                          ;
-                         ;  This ROM is a Z80. It reads a Z80 program out of RAM, an instruction at a time, and does what
-                         ;  each one says. It started as cpm.asm, the 8080 of ROM bank 8, and what is the same is told
-                         ;  there and in docs/cpm.md: the 8080's half of the instructions, CP/M, the BIOS's calls, the card.
+                         ;  This ROM is a Z80. The Z80 itself is in banks/shared/z80.asm, because ROM bank 15, the ZX81, is made
+                         ;  from the same text: it reads a Z80 program out of RAM, an instruction at a time, and does what each one says. The top
+                         ;  of that file says what holds it up. Here is what makes a CP/M computer of it: the BIOS's calls, the card and
+                         ;  the start. They began as cpm.asm, for the 8080 of ROM bank 8, and what is the same is told there and in docs/cpm.md.
                          ;  docs/z80.md says how to use it, and follows one instruction with a prefix from its fetch to the next.
                          ;
-                         ;  The three things that hold ROM bank 8 up are the same here:
+                         ;  Nothing interrupts. There are no ports: IN reads $FF.
+                         ; ============================================================
+
+                         ; ---- where things are in the Z80's memory. tools/card.py has the same numbers
+                         CCP     = $DE00         ; CP/M's command processor, 2K, and after it the BDOS: both from the card
+                         BIOS    = $F400         ; the BIOS's half in 8080 code, from the card too, and its tables
+                         SYSSECS = 12            ; how many sectors of the card that is: the first 12 of drive A:
+                         SDBUF   = $FB00         ; one sector of the card: 2 pages
+                         SDBUF2  = $FC00         ;   (the second of them)
+                         SCR     = $FD00         ; the page that stores go through
+                                                 ; $FE00: the cells below, and the UART
+                         PTAB    = $FF00         ; for every byte: its sign, its zero flag, 4 if its parity is even
+
+                         ; ---- page $FE: the cells. $00 to $34, $49, $4A and $76 to $85 are z80.asm's. These are ours:
+                         BL      = $35           ; the card: where the next byte of a sector goes. Low byte, then page
+                         BH      = $36
+                         PG      = $37           ; pages of the sector still to do
+                         SDSEL   = $38           ; what MCR is with the clock low: $2F holds the card, $27 lets it go
+                         SDP     = $39           ; which byte of a command is next
+                         SDPN    = $3A           ; where SDP starts: so many bytes are fetched before a command
+                         SDIDLE  = $3B           ; what the card says while there is nothing to say
+                         SDTO    = $3C           ; how long to wait for it: two bytes
+                         SDTO2   = $3D
+                         SDN     = $3E           ; tries at starting a card
+                         C0      = $3F           ; a command to the card: six bytes. C2 to C4 are the sector's number
+                         C1      = $40
+                         C2      = $41
+                         C3      = $42
+                         C4      = $43
+                         C5      = $44
+                         CURV    = $45           ; not 0: SDBUF holds sector C3 C4 of CP/M's part of the card
+                         DIRTY   = $46           ; not 0: and it has been changed since it was read
+                         R_FAIL  = $47           ; where to go if the card fails: whoever asks for the card says first. Page, then low byte
+                                 RETURNS $4B,$75         ; the ways back from the routines. The assembler shares them out
+                                   + ; $4B: SDX FLAGS SAY SETF PLANTNN2 XYGET XYPLANT
+                                   + ; $4D: SDCMD TRIO LOST
+                                   + ; $4F: FLUSH LOADSYS PV HN
+                                   + ; $51: SDWR SDRD SDINIT
+                                   + ; $53: GETSEC WAITING GETKEY
+
+                         ; ---- page $FE: the UART. Always store to it by naming its cell: docs/instruction-set.md says why
+                         RBR     = $F8           ; a character in, or out
+                         DLM     = $F9
+                         FCR     = $FA
+                         LCR     = $FB           ; the line control register. It is 0 after a reset and at no other time
+                         MCR     = $FC           ; flow control, and three pins to the card: data 1, clock 4, select 8
+                         LSR     = $FD           ; bit 0: a character has come. Bit 5: one may be sent
+                         MSR     = $FE           ; bit 7: the card's data line. Every one of these four pins is upside down
+
+                         ; ---- Nothing has to be done now and then in this ROM, and a port reads $FF. z80.asm says what these are for
+                                 MACRO JUMPED
+                                 ENDM
+                                 MACRO JUMPEDM
+                                 ENDM
+                                 MACRO LANDED
+                                 ENDM
+                                 MACRO LANDEDJ
+                                 ENDM
+                                 MACRO LANDEDR
+                                 ENDM
+                                 MACRO BLOCKED
+                                 ENDM
+                                 MACRO PORTBC
+                                 LDA #$FF
+                                 ENDM
+                         ; ============================================================
+                         ;  A Z80. A ROM takes this file in, and is a computer that had such a chip: CP/M (ROM bank 9) and the ZX81
+                         ;  (ROM bank 15). This file reads a Z80 program out of RAM, an instruction at a time, and does what each one says.
+                         ;  docs/z80.md follows one instruction with a prefix from its fetch to the next.
+                         ;
+                         ;  Three things hold it up, as they do the 8080 in ROM bank 8 (docs/cpm.md):
                          ;     1. The Z80's memory is the machine's RAM, address for address
                          ;     2. An instruction's code is its handler's address, by DISP: PLACE $41 is the code $41
                          ;     3. A byte is stored through the page SCR: the macros PLANT and ATPLANT
@@ -35,18 +106,32 @@
                          ;     stores a new MK, and with that the second note is gone
                          ;
                          ;  Bits 3 and 5 of F, which Zilog's manual says nothing of, are not as on the chip: they are 0, or what POP AF gave.
-                         ;  Nothing interrupts. There are no ports: IN reads $FF.
+                         ;
+                         ;  WHAT THE ROM THAT TAKES THIS IN MUST GIVE, before the INCLUDE:
+                         ;     SCR        a page of RAM of its own, for the stores
+                         ;     PTAB       and another: for every byte its sign, its zero flag, and 4 if its parity is even. z80-start.asm fills it
+                         ;     LCR        the UART's line control register
+                         ;     cells      $00 to $34, $49, $4A and $76 to $85 are given here. The others are the ROM's
+                         ;     RETURNS    cells for the ways back
+                         ;     macros     for a ROM that has to do something now and then, and wants to know how much of the program has been done. They may
+                         ;                be empty, and then cost nothing. A jump comes in two halves:
+                         ;                JUMPED n   it will be taken, and nothing of it has been done yet. PC is still on the jump. So the ROM may
+                         ;                           go away here and begin the same instruction again later. A and MAR are free. n is for a CALL
+                         ;                           and the like, which takes longer than a jump
+                         ;                JUMPEDM n  the same, but MAR has to be on the byte after the code again
+                         ;                LANDED     A is the low half of where the jump goes, and has to stay that
+                         ;                LANDEDJ    the same, and MAR is on PCH and has to be again, and the carry stays
+                         ;                LANDEDR    PC says already where it goes. A and MAR are free
+                         ;                BLOCKED x  in LDIR and its like, before every byte. Nothing of it has been done. If the ROM wants to go
+                         ;                           away, it goes to x, and from there BC, DE and HL are right for beginning the instruction again.
+                         ;                           x is AGAIN, or a few lines that go to AGAIN
+                         ;                PORTBC     A = what IN reads from the port that BC names
+                         ;  a file, ports.asm, in the ROM's own folder, with these five: IN A,(n), OUT (n),A, DI, EI and HALT. It is taken in
+                         ;  beside the stack;
+                         ;  and after the INCLUDE:
+                         ;     COLD       where the ROM starts: see NOP
+                         ;     AGAIN      only if BLOCKED ever goes there
                          ; ============================================================
-
-                         ; ---- where things are in the Z80's memory. tools/card.py has the same numbers
-                         CCP     = $DE00         ; CP/M's command processor, 2K, and after it the BDOS: both from the card
-                         BIOS    = $F400         ; the BIOS's half in 8080 code, from the card too, and its tables
-                         SYSSECS = 12            ; how many sectors of the card that is: the first 12 of drive A:
-                         SDBUF   = $FB00         ; one sector of the card: 2 pages
-                         SDBUF2  = $FC00         ;   (the second of them)
-                         SCR     = $FD00         ; the page that stores go through
-                                                 ; $FE00: the cells below, and the UART
-                         PTAB    = $FF00         ; for every byte: its sign, its zero flag, 4 if its parity is even
 
                          ; ---- page $FE: the 16 registers. The low half of a pair comes first, so that LDA low+ and LMP point MAR
                          ;      at the address in the pair. The first eight have ADCS, XOR and the short STC:
@@ -116,44 +201,10 @@
                          RR      = $2B           ; R, which changes whenever it is read and while a key is waited for,
                          RTOP    = $2C           ;   and its top bit, which stays as LD R,A left it
                          MASKS   = $2D           ; 8 cells: 1, 2, 4 ... $80
-                         BL      = $35           ; the card: where the next byte of a sector goes. Low byte, then page
-                         BH      = $36
-                         PG      = $37           ; pages of the sector still to do
-                         SDSEL   = $38           ; what MCR is with the clock low: $2F holds the card, $27 lets it go
-                         SDP     = $39           ; which byte of a command is next
-                         SDPN    = $3A           ; where SDP starts: so many bytes are fetched before a command
-                         SDIDLE  = $3B           ; what the card says while there is nothing to say
-                         SDTO    = $3C           ; how long to wait for it: two bytes
-                         SDTO2   = $3D
-                         SDN     = $3E           ; tries at starting a card
-                         C0      = $3F           ; a command to the card: six bytes. C2 to C4 are the sector's number
-                         C1      = $40
-                         C2      = $41
-                         C3      = $42
-                         C4      = $43
-                         C5      = $44
-                         CURV    = $45           ; not 0: SDBUF holds sector C3 C4 of CP/M's part of the card
-                         DIRTY   = $46           ; not 0: and it has been changed since it was read
-                         R_FAIL  = $47           ; where to go if the card fails: whoever asks for the card says first. Page, then low byte
                          R_ROT   = $49           ; where a rotate of a byte in memory goes on: whoever asks for the rotate says first
-                                 RETURNS $4B,$75         ; the ways back from the routines. The assembler shares them out
-                                   + ; $4B: SDX FLAGS SAY SETF PLANTNN2 XYGET XYPLANT
-                                   + ; $4D: SDCMD TRIO LOST
-                                   + ; $4F: FLUSH LOADSYS PV HN
-                                   + ; $51: SDWR SDRD SDINIT
-                                   + ; $53: GETSEC WAITING GETKEY
                          XTWO    = $76           ; 6 cells
                          AONE    = $7C           ; A' and the notes on F': 5 cells, which are AA, HX, ZR, MK and CF
                          ATWO    = $81           ; 5 cells
-
-                         ; ---- page $FE: the UART. Always store to it by naming its cell: docs/instruction-set.md says why
-                         RBR     = $F8           ; a character in, or out
-                         DLM     = $F9
-                         FCR     = $FA
-                         LCR     = $FB           ; the line control register. It is 0 after a reset and at no other time
-                         MCR     = $FC           ; flow control, and three pins to the card: data 1, clock 4, select 8
-                         LSR     = $FD           ; bit 0: a character has come. Bit 5: one may be sent
-                         MSR     = $FE           ; bit 7: the card's data line. Every one of these four pins is upside down
 
                          ; ---- the places of the codes after a prefix: page = (code AND 7) XOR this
                                  PREFIX $CB,$27
@@ -260,11 +311,12 @@
                          ; ---- And then PC = that address: the high byte is fetched now. MAR = PC too, so only DISP
                          ;      is left to do. (Where it is written DISP JMP it is the same DISP, "always". But the assembler takes
                          ;      DISP alone for the end of a piece, and there the piece has more to it)
-                                 MACRO TAKE
+                                 MACRO TAKE              ; (a jump, not a call: before it comes JUMPED)
                                  ATCODE2
                                  LDA M+
                                  STA PCH
                                  LDA TL
+                                 LANDED
                                  STA PCL+                ; (MAR is on PCH)
                                  LMP
                                  ENDM
@@ -3385,7 +3437,8 @@
 03C3                             LOWBYTE
 03C3  10                           + LDA M+
 03C4  98                           + STA TL
-03C5                     JTAKE:  TAKE
+03C5                     JTAKE:  JUMPED 3
+03C5                             TAKE
 03C5  89                           + LDA PCL+
 03C6  54                           + LMP
 03C7  5A                           + INM
@@ -3402,6 +3455,7 @@
 02C3  98                           + STA TL
 02C4  8F                         LDA ZR
 02C5  3A D1                      JZ  JPNZ1
+02C7                             JUMPED 3
 02C7                             TAKE
 02C7  89                           + LDA PCL+
 02C8  54                           + LMP
@@ -3420,6 +3474,7 @@
 02D5  45                           + DISP JNC
 02D6  38 3E                        + JMP NEXTC
                                  MACRO BACK              ; the test moved MAR: back to the byte after the code, and then TAKE
+                                 JUMPED 3
                                  ATCODE1
                                  LOWBYTE
                                  TAKE
@@ -3562,9 +3617,11 @@
 1B0D  45                           + DISP JNC
 1B0E  30 02 3E                     + JMP NEXTC
 09E9                             PLACE $E9               ; JP (HL)
+09E9                             JUMPED 3
 09E9  85                         LDA HH
 09EA  9A                         STA PCH
 09EB  84                         LDA LL
+09EC                             LANDED
 09EC  99                         STA PCL+                ; (MAR is on PCH)
 09ED  54                         LMP
 09EE  40                         DISP
@@ -3575,6 +3632,7 @@
                                  MACRO JRON
                                  ADD #2
                                  ADDS PCL
+                                 LANDEDJ
                                  LMP
                                  DISP JNC
                                  JMP NEXTC
@@ -3583,6 +3641,7 @@
                                  ADD #2                  ; (back by 1 or 2 is to this instruction itself, and then it is 0 or 1 on)
                                  JC  JR1
                                  ADDS PCL
+                                 LANDEDJ
                                  LMP
                                  DISP JC
                                  JMP PREVC
@@ -3593,10 +3652,12 @@
                                  JRON
                                  ENDM
 1818                             PLACE $18               ; JR
+1818                             JUMPEDM 3
 1818  10                         LDA M+
 1819  36 07 1C                   JN  JR2
 181C  0C 02                      ADD #2
 181E  B9                 JR1:    ADDS PCL
+181F                             LANDEDJ
 181F  54                         LMP
 1820  45                         DISP JNC
 1821  30 02 3E                   JMP NEXTC
@@ -3609,6 +3670,7 @@
 0723  44                           + DISP JC
 0724  30 06 01                     + JMP PREVC
 1010                             PLACE $10               ; DJNZ
+1010                             JUMPEDM 3
 1010  10                         LDA M+
 1011  98                         STA TL
 1012  21 01                      DEC BB
@@ -3626,6 +3688,7 @@
 0021  98                         STA TL
 0022  8F                         LDA ZR
 0023  32 0E E6                   JZ  JRNOT
+0026                             JUMPED 3
 0026  88                         LDA TL
 0027  36 07 1C                   JN  JR2
 002A                             JRON
@@ -3637,6 +3700,7 @@
 0828                             PLACE $28               ; JR Z
 0828  8F                         LDA ZR
 0829  33 0E E6                   JNZ JRNOT
+082C                             JUMPED 3
 082C                             ATCODE1
 082C  89                           + LDA PCL+
 082D  54                           + LMP
@@ -3652,6 +3716,7 @@
 1030                             PLACE $30               ; JR NC
 1030  86                         LDA CF
 1031  33 0E E6                   JNZ JRNOT
+1034                             JUMPED 3
 1034                             ATCODE1
 1034  89                           + LDA PCL+
 1035  54                           + LMP
@@ -3667,6 +3732,7 @@
 1838                             PLACE $38               ; JR C
 1838  86                         LDA CF
 1839  32 0E E6                   JZ  JRNOT
+183C                             JUMPED 3
 183C                             ATCODE1
 183C  89                           + LDA PCL+
 183D  54                           + LMP
@@ -3704,7 +3770,8 @@
 0DCD                             LOWBYTE
 0DCD  10                           + LDA M+
 0DCE  98                           + STA TL
-0DCF                     CALLT:  SPDOWN CALL2
+0DCF                     CALLT:  JUMPED 8
+0DCF                             SPDOWN CALL2
 0DCF  08 FE                        + LDA #$FE
 0DD1  BB                           + ADDS SPL
 0DD2  3C D6                        + JC CALL2
@@ -3854,7 +3921,8 @@
 
                          ; ---- RET: two bytes off the stack, to PC. The four that are used most have their own copy
 09C9                             PLACE $C9               ; RET
-09C9  8B                 RETT:   LDA SPL+
+09C9                     RETT:   JUMPED 3
+09C9  8B                         LDA SPL+
 09CA                             PULL PCL,RET1
 09CA  54                           + LMP
 09CB  10                           + LDA M+
@@ -3871,13 +3939,15 @@
 09D6  3B DA                        + JNZ RET2
 09D8  AC                           + INC SPH
 09D9  8B                           + LDA SPL+
-09DA                     RET2:   ATCODE
+09DA                     RET2:   LANDEDR
+09DA                             ATCODE
 09DA  89                           + LDA PCL+
 09DB  54                           + LMP
 09DC  40                         DISP
 00C0                             PLACE $C0               ; RET NZ
 00C0  8F                         LDA ZR
 00C1  3A D7                      JZ  RNZ3
+00C3                             JUMPED 3
 00C3  8B                         LDA SPL+
 00C4                             PULL PCL,RNZ1
 00C4  54                           + LMP
@@ -3895,7 +3965,8 @@
 00D0  3B D4                        + JNZ RNZ2
 00D2  AC                           + INC SPH
 00D3  8B                           + LDA SPL+
-00D4                     RNZ2:   ATCODE
+00D4                     RNZ2:   LANDEDR
+00D4                             ATCODE
 00D4  89                           + LDA PCL+
 00D5  54                           + LMP
 00D6  40                         DISP JMP
@@ -3907,6 +3978,7 @@
 08C8                             PLACE $C8               ; RET Z
 08C8  8F                         LDA ZR
 08C9  3B DF                      JNZ RZ3
+08CB                             JUMPED 3
 08CB  8B                         LDA SPL+
 08CC                             PULL PCL,RZ1
 08CC  54                           + LMP
@@ -3924,7 +3996,8 @@
 08D8  3B DC                        + JNZ RZ2
 08DA  AC                           + INC SPH
 08DB  8B                           + LDA SPL+
-08DC                     RZ2:    ATCODE
+08DC                     RZ2:    LANDEDR
+08DC                             ATCODE
 08DC  89                           + LDA PCL+
 08DD  54                           + LMP
 08DE  40                         DISP JMP
@@ -3937,6 +4010,7 @@
 10D0                             PLACE $D0               ; RET NC
 10D0  86                         LDA CF
 10D1  3B E7                      JNZ RNC3
+10D3                             JUMPED 3
 10D3  8B                         LDA SPL+
 10D4                             PULL PCL,RNC1
 10D4  54                           + LMP
@@ -3954,7 +4028,8 @@
 10E0  3B E4                        + JNZ RNC2
 10E2  AC                           + INC SPH
 10E3  8B                           + LDA SPL+
-10E4                     RNC2:   ATCODE
+10E4                     RNC2:   LANDEDR
+10E4                             ATCODE
 10E4  89                           + LDA PCL+
 10E5  54                           + LMP
 10E6  40                         DISP JMP
@@ -3967,6 +4042,7 @@
 18D8                             PLACE $D8               ; RET C
 18D8  86                         LDA CF
 18D9  3A EF                      JZ  RC3
+18DB                             JUMPED 3
 18DB  8B                         LDA SPL+
 18DC                             PULL PCL,RC1
 18DC  54                           + LMP
@@ -3984,7 +4060,8 @@
 18E8  3B EC                        + JNZ RC2
 18EA  AC                           + INC SPH
 18EB  8B                           + LDA SPL+
-18EC                     RC2:    ATCODE
+18EC                     RC2:    LANDEDR
+18EC                             ATCODE
 18EC  89                           + LDA PCL+
 18ED  54                           + LMP
 18EE  40                         DISP JMP
@@ -4086,7 +4163,8 @@
 17FA  30 3D F4                     + JMP RSTGO
 17FD  (27 not used)
 3DF4                             LOOSE
-3DF4                     RSTGO:  SPDOWN RSTGO1
+3DF4                     RSTGO:  JUMPED 7
+3DF4                             SPDOWN RSTGO1
 3DF4  08 FE                        + LDA #$FE
 3DF6  BB                           + ADDS SPL
 3DF7  3C FB                        + JC RSTGO1
@@ -4109,6 +4187,7 @@
 3E0E  08 00                      LDA #0
 3E10  9A                         STA PCH
 3E11  88                         LDA TL
+3E12                             LANDED
 3E12  99                         STA PCL+
 3E13  54                         LMP
 3E14  40                         DISP
@@ -4380,6 +4459,7 @@
 19FF  43                           + DISP JNZ
 1A00  30 02 3E                     + JMP NEXTC
 
+                         ; ---- IN A,(n), OUT (n),A, DI, EI and HALT are different in every computer
                          ; ---- IN and OUT: there are no ports. IN reads $FF
 1BDB                             PLACE $DB               ; IN A,(n)
 1BDB  08 FF                      LDA #$FF
@@ -4417,6 +4497,7 @@
 1C01  (27 not used)
 1676                             PLACE $76               ; HALT
 1676  38 76              HALT:   JMP HALT
+
 
                          ; ---- What every handler's NEXT jumps to when PC went into the next page, or into the one before, and how start-up
                          ;      goes to the first instruction of all
@@ -6383,7 +6464,7 @@
                          ;  After $ED
                          ; ============================================================
 
-                         ; ---- What has no instruction does nothing, for two bytes. $80 to $89 are this ROM's own: see the BIOS's calls
+                         ; ---- What has no instruction does nothing, for two bytes. From $80 up some are the ROM's own: calls to it
                                  OTHERS $ED,$00,$FF,NX2
 2F00                             PLACE $ED,$00
 2F00  30 1E B6                   JMP NX2
@@ -7517,43 +7598,51 @@
 3EAD  54                           + LMP
 3EAE  45                           + DISP JNC
 3EAF  30 02 3E                     + JMP NEXTC
-                         ; ---- IN r,(C) and OUT (C),r: no ports. IN reads $FF, and sets the flags
+                         ; ---- IN r,(C) sets the flags. OUT (C),r goes nowhere
 2F40                             PLACE $ED,$40           ; IN B,(C)
-2F40  08 FF                      LDA #$FF
+2F40                             PORTBC
+2F40  08 FF                        + LDA #$FF
 2F42  91                         STA BB
 2F43  30 1F 34                   JMP INC1
 2F46  (2 not used)
 2F48                             PLACE $ED,$48           ; IN C,(C)
-2F48  08 FF                      LDA #$FF
+2F48                             PORTBC
+2F48  08 FF                        + LDA #$FF
 2F4A  90                         STA CC
 2F4B  30 1F 34                   JMP INC1
 2F4E  (2 not used)
 2F50                             PLACE $ED,$50           ; IN D,(C)
-2F50  08 FF                      LDA #$FF
+2F50                             PORTBC
+2F50  08 FF                        + LDA #$FF
 2F52  93                         STA DD
 2F53  30 1F 34                   JMP INC1
 2F56  (2 not used)
 2F58                             PLACE $ED,$58           ; IN E,(C)
-2F58  08 FF                      LDA #$FF
+2F58                             PORTBC
+2F58  08 FF                        + LDA #$FF
 2F5A  92                         STA EE
 2F5B  30 1F 34                   JMP INC1
 2F5E  (2 not used)
 2F60                             PLACE $ED,$60           ; IN H,(C)
-2F60  08 FF                      LDA #$FF
+2F60                             PORTBC
+2F60  08 FF                        + LDA #$FF
 2F62  95                         STA HH
 2F63  30 1F 34                   JMP INC1
 2F66  (2 not used)
 2F68                             PLACE $ED,$68           ; IN L,(C)
-2F68  08 FF                      LDA #$FF
+2F68                             PORTBC
+2F68  08 FF                        + LDA #$FF
 2F6A  94                         STA LL
 2F6B  30 1F 34                   JMP INC1
 2F6E  (2 not used)
 2F70                             PLACE $ED,$70           ; IN F,(C): only the flags
-2F70  08 FF                      LDA #$FF
+2F70                             PORTBC
+2F70  08 FF                        + LDA #$FF
 2F72  30 1F 34                   JMP INC1
 2F75  (3 not used)
 2F78                             PLACE $ED,$78           ; IN A,(C)
-2F78  08 FF                      LDA #$FF
+2F78                             PORTBC
+2F78  08 FF                        + LDA #$FF
 2F7A  9D                         STA AA
 2F7B  30 1F 34                   JMP INC1
 2F7E  (2 not used)
@@ -7701,7 +7790,8 @@
 2FB7  (1 not used)
 3D8C                               + ON45:
 3D8C  21 01                        + DEC BB
-3D8E                     LDIR1:  MOVE
+3D8E                     LDIR1:  BLOCKED LDIRX
+3D8E                             MOVE
 3D8E  83                           + LDA DD
 3D8F  C2 FD                        + LML EE,#>SCR
 3D91  58                           + STA M+
@@ -7731,7 +7821,8 @@
 2FBF  (1 not used)
 3CD2                               + ON46:
 3CD2  21 01                        + DEC BB
-3CD4                     LDDR1:  MOVE
+3CD4                     LDDR1:  BLOCKED LDIRX
+3CD4                             MOVE
 3CD4  83                           + LDA DD
 3CD5  C2 FD                        + LML EE,#>SCR
 3CD7  58                           + STA M+
@@ -7826,7 +7917,8 @@
 0BC2  30 02 3E                     + JMP NEXTC
                          ; CPIR and CPDR: until it is found, or BC is 0. The last one is always done as CPI does it
 2EB1                             PLACE $ED,$B1           ; CPIR
-2EB1                     CPIR1:  SEE
+2EB1                     CPIR1:  BLOCKED AGAIN
+2EB1                             SEE
 2EB1  84                           + LDA LL+
 2EB2  54                           + LMP
 2EB3  10                           + LDA M+
@@ -7852,7 +7944,8 @@
 3ECB  A5                         INC HH
 3ECC  30 2E B1                   JMP CPIR1
 2EB9                             PLACE $ED,$B9           ; CPDR
-2EB9                     CPDR1:  SEE
+2EB9                     CPDR1:  BLOCKED AGAIN
+2EB9                             SEE
 2EB9  84                           + LDA LL+
 2EBA  54                           + LMP
 2EBB  10                           + LDA M+
@@ -8067,6 +8160,7 @@
 0540  54                           + LMP
 0541  45                           + DISP JNC
 0542  30 02 3E                     + JMP NEXTC
+
                          ; ============================================================
                          ;  After $DD and $FD: IX and IY. XP says which, and TL is free
                          ; ============================================================
@@ -9734,6 +9828,7 @@
 3DCE  58                           + STA M+
 3DCF  30 3E 64                   JMP POPXY2
 36E9                             PLACE $DD,$E9           ; JP (IX)
+36E9                             JUMPED 3
 36E9                             ATXYH
 36E9  4B 15                        + LML XP
 36EB  5A                           + INM
@@ -9744,6 +9839,7 @@
 108A                               + ON61:
 108A  4B 15                        + LML XP
 108C  10                         LDA M+
+108D                             LANDED
 108D  99                         STA PCL+
 108E  54                         LMP
 108F  40                         DISP
@@ -9878,6 +9974,7 @@
 10C5  54                           + LMP
 10C6  45                           + DISP JNC
 10C7  30 02 3E                     + JMP NEXTC
+
 
                          ; ============================================================
                          ;  The BIOS's calls. In bios.asm each is one byte, a code that an 8080 has no
@@ -10657,6 +10754,10 @@
 3A16  5B FB                      STA LCR                 ; (and now it is not 0: see NOP)
 3A18  08 22                      LDA #$22                ; flow control on: with 8 characters waiting, the UART tells
 3A1A  5B FC                      STA MCR                 ;   the terminal to stop
+                         ; ============================================================
+                         ;  A Z80 that has just been switched on: the table of flags, and the cells that z80.asm counts on. This is no routine:
+                         ;  the ROM takes it in where it starts, and goes on after it
+                         ; ============================================================
                          ; PTAB: for every byte, its sign in bit 7, and 4 if its parity is even. That is what a
                          ; Z80 has in its flags' byte for sign and parity.
                          ; The byte is folded on to itself with rotates and XORs until one bit is the XOR of all eight
@@ -10704,6 +10805,7 @@
 3A6C  59 20                      STI #$20
 3A6E  59 40                      STI #$40
 3A70  59 80                      STI #$80
+
 3A72  60 46 00                   STC DIRTY,#0
 3A75  62 4F 3A 7B 37 FB          CALL LOADSYS
 3A7B  61 09 00 F4                STC PCL,#<BIOS,#>BIOS   ; and the BIOS's first jump is its cold start

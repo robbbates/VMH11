@@ -13,14 +13,14 @@ your folder\
         flex\             .DSK disks, or single files
         unix\             the PDP-11's disks: tape1.bin.gz, and so on
         os8\              the PDP-8's disks: .RK05
-        b8script\  basic\  lisp\  prolog\  forth\  pascal\  cpm\  apple1\  kim1\  zork\  chip8\
+        b8script\  basic\  lisp\  prolog\  forth\  pascal\  cpm\  apple1\  kim1\  zork\  chip8\  zx81\
 ```
 
 1. Put files in the folder of the ROM that they are for. A `.zip` can go in as it is, and more folders inside are fine.
 2. Start the page with `start.cmd`. It reads the folder afresh each time.
 3. Choose the ROM bank. The files are at the end of its list of programs, under **My files**.
 
-A file that is in none of those folders goes by its ending: `.B8S`, `.BAS`, `.LSP`, `.FTH`, `.PAS`, `.COM`, `.DSK`, `.RK`, `.Z5`, `.PTP`, `.CH8` and so on. What the page has already is left out, and so are read-me files.
+A file that is in none of those folders goes by its ending: `.B8S`, `.BAS`, `.LSP`, `.FTH`, `.PAS`, `.COM`, `.DSK`, `.RK`, `.Z5`, `.PTP`, `.CH8`, `.P` and so on. What the page has already is left out, and so are read-me files.
 
 | In | Picking a file |
 |---|---|
@@ -34,6 +34,7 @@ A file that is in none of those folders goes by its ending: `.B8S`, `.BAS`, `.LS
 | Zork's ROM | Puts the story on the card, and starts it |
 | Apple 1 | Puts it on the card |
 | KIM-1 | Puts a paper tape, `.PTP`, on the card, and says its number |
+| ZX81 | Puts the program, `.P`, on the card, and starts it. Your own copies of what nobody lets us pass on, such as *3D Monster Maze*, go here |
 | CHIP-8 | Puts the game, `.CH8`, on the card, and starts it |
 
 **Your files are never changed.** What the machine writes on a disk is kept in the browser, for the next time. If you change the `.DSK` itself, or take it out of the folder, what the machine had written on it is gone. Format puts the page's own disk back, or for the PDP-11 yours as it is in the folder: **Unix is not in the page.** [`docs/unix.md`](../docs/unix.md) says where to get it.
