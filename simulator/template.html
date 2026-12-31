@@ -33,6 +33,19 @@ header button{background:#10131c;color:#fff;border:0}
 </header>
 
 <style>
+/* What a program or a ROM bank is. The strip has the same height whatever it says, so nothing moves when the text changes. A text that is
+   longer has the button More, which lays all of it over the terminal, until the next click */
+#about{flex:none;position:relative;height:calc(3*1.45*14px + 12px);cursor:default}
+#say{position:absolute;inset:0 0 auto;height:calc(100% - 6px);overflow:hidden;padding:6px max(12px,env(safe-area-inset-left)) 0;background:var(--bg);color:var(--mute);font-size:14px;line-height:1.45}
+#say b,#say a{color:var(--ink)}
+#more{display:none;position:absolute;right:max(8px,env(safe-area-inset-right));bottom:5px;min-height:24px;padding:0 9px;font-size:13px;box-shadow:-14px 0 10px 2px var(--bg)}
+#about.long #more{display:block}#about.all #more{display:none}
+#about.all #say{height:auto;max-height:70vh;overflow-y:auto;z-index:4;padding-bottom:12px;box-shadow:0 8px 20px #0009}
+@media (max-width:1000px){#about{height:calc(4*1.45*14px + 12px)}}
+</style>
+<div id="about"><p id="say" aria-live="polite"></p><button id="more" aria-label="All of this text">More</button></div>
+
+<style>
 #desk{flex:1;display:flex;min-height:0;justify-content:center;align-items:stretch;background:#05070d}
 #glass{flex:1;position:relative;overflow:hidden;display:grid;place-items:center;cursor:text}
 #screen{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;line-height:1.2;color:#dfe6f2;white-space:pre;font-size:14px;font-variant-ligatures:none}
@@ -104,15 +117,13 @@ header button:disabled:active{background:#10131c;color:#fff}
 .lamp{display:flex;align-items:center;gap:5px;color:var(--mute);font-size:13px}
 .lamp i{width:11px;height:11px;border-radius:50%;background:light-dark(#b9c1da,#2a3354)}.lamp.on i{background:var(--hot)}
 #speed{margin-left:8px;width:19ch;height:1.45em;font:500 14px "IBM Plex Mono",ui-monospace,monospace}
-#say{flex:1 1 100%;height:2.9em;overflow-y:auto;color:var(--mute);font-size:14px}#say b,#say a{color:var(--ink)}
-@media (max-width:1000px){#say{height:4.35em}}
 body.touch .mouse{display:none}
 /* A phone held sideways (wide) or upright (tall): the script says which. The shape of the window
    cannot, because an open keyboard makes an upright phone's window wider than it is high */
 body.touch{position:fixed;inset:0 0 auto 0}
-body.wide header,body.wide #panel,body.wide #touch.has,body.wide #keys{display:none}
+body.wide header,body.wide #about,body.wide #panel,body.wide #touch.has,body.wide #keys{display:none}
 body.wide .side{display:flex}
-body.wide.menu header{display:flex}body.wide.menu #panel{display:grid}
+body.wide.menu header{display:flex}body.wide.menu #about{display:block}body.wide.menu #panel{display:grid}
 body.wide.menu:not(.over) #desk{display:none}body.wide.menu #panel{overflow-y:auto;min-height:0}
 #shut{display:none}body.wide.menu #shut{display:block;grid-column:1/-1;justify-self:start}
 /* upright, the screen is as wide as the phone, right under the header, with the keys below it:
@@ -126,7 +137,8 @@ body.tall.kim.front #desk{height:calc(123vw + 52px)}
 body.tall #board{width:96cqw;aspect-ratio:auto;height:calc(100cqh - 44px);grid-template:25cqw 1fr/1fr;grid-template-areas:"digits" "caps"}body.tall #rest{display:none}
 body.tall #keys{order:1;flex:none}body.tall #touch{order:2}body.tall #panel{order:3;flex:0 1 auto;overflow-y:auto;min-height:0}
 body.tall:not(.menu) #panel .more{display:none}body.tall.menu #touch{display:none}
-body.tall #say{height:auto;overflow-y:visible}
+/* while the phone's keyboard is open the text makes room for the keys */
+body.tall.typing #about{display:none}
 /* The table of ROM banks: beside the screen if there is room, and else over the page */
 #banks{display:none;flex:none;width:300px;overflow-y:auto;background:var(--panel);color:var(--ink);padding:8px 10px}
 body.list #banks{display:block}
@@ -171,7 +183,6 @@ body.over #banks table{max-width:420px}body.touch #banks td,body.touch #banks td
     <button id="cardfmt" title="That part of the card as it was at the start: each of our folders with the programs, stories and games of the page, drives A: to D: with CP/M, its programs and what else came on them, the other drives empty, Pascal's units 4, 5 and 10 with what came on them, FLEX's drive 0 with FLEX, its others empty disks, the PDP-11's drives as they are in your folder, or empty, and the PDP-8's drive 0 with OS/8">Format</button><button id="cardopen" title="An image in place of that part of the card">Open an image</button><button id="cardsave" title="That part of the card as one file">Save the image</button>
     <input type="file" id="cardfile" hidden><input type="file" id="cardimg" hidden>
   </div>
-  <p id="say" class="line"></p>
 </div>
 
 <script id="progs" type="application/json">/*PROGRAMS*/</script>
@@ -1243,7 +1254,7 @@ const HELLO_FLEX = '<b>FLEX 9.1, on a 6809.</b> It asks for the date first: <cod
 const HELLO_UNIX = '<b>A PDP-11/40, with Unix on drive 0.</b> At its <code>@</code> type <code>rkmx</code>, and at <code>login:</code>, which takes 25 seconds, <code>root</code>. The list above does that for you. In this Unix of 1975 <code>#</code> takes back a character and <code>@</code> the line; '
   + 'the Delete key, or Stop, ends a program, and Ctrl-D ends what you type to one. <b>Type <code>sync</code> before you close the page:</b> what is written on the disk is kept in this browser.';
 const HELLO_UNIX_NOT = '<b>A PDP-11/40, and no disk to start from.</b> Unix is not on this page, for its terms are not clear enough. <b>Save <a href="https://www.tuhs.org/Archive/Distributions/USDL/Mini-Unix/tape1.bin.gz" target="_blank" rel="noopener">tape1.bin.gz</a></b> (817K) from <a href="https://www.tuhs.org/Archive/Distributions/USDL/Mini-Unix/" target="_blank" rel="noopener">the archive of the Unix Heritage Society</a>, '
-  + 'and open it here with "Open a file". Then pick <b>Start Unix, and log in</b> from the list. On a Windows PC, <code>simulator\\get-unix.cmd</code> does all that for you, and puts it in <code>VMH11-files\\unix</code>, so that it is there each time. <code>docs/unix.md</code> says more.';
+  + 'and open it here with <b>Open a file</b>, at the top. Then pick <b>Start Unix, and log in</b> from the list. On a Windows PC, <code>simulator\\get-unix.cmd</code> does all that for you, and puts it in <code>VMH11-files\\unix</code>, so that it is there each time. <code>docs/unix.md</code> says more.';
 const HELLO_OS8 = "<b>A PDP-8 with 32K words, and DEC's OS/8.</b> At its dot try <code>DIR</code>, <code>EXE HELLO.FT</code> or <code>R BASIC</code>: the list above types those for you. The Backspace key takes back a character, and Ctrl-C comes back to the dot. "
   + "What is written on the disk is kept in this browser. OS/8 is here by DEC's licence, for non-commercial use only. <code>docs/pdp8.md</code> explains it all.";
 const HELLO_OS8_NOT = "<b>A PDP-8, and no disk on drive 0.</b> Pick \"The PDP-8's drive 0\" by the card, and press Format: that puts OS/8 there.";
@@ -1261,7 +1272,12 @@ function helloTest() {
 function say(text) {                            // only this page's own texts hold markup. File names do not
   const el = $('say');
   if (!text || INFO.has(text)) el.innerHTML = text || (isBasic() ? HELLO_BASIC : isZ80() ? HELLO_Z80 + helloMine() : isCpm() ? HELLO_CPM + helloMine() : isLisp() ? HELLO_LISP : isProlog() ? HELLO_PROLOG : isForth() ? HELLO_FORTH : isZork() ? HELLO_ZORK : isTest() ? helloTest() : isApple() ? HELLO_APPLE : isKim() ? (plugged ? HELLO_KIM : HELLO_KIM_T) : isChip() ? HELLO_CHIP : isReversi() ? HELLO_REVERSI : isChess() ? HELLO_CHESS : isFiles() ? HELLO_FILES : isEdit() ? HELLO_EDIT : isBench() ? HELLO_BENCH : isPascal() ? HELLO_PASCAL : isFlex() ? HELLO_FLEX : isUnix() ? (rkThere('r0') ? HELLO_UNIX : HELLO_UNIX_NOT) : isOs8() ? (rkThere('e0') ? HELLO_OS8 : HELLO_OS8_NOT) : kinds[m.bank] === 'free' ? HELLO_FREE : HELLO); else el.textContent = text;
+  $('about').classList.remove('all'); measureSay();
 }
+const measureSay = () => { if (!$('about').classList.contains('all')) $('about').classList.toggle('long', $('say').scrollHeight > $('about').clientHeight + 4); };     // is it more than the strip shows?
+new ResizeObserver(measureSay).observe($('about')); document.fonts.ready.then(measureSay);
+$('more').onclick = e => { e.stopPropagation(); $('about').classList.add('all'); };
+document.addEventListener('click', e => { if (!e.target.closest('#say a, #say summary')) $('about').classList.remove('all'); });
 
 // ---------------------------------------------------------------- the SD card
 // It is on J3, and the ROM's own commands use it: in B8Script a name and Ctrl-S, Ctrl-O or
@@ -1891,6 +1907,7 @@ function layout() {
     document.body.classList.toggle('tall', phone && width <= small * 1.2);
     document.body.style.height = height + 'px'; kimFits();
   }
+  document.body.classList.toggle('typing', typing && covered);
   scrollTo(0, 0);
 }
 addEventListener('resize', layout);

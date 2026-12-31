@@ -5756,7 +5756,7 @@ NODISK: LML #0,#>SDBUF
         TEXT "   https://www.tuhs.org/Archive/Distributions/USDL/Mini-Unix/tape1.bin.gz\r\n\0"
         CALL SAY                ; (it takes 255 characters at a time)
         LML #0,#>SDBUF
-        TEXT "2. On the page: click Open a file, and pick it. Unix starts.\r\n"
+        TEXT "2. On the page: click Open a file, at the top, and pick it. Unix starts.\r\n"
         TEXT "   With a real card: put it on drive 0, as docs/unix.md says. Press a key.\r\n"
         TEXT "3. At the @ type rkmx, and at login: type root\r\n\0"
 NODISK1:

@@ -442,6 +442,14 @@ const wrong = what => { throw new Error(what); };
     const kept = () => page.evaluate(() => new Promise(r => setTimeout(() => r(Object.keys(JSON.parse(localStorage.getItem('card3') || '[]')).length), 1500)));    // (a second after the last write)
     write({}); await open(); await page.evaluate(() => localStorage.clear()); await open();
     await shows('No disk on drive 0');
+    // the text under the list: More shows all of it, over the terminal, and nothing else moves whatever it says
+    const where = () => page.evaluate(() => ['screen', 'reset', 'cardadd'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(); }).join(' '));
+    const size = page.viewportSize(); await page.setViewportSize({ width: 620, height: 900 }); await page.waitForTimeout(300); if (await page.isVisible('#hide')) await page.click('#hide');
+    const before = await where(); await page.click('#more');
+    if (!await page.evaluate(() => { const s = document.getElementById('say'); return s.scrollHeight <= s.clientHeight + 1; })) wrong('More does not show all of the text');
+    await page.selectOption('#prog', { index: 2 });
+    if (await page.evaluate(() => document.getElementById('about').classList.contains('all')) || await where() !== before) wrong('the page moved with its text: ' + before + ', and now ' + await where());
+    await page.setViewportSize(size); await open();
     await shows('3. At the @ type rkmx');
     const link = await page.evaluate(() => [...document.querySelectorAll('#screen a')].map(a => a.href).join());
     if (link !== 'https://www.tuhs.org/Archive/Distributions/USDL/Mini-Unix/tape1.bin.gz') wrong('the address on the terminal links to ' + link);
@@ -871,7 +879,7 @@ const wrong = what => { throw new Error(what); };
         const box = await phone.locator(keys).locator(`button:visible:text-is("${b}")`).first().boundingBox();
         if (!box || box.x < 0 || box.y < 0 || box.x + box.width > wide + 1 || box.y + box.height > high + 1) wrong(`a phone held ${how}: the button ${b} is at ${JSON.stringify(box)}, and the phone is ${wide} by ${high}`);
       }
-      if (await phone.evaluate(() => { const s = document.querySelector('#say').getBoundingClientRect(), r = document.querySelector('[data-ctl]').getBoundingClientRect(); return r.height > 0 && s.top < r.bottom; })) wrong(`a phone held ${how}: the line of help lies over the buttons`);
+      if (await phone.evaluate(() => { const s = document.querySelector('#say').getBoundingClientRect(), r = document.querySelector('#glass').getBoundingClientRect(); return s.height > 0 && s.bottom > r.top + 1; })) wrong(`a phone held ${how}: the line of help lies over the terminal`);
       await tap('Home'); await tap('Del'); await sees('a letter less', s => s.startsWith('rom a phone')); await tap('Undo'); await sees('it back', s => s.startsWith('from a phone'));
       await tap('Save'); await sees('the question', s => s.includes('Save as:'));
       if (process.env.SHOTS) await phone.screenshot({ path: path.join(process.env.SHOTS, `phone-${how}.png`) });

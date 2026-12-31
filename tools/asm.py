@@ -922,7 +922,10 @@ class Assembler:
                 add((address, [], line, 'source'))
                 continue
             if op in ('TEXT', 'SEND') and operand.startswith('"'):    # its quotes may hold a semicolon
-                operand = re.search(r'"(?:[^"\\]|\\.)*"', line)[0]
+                found = re.search(r'"(?:[^"\\]|\\.)*"', line)
+                operand, rest = found[0], line[found.end():].strip()
+                if rest and rest[0] != ';':
+                    raise SystemExit(f'{line.strip()}: the text ends at its second quote, and more comes after it')
             instructions = self.expand(op, operand, address)
             if op in ('STI', 'TEXT', 'WORD', 'BYTES', 'PACK', 'PAIRS') or op in self.counted:   # each of these stores at M+
                 self.here += sum(i[0] == 'STI' or i[:2] == ('STA', 'M+') for i in instructions)

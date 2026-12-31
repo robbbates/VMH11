@@ -4,7 +4,7 @@ The machine becomes a PDP-11/40 without memory management: 56K of memory, a cons
 card. It starts the disk on drive 0, as a PDP-11 does. It was made to run **MINI-UNIX**: the sixth edition of Bell Labs' Unix, of 1975, cut down by
 Heinz Lycklama for the PDP-11s without memory management.
 
-The source is [`pdp11.asm`](../banks/computers/pdp11/pdp11.asm), 14,484 bytes. **None of this has been near the board or a real card.** It runs in
+The source is [`pdp11.asm`](../banks/computers/pdp11/pdp11.asm), 14,496 bytes. **None of this has been near the board or a real card.** It runs in
 `tools/model.c` and on [the simulator page](../simulator/index.html).
 
 - [Which file to fetch](#which-file-to-fetch), [on the simulator page](#on-the-simulator-page), [on a card](#on-a-card), [what to type until `#`](#what-to-type-until-)
@@ -31,7 +31,7 @@ The source is [`pdp11.asm`](../banks/computers/pdp11/pdp11.asm), 14,484 bytes. *
 |---|---|
 | **On Windows, all at once** | Double-click `simulator\get-unix.cmd`. It says where the disk comes from, asks, fetches `tape1.bin.gz` into `VMH11-files\unix`, and starts the page. The next time `start.cmd` is enough |
 | **To keep it at hand, by hand** | Put the files in `VMH11-files\unix`, and start the page with `simulator/start.cmd`. They go on drives 0, 1 and 2 by themselves, in the order of their names. The page unpacks a `.gz` |
-| Just once, or on a phone | "Open a file", and pick `tape1.bin.gz`. It is on drive 0, or on the drive that is picked by the card |
+| Just once, or on a phone | "Open a file", at the top, and pick `tape1.bin.gz`. It is on drive 0, or on the drive that is picked by the card |
 
 Then set the toggles for ROM bank 14 (+8, +4 and +2 on), and pick **Start Unix, and log in** from the list.
 
