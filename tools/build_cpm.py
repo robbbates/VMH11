@@ -56,7 +56,8 @@ LITE = ['programs/B8SCALC', 'programs/FORM', 'programs/MANDEL', 'programs/MON', 
 # ---- drives B: and C:, by other people: every file of these folders of banks/computers/cpm-disk/others/, but for licences, which README.TXT names
 OTHERS = {'B': ['signal-seeker', 'gorilla', 'cwordle', 'lighthouse', 'ftm', 'guess'], 'C': ['hitech', 'f83', 'algol', 'te', 'el-e']}
 TURBO = os.path.join(places.CPM, 'ext', 'turbo')
-OURS = [('programs/TREK.BAS', 'a small Star Trek for TINYBAS.B8S: type it in, or paste it')]
+OURS = [('programs/LANDER.BAS', 'a moon landing for Tiny BASIC: B8S BASIC.B8S LANDER.BAS'),
+        ('programs/TREK.BAS', 'a small Star Trek for Tiny BASIC: B8S BASIC.B8S TREK.BAS')]
 
 
 def read(where, clone):
@@ -73,10 +74,21 @@ def files(clone):
     return [(os.path.basename(where), read(where, clone)) for where, _ in CPM]
 
 
+def basic(clone):
+    """BASIC.B8S: Tiny BASIC as it is in B8Script's repository, with a part in front that reads a listing from a file. programs/FROMFILE.TXT says how."""
+    sys.path.insert(0, os.path.join(clone, 'B8Script-interpreters', 'testing'))
+    from b8strip import strip
+    front, tiny = strip(read('programs/FROMFILE.TXT', clone)).decode(), read('B8S:programs/TINYBAS.B8S', clone).decode()
+    for was, now in (('1(0?:a!', '1(K:a!'), ('2_;994_v!', 'l@2_!996_v!d@v@994+!')):
+        assert tiny.count(was) == 1, f'TINYBAS.B8S has changed: {was}'
+        tiny = tiny.replace(was, now)
+    return (front + tiny).encode()
+
+
 def b8script(clone):
     """The same for drive D:: B8Script for CP/M, and its programs."""
     wanted = [w for w, _ in B8S] + [f'B8S:{p}.B8S' for p in PROGRAMS] + [w for w, _ in OURS]
-    return [(os.path.basename(where), read(where, clone)) for where in wanted]
+    return [(os.path.basename(where), read(where, clone)) for where in wanted] + [('BASIC.B8S', basic(clone))]
 
 
 def others(letter):

@@ -1,0 +1,43 @@
+"FROMFILE: the front part of BASIC.B8S. BASIC.B8S is Tiny BASIC, TINYBAS.B8S of the B8Script";
+"  repository, which can type a program in from a file: B8S BASIC.B8S LANDER.BAS. tools/build_cpm.py";
+"  puts this part in front of it, and makes three small changes in Tiny BASIC itself:";
+"    K in place of 0? in G, the word that reads a line: a key comes from the file while there is one.";
+"    l@2_! in place of 2_; at the start: the memory limit, which this part has already read.";
+"    996_ in place of 994_: one cell more in Tiny BASIC's block, for how far the file has been read.";
+"Tiny BASIC then takes the listing as if somebody typed it, and shows it. After its last line comes";
+"  RUN. After that K waits for the keyboard, as 0? did. With no name it is Tiny BASIC as it always was.";
+
+"It needs CP/M on a Z80 or an 8080. The test is LEDIT's, and so are B, C, N and A below: the file kit.";
+0_2+@254& :18= %34= | 0=:("Needs CP//M on a Z80 or 8080./;"$0)\
+"The first heap cell holds the memory limit. l keeps it until Tiny BASIC starts.";
+2_@l!
+
+"B ( arg fn -- hl ): calls the BDOS, with 13 bytes of 8080 code.";
+14_:b! `E1D1E3C54BEBCD0500C1D1E5D5 ;
+[B b@` ]
+"C ( dst n -- ): copy the name at t to dst, in capitals, up to n characters.";
+[C 1( t@,:33<{:}%46=|:{(;0)}\ :96>{:}%123<&32&- %:0>(1-{{:}%.1+}0)(%;0) 1t^; 1);;]
+"N ( text fcb -- ): the name to the file control block.";
+[N c! t!
+  36 1(1-:c@+0%.:);
+  11 1(:c@+32%.1-:);
+  t@1+,58=( t@,95&64-c@. 2t^; 0)
+  c@1+ 8C
+  t@,46=( 1t^; c@9+ 3C 0)]
+"A ( -- text ): the first name after the program's own on the command line, or 0.";
+[A 129 1(:,32=:(%1+%0)) 1(:,32>:(%1+%0)) 1(:,32=:(%1+%0)) :,33<(;0 0)]
+
+"d is where the text of the file starts, or 0 if there is none. Open the file, read it record by record";
+"  to the heap's top (e goes along), and put RUN, Return and a 0 where the text ends, at its first ^Z.";
+"  Then the heap's top goes past it all.";
+36_f! 0d!
+A:( f@N f@15B255&255=:( "No such file./;"$ 0 )
+    0=( 0_:d!e!
+        1( e@26B; f@20B255&\ 128e^; 1)
+        26e@. d@ :,26-( 1+:,26-) j!
+        82j@. 85j@1+. 78j@2+. 13j@3+. 0j@4+.
+        j@5+d@-_; 0)
+    0)( ; 0)
+
+"K ( -- key ): the file's next character, or a key when there is no file or it is at its end.";
+[K v@994+@ :0=:(;; 0? 1 0)\ , 1v@994+^; :0=( ; 0v@994+! 0? 0)]

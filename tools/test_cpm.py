@@ -547,6 +547,19 @@ def tinybas():
         f'{stats["instr"]:,} instructions, {stats["steps"] * STEP / 60:.1f} minutes of the machine\'s time')
 
 
+def listing():
+    """BASIC.B8S, which is Tiny BASIC in B8Script with a part in front, reads a listing from a file and runs it. With no name it is Tiny BASIC as ever."""
+    burns = [0, 0, 0, 0, 20, 0, 10, 30, 30, 5, 5, 5, 5, 5, 5]
+    keys = (b'D:\rB8S BASIC.B8S LANDER.BAS\r\xfc' + b''.join(b'%d\r' % b for b in burns) + b'0\rLIST 20\r\x03\x03\xfc'
+            b'B8S BASIC.B8S\r\xfc10 PRINT 6*7\rRUN\r\x03\x03\xfcB8S BASIC.B8S NOSUCH.BAS\r\xfcPRINT 9*9\r\x03\x03\xfc')
+    out, stats, _ = both('listing', keys, budget=60e9)
+    steps = [e['steps'] for e in stats['events']]
+    wait = max(b - a for a, b in zip(steps, steps[1:])) * STEP              # (from the command to the first key that the game asks for)
+    assert out.count('DOWN AT 5') == 1 and 'A PERFECT LANDING' in out and '>LIST 20\r\n20 H=500:V=50:F=120' in out, out
+    assert '\r\n42\r\n' in out and 'No such file.' in out and '\r\n81\r\n' in out and out.rstrip().endswith('D>'), out
+    say('listing', f'B8S BASIC.B8S LANDER.BAS: the listing comes off the drive and runs, {wait:.0f} s after the command, and lands. With no name, and with a wrong one, Tiny BASIC is at its prompt')
+
+
 def games():
     """Super Star Trek, in B8Script: a few commands."""
     out, stats, _ = both('supertrk', b'D:\rB8S SUPERTRK.B8S\r\xfc hlg qn\xfc', budget=120e9)
@@ -694,7 +707,7 @@ if __name__ == '__main__':
     if '--clone' in args:
         CLONE = args.pop(args.index('--clone') + 1)
         args.remove('--clone')
-    todo = args or ['tinybas', 'tests', 'paste', 'b8s', 'fulldrive', 'games', 'asm', 'drives',      # (the longest first)
+    todo = args or ['tinybas', 'tests', 'paste', 'b8s', 'fulldrive', 'games', 'listing', 'asm', 'drives',      # (the longest first)
                     'ccp', 'path', 'pip', 'power', 'reset', 'nocard', 'pulled', 'own', 'ed', 'ddt', 'submit', 'stat', 'kinds', 'fulldir', 'swap', 'lost', 'slow']
     START = setup()
     tables = dict(speed=speed_table, where=where, use=use, bytes=bytes_table)

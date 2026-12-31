@@ -787,7 +787,7 @@ function fillMenu() {
 }
 // CP/M's programs are on its drive A: already, so picking one only types its command. If CP/M is
 // not at its prompt, it is started again first. The keys are typed as the machine asks for them:
-// a command may be several lines, and TREK.BAS is a whole listing for Tiny BASIC to take in.
+// a command may be several lines.
 // On the Z80 a B8Script program is run by the build for a Z80, B8SZ.
 const USRCODE = /*USRCODE*/;                    // where CP/M keeps the user area that one is in
 const forZ80 = text => isZ80() ? text.replace(/\bB8S (?=\w+\.B8S)/, 'B8SZ ') : text;

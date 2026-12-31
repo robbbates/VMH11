@@ -200,8 +200,9 @@ BENCH = [('S', "BYTE's sieve, ten times", "<b>BYTE's sieve</b> of September 1981
          ('P', 'Pi to 100 digits', "<b>Pi,</b> by the spigot of Rabinowitz and Wagon: the digits come out one at a time. In B8Script it takes 10 seconds."),
          *((str(i), f'Rugg and Feldman {i}, 100 times', f"<b>Rugg and Feldman's benchmark {i}</b> of 1977, a hundred times. They were made for BASICs: here it is machine code, and a sum is a call of a routine.") for i in range(1, 8))]
 APPLE_B8S = ['SIEVE', 'PI', 'MANDEL', 'WUMPUS', 'SUPERTRK', 'MERCHANT', 'ROBOTS', 'G2048']
-TREK = ('<b>TREK</b>, a small Star Trek in BASIC, for Tiny BASIC, which is itself a B8Script program: three languages deep. Its listing is typed in for you, '
-        'which takes nearly three minutes, and then run. Answer with a number and Return. Ctrl-C twice quickly leaves.')
+BASICS = 'in BASIC, for a Tiny BASIC that is itself a B8Script program, which CP/M runs: three languages deep. The listing comes off the drive as if somebody typed it, which takes %s, and then it runs. Answer with a number and Return. Ctrl-C twice quickly leaves.'
+LANDER = '<b>LANDER</b>, a moon landing ' + BASICS % 'a minute' + ' Touch down at a speed of 5 or less.'
+TREK = '<b>TREK</b>, a small Star Trek ' + BASICS % 'three minutes'
 # The Pascal programs in banks/languages/pascal/programs: a word for the list, how to use it, and its keys on a phone
 PASCAL = {
     'QUEENS': ('eight queens on a chessboard', 'It draws the first of the 92 ways and lists them all, in eight seconds. Ctrl-S holds the screen, and lets it go on.', [[], []]),
@@ -365,8 +366,8 @@ def main():
     ours = [{'id': f'cpm/{n}', 'name': f'{word} (D:B8S {os.path.basename(n)}.B8S)', 'keys': b8s[os.path.basename(n) + '.B8S']['keys'] if os.path.basename(n) + '.B8S' in b8s else [[], []],
              'cmd': f'D:\rB8S {os.path.basename(n)}.B8S\r', 'info': info}
             for n in build_cpm.PROGRAMS for word, info in [under_cpm(b8s, os.path.basename(n), args.clone)]]
-    trek = read(places.CPM, 'programs', 'TREK.BAS').replace('\r\n', '\r').replace('\n', '\r')
-    ours.append({'id': 'cpm/TREK', 'name': 'TREK — a small Star Trek, in Tiny BASIC (TREK.BAS)', 'keys': [[], NUMBERS], 'cmd': 'D:\rB8S TINYBAS.B8S\r' + trek + 'RUN\r', 'info': TREK})
+    for name, word, info in (('LANDER', 'a moon landing', LANDER), ('TREK', 'a small Star Trek', TREK)):
+        ours.append({'id': f'cpm/{name}', 'name': f'{name} — {word}, in Tiny BASIC (D:B8S BASIC.B8S {name}.BAS)', 'keys': [[], NUMBERS], 'cmd': f'D:\rB8S BASIC.B8S {name}.BAS\r', 'info': info})
     groups.append({'group': "CP/M's own programs", 'items': [{'id': f'cpm/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []]}
                                                             for i, (cmd, name, info) in enumerate(CPM)]})
     groups.append({'group': 'B8Script programs and games, on drive D:', 'items': ours})

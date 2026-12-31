@@ -68,7 +68,7 @@ What it says when something is wrong:
 | The CCP's commands | `DIR`, `TYPE`, `REN`, `ERA`, `SAVE`, `USER`, a drive's letter: each prints what a reference CP/M prints, to the character |
 | Digital Research's programs | `PIP`, `STAT`, `ED`, `ASM`, `LOAD`, `DDT` with its trace, `DUMP`, `SUBMIT` and `XSUB` |
 | Sixteen drives, A: to P:, of 8 MB | User numbers 0 to 15, read-only files and drives, a full directory, a full drive |
-| [B8Script](https://github.com/robbbates/B8Script) for CP/M | It is on drive D: with its programs: `D:`, and then `B8S NAME.B8S`. Tiny BASIC runs in it, and `TREK.BAS` in that |
+| [B8Script](https://github.com/robbbates/B8Script) for CP/M | It is on drive D: with its programs: `D:`, and then `B8S NAME.B8S`. [Tiny BASIC runs in it, and games in that](#a-game-in-basic) |
 | Ctrl-S, Ctrl-C, Ctrl-P and the editing keys | They are CP/M's own. Ctrl-P's printer is not there |
 | Text pasted at 115,200 baud | With flow control on in the terminal: 630 characters a second get through, and none is lost |
 
@@ -193,6 +193,26 @@ then looks on drive A:, in area 0. The program starts where you are, wherever it
 - **Only the command itself is found so.** A program that opens files of its own later, such as overlays, looks for them where you are. Run such a program from the area it is in.
 - **This is ours, in Digital Research's CCP:** 41 bytes. There was no room for them, so the check that the CCP and the BDOS have the same serial number is left out. The source has a switch for that. Both come from one ROM here. 7 bytes are free.
 
+## A game in BASIC
+
+On drive D: are a Tiny BASIC, `BASIC.B8S`, and two games for it:
+
+| Type | |
+|---|---|
+| `D:` | B8Script's drive |
+| `B8S BASIC.B8S LANDER.BAS` | A moon landing: how much fuel to burn, each second. In ROM bank 9 `B8SZ` in place of `B8S` |
+| `B8S BASIC.B8S TREK.BAS` | A small Star Trek |
+| `B8S BASIC.B8S` | Tiny BASIC alone, at its `>`. `BYE` leaves |
+
+**So a BASIC program runs in Tiny BASIC, which runs in B8Script, which runs on CP/M, on an 8080 or a Z80 that is a program in this machine's ROM.** That has its price:
+the listing goes by at the speed of a fast typist, and LANDER takes a minute to start. Each answer after that takes a second or two.
+
+Your own listings work the same way: put `GAME.BAS` on D:. Its lines have numbers, and `RUN` comes by itself at the end. Ctrl-C stops the game, `LIST` shows it, and
+`RUN` starts it again. Ctrl-C twice, quickly, ends Tiny BASIC. It has whole numbers only, no strings, and one array, `@(`. It can't save.
+
+`BASIC.B8S` is `TINYBAS.B8S` of [B8Script's repository](https://github.com/robbbates/B8Script), with a part in front that reads the file.
+[`FROMFILE.TXT`](../banks/computers/cpm-disk/programs/FROMFILE.TXT) is that part, with an explanation of every line. `tools/build_cpm.py` puts the two together.
+
 ## Getting a program on to a drive, and off it
 
 **Over the serial line,** with `XM`, which speaks XMODEM and YMODEM:
@@ -255,8 +275,8 @@ card that `tools/build_cpm.py` makes.
 
 - **The list of programs is CP/M's while CP/M runs.** Picking one types its command, as you
   would, a key at a time when the machine asks for one. If CP/M is not at its prompt it is
-  started again first. "TREK" types `D:` and `B8S TINYBAS.B8S`, then the whole of `TREK.BAS` for Tiny
-  BASIC to take in, which takes four minutes, and then `RUN`.
+  started again first. "LANDER" types `D:` and
+  `B8S BASIC.B8S LANDER.BAS`.
 - **A file from the PC or the phone goes on to drive A:** with "Open a file", or by dropping
   it on the screen. A `.COM` file dropped while another language runs goes to CP/M.
 - **The buttons by the card are for one part of it,** picked in the list beside the switch:
@@ -299,7 +319,8 @@ From the model. The card's own time, which a real card adds, is not in these.
 | `PIP`, a copy of 7,424 bytes | 2.6 s, with loading `PIP` |
 | A sector of the card | 13 ms to read, 16 to write, and what the card itself takes |
 | `B8S MANDEL.B8S` | 1.8 minutes. In ROM bank 0 the same picture takes a few seconds: there B8Script is this machine's own code |
-| `TREK.BAS` typed into Tiny BASIC, 1,107 characters, and run as far as its first question | 2.8 minutes. Three languages deep |
+| `LANDER.BAS` read into Tiny BASIC, and run as far as its first question | 59 s, and 65 on the Z80. Three languages deep |
+| `TREK.BAS`, the same, which is twice as long | 2.9 minutes, and 3.2 on the Z80 |
 
 **It runs at 1.14 of a 2 MHz 8080:** 26 steps of this machine for an 8080 instruction, over six
 whole programs. An 8080 takes 4 to 18 clock periods for one.
@@ -623,7 +644,7 @@ lines of C, and the card afterwards must be the same card, sector for sector.
 | `ccp` | `DIR`, `TYPE`, `REN`, `ERA`, `SAVE`, `USER`, another drive |
 | `path` | From area 3 of A: and of B:, `STAT` and `DUMP` off A:, area 0. What is nowhere gets its `?` |
 | `tests`, `exm` | `TST8080`, `8080PRE`, `CPUTEST`, and `8080EXM`, whose 25 parts are run each by itself |
-| `b8s`, `tinybas`, `games` | B8Script runs `PI` and `SIEVE`. Tiny BASIC in it, with `TREK.BAS` typed in, listed, run and played. Super Star Trek |
+| `b8s`, `tinybas`, `listing`, `games` | B8Script runs `PI` and `SIEVE`. Tiny BASIC in it, with `TREK.BAS` typed in, listed, run and played. `LANDER.BAS` read from its file, and landed. Super Star Trek |
 | `pip`, `asm` | Copies that are the same byte for byte. `ASM`, `LOAD`, run, `DUMP` |
 | `ed`, `ddt`, `submit`, `stat` | A file made and changed in `ED`. `DDT` lists, dumps, traces with `RST 7`, changes a byte. `SUBMIT` with a parameter, and with `XSUB`. `STAT` has the drive's numbers right, and read-only works |
 | `drives` | C: and D:: programs copied there, run from there, copied back. And E:, L:, M: and P: |
@@ -639,7 +660,7 @@ The tests run side by side, as many as the PC has processors. One part of `8080E
 
 The page was tried in a browser, with `tools/test_page.js`: CP/M started, `ASM`, `LOAD` and a run from the
 menu, a file put on drive A: and typed by CP/M, files and a drive's image taken off, BASIC
-saving a program between two visits to CP/M, `TREK` typed in from the menu, and a phone's
+saving a program between two visits to CP/M, `TREK` from the menu, and a phone's
 screen, upright and sideways.
 
 ## What was not tested

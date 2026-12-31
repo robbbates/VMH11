@@ -15,7 +15,7 @@
        node tools/test_page.js --fbasic    only Decimal BASIC, number 17
        node tools/test_page.js --forth     only Forth, number 24
        node tools/test_page.js --edit      only the text editor, number 18
-       node tools/test_page.js --trek      and TREK.BAS typed into Tiny BASIC from the menu: 4 minutes more
+       node tools/test_page.js --trek      and TREK.BAS read into Tiny BASIC from the menu: 4 minutes more
 
    tools/test_simulator.py holds the page's machine against the model. This is the rest of the
    page: its buttons, its lists and its files, as a person would use them.
@@ -1020,9 +1020,9 @@ const wrong = what => { throw new Error(what); };
   if (process.argv.includes('--trek')) {
     await toggles(0, 'B8Script'); await cpm();
     const from = Date.now();
-    await page.selectOption('#prog', { label: 'TREK — a small Star Trek, in Tiny BASIC (TREK.BAS)' });
+    await page.selectOption('#prog', { label: 'TREK — a small Star Trek, in Tiny BASIC (D:B8S BASIC.B8S TREK.BAS)' });
     await until('the game', s => /MAKING A GALAXY\n(.*\n)+1 WARP {2}2 PHASERS {2}3 MAP\n\?$/.test(s), 600000);
-    console.log(`TREK.BAS is typed into Tiny BASIC from the menu and runs: ${Math.round((Date.now() - from) / 1000)} s`);
+    console.log(`TREK.BAS is read into Tiny BASIC from the menu and runs: ${Math.round((Date.now() - from) / 1000)} s`);
   }
   // 11
   await toggles(11, 'Apple 1');
