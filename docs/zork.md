@@ -7,7 +7,8 @@ it, and you are standing in an open field west of a white house.
 The ROM is the Z-machine, versions 3, 5 and 8, all of each but what is [left out](#what-was-left-out).
 A story is a file on the SD card. Zork I, II and III are version 3, and are in [`banks/games/zork/stories/`](../banks/games/zork/stories),
 under the MIT licence that Microsoft gave their source in November 2025:
-[`banks/games/zork/stories/README.md`](../banks/games/zork/stories/README.md) says where each file came from. Nearly every story written
+[`banks/games/zork/stories/README.md`](../banks/games/zork/stories/README.md) says where each file came from.
+**Five more by other people are there and on the page:** Adventure, Tristam Island, The Ghosts of Blackwood Manor, Vanyar and The Library of Horror. Nearly every story written
 with Inform since 1995 is version 5 or 8, and most of them play: [where to get them](#where-to-get-stories),
 and [which were tried](#stories-that-were-tried). The source is [`zork.asm`](../banks/games/zork/zork.asm),
 written to be read.
@@ -35,7 +36,7 @@ Hold RESET, set the toggles for Zork's ROM (only +16 on), and let go.
 | | |
 |---|---|
 | One story on the card | It starts at once: 1.1 seconds from reset to the first prompt for a Zork, under 5 seconds for nearly every other story (Violet takes 15) |
-| More than one | A list, with a number before each name, and `Which?`. Press the number. The first nine are listed |
+| More than one | A list, with a number before each name, and `Which?`. Press the number. After 9 come letters, `A` to `M`. The first 22 are listed |
 | None | `No story`. Put a card with one in, and press any key |
 | No card, or a card that is not one of ours | `No card`. The same |
 | A file that is not a story of version 3, 5 or 8 | `Not a story`, and any key goes back to the list |
@@ -102,7 +103,7 @@ in a wrapper with its pictures and sounds, and the tools take the story out of i
 search it, and it says which archive file each story is.
 
 **A story's licence is its author's.** Most say that you may play the file and pass it on free. Only stories whose
-licences plainly let them be passed on are in this repository: the three Zorks, and test stories.
+terms let them be passed on are in this repository: the three Zorks, five by other people, and test stories.
 
 ## Whether a story fits
 
@@ -165,6 +166,16 @@ further, through to the end and for 1,394 moves; their times are from those.
 | Vespers | Jason Devlin | `vespers.z8` | 8 | 302K | 32,538 | 3.4 s | 1.39 s | 2.03 s |
 | Violet | Jeremy Freese | `Violet.zblorb` | 8 | 435K | 46,839 | 14.7 s | 4.4 s | 12.3 s |
 
+**The five that are here were played further,** each instruction held to the reference: Vanyar to its end, 100 points of 100, by its author's list of moves. Tristam Island for 505 moves, and Ghosts for 185, to 260 points of 410.
+
+| Story | File | Size | Dynamic memory | The usual turn | The slowest |
+|---|---|---|---|---|---|
+| Adventure | `ADVENT.Z5` | 79K | 14,237 | 0.26 s | 1.54 s |
+| Tristam Island | `TRISTAM.Z3` | 123K | 11,366 | 0.06 s | 0.38 s |
+| The Ghosts of Blackwood Manor | `GHOSTS.Z5` | 109K | 10,115 | 0.27 s | 1.33 s |
+| Vanyar | `VANYAR.Z5` | 72K | 11,808 | 0.68 s | 1.66 s |
+| The Library of Horror | `HORROR.Z3` | 40K | 2,882 | 0.05 s | 0.20 s |
+
 "Start" is from the story's choice in the list to its first prompt, with the keys that its opening screens ask for.
 "Size" is the story, out of its `.zblorb` where it has one.
 
@@ -187,7 +198,7 @@ Stories and saved games have [a folder of their own](sd-card.md#the-folders) on 
 has the tools:
 
 ```
-python3 tools/card.py make CARD.IMG banks/games/zork/stories           a new card with the three Zorks (and the folder's other files)
+python3 tools/card.py make CARD.IMG banks/games/zork/stories           a new card with the eight stories (and the folder's other files)
 python3 tools/card.py add CARD.IMG curses.z5       a story on to a card that is there
 python3 tools/card.py add CARD.IMG Galatea.zblorb  a story in its wrapper: the story is taken out of it
 dd if=CARD.IMG of=/dev/sdX                         on to a real card (Linux: any program that copies images will do)
@@ -631,7 +642,7 @@ By the headings of `zork.asm`, from the listing:
 | 451 | The card, as B8Script and BASIC have it (banks/shared/sd.asm) |
 | 3 | The jump at address 0 |
 | 1,327 | Not used: what is left before a place that `DISP` can reach |
-| **15,518** | 866 of the ROM's 16,384 are free |
+| **15,540** | 844 of the ROM's 16,384 are free |
 
 **Every instruction of versions 3, 5 and 8 is there,** with `[MORE]`, the status line, the list of stories, saved
 games by name, and UNDO.
@@ -659,7 +670,7 @@ games by name, and UNDO.
 | A transcript, and commands from a file | Output streams 2 and 4, and `input_stream`, are taken and do nothing |
 | Saving part of the memory to a file that the story names | `save` and `restore` with a table answer 0: not done |
 | Saved games in other interpreters' form | A saved game is this ROM's own: the stack and the dynamic memory, as they are |
-| More than nine stories in the list | The tenth and on are on the card and not shown |
+| More than 22 stories in the list | The rest are on the card and not shown |
 | A check of the story when it starts | A story's own `verify` adds it up, when the story asks. Zork's command for that is `$verify` |
 | A division by 0 | A story must not. Here the answer is nonsense, and nothing stops |
 | Objects, properties and globals outside the dynamic memory | The Standards Document does not allow it, and neither does this ROM: it would read something else. The same goes for a store outside it |

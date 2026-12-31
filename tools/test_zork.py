@@ -450,6 +450,23 @@ def test_zork3():
            f'The usual turn {seconds(turns[len(turns) // 2]):.2f} s, the slowest {seconds(turns[-1]):.2f} s')
 
 
+def test_newer():
+    """The five stories by other people: Vanyar is won, and the others are begun. Each instruction agrees with the reference."""
+    lines = {'VANYAR.Z5': open(os.path.join(Z, 'moves', 'vanyar.txt')).read().split('\n')[:-1], 'ADVENT.Z5': ['in', 'take lamp', 'look'],
+             'TRISTAM.Z3': ['w', 'n', 'look'], 'GHOSTS.Z5': ['look', 'north'], 'HORROR.Z3': ['s', 'look']}
+    wanted = {'VANYAR.Z5': 'you scored 100 out of a possible 100', 'ADVENT.Z5': 'a well house for a large spring', 'TRISTAM.Z3': '>', 'GHOSTS.Z5': 'Vestibule', 'HORROR.Z3': '>'}
+    for name, typed in lines.items():
+        data, script = open(os.path.join(Z, name), 'rb').read(), Script()
+        if name == 'GHOSTS.Z5':
+            script.key(b' ')                            # (its first page waits for a key)
+        for line in typed:
+            script.line(line)
+        run = Run('newer-' + name[:4], script, [(name, data)], check=data).ok()
+        if wanted[name] not in run.text:
+            fail(f'newer: {name}: {run.text[-800:]}')
+    passed('five newer stories: Vanyar is won, with 100 points of 100, and Adventure, Tristam Island, Ghosts and The Library of Horror play')
+
+
 def test_small():
     """With room for 9 slots, where the ROM as built has 98: sectors are thrown out all the time."""
     full = Run('small-full', Script(moves(1)), [('ZORK1.Z3', story(1))], check=story(1)).ok()
@@ -661,11 +678,17 @@ def test_cards():
     if shown != '1 ZORK1.Z3\r\n2 ZORK2.Z3\r\n3 ZORK3.Z3\r\n4 test.z3\r\nWhich? ' or 'ZORK II: The Wizard of Frobozz' not in run.text:
         fail(f'list: {shown!r}')
     twelve = [(f'S{i}.Z3', test_story()) for i in range(12)]
-    run = Run('list-twelve', Script().key(b'9').line('').line('quit'), twelve, check=test_story()).ok('halt')
-    if run.out.decode('latin1').split(INIT)[1].count('\r\n') != 9:
-        fail('list-twelve: more than nine stories were shown')
+    twelve[11] = ('S11.Z3', story(2))
+    run = Run('list-twelve', Script().key(b':@Mc').line('look'), twelve, check=story(2)).ok()             # (no such stories, and then the twelfth)
+    shown = run.out.decode('latin1').split(INIT)[1].split('\r\n')
+    if shown[8:12] != ['9 S8.Z3', 'A S9.Z3', 'B S10.Z3', 'C S11.Z3'] or 'ZORK II: The Wizard of Frobozz' not in run.text:
+        fail(f'list-twelve: {shown}')
+    many = [(f'S{i}.Z3', test_story()) for i in range(24)]
+    run = Run('list-many', Script().key(b'M').line('').line('quit'), many, check=test_story()).ok('halt')
+    if run.out.decode('latin1').split(INIT)[1].count('\r\n') != 22:
+        fail('list-many: not 22 stories were shown')
     passed('cards: with none, with one that is not ours, with no story on it, and with a file that is no story, it says so and waits. '
-           'With a card put in, a key starts the story. Four stories are a list, and nine of twelve')
+           'With a card put in, a key starts the story. Four stories are a list, twelve go on with letters, and 22 of 24 are shown')
 
 
 def test_pulled():
@@ -1183,7 +1206,7 @@ def bytes_():
         print(f'  {count.get(name, 0):5,}  {name}')
 
 
-TESTS = [('zork1', test_zork1), ('zork2', test_zork2), ('zork3', test_zork3), ('instructions', test_instructions), ('czech', test_czech), ('czech5', test_czech5), ('alpha', test_alpha), ('praxix', test_praxix), ('etude', test_etude), ('save5', test_save5), ('cards5', test_cards5), ('pulled5', test_pulled5),
+TESTS = [('zork1', test_zork1), ('zork2', test_zork2), ('zork3', test_zork3), ('newer', test_newer), ('instructions', test_instructions), ('czech', test_czech), ('czech5', test_czech5), ('alpha', test_alpha), ('praxix', test_praxix), ('etude', test_etude), ('save5', test_save5), ('cards5', test_cards5), ('pulled5', test_pulled5),
          ('keys', test_keys), ('more', test_more), ('save', test_save), ('restart', test_restart), ('verify', test_verify),
          ('cards', test_cards), ('pulled', test_pulled), ('small', test_small), ('time', test_time), ('others', test_others)]
 WHOLE = {'dreamhold': test_dreamhold}            # (run only by name: each takes some minutes)

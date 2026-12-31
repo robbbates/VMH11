@@ -1084,17 +1084,18 @@ async function openChip(f) {                    // a game from the PC goes on th
 const ZORK_KEYS = [['. n .', 'w . e', '. s .'], ['u d', 'l i', 'y Ret']];
 function* picking(name, from) {
   yield* quiet(60, from);
-  while (!m.waits() && m.steps < from + 10 * CLOCK) yield;
-  const row = String.fromCharCode(...term.rows[term.r].slice(0, term.c).map(cell => cell[0]));
-  const n = stories().findIndex(f => f.name === name) + 1;
-  if (row === 'Which? ') m.type([48 + n]);
+  const line = () => String.fromCharCode(...term.rows[term.r].slice(0, term.c).map(cell => cell[0]));
+  while (!(m.waits() && line()) && m.steps < from + 10 * CLOCK) yield;       // (after the last story it looks through the rest of the card, and the line is empty that long)
+  yield* quiet(60, from);                                                    // (and the question is there to its end)
+  const row = line(), n = stories().findIndex(f => f.name === name) + 1;
+  if (row === 'Which? ') m.type([n < 10 ? 48 + n : 55 + n]);      // (1 to 9, and then A, B, C)
   else if (/^(No |Not |Too )/.test(row)) say(`The machine says "${row}".`);
 }
 function playStory(name) {
   chooseRom('zork');
   const n = stories().findIndex(f => f.name === name) + 1;
   if (!n) { say(`${name} is not on the card.`); return; }
-  if (n > 9) { say(`${name} is story ${n} on the card, and the ROM lists the first nine: take another story off the card.`); return; }
+  if (n > 22) { say(`${name} is story ${n} on the card, and the ROM lists the first 22: take another story off the card.`); return; }
   restart(false); term.reset(); pads(ZORK_KEYS);
   running = name; job = picking(name, m.steps);
   say(byFile[name] ? byFile[name].info : `${name} is starting. ${HELLO_ZORK}`);

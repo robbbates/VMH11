@@ -4734,9 +4734,9 @@
 1DA3  00                         STI #0
 1DA4  4F 74 0E           BOOT1:  LML DOFF,#>SDBUF
 1DA7  10                         LDA M+
-1DA8  32 3C 2E                   JZ  BOOT4                 ; no file here
+1DA8  32 3C 35                   JZ  BOOT4                 ; no file here
 1DAB  10                 BOOT2:  LDA M+
-1DAC  32 3C 2E                   JZ  BOOT4                 ; the name ended, with no .Z in it
+1DAC  32 3C 35                   JZ  BOOT4                 ; the name ended, with no .Z in it
 1DAF  0B 2E                      XOR #'.'
 1DB1  3B AB                      JNZ BOOT2
 1DB3  10                         LDA M+
@@ -4745,7 +4745,7 @@
 1DB8  32 3B F2                   JZ  BOOT8
 1DBB  0B 5A                      XOR #'Z'
 1DBD  3B AB                      JNZ BOOT2
-1DBF  30 3C 2E                   JMP BOOT4
+1DBF  30 3C 35                   JMP BOOT4
 3BF2                             LOOSE
 1DC2  0B 0D              LD4:    XOR #13                 ; (5 XOR 8)
 1DC4  33 18 67                   JNZ NOTSTORY
@@ -6832,7 +6832,7 @@
 2C7C  09 03                      AND #3
 2C7E  4D D8 11                   LML #<RSTV,#>RSTV
 2C81  58                         STA M+
-2C82  30 3C 62                   JMP LOAD
+2C82  30 3C 78                   JMP LOAD
 
                          ; ---- aread A1, A2: a line, typed into the buffer at A1, and its words into the one at A2 if A2 is not 0.
                          ;      A1's first byte is how long it may be, its second how many characters the story put there already
@@ -8883,75 +8883,87 @@
 3BEE  0B FF                      XOR #$FF        ; (its line is upside down)
 3BF0  63 A6                      RET SDX
 3BF2  10                 BOOT8:  LDA M+                  ; and one character after it: NAME.Z8B is the second part of NAME.Z8, not a story
-3BF3  32 3C 2E                   JZ  BOOT4
+3BF3  32 3C 35                   JZ  BOOT4
 3BF6  10                         LDA M+
 3BF7  33 1D AB                   JNZ BOOT2
 3BFA  20 5E              BOOT3:  INC NST                 ; a story: keep its entry, and show its number and its name
-3BFC  0C 30                      ADD #'0'
-3BFE  62 98 3C 04 12 58          CALL EMIT
-3C04  08 20                      LDA #' '
-3C06  62 98 3C 0C 12 58          CALL EMIT
-3C0C  18 73                      LDA SLOT
-3C0E  4F 5E 11                   LML NST,#>LIST
-3C11  58                         STA M+
-3C12  60 51                      LDM MPG
-3C14  0E                         STI #>SDBUF
-3C15  18 74                      LDA DOFF
-3C17  62 96 3C 1D 09 AF          CALL PMSG
-3C1D  60 51                      LDM MPG
-3C1F  10                         STI #>MSGS
-3C20  08 E2                      LDA #<M_CRLF
-3C22  62 96 3C 28 09 AF          CALL PMSG
-3C28  18 5E                      LDA NST
-3C2A  0B 09                      XOR #9
-3C2C  3A 37                      JZ  BOOT5                 ; nine are all that a key can choose from
-3C2E  62 A8 3C 34 1B 9B  BOOT4:  CALL SDNXT
-3C34  33 1D A4                   JNZ BOOT1
-3C37  18 5E              BOOT5:  LDA NST
-3C39  32 09 E4                   JZ  NOSTORY
-3C3C  0B 01                      XOR #1
-3C3E  3A 56                      JZ  BOOT7                 ; one story: (A is 0) it is the one
-3C40  08 A2                      LDA #<M_PICK
-3C42  62 96 3C 48 09 AF          CALL PMSG
-3C48  62 9A 3C 4E 10 A3  BOOT6:  CALL KEY
-3C4E  0E 31                      SUB #'1'
-3C50  9E                         STA T
-3C51  1E 5E                      SUB NST
-3C53  3D 48                      JNC BOOT6                 ; no such story
-3C55  8E                         LDA T
-3C56  0C 01              BOOT7:  ADD #1
-3C58  4C 11                      LML A,#>LIST
-3C5A  10                         LDA M+
-3C5B  5B 5D                      STA STORY
-3C5D  4D D8 11                   LML #<RSTV,#>RSTV       ; (a story new to the machine has no bits to keep)
-3C60  59 00                      STI #0
+3BFC  0E 0A                      SUB #10                 ;   1 to 9, and then A, B, C
+3BFE  34 3C 03                   JC  BOOT9
+3C01  0C 07                      ADD #'A'-'9'-1
+3C03  0C 3A              BOOT9:  ADD #'0'+10
+3C05  62 98 3C 0B 12 58          CALL EMIT
+3C0B  08 20                      LDA #' '
+3C0D  62 98 3C 13 12 58          CALL EMIT
+3C13  18 73                      LDA SLOT
+3C15  4F 5E 11                   LML NST,#>LIST
+3C18  58                         STA M+
+3C19  60 51                      LDM MPG
+3C1B  0E                         STI #>SDBUF
+3C1C  18 74                      LDA DOFF
+3C1E  62 96 3C 24 09 AF          CALL PMSG
+3C24  60 51                      LDM MPG
+3C26  10                         STI #>MSGS
+3C27  08 E2                      LDA #<M_CRLF
+3C29  62 96 3C 2F 09 AF          CALL PMSG
+3C2F  18 5E                      LDA NST
+3C31  0B 16                      XOR #22
+3C33  3A 3E                      JZ  BOOT5                 ; 22, up to M, are all that the screen has lines for
+3C35  62 A8 3C 3B 1B 9B  BOOT4:  CALL SDNXT
+3C3B  33 1D A4                   JNZ BOOT1
+3C3E  18 5E              BOOT5:  LDA NST
+3C40  32 09 E4                   JZ  NOSTORY
+3C43  0B 01                      XOR #1
+3C45  3A 6C                      JZ  BOOT7                 ; one story: (A is 0) it is the one
+3C47  08 A2                      LDA #<M_PICK
+3C49  62 96 3C 4F 09 AF          CALL PMSG
+3C4F  62 9A 3C 55 10 A3  BOOT6:  CALL KEY
+3C55  0E 31                      SUB #'1'                ; 1 to 9 are now 0 to 8. A is 16, and a is 48
+3C57  9E                         STA T
+3C58  0E 09                      SUB #9
+3C5A  3C 66                      JC  BOOT10
+3C5C  8E                         LDA T                   ; a letter: small or not, A is story 10, which is 9 here
+3C5D  09 DF                      AND #$DF
+3C5F  0E 10                      SUB #16
+3C61  3C 4F                      JC  BOOT6
+3C63  0C 09                      ADD #9
+3C65  9E                         STA T
+3C66  8E                 BOOT10: LDA T
+3C67  1E 5E                      SUB NST
+3C69  3D 4F                      JNC BOOT6                 ; no such story
+3C6B  8E                         LDA T
+3C6C  0C 01              BOOT7:  ADD #1
+3C6E  4C 11                      LML A,#>LIST
+3C70  10                         LDA M+
+3C71  5B 5D                      STA STORY
+3C73  4D D8 11                   LML #<RSTV,#>RSTV       ; (a story new to the machine has no bits to keep)
+3C76  59 00                      STI #0
 
                          ; ---- Start the story, from its first sector. restart comes here too.
-3C62  61 94              LOAD:   LDM R_FAIL
-3C64  09                         STI #>NOCARD
-3C65  C4                         STI #<NOCARD
-3C66  08 10                      LDA #<M_INIT
-3C68  62 96 3C 6E 09 AF          CALL PMSG
-3C6E  18 5D                      LDA STORY
-3C70  5B 79                      STA C3
-3C72  5B D0                      STA PARTS
-3C74  60 7A                      LDM C4
-3C76  00                         STI #0
-3C77  60 0F                      LDM BH
-3C79  12                         STI #>DYN
-3C7A  60 D4                      LDM CTOP
-3C7C  FE                         STI #>CEND
-3C7D  08 00                      LDA #0
-3C7F  62 AC 3C 85 08 9C          CALL SECIO              ; the first sector: the header is in it
-3C85  4D 00 12                   LML #0,#>DYN            ; the version: 3, 5 or 8
-3C88  10                         LDA M+
-3C89  5B D5                      STA VERS
-3C8B  60 D8                      LDM PSH                 ; (a packed address is twice as much in version 3: this counts so for the story's length)
-3C8D  01                         STI #1
-3C8E  0B 03                      XOR #3
-3C90  32 1D CD                   JZ  LD5
-3C93  0B 06                      XOR #6                  ; (3 XOR 5)
-3C95  33 1D C2                   JNZ LD4
-3C98  60 D8                      LDM PSH                 ; 4 times in version 5,
-3C9A  02                         STI #2
-3C9B  30 1D CA                   JMP LD6
+3C78  61 94              LOAD:   LDM R_FAIL
+3C7A  09                         STI #>NOCARD
+3C7B  C4                         STI #<NOCARD
+3C7C  08 10                      LDA #<M_INIT
+3C7E  62 96 3C 84 09 AF          CALL PMSG
+3C84  18 5D                      LDA STORY
+3C86  5B 79                      STA C3
+3C88  5B D0                      STA PARTS
+3C8A  60 7A                      LDM C4
+3C8C  00                         STI #0
+3C8D  60 0F                      LDM BH
+3C8F  12                         STI #>DYN
+3C90  60 D4                      LDM CTOP
+3C92  FE                         STI #>CEND
+3C93  08 00                      LDA #0
+3C95  62 AC 3C 9B 08 9C          CALL SECIO              ; the first sector: the header is in it
+3C9B  4D 00 12                   LML #0,#>DYN            ; the version: 3, 5 or 8
+3C9E  10                         LDA M+
+3C9F  5B D5                      STA VERS
+3CA1  60 D8                      LDM PSH                 ; (a packed address is twice as much in version 3: this counts so for the story's length)
+3CA3  01                         STI #1
+3CA4  0B 03                      XOR #3
+3CA6  32 1D CD                   JZ  LD5
+3CA9  0B 06                      XOR #6                  ; (3 XOR 5)
+3CAB  33 1D C2                   JNZ LD4
+3CAE  60 D8                      LDM PSH                 ; 4 times in version 5,
+3CB0  02                         STI #2
+3CB1  30 1D CA                   JMP LD6

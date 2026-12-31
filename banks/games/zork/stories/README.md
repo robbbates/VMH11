@@ -1,13 +1,13 @@
 # The stories
 
-Zork I, II and III, as story files for the Z-machine in Zork's ROM: [`docs/zork.md`](../../../../docs/zork.md).
+Zork I, II and III, and [five by other people](#five-by-other-people), as story files for the Z-machine in Zork's ROM: [`docs/zork.md`](../../../../docs/zork.md).
 They go on the SD card as they are, as ordinary files, where [B8Script](https://github.com/robbbates/B8Script) and BASIC keep theirs too:
 
 ```
 python3 tools/card.py make CARD.IMG banks/games/zork/stories
 ```
 
-## Where they came from
+## Where the Zorks came from
 
 Infocom's source for the three games is on GitHub, in the `historicalsource` repositories.
 In November 2025 Microsoft, which owns it now, put a `LICENSE` file at the top of each:
@@ -37,6 +37,18 @@ not a ruling, and nothing in the three repositories says otherwise.
 
 **No other Infocom story is here, and none should be added.** Only these three were released
 this way. Zork's ROM plays Infocom's other stories of version 3 and 5 too, but they are still somebody's property.
+
+## Five by other people
+
+| File | The story | By | What allows it | Where the file came from |
+|---|---|---|---|---|
+| `ADVENT.Z5` | **Adventure,** the Colossal Cave: the first one of all, with its 350 points. Release 7, serial 251205 | Will Crowther, 1976, and Don Woods, 1977. For Inform by Donald Ekman, David M. Baggett and Graham Nelson, and for 8-bit machines by Fredrik Ramsberg, 2024 | It has been passed from hand to hand since 1977. Fredrik Ramsberg gives this version out in Ozmoo, whose licence is the GPL 2 | [johanberntsson/ozmoo](https://github.com/johanberntsson/ozmoo) `4256511`, `examples/advent_punyinform.z5`. Its [source](https://ifarchive.org/if-archive/games/source/inform/advent_punyinform.inf) is in the IF Archive |
+| `TRISTAM.Z3` | **Tristam Island,** 2020: cast away in the Atlantic. Release 5, serial 220830 | Hugo Labrande | CC0, for everybody and anything: [`terms/TRISTAM.txt`](terms/TRISTAM.txt) | [hlabrand/tristam-island](https://github.com/hlabrand/tristam-island) `b50ed88`, `tristam-en.z3`, with its source, its maps and its hints |
+| `GHOSTS.Z5` | **The Ghosts of Blackwood Manor,** 2023. Release 14, serial 240816 | Stefan Vogt, Moonmist Entertainment | "It may be distributed freely, provided you link to [8bitgames.itch.io](https://8bitgames.itch.io/ghosts)": [`terms/GHOSTS.txt`](terms/GHOSTS.txt). **It may not be sold** | [ByteProject/ghosts](https://github.com/ByteProject/ghosts) `0219efb`, `Releases/DOS/STORY.DAT` |
+| `VANYAR.Z5` | **Vanyar,** 2026, from a game in BASIC of 1986. Release 2, serial 260929 | Johan Berntsson and Mattias Geisler | MIT, and its text CC BY 4.0: [`terms/VANYAR.txt`](terms/VANYAR.txt) | Built here from [johanberntsson/Vanyar](https://github.com/johanberntsson/Vanyar) `505173e` |
+| `HORROR.Z3` | **The Library of Horror:** short, and made to learn from | Pablo Martinez and Fredrik Ramsberg | MIT, with PunyInform: [`terms/PUNYINFORM.txt`](terms/PUNYINFORM.txt) | Built here from [johanberntsson/PunyInform](https://github.com/johanberntsson/PunyInform) `293843d`, `library_of_horror.inf` |
+
+Not a byte of the first three is changed. The last two were built with Inform 6 (`4dc995b`) and PunyInform's library: `inform -v5 +lib vanyar.inf`, and `-v3` for the other.
 
 ## What else is in this folder
 

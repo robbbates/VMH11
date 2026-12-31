@@ -528,8 +528,8 @@ const wrong = what => { throw new Error(what); };
     const prompt = () => until('Forth to say ok', s => s.endsWith(' ok'));
     await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1200);
     await toggles(5, 'Forth'); await shows('VMH11 Forth');
-    if ((await options()).length !== 13) wrong('the menu has not the twelve programs: ' + await options());
-    if ((await listed()).filter(f => /\.FTH/.test(f)).length !== 18) wrong('the card has not the 18 files: ' + await listed());
+    if ((await options()).length !== 14) wrong('the menu has not the thirteen programs: ' + await options());
+    if ((await listed()).filter(f => /\.FTH/.test(f)).length !== 19) wrong('the card has not the 19 files: ' + await listed());
     await type(': SQUARED DUP * ;'); await prompt(); await type('12 squared .'); await shows('144  ok');
     await page.click('#reset'); await page.waitForTimeout(500); await type('9 SQUARED .'); await shows('81  ok');
     await pick('TT'); await shows('Press any key'); await page.keyboard.press('x'); await page.waitForTimeout(400);
@@ -1063,7 +1063,9 @@ const wrong = what => { throw new Error(what); };
     await until(`"${want}" after "${line}"`, s => s.endsWith('>') && s.slice(s.lastIndexOf('>' + line)).includes(want));
   };
   await toggles(16, 'Zork and others');
-  const stories = ['Zork I — The Great Underground Empire (ZORK1.Z3)', 'Zork II — The Wizard of Frobozz (ZORK2.Z3)', 'Zork III — The Dungeon Master (ZORK3.Z3)'];
+  const stories = ['Zork I — The Great Underground Empire (ZORK1.Z3)', 'Zork II — The Wizard of Frobozz (ZORK2.Z3)', 'Zork III — The Dungeon Master (ZORK3.Z3)',
+    'Adventure — the Colossal Cave, the first one of all (ADVENT.Z5)', 'Tristam Island — cast away in the Atlantic (TRISTAM.Z3)', 'The Ghosts of Blackwood Manor — a horror story (GHOSTS.Z5)',
+    'Vanyar — a diamond, a dragon and a wizard (VANYAR.Z5)', 'The Library of Horror — short, to begin with (HORROR.Z3)'];
   if ((await menu()).join() !== ['Zork: pick a story…', ...stories].join()) wrong('Zork\'s list is ' + await menu());
   await shows('Which?');
   let from = Date.now();

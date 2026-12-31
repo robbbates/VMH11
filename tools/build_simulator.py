@@ -67,7 +67,12 @@ HOW = (' Type what you want to do: <code>open mailbox</code>, <code>go north</co
        '<code>save</code> and <code>restore</code> ask for a name, and keep the game on the card.')
 STORIES = [('ZORK1.Z3', 'Zork I — The Great Underground Empire', '<b>Zork I</b> (Infocom, 1980): the white house, the trap door, and 350 points of treasure below.' + HOW),
            ('ZORK2.Z3', 'Zork II — The Wizard of Frobozz', '<b>Zork II</b> (Infocom, 1981): deeper in, with a wizard who casts spells at you.' + HOW),
-           ('ZORK3.Z3', 'Zork III — The Dungeon Master', '<b>Zork III</b> (Infocom, 1982): the last part, where the score is not of treasure.' + HOW)]
+           ('ZORK3.Z3', 'Zork III — The Dungeon Master', '<b>Zork III</b> (Infocom, 1982): the last part, where the score is not of treasure.' + HOW),
+           ('ADVENT.Z5', 'Adventure — the Colossal Cave, the first one of all', '<b>Adventure</b> (Will Crowther, 1976, and Don Woods, 1977; this version by Fredrik Ramsberg, 2024): a cave with 15 treasures and 350 points. <code>help</code> has its instructions.' + HOW),
+           ('TRISTAM.Z3', 'Tristam Island — cast away in the Atlantic', '<b>Tristam Island</b> (Hugo Labrande, 2020): your small plane went down in a storm, and here you are.' + HOW),
+           ('GHOSTS.Z5', 'The Ghosts of Blackwood Manor — a horror story', '<b>The Ghosts of Blackwood Manor</b> (Stefan Vogt, 2023): a writer, a house in Scotland, and Christmas 1986. A key goes on from its first page. <a href="https://8bitgames.itch.io/ghosts" target="_blank" rel="noopener">Its own page, with a box to buy</a>.' + HOW),
+           ('VANYAR.Z5', 'Vanyar — a diamond, a dragon and a wizard', '<b>Vanyar</b> (Johan Berntsson and Mattias Geisler, 2026): a game in BASIC of 1986, told anew. 100 points.' + HOW),
+           ('HORROR.Z3', 'The Library of Horror — short, to begin with', '<b>The Library of Horror</b> (Pablo Martinez and Fredrik Ramsberg): you want a job in a library. A small one.' + HOW)]
 # the BASIC programs: a word on each for the menu, how to use it, and its keys on a phone
 NUMBERS = ['7 8 9', '4 5 6', '1 2 3', 'Bs 0 Ret']
 BASIC = {
@@ -162,9 +167,9 @@ CPM = [('DIR\r', 'DIR — the files on the drive', 'Every file on the drive. <co
        ('PIP B:=A:*.COM[V]\rDIR B:\r', 'PIP — copy every program to drive B:', '<b>PIP</b> copies files: here every .COM file to drive B:, reading each back to check it.')]
 # What only the Z80 has, in ROM bank 9's menu
 Z80 = [('BBCBASIC\r', 'BBC BASIC', '<b>BBC BASIC</b> for the Z80, by R. T. Russell. Lines go in with numbers: <code>10 PRINT SIN(1)</code>, then <code>RUN</code>, <code>LIST</code>, <code>SAVE "NAME"</code>. <code>*BYE</code> leaves.'),
-       ('D:\rB8SE\r', 'B8SE — B8Script with its line editor', '<b>B8Script</b> as it is in ROM bank 0: <code>12 text</code> puts in line 12, and Ctrl-G runs it all. Ctrl-Z, or Ctrl-C twice, leaves.'),
        ('TURBOSET\r', 'TURBOSET — sets up your own Turbo Pascal 3', '<b>Turbo Pascal 3</b> is Borland\'s, and not on this page. If you have it, open or drop <code>TURBO.COM</code>, <code>TURBO.MSG</code> and <code>TURBO.OVR</code> one at a time. '
-        'Then <code>TURBOSET</code> sets it up for this screen, once, and <code>TURBO</code> starts it.')]
+        'Then <code>TURBOSET</code> sets it up for this screen, once, and <code>TURBO</code> starts it.'),
+       ('D:\rB8SE\r', 'B8SE — B8Script with its line editor', '<b>B8Script</b> as it is in ROM bank 0: <code>12 text</code> puts in line 12, and Ctrl-G runs it all. Ctrl-Z, or Ctrl-C twice, leaves.')]
 # By other people, on drives B: and C:. tools/build_cpm.py has the list, and banks/computers/cpm-disk/others/README.md whose they are
 OTHERS = [('B:\rSIGSEEK\r', 'Signal Seeker — a night at a relay station', '<b>Signal Seeker,</b> by Costin Stroie (MIT). Say 1 for the terminal. <code>,</code> and <code>.</code> tune, <code>&lt;</code> and <code>&gt;</code> in big steps: find a peak, and stay on it until it locks. <code>?</code> is the help.'),
           ('B:\rLIGHT\r', 'Lighthouse of Doom — an adventure', '<b>The Lighthouse of Doom,</b> by Steve Kemp (GPL 2). A ship is coming, and the light is out. <code>LOOK</code>, <code>DOWN</code>, <code>TAKE TORCH</code>, <code>INVENTORY</code>.'),
@@ -464,6 +469,8 @@ def main():
                                                             for i, (cmd, name, info) in enumerate(OS8)]})
     groups.append({'group': 'Games from 101 BASIC Computer Games, 1973', 'items': [
         {'id': f'os8/{name}', 'name': f'{name} — {what}', 'cmd': f'EXE {name}.BA\r', 'info': f'<b>{name}:</b> {what}. {how} Ctrl-C ends it.', 'keys': [[], NUMBERS], 'os8': True} for name, what, how in OS8_GAMES]})
+    # each ROM bank's own programs come first, and B8Script's last: they have ROM bank 0 to themselves, where they run at full speed
+    groups.sort(key=lambda g: 2 if 'B8Script' in g['group'] else 1 if g['group'] == 'For the Z80 only' else 0)      # (the rest stays in its order)
     # an image without the $FF that fills it up, for the page starts with an erased flash
     image = lambda name: base64.b64encode(open(places.rom(name + '.bin'), 'rb').read().rstrip(b'\xFF')).decode()
     roms = [dict(name=NAMES[name][0], kind=NAMES[name][1], data=image(name)) if name else dict(name='', kind='', data='') for name in banks()]
@@ -481,7 +488,7 @@ def main():
         assert page.count(f'/*{mark}*/') == 1, mark
         page = page.replace(f'/*{mark}*/', text)
     # the MIT licence wants its text to go along with every copy, and the page holds copies
-    theirs = ''.join(f'\n\n{what}\n\n{read(*where)}' for what, where in (('Zork I, II and III', (places.ZORK, 'LICENSE.txt')), ('Microchess', (places.APPLE1, 'chess', 'LICENSE')),
+    theirs = ''.join(f'\n\n{what}\n\n{read(*where)}' for what, where in (('Zork I, II and III', (places.ZORK, 'LICENSE.txt')), ('Tristam Island', (places.ZORK, 'terms', 'TRISTAM.txt')), ('The Ghosts of Blackwood Manor', (places.ZORK, 'terms', 'GHOSTS.txt')), ('Vanyar', (places.ZORK, 'terms', 'VANYAR.txt')), ('The Library of Horror', (places.ZORK, 'terms', 'PUNYINFORM.txt')), ('Microchess', (places.APPLE1, 'chess', 'LICENSE')),
                                                               ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('Five games for the Apple 1', (places.APPLE1, 'games', 'c', 'LICENSE-2.0.txt')), ('Worple', (places.APPLE1, 'games', 'worple', 'LICENSE')), ('Mandelbrot 65', (places.APPLE1, 'games', 'mandelbrot65', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('Seven of the Pascal programs', (places.programs('pascal'), 'TEGA.TXT')), ('Three of the Lisp programs', (places.programs('lisp'), 'NORVIG.TXT')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ('Clash, chess for the PDP-8', (places.PDP8, 'clash', 'LICENSE.txt')), ('E8, an editor for the PDP-8', (places.PDP8, 'e8', 'COPYING.md')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md'))))
     assert '</script' not in theirs and page.count('</body></html>') == 1
     page = page.replace('</body></html>', f'<script type="text/plain" id="licences">{theirs}\n</script>\n</body></html>')

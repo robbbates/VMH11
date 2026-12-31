@@ -4818,7 +4818,10 @@ BOOT8:  LDA M+                  ; and one character after it: NAME.Z8B is the se
         LDA M+
         JNZ BOOT2
 BOOT3:  INC NST                 ; a story: keep its entry, and show its number and its name
-        ADD #'0'
+        SUB #10                 ;   1 to 9, and then A, B, C
+        JC  BOOT9
+        ADD #'A'-'9'-1
+BOOT9:  ADD #'0'+10
         CALL EMIT
         LDA #' '
         CALL EMIT
@@ -4834,8 +4837,8 @@ BOOT3:  INC NST                 ; a story: keep its entry, and show its number a
         LDA #<M_CRLF
         CALL PMSG
         LDA NST
-        XOR #9
-        JZ  BOOT5                 ; nine are all that a key can choose from
+        XOR #22
+        JZ  BOOT5                 ; 22, up to M, are all that the screen has lines for
 BOOT4:  CALL SDNXT
         JNZ BOOT1
 BOOT5:  LDA NST
@@ -4845,8 +4848,17 @@ BOOT5:  LDA NST
         LDA #<M_PICK
         CALL PMSG
 BOOT6:  CALL KEY
-        SUB #'1'
+        SUB #'1'                ; 1 to 9 are now 0 to 8. A is 16, and a is 48
         STA T
+        SUB #9
+        JC  BOOT10
+        LDA T                   ; a letter: small or not, A is story 10, which is 9 here
+        AND #$DF
+        SUB #16
+        JC  BOOT6
+        ADD #9
+        STA T
+BOOT10: LDA T
         SUB NST
         JNC BOOT6                 ; no such story
         LDA T
