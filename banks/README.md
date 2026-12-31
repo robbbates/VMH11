@@ -29,6 +29,7 @@ Five toggles choose one of 32 ROM banks of 16K. The top two choose a shelf, and 
 | 24 | [`files`](workshop/files) | [`files.asm`](workshop/files/files.asm) | | [`files.md`](../docs/files.md) |
 | 25 | [`benchmarks`](workshop/benchmarks) | [`bench.asm`](workshop/benchmarks/bench.asm) | | [`benchmarks.md`](../docs/benchmarks.md) |
 | 26 | [`editor`](workshop/editor) | [`edit.asm`](workshop/editor/edit.asm) | | [`editor.md`](../docs/editor.md) |
+| 27 | [`sheet`](workshop/sheet) | [`sheet.asm`](workshop/sheet/sheet.asm) | [`files`](workshop/sheet/files) | [`sheet.md`](../docs/sheet.md) |
 | 28 | [`test`](workshop/test) | [`test.asm`](workshop/test/test.asm) | | [`power-up.md`](../docs/power-up.md) |
 | 29 to 31 | [`test`](workshop/test) | `freerun3.asm`, `freerun2.asm`, `freerun.asm` | | [`power-up.md`](../docs/power-up.md) |
 

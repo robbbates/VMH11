@@ -16,6 +16,7 @@
        node tools/test_page.js --basic     only BASIC, number 17
        node tools/test_page.js --forth     only Forth, number 24
        node tools/test_page.js --edit      only the text editor, number 18
+       node tools/test_page.js --sheet     only the spreadsheet, number 27
        node tools/test_page.js --trek      and TREK.BAS read into Tiny BASIC from the menu: 4 minutes more
 
    tools/test_simulator.py holds the page's machine against the model. This is the rest of the
@@ -86,6 +87,9 @@
    26. The ZX81: the +8, +4, +2 and +1 toggles choose it. PRINT is typed with its one key, and a program runs and is stopped with BREAK. Its list has
       the programs on the card: one that starts by itself, and one that RUN is typed for. A key is down as long as it is held. A .P file from the
       PC starts, and a file that is none is told so. And on a phone, upright and sideways: the keys for games are there and work.
+   27. The spreadsheet in ROM bank 27: BUDGET.CSV is opened, a number is changed, and the sums change. A block is copied and the change taken back.
+      It is saved, and comes off the card as a file with its formulas. A .CSV file from the PC chooses this ROM, and opens. On a phone, upright and
+      sideways, all of it is seen, and its buttons work.
 */
 const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
 const { execFileSync } = require('child_process');
@@ -876,7 +880,7 @@ const wrong = what => { throw new Error(what); };
   const edit = async () => {
     const fresh = async p => { await p.goto(PAGE); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1200); await toggles(26, 'Text editor', p); };
     await fresh(page);
-    await until('the list', s => s.startsWith('VMH11 EDITOR. The files in folder TXT') && s.includes('> (new text)') && s.endsWith('Esc: back to the text'));
+    await until('the list', s => s.startsWith('VMH11 EDITOR. The files in folder TXT') && s.includes('  (new text)') && s.includes('> BUDGET.CSV') && s.endsWith('Esc: back to the text'));
     for (let i = 0; i < 6; i++) { await page.keyboard.press('Tab'); await page.waitForTimeout(600); }
     await until('Zork\'s folder', s => s.startsWith('VMH11 EDITOR. The files in folder Z') && s.includes('> ZORK1.Z3'));
     if (!(await said()).startsWith('The text editor,')) wrong('the line under the screen is ' + await said());
@@ -898,7 +902,9 @@ const wrong = what => { throw new Error(what); };
     fs.writeFileSync(path.join(TMP, 'letter.txt'), 'Dear Robb,\r\n\r\n' + 'This line is a good deal longer than the screen is wide, and so the editor shows it in two rows. '.repeat(2) + '\r\nYours\r\n');
     await page.setInputFiles('#file', path.join(TMP, 'letter.txt'));
     if (!await saidSoon(s => s === 'LETTER.TXT is on the card. Ctrl-O lists it, in folder TXT.')) wrong('the page said ' + await said());
-    await key('Control+o'); await shows('LETTER.TXT'); await until('it chosen', s => s.includes('> LETTER.TXT'));
+    await key('Control+o'); await shows('LETTER.TXT');
+    for (let i = 0; i < 6 && !(await screen()).includes('> LETTER.TXT'); i++) { await key('ArrowRight'); await page.waitForTimeout(200); }
+    await until('it chosen', s => s.includes('> LETTER.TXT'));
     await key('Enter'); await shows('Dear Robb,');
     await key('Control+f'); await shows('Find:'); await page.keyboard.type('yours'); await key('Enter'); await until('line 4', s => /Line 4 +Col 1/.test(s));
     await page.keyboard.type('Truly y'); await key('Delete'); await shows('Truly yours');
@@ -938,7 +944,56 @@ const wrong = what => { throw new Error(what); };
     }
     console.log('the text editor: its list, a program written, saved, and run by B8Script, RESET brings a text back, a file from the PC opens, and a phone shows it all, upright and sideways');
   };
+  // 27
+  const sheet = async () => {
+    const list = s => s.startsWith('VMH11 SHEET. The files') && ['BUDGET.CSV', 'PARTS.CSV', 'WORDS.CSV'].every(f => s.includes(f));
+    const cell = (s, row) => s.split('\n')[row + 1] || '';      // (above the rows are the line that is typed in, and the columns' letters)
+    await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1200); await toggles(27, 'Spreadsheet');
+    await until('the list', list);
+    if (!(await said()).startsWith('The spreadsheet.')) wrong('the line under the screen is ' + await said());
+    const key = async (...keys) => { for (const k of keys) await page.keyboard.press(k); };
+    const downs = (s, name) => s.split('\n').findIndex(l => l.trim() === name) - 2;      // the title, (new sheet), and then the first file, which is chosen at first
+    const choose = async name => { const n = downs(await screen(), name); for (let i = 0; i < n; i++) await key('ArrowDown'); await key('Enter'); };
+    await choose('BUDGET.CSV'); await until('the budget', s => /Total +\$2,365.00 \$2,314.40/.test(cell(s, 11)));
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'sheet.png') });
+    await key('ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowDown'); await page.keyboard.type('$586.35'); await key('Enter');
+    await until('another sum', s => /\$2,414.40 +-\$49.40/.test(cell(s, 11)) && s.includes('not saved'));
+    await key('Control+z'); await until('the first again', s => /\$2,314.40/.test(cell(s, 11)));
+    await key('ArrowUp', 'Control+c', 'End', 'ArrowRight', 'Alt+v'); await until('a copy', s => /21.0% +\$486.35/.test(cell(s, 3)));
+    await key('Delete', 'Home', 'PageDown', 'PageUp', 'Control+s'); await until('it saved', s => s.endsWith('Saved'));
+    await page.waitForTimeout(500); await page.selectOption('#cardwhere', 'TXT');
+    if (!(await listed()).some(f => f.startsWith('FUNCTION.TXT'))) wrong('the list by the card has no FUNCTION.TXT: ' + await listed());
+    fs.writeFileSync(path.join(TMP, 'mine.csv'), 'a,b\r\n2,=A2*21\r\n,"=COS(0)+LEFT(""7x"",1)"\r\n');
+    await toggles(0, 'B8Script'); await page.waitForTimeout(500); await page.setInputFiles('#file', path.join(TMP, 'mine.csv'));
+    if (!await saidSoon(s => s === 'MINE.CSV is on the card. Ctrl-O lists it, in folder TXT.')) wrong('the page said ' + await said());
+    await until('the list', list); if (!(await screen()).includes('MINE.CSV')) await key('Control+o');
+    await until('the new file', s => s.includes('MINE.CSV')); await choose('MINE.CSV'); await until('42 and 8', s => / 42$/.test(cell(s, 2)) && / 8$/.test(cell(s, 3)));
+    for (const [how, device] of [['upright', devices['iPhone 13']], ['sideways', devices['iPhone 13 landscape']]]) {
+      const phone = await (await browser.newContext({ ...device })).newPage();
+      phone.on('pageerror', e => errors.push(e.message));
+      await phone.goto(PAGE); await phone.waitForTimeout(1000);
+      await phone.evaluate(() => document.body.classList.add('menu')); await toggles(27, 'Spreadsheet', phone); await phone.evaluate(() => document.body.classList.remove('menu'));
+      const text = () => phone.evaluate(() => [...document.querySelectorAll('#screen div')].map(d => d.textContent.trimEnd()).join('\n').trimEnd());
+      const sees = async (what, test) => { for (let i = 0; i < 80; i++) { if (test(await text())) return; await phone.waitForTimeout(100); } wrong(`a phone held ${how} never showed ${what}:\n${await text()}`); };
+      const button = label => phone.locator('#touch, #keys, #left, #right').locator(`button:visible:text-is("${label}")`).first();
+      const tap = async label => { await button(label).tap(); await phone.waitForTimeout(150); };
+      await sees('the list', list); for (let i = downs(await text(), 'BUDGET.CSV'); i > 0; i--) await tap('↓');
+      await tap('⏎'); await sees('the budget', s => /\$2,314.40/.test(cell(s, 11)));
+      const [wide, high] = await phone.evaluate(() => [innerWidth, innerHeight]);
+      for (const b of ['Save', 'Open', 'Mark', 'More', 'Copy', 'Put in', 'Home', 'End', 'PgUp', 'PgDn', 'Del', 'Undo', '←', '→', '↑', '↓', '⏎', 'Esc']) {
+        const box = await button(b).boundingBox();
+        if (!box || box.x < 0 || box.y < 0 || box.x + box.width > wide + 1 || box.y + box.height > high + 1) wrong(`a phone held ${how}: the button ${b} is at ${JSON.stringify(box)}, and the phone is ${wide} by ${high}`);
+      }
+      await tap('→'); await tap('↓'); await phone.locator('#kbd').pressSequentially('$1000.00'); await tap('⏎'); await sees('a new sum', s => /\$2,115.00/.test(cell(s, 11)));
+      await tap('Undo'); await sees('the old one', s => /\$2,365.00/.test(cell(s, 11))); await tap('More'); await sees('the rarer commands', s => s.includes('Row: Insert Delete')); await tap('Esc');
+      if (process.env.SHOTS) await phone.screenshot({ path: path.join(process.env.SHOTS, `sheet-${how}.png`) });
+      await phone.context().close();
+    }
+    console.log('the spreadsheet: a budget opened, changed, taken back, copied into and saved, a file from the PC with formulas, and a phone upright and sideways');
+  };
   if (everyPart && has('prolog')) await prolog();
+  if (process.argv.includes('--sheet')) { await sheet(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (everyPart && has('sheet')) await sheet();
   if (process.argv.includes('--edit')) { await edit(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (everyPart && has('edit')) await edit();
   if (process.argv.includes('--mine')) { await mine(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }

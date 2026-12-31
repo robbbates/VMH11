@@ -36,7 +36,9 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 
 - **`LIBRARY.IMG` and `codes.asm` are made.** Change `LIBRARY.ST`, and `tools/build_smalltalk.py` compiles it. After a change to the codes or the errors' texts the ROM takes only the new image: both have a number that says so.
 - **What can be in `LIBRARY.ST` should be:** it costs no ROM. A check of what a user typed belongs there.
-- **The compiler is in the ROM and in `tools/ref_smalltalk.py`,** and both have to make the same bytes. `tools/test_smalltalk.py` compiles every method with both, in some 15 seconds.
+- **The compiler is in the ROM and in `tools/ref_smalltalk.py`,** and both have to make the same bytes. `tools/test_smalltalk.py` compiles every method with both. All of it takes some 30 seconds.
+- **The collector looks at `V`, the globals and the stack, and nowhere else.** A primitive that asks for memory must have its objects in one of those until it is done. `test_smalltalk.py little` runs with very little memory, and finds the one that was forgotten.
+- Bit 0 of a thing's size is the collector's mark. Whoever reads a size has to be right with it on or off.
 - **`REC` calls itself.** What has to live through a `CALL REC/...` goes on its stack with `SAVE`, for the cells are the same ones inside.
 
 ## Prolog
@@ -95,6 +97,16 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 - **`SHARE` and `FRAMEC` are the speed,** and both are measured, not reckoned: `python3 tools/test_zx81.py time` says how BASIC does against a second ZX81. More in `FRAMEC` makes a frame longer.
 - Page `TX2` of what it says is full to the last byte. `TX3` has room.
 - **Known, and left:** FAST is half as fast as a real one. Hi-res programs show nothing but a note. A capital in a game is SHIFT with that key, so with Caps Lock on a game does not know its keys.
+
+## The spreadsheet
+
+- **Most of it is short instructions, `ops.asm`, unpacked into RAM up to `SHEND`.** That has to stay below `SCR`: `tools/test_sheet.py` looks. Past it, the screen's copy is run as a program.
+- **In `names.asm` a function that is a formula has its length in front of it,** which is that of its text and 2 more. If one is wrong, all that stand behind it are gone, and say `#NAME?`.
+- **A macro takes what it is given as text.** `SUBN WIDE-1` takes 1 off the wrong way. Give the difference a name of its own.
+- **`POLL` at least every 10,240 steps,** or a key is lost: that is 16 of them on the line. Every test looks. A loop over rows, cells or letters has one in it.
+- Routines share the cells for their ways back. The assembler works out which ones may, but it can't see which ones a function's short instructions call in the middle of `EVAL`. `WITHIN` in `formulas.asm` lists them, and a new one goes on that list.
+- **`tools/ref_sheet.py` shares nothing with the ROM.** If the two differ, find out first which one is right.
+- A new function that can be a formula belongs in `FUNCTION.TXT`, and costs no ROM.
 
 ## CHIP-8
 

@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
 """The Smalltalk ROM against a second opinion, tools/ref_smalltalk.py: what they print, and what is in memory afterwards.
 
-    python3 tools/test_smalltalk.py             everything: a few seconds
+    python3 tools/test_smalltalk.py             everything: some 30 seconds
     python3 tools/test_smalltalk.py lines       typed lines only
     python3 tools/test_smalltalk.py methods     all methods of the library, and of the study's kernel.st and programs.st, compiled in the ROM:
                                                 every one has to come out as the second opinion has it, to the byte
+    python3 tools/test_smalltalk.py little      the typed lines again, and programs that make a lot, with very little memory: so the collector comes all the time,
+                                                and what is in memory is still the same to the byte. And that nothing is taken back that is still in use
     python3 tools/test_smalltalk.py card        no card, a card without the library, and so on
 
 Everything runs on the fast model, from power-on, with the library read from a card, and every line is typed.
 """
 import concurrent.futures
+import contextlib
+import functools
+import io
 import os
 import random
 import re
@@ -18,6 +23,7 @@ import tempfile
 
 import card as cardfile
 import harness_smalltalk as st
+import harness_vmh11
 import ref_smalltalk as ref
 
 STUDY = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'experiments', 'smalltalk')
@@ -52,6 +58,37 @@ SESSIONS = {
 }
 
 
+# What the collector and the stack that goes to memory have to stand. With how much memory (0: all of it)
+TREE = ["Object subclass: #Tree with: 'left right key'", "Tree compile: 'key: k key <- k'", "Tree compile: 'left ^left'", "Tree compile: 'right ^right'", "Tree compile: 'key ^key'",
+        "Tree compile: 'add: k k < key ifTrue: [left isNil ifTrue: [left <- Tree new key: k] ifFalse: [left add: k]] ifFalse: [right isNil ifTrue: [right <- Tree new key: k] ifFalse: [right add: k]]'",
+        "Tree compile: 'do: b left notNil ifTrue: [left do: b]. b value: key. right notNil ifTrue: [right do: b]'",
+        "Tree compile: 'find: n self do: [:x | x > n ifTrue: [^x]]. ^nil'"]
+CHAIN = ["Object subclass: #Front with: 'next value'", "Front compile: 'next: n value: v next <- n. value <- v'", "Front compile: 'next ^next'", "Front compile: 'value ^value'",
+         "Front compile: 'sum | s l | s <- 0. l <- self. [l isNil] whileFalse: [s <- s + (l value at: 1). l <- l next]. ^s'",
+         "Object subclass: #Maker", "Maker compile: 'make: n | l | 1 to: n do: [:i | l <- Front new next: l value: (Array new: 1). l value at: 1 put: i \\\\ 7]. ^l'",
+         "Maker compile: 'waste: n 1 to: n do: [:i | Array new: i \\\\ 60]'"]
+DEEP = ["Object subclass: #D with: 'n'", "D compile: 'down: n n = 0 ifTrue: [^0]. ^(self down: n - 1) + 1'", "D compile: 'down: n do: b n = 0 ifTrue: [^b value: 7]. ^(self down: n - 1 do: b) + 1'",
+        "D compile: 'out: n self down: n do: [:x | ^x]. ^0'", "D compile: 'text: n n = 0 ifTrue: [^'''']. ^(self text: n - 1) , ''a'''", "D compile: 'fib: n n < 2 ifTrue: [^n]. ^(self fib: n - 1) + (self fib: n - 2)'",
+        "D compile: 'at: n fib: m n = 0 ifTrue: [^self fib: m]. ^(self at: n - 1 fib: m) + 0'", "D compile: 'ever ^self ever'", "D compile: 'ever: x ^self ever: (Array new: 9)'",
+        "D compile: 'nest: n by: b ^n = 0 ifTrue: [b value] ifFalse: [self nest: n - 1 by: [n + b value]]'", "D compile: 'row: n | a b c d e f g h | a <- n. h <- n. n = 0 ifTrue: [^0]. ^(self row: n - 1) + h - a + 1'",
+        "D compile: 'both: n n = 0 ifTrue: [^0]. self out: 40. ^(self both: n - 1) + (self out: 60)'"]
+HARD = [
+    ('tree', 3000, TREE + ['T <- Tree new key: 50', '1 to: 60 do: [:i | T add: i * 37 \\\\ 101]', 'T do: [:x | x printString show]. nil', 'T find: 70', 'T find: 1000', 'T <- nil', '3 + 4']),
+    ('chain', 0, CHAIN + ['L <- Maker new make: 1500', 'L sum', 'Maker new waste: 1500', 'L sum', 'L <- L next. L sum', 'M <- (1 to: 300) collect: [:i | (1 to: 2) collect: [:j | Array new: j]]', 'Maker new waste: 1000', 'L sum', '((M at: 300) at: 2) size', 'L <- nil. M <- nil', 'Maker new waste: 1000', '3 + 4']),
+    ('chain', 7000, CHAIN + ['L <- Maker new make: 400', 'L sum', 'Maker new waste: 500', 'L sum', 'L <- Maker new make: 5000', 'L sum', 'L <- nil', 'L <- Maker new make: 300. L sum']),
+    ('deep', 0, DEEP + ['D new down: %d' % n for n in (5, 14, 15, 16, 17, 18, 19, 20, 30, 50, 100, 1000, 2000)] + ['D new out: %d' % n for n in (3, 10, 14, 15, 16, *range(20, 90), 200, 1000)]
+     + ['(D new text: 100) size', 'D new at: %d fib: 9' % 14, 'D new ever', '3 + 4', 'D new ever: 3', 'D new nest: 40 by: [1]', 'D new row: 50', 'D new both: 60', "D compile: 'later ^[:x | ^x]'", 'D new later value: 3', '3 + 4']),
+    ('deep', 5000, DEEP + ['D new down: 100', 'D new out: 30', 'D new out: 100', '(D new text: 60) size', 'D new at: 12 fib: 9', 'D new down: 3000', 'D new nest: 25 by: [1]', 'D new nest: 200 by: [1]', 'D new row: 30', 'D new both: 20', 'D new ever', '3 + 4']),
+    ('pieces', 4000, ['A <- Array new: 60', '1 to: 60 do: [:i | A at: i put: (Array new: 20)]', '1 to: 30 do: [:i | A at: i * 2 put: nil]', '(Array new: 40) size', '(Array new: 500) size', '(Array new: 18) size', 'A <- nil', '(Array new: 1200) size', '(Array new: 16383) size', '(Array new: 5000) size',
+                      '(String new: 300) size', '(String new: 126) size', '(String new: 127) size', '3 + 4']),
+    ('blocks', 2500, ['B <- [:x | | n | n <- x. [n <- n + 1]] value: 5', 'B value', "C <- [:x | x printString , '!']", "S <- 0. 1 to: 200 do: [:i | S <- (C value: i) size + S]. S", 'B value', '#(1 2 3) collect: [:x | [x] value + ([:y | y] value: x)]', 'B value',
+                      "(1 to: 40) inject: 0 into: [:a :b | (Array new: 30). a + b]", 'B value', '[:a | [:b | [:c | a + b + c]]] value: 1', '(([:a | [:b | [:c | a + b + c]]] value: 1) value: 2) value: 3', 'B copy value', 'B inspect'] + ['[:x | x + %d] value: 1' % i for i in range(60)] + ['B value', 'C value: 5']),
+    # (an Array in an Array: the inner one is only in V when the outer one asks for memory)
+    ('arrays', 1500, ['S <- 0. 1 to: 400 do: [:i | S <- ((#(1 2 (3 4)) at: 3) at: 2) + S \\\\ 1000. Array new: i \\\\ 7]. S', "1 to: 200 do: [:i | S <- #('ab' (#c 'defg' ('hi' $j)))]. S", '3 + 4']),
+    ('names', 3000, ["#n%d" % i for i in range(40)] + ["Object compile: 'm%d: x ^x + %d'" % (i % 5, i) for i in range(30)] + ['3 m2: 4', '#n7', '1 to: 100 do: [:i | Array new: 50]. #n7', '3 m4: 1'] + ['#other%d' % i for i in range(200)] + ['3 + 4', '3 m4: 1', '#n8']),
+]
+
+
 def reference(im, lines):
     """The screen, as the second opinion has it"""
     s, out = ref.Session(im), [ref_hello()]
@@ -67,14 +104,19 @@ def ref_hello():
 def differences(ram, im):
     """Where the ROM's memory is not as the second opinion's, but for the pages it works in"""
     skip = {ref.STKL, ref.STKH, ref.CSEL, ref.CPAG, ref.CMETL, ref.CMETP, ref.SCR}
-    return [a for a in range(im.free) if a >> 8 not in skip and ram[a] != im.mem[a] and a not in OWN]
+    # (the compiler in the ROM may have had a character in V when the collector came: that has its mark then)
+    marks = lambda a: a & 1 if a < 0x10 or a >> 8 == ref.CHARS else 0
+    return [a for a in range(im.top) if a >> 8 not in skip and ram[a] != im.mem[a] and not im.unknown[a] and a not in OWN and ram[a] | marks(a) != im.mem[a] | marks(a)]
 
 
-def session(name, lines, make=ref.library, want_methods=None):
+def session(name, lines, make=ref.library, want_methods=None, little=0):
+    """little: only so many bytes of memory"""
+    if little:
+        make = functools.partial(ref.library, base=ref.END - little)
     im = make()
     before = im.count['methods']
     want = reference(im, lines)
-    got = st.run(lines, memory=True, image=make().file())
+    got = st.run(lines, memory=True, image=make().file(), maxsteps=3_000_000_000)
     bad = []
     if got != want:
         w, g = want.split('\r\n'), got.split('\r\n')
@@ -88,10 +130,49 @@ def session(name, lines, make=ref.library, want_methods=None):
             bad.append(f'memory is not the same at {len(d)} places, from ${d[0]:04X} on')
     if want_methods is not None and im.count['methods'] - before != want_methods:
         bad.append(f'only {im.count["methods"] - before} of {want_methods} methods were compiled: this test is no good')
-    print(f'{name:12}{len(lines):4} lines, {st.last["steps"]:12,} steps: ' + ('good' if not bad else 'WRONG'))
+    print(f'{name:12}{len(lines):4} lines, {st.last["steps"]:13,} steps, {im.collections:5} collections: ' + ('good' if not bad else 'WRONG'))
     for b in bad:
         print('    ' + b)
     return len(bad)
+
+
+class Spoiled(ref.Image):
+    """A memory where the collector comes whenever something is asked for, or every so many times, and where everything that it calls free is spoiled at once"""
+    every, asked, looked = 1, 0, 0
+
+    def room(self, n):
+        self.asked += 1
+        if self.machine and self.asked % self.every == 0 and not self.collections:      # (after a real collection there are marks, which must stay)
+            self.collect(); self.collections = 0; self.looked += 1
+            at = self.r(ref.BASE)
+            while at < self.free:
+                size = self.piece(at)
+                if not self.mem[at + 1] & 1:
+                    head = 4 if self.mem[at + 1] == 0xFE else 2
+                    self.mem[at + head:at + size] = b'\x55' * (size - head)
+                elif self.mem[at]:
+                    self.mem[at + 1] &= 0xFE
+                at += size
+        return super().room(n)
+
+
+def spoiled(name, lines, every):
+    """The ROM and the second opinion collect in the same way: so a thing that both forget would show nowhere else. Here the answers have to be those of a memory
+    in which nothing is ever taken back"""
+    want = reference(ref.library(), lines)
+    whole, ref.Image = ref.Image, Spoiled
+    try:
+        im = ref.library(); im.every = every
+        got = reference(im, lines)
+    finally:
+        ref.Image = whole
+    good = got == want
+    print(f'{name:12}{len(lines):4} lines, what is free is spoiled {im.looked:6} times: ' + ('good' if good else 'WRONG'))
+    if not good:
+        w, g = want.split('\r\n'), got.split('\r\n')
+        i = next((i for i, (a, b) in enumerate(zip(w, g)) if a != b), min(len(w), len(g)) - 1)
+        print(f'    after {w[i - 1]!r}: it says {g[i]!r}, and not {w[i]!r}')
+    return not good
 
 
 def methods(name, path):
@@ -169,47 +250,62 @@ def nonsense(seed, lines=150):
         line = ''.join(w).strip()
         if len(line) < 240 and 'while' not in line and 'imesRepeat' not in line and 'compile:' not in line or rng.random() < 0.02 and len(line) < 240:
             made.append(line)
-    im = ref.library(); s = ref.Session(im)
-    want = []
+    im = ref.library(base=ref.END - 6000 if seed % 2 else None); s = ref.Session(im)      # (every second one with little memory)
+    image, want = im.file(), []
     for line in made:
         want.append(s.line(line))
-    got = st.run(made, maxsteps=1_000_000_000).split('\r\n> ')
-    bad = 0
+    got = st.run(made, maxsteps=1_000_000_000, image=image).split('\r\n> ')
+    bad, text = 0, ''
     for i, line in enumerate(made):
         g = got[i + 1][len(line) + 2:] if i + 1 < len(got) else 'nothing'
         w = want[i][:-2]
         if re.search(r';\s*(and|or|if\w+|to):|\(\s*\[', line):     # (the second opinion does not take 3 foo; and: [..], and a block in brackets of its own is the same to it as one without)
             continue
-        if '? memory is full' in (g, w):                # (the ROM keeps the new names of a line with a mistake in it, so its memory is full a little earlier)
+        if '? memory is full' in g + w:                # (the ROM keeps the new names of a line with a mistake in it, so its memory is full a little earlier)
             break
         if g != w and not (g[2:] in COMPILES and w[2:] in COMPILES):
             bad += 1
             if bad < 4:
-                print(f'    seed {seed}, line {i}: {line!r}\n        it says {g!r}, and not {w!r}')
-    return bad, sum(w.startswith('?') for w in want)
+                text += f'    seed {seed}, line {i}: {line!r}\n        it says {g!r}, and not {w!r}\n'
+    return text, bad, sum(w.startswith('?') for w in want)
 
 
 WORDS = re.compile(r"'(?:[^']|'')*'|\w+:?|\s+|\S")
 COMPILES = {dict(ref.ERRORS)[e] for e in ('READ', 'UNKNOWN', 'GIVE', 'FRACTION', 'VARS', 'NESTED', 'COUNT', 'BIG', 'LONG')}
 
 
+def said(job):
+    """What a test prints, and how much was wrong"""
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        wrong = job[0](*job[1:])
+    return out.getvalue(), wrong
+
+
 def main():
-    what = sys.argv[1:] or ['lines', 'methods', 'card', 'nonsense']
-    wrong = 0
-    for name, lines in SESSIONS.items():
-        if 'lines' in what or name in what:
-            wrong += session(name, lines)
+    what = sys.argv[1:] or ['lines', 'methods', 'little', 'card', 'nonsense']
+    jobs = [(session, name, lines) for name, lines in SESSIONS.items() if 'lines' in what or name in what]
     for name, path in (('LIBRARY.ST', os.path.join(st.places.folder('smalltalk'), 'LIBRARY.ST')), ('kernel.st', os.path.join(STUDY, 'kernel.st')),
                        ('programs.st', os.path.join(STUDY, 'programs.st'))):
         if 'methods' in what or name in what:
-            wrong += methods(name, path)
+            jobs.append((methods, name, path))
+    if 'little' in what:
+        for little in (600, 900, 1500, 2500, 6000):
+            jobs += [(session, f'{name[:6]} {little}', lines, ref.library, None, little) for name, lines in SESSIONS.items()]
+        jobs += [(session, f'{name} {little or ""}', lines, ref.library, None, little) for name, little, lines in HARD]
+        jobs += [(spoiled, name, lines, 1) for name, lines in SESSIONS.items()]
+        jobs += [(spoiled, name, lines, 1 if name in ('tree', 'pieces', 'arrays', 'names') else 7) for name, _, lines in HARD]
     if 'card' in what:
-        wrong += cards()
+        jobs.append((cards,))
+    harness_vmh11.build()                               # (once, before they all want it)
+    wrong = mistakes = 0
+    with concurrent.futures.ProcessPoolExecutor() as pool:
+        found = pool.map(nonsense, range(200)) if 'nonsense' in what else ()
+        for text, bad in pool.map(said, jobs):
+            print(text, end='', flush=True); wrong += bad
+        for text, bad, n in found:
+            print(text, end=''); wrong += bad; mistakes += n
     if 'nonsense' in what:
-        with concurrent.futures.ProcessPoolExecutor() as pool:
-            found = list(pool.map(nonsense, range(200)))
-        print(f'nonsense    {200 * 150:4} lines, {sum(e for _, e in found)} of them mistakes: ' + ('good' if not sum(b for b, _ in found) else f'{sum(b for b, _ in found)} WRONG'))
-        wrong += sum(b for b, _ in found)
+        print(f'nonsense    {200 * 150:4} lines, {mistakes} of them mistakes')
     print('all good' if not wrong else f'{wrong} wrong')
     return bool(wrong)
 

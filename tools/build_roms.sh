@@ -39,6 +39,7 @@ asm games/reversi/reversi.asm &                                                 
 asm workshop/files/files.asm &                                                                               # 24
 asm workshop/benchmarks/bench.asm &                                                                          # 25
 asm workshop/editor/edit.asm --set SDKEYS &                                                                  # 26: the text editor, which takes keys while the card works
+asm workshop/sheet/sheet.asm --set SDKEYS &                                                                  # 27: the spreadsheet
 asm workshop/test/test.asm &                                                                                 # 28
 asm workshop/test/freerun3.asm &                                                                             # 29: the free runs, for a new board
 asm workshop/test/freerun2.asm &                                                                             # 30
@@ -48,6 +49,6 @@ python3 ../tools/make_flash.py \
     b8script.bin basic.bin - pascal.bin lisp.bin forth.bin prolog.bin - \
     - z80.bin 6809.bin apple1.bin kim1.bin pdp8.bin pdp11.bin zx81.bin \
     zork.bin chip8.bin chess.bin reversi.bin - - - - \
-    files.bin bench.bin edit.bin - test.bin freerun3.bin freerun2.bin freerun.bin > /dev/null
+    files.bin bench.bin edit.bin sheet.bin test.bin freerun3.bin freerun2.bin freerun.bin > /dev/null
 # A name that Windows does not take would stop every clone there
 python3 ../tools/names.py

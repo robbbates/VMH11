@@ -381,6 +381,12 @@ Methods Integer
 		[i > 0] whileTrue: [aBlock value. i <- i - 1]
 ]
 Methods Block
+	copy
+		^self			"(it never changes. And its first field is an address and no thing: nobody may look at it)"
+|
+	inspect
+		self print
+|
 	value
 		^self value
 |
@@ -403,6 +409,10 @@ Methods Block
 		[true] whileTrue: [self value]
 ]
 Methods Collection
+	print
+		"one thing after the other. The whole text at once would have to be made anew for each of them"
+		self class name show. ' (' show. self do: [:x | x printString show. ' ' show]. ')' show. self class newLine
+|
 	add: x
 		^self error: 'cannot add'
 |
@@ -555,6 +565,9 @@ Methods Array
 			gap <- gap // 2]
 ]
 Methods String
+	print
+		self printString show. self class newLine
+|
 	, other
 		^<26 self (other asString)>
 |
@@ -681,6 +694,9 @@ Methods List
 		^self error: 'not in the list'
 ]
 Methods Dictionary
+	print
+		'Dictionary (' show. self associationsDo: [:k :v | k printString show. '->' show. v printString show. ' ' show]. ')' show. self class newLine
+|
 	new
 		keys <- Array new: 8. values <- Array new: 8. count <- 0
 |
@@ -740,6 +756,9 @@ Methods Dictionary
 		^s , ')'
 ]
 Methods Set
+	print
+		self asArray print
+|
 	add: x
 		self at: x put: x
 |

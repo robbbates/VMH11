@@ -564,7 +564,11 @@ def library():
     if not os.path.exists(so) or os.path.getmtime(so) < max(os.path.getmtime(f) for f in (source, os.path.join(harness.HERE, 'model.c'), harness.MODEL)):
         subprocess.run(['cc', '-O2', '-shared', '-fPIC', '-o', f'{so}.{os.getpid()}', source], check=True)
         os.replace(f'{so}.{os.getpid()}', so)               # (several of these tests may run at once)
-    lib = ctypes.CDLL(so)
+    return typed_library(ctypes.CDLL(so))
+
+
+def typed_library(lib):
+    """Tell ctypes what the functions of tools/edit_bench.c take and give. (tools/sheet_bench.c has them too)"""
     lib.eb_start.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_uint, ctypes.c_uint, ctypes.c_uint]
     lib.eb_send.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
     lib.eb_wait.argtypes = [ctypes.c_ulonglong]

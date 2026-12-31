@@ -144,6 +144,11 @@ DISP goes only to what is in the first, say so in the lines before it:
         DISP
         WAYS O_*                ; or to every label with a #@ whose name starts so
 
+A program that is not machine code, as the rows that Prolog's core is written in, can call routines too. The bytes that do it say #R_X, and that is taken
+for a call at a time when no other routine is under way. If one is, say so where the machine code goes over to that program:
+
+        WITHIN ARGV,FNEND       ; from here on these may be called, or jumped to if they have no RET. (There may be several such lines.) It makes no code
+
 (A macro may have such lines, with its DISP.) It is the source's word, as with TWINS. The model catches it if it is not so and two routines
 write the same pair (tools/model.c, MODEL_WATCH).
 
@@ -389,9 +394,13 @@ class Assembler:
                 name = None
             elif name and words:
                 self.macros[name].append(strip_comment(line).strip())
-        # a macro that only stores bytes at M+ moves HERE on, as the lines it is made of would
-        self.counted = {name for name, lines in self.macros.items()
-                        if lines and all(line.split()[0] in ('STI', 'TEXT', 'WORD', 'BYTES') for line in lines)}
+        # a macro that only stores bytes at M+ moves HERE on, as the lines it is made of would. (It may do so by way of other macros of that kind)
+        stores, self.counted = ('STI', 'TEXT', 'WORD', 'BYTES'), set()
+        while True:
+            more = {name for name, lines in self.macros.items() if lines and all(line.split()[0] in stores or line.split()[0] in self.counted for line in lines)}
+            if more == self.counted:
+                break
+            self.counted = more
         self.lines = self.more_loose(self.each(self.lines))
         self.pieces_of = self.find_pieces()             # a source with PLACE and a byte: every piece, in its order
         self.plan = None                                # what stands where: see lay_out
@@ -882,6 +891,11 @@ class Assembler:
                 self.twins[names[0]] = names
                 add((None, [], line, 'source'))
                 continue
+            if first == ['WITHIN']:                     # routines that a program which is not machine code calls from here: see share
+                flush()
+                self.flow += [(None, 'WITHIN', name.strip()) for name in code.split(None, 1)[1].split(',')]
+                add((None, [], line, 'source'))
+                continue
             if first == ['WAYS']:                       # where the next DISP can go: see share
                 ways_here += [part.strip() for part in code.split(None, 1)[1].split(',')]
                 add((None, [], line, 'source'))
@@ -1079,7 +1093,7 @@ class Assembler:
     def touches_mar(op, operand):
         """What an instruction does with the low half of MAR: 'uses' it as it was before, or 'sets' it
         without looking, or None, neither. '?' : it cannot be told what it does."""
-        if op in ('PLACE', 'CODE', 'FILL'):
+        if op in ('PLACE', 'CODE', 'FILL', 'WITHIN'):
             return '?'
         if op in ('STI', 'INM', 'DISP', 'LMP', 'LMPD', 'LMPA') or operand == 'M+' or operand.startswith('M+,'):
             return 'uses'
@@ -1144,6 +1158,9 @@ class Assembler:
                 names.setdefault(re.split('[,/]', operand)[0].strip(), {'CALL': [], 'RET': []})[op].append(i)
             elif op in ('STI', 'SQUEEZED') and operand.startswith('#R_') and operand[3:] in self.label_at:         # a byte-code calls it: see below
                 names.setdefault(operand[3:], {'CALL': [], 'RET': []})['CALL'].append(i)
+        for i, (_, op, operand) in enumerate(flow):
+            if op == 'WITHIN' and operand in names:
+                names[operand]['CALL'].append(i)
         mine = [name for name in names if 'R_' + name not in self.alias]
         self.meets = {}
         if not mine or not self.returns:
@@ -1169,6 +1186,12 @@ class Assembler:
                 routine, _, entry = routine.partition('/')
                 into[i] = goes_to(entry or routine)
                 to = [goes_to(then) if then else i + 1, into[i]]
+            elif op == 'WITHIN':
+                if goes_to(operand) is None:
+                    raise SystemExit(f'WITHIN: there is no label {operand}')
+                to.append(goes_to(operand))
+                if operand in names:
+                    into[i] = goes_to(operand)
             elif op in ('STI', 'SQUEEZED') and operand.startswith('#R_') and operand[3:] in names:
                 into[i] = goes_to(operand[3:])          # (not a way from here: these bytes are only stored here. But they say that somebody calls it)
             if i in self.ways_of and None in to:

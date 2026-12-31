@@ -13,6 +13,7 @@
 ;   An object is its class's number (a byte), its size (a byte, twice the count), and its fields or its characters. A size byte of
 ;   $FE says that the count is too big for a byte, and is in the next two. Behind a text there is always a 0.
 ;   A character is an address in the page CHARS. A class is a number from 1 to 255, and so its place among the globals.
+;   Bit 0 of the size is the collector's mark: see MORE. So whoever reads a size has to be right with it on or off.
 ;   A name lies in memory as: the next one of its chain (2 bytes), its number as a message or as a global (2), and then it is an object
 ;   like a String. A method is: its class's number, the next method of the same message (2), where its text is on the card (3), its codes.
 ;
@@ -21,6 +22,7 @@
 ;   ones in STKH, so that one index, SP, does for both.
 ;   A frame: the receiver, the arguments, then where FP points: the way back (IP), the caller's FP, and the temporaries.
 ;   IP is on the byte last taken, so NEXT adds 1 first. After DISP, MAR is on the byte after the code.
+;   The stack goes round and round in its 256 words. When 128 of them are in use the older ones go to memory: see SPILL.
 ;   A message is looked for in a table first, by the class XOR the message's number: see SENDC. If it is not there, LOOKUP goes through the
 ;   methods that understand the message, for the class, then for the class above it, and so on.
 ;
@@ -46,10 +48,10 @@ IPL     = $08           ; the byte of the program last taken
 IPP     = $09
 SP      = $0A           ; the stack's first free place
 FP      = $0B           ; the frame
-HPL     = $0C           ; the first free byte of the memory
-HPH     = $0D
-UL      = $0E           ; another address
-UH      = $0F
+UL      = $0C           ; another address
+UH      = $0D
+HPL     = $0E           ; the first free byte of the memory. (The last two: MORE keeps the 14 before them)
+HPH     = $0F
 ; ---- cells
 P       = $10           ; a message's number, high byte
 TICK    = $11           ; turns of loops until the keyboard is looked at
@@ -106,16 +108,22 @@ QF      = $40           ; see TEST
 QO      = $41
 EL      = $42           ; the jumps to the end of what is being written out
 TXT     = $43           ; where the whole text begins (two cells)
-LINEQ   = $45           ; 1: it is a line that was typed, and no method
+LINEQ   = $45           ; LINEBLOCK: it is a line that was typed, and no method. 0: a method
 PASS    = $46           ; the text is gone through twice if there are blocks: see COMP
 PBASE   = $47           ; see PARAMS
 MS      = $48           ; the method's message (two cells)
 LI      = $4A           ; RDLINE: how many characters the line has so far
 Z       = $4B           ; scratch
 Y       = $4C
+HEL     = $4D           ; the end of the free memory that begins at HP: see MORE
+HEH     = $4E
+BOT     = $4F           ; the first word of the stack that is not in memory: see SPILL
         RETURNS $50,$6D
 R_REC   = $6E           ; the compiler's routine that calls itself: see REC
-CSTK    = $70           ; its stack, up to $D6
+BOTH    = $70           ; BOT counts all words, those in memory too, and this is its high byte
+CHL     = $71           ; the last part of the stack that went to memory, or 0
+CHH     = $72
+CSTK    = $73           ; the compiler's stack, up to $D6
 NESTMAX = $C6
 ; The card's cells: sd.asm says what each is.
 SDS     = $D7
@@ -141,6 +149,20 @@ C4      = $EC
 C5      = $ED
 SDY     = $EE           ; where a sector's next byte goes (two cells)
 SDPRE   = C0-40
+; The collector's own cells are the same ones: nothing asks for memory while the card is at work
+GONE    = $D7           ; 1: it has been at work for this piece already
+NEEDL   = $D8           ; how many bytes are wanted
+NEEDH   = $D9
+OVER    = $DA           ; 1: its list was too short
+CK      = $DB           ; what stands at the beginning of a part of the stack: the way back of the frame above it (two cells),
+CKNEXT  = $DD           ;   the next part (two cells),
+CKBOT   = $DF           ;   and what BOT and BOTH were
+CKBOTH  = $E0
+CKI     = $E1
+LINK    = $E2           ; the frame below this one
+; and it works in registers that it has put away, under these names
+G       = IPL           ; a global
+LP      = IPP           ; the end of its list
 RBR     = $F8           ; UART: character in, or out. With the speed switch on: the divisor,
 DLM     = $F9           ;   low half here and high half here
 FCR     = $FA           ; its 16-character buffers
@@ -151,6 +173,11 @@ MSR     = $FE           ; bit 7 = the card's data line, upside down
 
 ; ---- RAM. codes.asm has the pages that come with the library. These are above the memory
 SDBUF   = $F000         ; a sector of the card's list of files, two pages long, and its two bytes of checksum
+LISTA   = $F000         ; the collector's list, while it works: see MARKV. Four pages
+LISTB   = $F100
+LISTC   = $FA00
+LISTD   = $FB00
+KEPT    = $F200         ;   and here it puts the registers
 KTXT    = $F300         ; the words that the compiler is reading. And work for texts
 SDNAME  = KTXT
 CBUF    = $F400         ; the codes that it makes
@@ -1417,8 +1444,9 @@ HIT:    LDA IPL                 ; the way back,
 ENTER:  LMPA                    ; A is IPL and MAR on IPP: the byte that says how many temporaries
         JNZ TEMPS
 ENTER1: LDA SP
+        SUB BOT
         SUB #DEEP
-        JNC E_DEEPX
+        JNC SPILL
         NEXT
         LOOSE WHOLE
 TEMPS:  STA T                   ; they begin as nil
@@ -1432,6 +1460,138 @@ TEMPS1: LML SP,#>STKL
         JMP ENTER1
 E_DEEPX:
         FAILS DEEP
+
+; ---- The older part of the stack goes to memory. Which part? Down the frames, as long as at least STAYS words lie below the next one. That
+;      frame, F, is the lowest that stays, and so do the 16 words before it, for its arguments. F gets another way back: the code UNSPILL.
+;      So a method that comes back to its caller needs no look at whether that is still there.
+;      In memory it looks like a Block, whose second field is the part that went before. Behind that are BOT, BOTH, and the words from the top down
+        LOOSE
+SPILL:  LDA FP                  ; U = F + 1, where F's word for the frame below it is
+SPILL1: ADD #1
+        STA UL
+        LML UL,#>STKL
+        LDA M+
+        STA S
+        SUB BOT
+        SUB #STAYS
+        JC  SPILL2
+        LDA S
+        JMP SPILL1
+SPILL2: LDA UL
+        SUB #17
+        STA X                   ; X = what BOT will be
+        SUB BOT
+        ADD A
+        ADD #6
+        CALL BOXED
+        LDA WL
+        STA ML
+        LDA WH
+        STA MH
+        LDA #2
+        ADDW SPILL3
+        DEC UL
+        CALL STOWUL             ; F's way back,
+        LDA CHL
+        CALL STOW
+        LDA CHH
+        CALL STOW
+        LDA BOT
+        CALL STOW
+        LDA BOTH
+        CALL STOW
+        LDA ML
+        STA CHL
+        LDA MH
+        STA CHH
+        LML UL,#>STKL           ;   which is another one now
+        STI #BACK+2
+        LML UL,#>STKH
+        STI #0
+        LDA X
+        STA UL
+SPILL4: DEC UL
+        CALL STOWUL
+        LDA UL
+        XOR BOT
+        JNZ SPILL4
+        LDA X
+        SUB BOT
+        JNC SPILL5
+        INC BOTH                ; (it has gone round)
+SPILL5: LDA X
+        STA BOT
+        NEXT
+STOWUL: LML UL,#>STKL           ; the stack's word number UL goes to W
+        LDA M+
+        CALL STOW
+        LML UL,#>STKH
+        LDA M+
+        CALL STOW
+        RET STOWUL
+; ---- And it comes back. V is an answer, and stays
+        PLACE O_UNSPILL
+        CALL UNSPILL
+        NEXT
+UNSPILL:
+        LDA CHL
+        STA CKNEXT
+        LDA CHH
+        STA CKNEXT+1
+        CALL OPEN
+        LDA CKNEXT
+        STA CHL
+        LDA CKNEXT+1
+        STA CHH
+        LDA CKBOTH
+        STA BOTH
+UNSP1:  DEC BOT
+        CALL FETCH
+        LML BOT,#>STKL
+        STA M+
+        CALL FETCH
+        LML BOT,#>STKH
+        STA M+
+        LDA BOT
+        XOR CKBOT
+        JNZ UNSP1
+        LDA CK
+        STA IPL
+        LDA CK+1
+        STA IPP
+        RET UNSPILL
+; ---- CKNEXT is a part of the stack in memory: its first six bytes go to CK, and M is on the first word
+OPEN:   LDA CKNEXT
+        ADD #2
+        STA ML
+        LDA CKNEXT+1
+        ADC #0
+        STA MH
+        STC CKI,#CK
+OPEN1:  CALL FETCH
+        LML CKI
+        STA M+
+        INC CKI
+        XOR #CK+6
+        JNZ OPEN1
+        RET OPEN
+; ---- A = the byte at M, and M goes on by one
+FETCH:  LDA ML
+        INM
+        LMPA
+        STA T
+        INC ML
+        JNZ FETCH1
+        INC MH
+FETCH1: LDA T
+        RET FETCH
+; ---- A = the high byte of this frame's number, if all words of the stack are counted. FP is the low one
+FRAMENO:
+        LDA FP
+        SUB BOT
+        LDA BOTH
+        ADC #0
+        RET FRAMENO
 
 ; ---- It is not. Then LOOKUP finds it, and it goes into the table
 MISS:   STC P,#0
@@ -1674,8 +1834,8 @@ NUMOF:  LDA WL+
         LDA FP
         SUB #\1+1
         STA SP
+        INC FP                  ; (and not INM: the stack goes round)
         LML FP,#>STKL
-        INM
         LDA M+
         STA FP
         NEXT
@@ -1717,8 +1877,8 @@ LEAVEX: STA X
         XOR #$FF
         ADD FP
         STA SP
+        INC FP                  ; (and not INM: the stack goes round)
         LML FP,#>STKL
-        INM
         LDA M+
         STA FP
         NEXT
@@ -1729,18 +1889,29 @@ LEAVEX: STA X
         LDA M+
         STA X
         LDA VH
+        ADD #0
         SHR A
+        STA S
         LDA VL
         SHR A
         STA CNT
         CALL POPV
 NLR1:   LDA FP                  ; is that method still under way? Then its frame is one of those above
         XOR CNT
+        JNZ NLR3
+        CALL FRAMENO
+        XOR S
         JZ  NLR2
-        LDA FP
-        JZ  E_ENDEDX
+NLR3:   LML FP,#>STKH           ; a way back in page 0: the end of the line, or UNSPILL
+        LDA M+
+        JNZ NLR4
         LML FP,#>STKL
-        INM
+        LDA M+
+        XOR #BACK-1
+        JZ  E_ENDEDX
+        CALL UNSPILL
+NLR4:   INC FP
+        LML FP,#>STKL
         LDA M+
         STA FP
         JMP NLR1
@@ -1752,60 +1923,11 @@ E_ENDEDX:
 ; ============================================================
 ;  Memory
 ; ============================================================
-; ---- Room for A bytes, 254 at the most. W is their address
-ROOM:   STA T
-        LDA HPL
-        STA WL
-        LDA HPH
-        STA WH
-        LDA T
-        ADDS HPL
-        JNC ROOM1
-        INC HPH
-        XOR #>END
-        JZ  FULL                ; (step 3: the collector comes here)
-ROOM1:  RET ROOM
-FULL:   LDA WL                  ; nothing was taken
-        STA HPL
-        LDA WH
-        STA HPH
-        FAILS MEMORY
-; ---- A new object of class C with N fields or characters, all nil or 0. W = its address, and X = how many bytes stand before them: 2 or 4
-NEWOBJ: LDA NL
-        STA UL                  ; U = how many,
-        LDA NH
-        STA UH
-        LML C,#>KIND
-        LDA M+
-        JNZ NEWOBJ1
-        LDA NL                  ;   and N = how many bytes
-        ADDS NL
-        LDA NH
-        ADCS NH
-        JMP NEWOBJ2
-NEWOBJ1:
-        LDA NL                  ; (of a text: with a 0 behind it, and an even number)
-        ADD #2
-        AND #$FE
-        STA NL
-        JNC NEWOBJ2
-        INC NH
-NEWOBJ2:
-        STC X,#2
-        LDA UH
-        JNZ NEWOBJ3
-        LDA UL
-        SUB #127
-        JC  NEWOBJ4
-NEWOBJ3:
-        STC X,#4
-NEWOBJ4:
-        LDA X
-        ADDS NL
-        JNC NEWOBJ5
-        INC NH
-NEWOBJ5:
-        LDA HPL
+; ---- Room for A bytes, an even number and 254 at the most. W is their address. TAKE: the same for N bytes
+ROOM:   LDM NL
+        STA M+
+        STI #0
+TAKE:   LDA HPL
         STA WL
         LDA HPH
         STA WH
@@ -1813,9 +1935,393 @@ NEWOBJ5:
         ADDS HPL
         LDA NH
         ADCS HPH
-        JC  FULL
-        SUB #>END
-        JNC FULL
+        JC  MORE
+        LDA HEL
+        SUB HPL
+        LDA HEH
+        SBB HPH
+        JC  MORE
+        RET ROOM
+
+; ---- The collector. Memory is given out from one run of free bytes, from HP up to HE. When that is too short MORE looks for the next one. It goes on
+;      from HE, from one thing to the one behind it. What has a mark is in use: it loses the mark, and is passed over. What has none was not found when
+;      GC last looked, and so it is free. At the end of memory GC marks again all that can be reached, and MORE begins anew at BASE.
+;      Nothing is moved. So nothing has to be put right, and memory can come to be in pieces.
+;      What is left of a run that is too short becomes a row of small dead objects, so that one can always go from thing to thing.
+;      Below BASE are the library's names and methods. Names and methods that are made later have a 0 before them where an object has its class: they stay
+MORE:   LDA WL                  ; nothing was taken
+        STA HPL
+        LDA WH
+        STA HPH
+        STC T,#13               ; the registers are put away, all but HP
+MORE1:  LML T
+        LDA M+
+        LML T,#>KEPT
+        STA M+
+        DEC T
+        JNN MORE1
+        LDA NL
+        STA NEEDL
+        LDA NH
+        STA NEEDH
+        STC GONE,#0
+MORE2:  LDA HEL
+        STA WL
+        LDA HEH
+        STA WH
+        XOR #>END
+        JZ  MORE4
+        CALL SIZES
+        LDA S
+        SHR A
+        JC  MORE4
+        LDA NL                  ; no mark: it joins the run
+        ADDS HEL
+        LDA NH
+        ADCS HEH
+        JMP MORE2
+MORE4:  LDA HEL                 ; is the run long enough now?
+        SUB HPL
+        STA T
+        LDA HEH
+        SBB HPH
+        STA X
+        LDA T
+        SUB NEEDL
+        LDA X
+        SBB NEEDH
+        JNC MORE9
+MORE5:  LDA HPL                 ; no
+        XOR HEL
+        JNZ MORE6
+        LDA HPH
+        XOR HEH
+        JZ  MORE7
+MORE6:  LDA HPL+                ; a dead object: class 1, and nothing in it
+        LMP
+        STI #1
+        STI #0
+        LDA #2
+        ADDS HPL
+        JNC MORE5
+        INC HPH
+        JMP MORE5
+MORE7:  LDA HEH
+        XOR #>END
+        JZ  MORE8
+        LDA C                   ; the thing with the mark, at W
+        JZ  MORE7A
+        LDA WL+
+        LMP
+        INM
+        DEC M+
+MORE7A: LDA NL
+        ADDS HEL
+        STA HPL
+        LDA NH
+        ADCS HEH
+        STA HPH
+        JMP MORE2
+MORE8:  LDA GONE
+        JNZ FULL
+        INC GONE
+        CALL GC
+        CALL BASEHP
+        LDA HPL
+        STA HEL
+        LDA HPH
+        STA HEH
+        JMP MORE2
+MORE9:  STC T,#13
+MORE9A: LML T,#>KEPT
+        LDA M+
+        LML T
+        STA M+
+        DEC T
+        JNN MORE9A
+        LDA NEEDL
+        STA NL
+        LDA NEEDH
+        STA NH
+        JMP TAKE
+FULL:   LDA BOTH                ; is it full of the stack? Then a method calls itself for ever
+        SUB #32
+        JNC E_DEEPX
+        FAILS MEMORY
+BASEHP: LML #BASE,#0            ; HP = where memory begins
+        LDA M+
+        STA HPL
+        LML #BASE+1,#0
+        LDA M+
+        STA HPH
+        RET BASEHP
+
+; ---- W is a thing in memory: C = its class, S = its size byte, with the mark, U = how many it has, N = all its bytes, X = how many come before the first.
+;      BYTES: the last two from C, and U, which is in N too
+SIZES:  LDA WL+
+        LMPA
+        STA C
+        LDA WL+
+        LMP
+        INM
+        LDA M+
+        STA S
+        STC UH,#0
+        LDA S
+        AND #$FE
+        XOR #$FE
+        JZ  SIZES1
+        XOR #$FE
+        ADD #0
+        SHR A
+        STA UL
+        JMP SIZES2
+SIZES1: LDA WL+
+        LMP
+        INM
+        INM
+        LDA M+
+        STA UL
+        LDA WL+
+        LMP
+        INM
+        INM
+        INM
+        LDA M+
+        STA UH
+SIZES2: LDA UL
+        STA NL
+        LDA UH
+        STA NH
+BYTES:  LML C,#>KIND
+        LDA M+
+        JNZ BYTES1
+        LDA NL                  ; words
+        ADDS NL
+        LDA NH
+        ADCS NH
+        JMP BYTES2
+BYTES1: LDA NL                  ; a text: with a 0 behind it, and an even number
+        ADD #2
+        AND #$FE
+        STA NL
+        JNC BYTES2
+        INC NH
+BYTES2: STC X,#2
+        LDA UH
+        JNZ BYTES3
+        LDA UL
+        SUB #127
+        JC  BYTES4
+BYTES3: STC X,#4
+BYTES4: LDA X
+        ADDS NL
+        JNC BYTES5
+        INC NH
+BYTES5: RET SIZES
+
+; ---- GC: mark all that can be reached from V, the stack in memory, the globals and the stack
+GC:     STC LP,#0
+        STC OVER,#0
+        CALL MARKV
+        LDA CHL                 ; (the parts of the stack in memory are objects that hang together)
+        STA VL
+        STA CKNEXT
+        LDA CHH
+        STA VH
+        STA CKNEXT+1
+        CALL MARKV
+        STC G,#0
+GC1:    LDA G
+        CALL GLOBV
+        CALL MARKV
+        INC G
+        JNZ GC1
+        LDA BOT                 ; the stack, from the top down. Every frame has two words that are no values, at FP and behind it
+        STA CKBOT
+        STC MH,#0               ; (M = 0: these words are still in the stack's pages. If not, it is where the next one is in memory)
+GC2:    LDA SP
+        XOR CKBOT
+        JZ  GC6
+        DEC SP
+        LDA MH
+        JNZ GC3
+        LDA SP
+        GETV
+        JMP GC4
+GC3:    CALL FETCH
+        STA VL
+        CALL FETCH
+        STA VH
+GC4:    LDA FP
+        XOR SP
+        JNZ GC5
+        LDA LINK                ; the way back. Then the frame below begins
+        STA FP
+        JMP GC2
+GC5:    LDA FP
+        ADD #1
+        XOR SP
+        JNZ GC5A
+        LDA VL                  ; where that is
+        STA LINK
+        JMP GC2
+GC5A:   CALL MARKV,GC2
+GC6:    LDA CKNEXT+1            ; on in the next part, if there is one
+        JZ  GC7
+        CALL OPEN,GC2
+; The list was too short somewhere: things have a mark, and what is in them was not looked at. So look at everything with a mark again
+GC7:    LDA OVER
+        JZ  GC9
+        STC OVER,#0
+        CALL BASEHP
+GC8:    LDA HPL
+        STA WL
+        LDA HPH
+        STA WH
+        XOR #>END
+        JZ  GC7
+        CALL SIZES
+        LDA NL
+        ADDS HPL
+        LDA NH
+        ADCS HPH
+        LDA S
+        SHR A
+        JNC GC8
+        LDA C
+        JZ  GC8
+        LML A,#>KIND
+        LDA M+
+        JNZ GC8
+        CALL MARKV/SCANW,GC8
+GC9:    RET GC
+; ---- V gets a mark, and everything that can be reached from it. W goes through the fields of a thing up to R. If a field is a thing that has fields itself,
+;      W and R go on the list, and that one is gone through first. If nothing is left to do behind it they need not: so a chain by the last field takes no room
+MARKV:  CALL NOTE
+        JZ  SCAN9
+SCAN:   LDA VL
+        STA WL
+        LDA VH
+        STA WH
+SCANW:  CALL SIZES
+        LDA C
+        XOR #C_BLOCK
+        JNZ SCAN1
+        STC X,#4                ; of a block only the row of variables around it
+        LDM NL
+        STI #6
+        STI #0
+SCAN1:  LDA WL
+        ADD NL
+        STA RL
+        LDA WH
+        ADC NH
+        STA RH
+        LDA X
+        ADDW SCAN2
+        LDA WL
+        XOR RL
+        JNZ SCAN3
+        LDA WH
+        XOR RH
+        JZ  SCAN5
+SCAN3:  CALL GETW
+        LDA #2
+        ADDW SCAN3A
+        CALL NOTE
+        JZ  SCAN2
+        LDA WL
+        XOR RL
+        JNZ SCAN4
+        LDA WH
+        XOR RH
+        JZ  SCAN
+SCAN4:  LDA WL
+        LML LP,#>LISTA
+        STA M+
+        LDA WH
+        LML LP,#>LISTB
+        STA M+
+        LDA RL
+        LML LP,#>LISTC
+        STA M+
+        LDA RH
+        LML LP,#>LISTD
+        STA M+
+        INC LP
+        JNZ SCAN
+        DEC LP                  ; it is full
+        STC OVER,#1
+        JMP SCAN2
+SCAN5:  LDA LP
+        JZ  SCAN9
+        DEC LP
+        LML LP,#>LISTA
+        LDA M+
+        STA WL
+        LML LP,#>LISTB
+        LDA M+
+        STA WH
+        LML LP,#>LISTC
+        LDA M+
+        STA RL
+        LML LP,#>LISTD
+        LDA M+
+        STA RH
+        JMP SCAN2
+SCAN9:  RET MARKV
+; ---- V gets its mark. A = 0 if there is nothing to go through in it: it is a number, a text, or had its mark already
+NOTE:   LDA VL
+        SHR A
+        JC  NOTE9
+        LDA VL+
+        LMP
+        INM
+        LDA M+
+        SHR A
+        JC  NOTE9
+        LDA VL+
+        LMP
+        INM
+        INC M+
+        LDA VL+
+        LMPA
+        LML A,#>KIND
+        LDA M+
+        XOR #1
+        RET NOTE
+NOTE9:  LDA #0
+        RET NOTE
+
+; ---- W = a new object like a Block, with A bytes behind its size
+BOXED:  STA CNT
+        ADD #2
+        CALL ROOM
+        PLANT
+        LDA CNT
+        AT0
+        STI #C_BLOCK
+        STA M+
+        RET BOXED
+; ---- W = A bytes that stay for ever: for a name or a method
+STAY:   CALL BOXED
+        LDA CNT
+        OR  #1
+        AT0
+        STI #0
+        STA M+
+        LDA #2
+        ADDW STAY1
+        RET STAY
+
+; ---- A new object of class C with N fields or characters, all nil or 0. W = its address, and X = how many bytes stand before them: 2 or 4
+NEWOBJ: LDA NL
+        STA UL                  ; U = how many,
+        LDA NH
+        STA UH
+        CALL SIZES/BYTES
+        CALL ROOM/TAKE
         PLANT                   ; 0 everywhere: first what is over whole pages of 256 bytes
         LDA NL
         JZ  NEWOBJ7
@@ -1914,12 +2420,14 @@ WTOV:   LDA WL                  ; V = W
         PLACE O_LDBLK
         JMP BLK
 BLK:    CALL ARG2
-        LDA #8
-        CALL ROOM
-        PLANT
-        AT0
-        STI #C_BLOCK
-        STI #6
+        LDA X                   ; a typed line will soon be gone: so its block takes its codes with it, behind the three words
+        AND #LINEBLOCK
+        JZ  BLK1
+        LDA UL
+        ADD #1
+        AND #$FE
+BLK1:   ADD #6
+        CALL BOXED
         LDA IPL                 ; its codes begin after the byte that IP is on
         ADD #1
         AT0
@@ -1958,7 +2466,8 @@ BLK:    CALL ARG2
         INM
         STA M+
 BLK2:   LDA X
-        ADD A                   ; ($80 goes)
+        AND #$3F
+        ADD A
         OR  #1
         AT0
         INM
@@ -1971,6 +2480,35 @@ BLK2:   LDA X
         STI #0
         CALL WTOV
         LDA UL
+        STA Z
+        LDA CNT
+        SUB #6
+        JZ  BLK4
+        STA NL
+        STC NH,#0
+        LDA IPL
+        ADD #1
+        STA UL
+        LDA IPP
+        ADC #0
+        STA UH
+        LDA #8
+        ADDW BLK3
+        LDA WL                  ; its codes are here. (SCR still has what PLANT put there)
+        LML VL,#>SCR
+        LMH M+
+        INM
+        INM
+        STA M+
+        LDA WH
+        LML VL,#>SCR
+        LMH M+
+        INM
+        INM
+        INM
+        STA M+
+        CALL COPY
+BLK4:   LDA Z
         CALL IPADD
         NEXT
 
@@ -2060,7 +2598,7 @@ RUNX2:  LDA C
         ADD A
         ADD #2
         CALL ROOM
-   PLANT
+        PLANT
         LDA X
         ADD A
         AT0
@@ -2136,8 +2674,15 @@ OUTER:  LDA FP                  ; U = the word 2 of the block that is at FP + X
         STA UH
         RET OUTER
         PLACE O_HOME            ; the frame, as a number: what ^ in a block needs
+        CALL FRAMENO
+        STA VH
         LDA FP
-        CALL NUMV
+        ADD A
+        OR  #1
+        STA VL
+        LDA VH
+        ADC VH
+        STA VH
         NEXT
 
 ; ============================================================
@@ -2221,6 +2766,7 @@ ELEM:   LDA WL+
         LMP
         INM
         LDA M+
+        AND #$FE
         STA NL                  ; N = twice the count,
         STC NH,#0
         STC K,#0                ;   and K = 2 if two more bytes stand before the first thing
@@ -2369,9 +2915,10 @@ COUNT:  LDA VL+
         LMP
         INM
         LDA M+
-        XOR #$FE
+        OR  #1                  ; twice the count is the size in bytes. And 1
+        XOR #$FF
         JZ  COUNT1
-        XOR #$FF                ; twice the count is the size in bytes. And 1
+        XOR #$FF
         STA VL
         STC VH,#0
         RET COUNT
@@ -2824,6 +3371,7 @@ TEXTAT: CALL ISTEXT             ; V must be one: U = its first character, and N 
         LMP
         INM
         LDA M+
+        AND #$FE
         XOR #$FE
         JZ  TEXTAT1
         XOR #$FE
@@ -3044,6 +3592,7 @@ TEXT4:  LDA #0
         STA NL
         STA CNT
         STC NH,#0
+        STC VH,#0               ; (V is no value, and now it does not look like an object either)
         STC C,#C_STRING
         CALL NEWOBJ
         CALL WTOV
@@ -3375,6 +3924,7 @@ FIND3:  LDA WH
         INM
         INM
         LDA M+                  ; as long as this?
+        AND #$FE
         XOR TL
         JNZ FIND8
         LDA WL
@@ -3410,7 +3960,7 @@ NAMED:  CALL FIND
         SHR A
         ADD #8
         AND #$FE
-        CALL ROOM
+        CALL STAY
         LDA WL
         STA ML
         LDA WH
@@ -3848,6 +4398,7 @@ FIELD1: STA K
         LMP
         INM
         LDA M+
+        AND #$FE
         STA CNT                 ; CNT = the size of that
 FIELD2: LDA CNT
         JZ  FIELD5
@@ -4748,6 +5299,7 @@ BLOCK:  KEEPR
         JZ  BLOCK1
         LDA #$80                ; it uses something of what is around it: so it needs the row of the one that makes it
 BLOCK1: OR  PN
+        OR  LINEQ               ; ($40: it is in a typed line)
         CALL OUT/OUTB
         SAVE OP
         CALL OUT/OUTB
@@ -5029,7 +5581,7 @@ AHEAD5: BACK SRC+1
 ; ============================================================
 ;  The compiler, 7: a whole text
 ; ============================================================
-; ---- TXT = where it is, CLS = whose method it is, LINEQ = 1 if it is a typed line. The codes are in CBUF then, and OP is how many. A = 0: an empty line
+; ---- TXT = where it is, CLS = whose method it is, LINEQ = LINEBLOCK if it is a typed line. The codes are in CBUF then, and OP is how many. A = 0: an empty line
 COMP:   LML #0,#>CTAB
         LDA #0
 COMP1:  STI #0
@@ -5126,7 +5678,7 @@ COMP7:  LDA KP
 KEEPIT: LDA OP
         ADD #7
         AND #$FE
-        CALL ROOM
+        CALL STAY
         LDA WL
         STA ML
         LDA WH
@@ -5199,28 +5751,25 @@ ERRU:   LDA #'?'
         CALL SHOWU
         CALL CRLF
         JMP REPL
-REPL:   LDA #'>'
+REPL:   STC SP,#0               ; nothing is under way: so nothing that a line has left behind is still in use
+        STC BOT,#0
+        LDM BOTH
+        STI #0
+        STI #0
+        STI #0
+        STC VL,#0,#0
+        LDA #'>'
         CALL EMIT
         LDA #' '
         CALL EMIT
         CALL RDLINE
         STC TXT,#<LBUF,#>LBUF
         STC CLS,#C_UNDEFINEDOBJECT
-        STC LINEQ,#1
+        STC LINEQ,#LINEBLOCK
         CALL COMP
         JZ  REPL
         STC WL,#<LINE
         STC WH,#>LINE
-        LDA FNS                 ; a block may live on, and so do its codes: then they stay in memory
-        JZ  REPL2
-        LDA OP
-        ADD #1
-        AND #$FE
-        CALL ROOM
-REPL2:  LDA WL
-        STA ML
-        LDA WH
-        STA MH
         CALL CODES
 ; It is run as a method of nil's without a name. Its way back is the three codes at BACK: print, and HALT
         LML #0,#>STKL
@@ -5234,9 +5783,8 @@ REPL2:  LDA WL
         STI #0
         STC SP,#3
         STC FP,#1
-        LDA MH
-        STA IPP
-        LDA ML
+        STC IPP,#>LINE
+        LDA #<LINE
         STA IPL+
         JMP ENTER
 
@@ -5422,6 +5970,7 @@ LOAD1:  LDA #0
         LDA SDY+1
         SBB HPH
         JC  LOAD1
+        STC HEL,#<END,#>END
         STC UL,#<ERRS+E_HELLO+E_HELLO
         STC UH,#>ERRS
         CALL SHOWU

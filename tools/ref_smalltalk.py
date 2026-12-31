@@ -17,8 +17,18 @@ WHAT A THING IS
   a class      a number from 1 to 255. It is its place among the globals, and in the pages SUPER and KIND.
   a name       (a Symbol) lies in memory as: the next one of its chain (2 bytes), its number (2), and then it is an object like a
                String. The number is that of a message, or of a global if the name begins with a capital. 0: neither yet.
+  a piece that stays   every name and method that is made at the prompt has two more bytes before it: 0, and its size and 1. So memory can
+               be gone through from BASE on, from one piece to the next. (Those of the library lie below BASE, and need none.)
   a method     its class's number, the next method of the same MESSAGE (2: so a message knows who understands it), where its text is
                on the card (3), and its codes. The first byte of the codes is how many temporaries it has.
+
+THE COLLECTOR
+  Bit 0 of an object's size says that it is in use. collect() puts it there for all that can be reached from the stack, the globals and V, and room()
+  takes it off again while it goes through memory for free pieces. Nothing is moved. A name and a method always stay.
+
+THE STACK
+  has 256 words in the ROM, used round and round. When DEEP of them are in use the older ones go to memory, as an object that looks like a Block,
+  and come back when they are needed: see spill().
 
 THE CODES
   V, two registers, is the value just worked out. The rest is on a stack. LD puts something into V and forgets what was there. PU pushes V
@@ -39,9 +49,11 @@ START = (NAMES + 4) * 256               # the names, the methods and all objects
 END = 0xF000                            # the buffers are above
 LINE = 0xF700                           # a typed line's codes, if it has no block
 TRUE, FALSE = 0x04, 0x08                # objects in page 0, as nil is
-VERSION, FREE, NSEL, NGLO, BACK = 0x0E, 0x10, 0x12, 0x14, 0x20      # and page 0 has what the ROM has to know of an image, and the end of a line
-DEEP = 200                              # words on the stack, until there is a spill
-LONGEST = 248                           # bytes of codes in a method: so that every jump and every place in it is one byte
+VERSION, FREE, NSEL, NGLO, BASE, BACK = 0x0E, 0x10, 0x12, 0x14, 0x16, 0x20      # and page 0 has what the ROM has to know of an image, and the end of a line
+DEEP = 128                              # words on the stack, until the older ones go to memory. (A method can put some 120 more there, for #(1 2 ..))
+STAYS = 48                              #   and at least so many go
+LONGEST = 247                           # bytes of codes in a method: so that every jump and every place in it is one byte, and so is the size of what it lies in
+LINEBLOCK = 0x40                        # a block of a typed line: it takes its codes with it, for the line is gone soon
 MAXINT = 16383
 
 
@@ -75,7 +87,7 @@ CODES = [None] + [w + x if w != 'ST' or x[0] in 'IE' or x in ('SX', 'G') or x[0]
 CODES += SPECNAMES + ['JN' + c for c in COMPARE] + ['ADDB', 'SUBB']
 CODES += ['SEND%d:%d' % (n, p) for n in range(4) for p in (0, 1)] + ['SENDX', 'SUPER', 'JMP', 'JF', 'JT', 'JFK', 'JTK', 'JNIL', 'JNNIL', 'BACK']
 CODES += ['RET:0', 'RET:1', 'RET:2', 'RETX', 'RS:0', 'RS:1', 'RS:2', 'RSX']
-for extra in ('DUP', 'POP', 'ARR', 'NLR', 'ENVNEW', 'ENVGET', 'HOME', 'HALT', 'FGET', 'FPUT'):          # these take what the row ST does not use
+for extra in ('DUP', 'POP', 'ARR', 'NLR', 'ENVNEW', 'ENVGET', 'HOME', 'HALT', 'FGET', 'FPUT', 'UNSPILL'):          # these take what the row ST does not use
     CODES[CODES.index(None, 1)] = extra
 assert len(CODES) <= PRIMS + 1, len(CODES)
 CODE = {n: i for i, n in enumerate(CODES) if n}
@@ -97,7 +109,7 @@ def operands(n):
 # ---- What the ROM says. A name for the source, and the text. They are in the image, so they cost the ROM nothing
 ERRORS = [('HELLO', 'VMH11 Smalltalk'), ('NUMBER', 'a number is wanted'), ('BIG', 'too big a number'), ('DIV0', 'division by zero'), ('BOOL', 'true or false is wanted'),
           ('PLACE', 'no such place'), ('COUNT', 'wrong number of arguments for a block'), ('ENDED', 'its method has ended'), ('DEEP', 'too deep'),
-          ('MEMORY', 'memory is full'), ('STOPPED', 'stopped'), ('TEXT', 'a text is wanted'),
+          ('MEMORY', 'memory is full, or in pieces that are too small'), ('STOPPED', 'stopped'), ('TEXT', 'a text is wanted'),
           ('READ', 'cannot read this'), ('UNKNOWN', 'unknown name'), ('GIVE', 'this cannot be given a value'), ('LONG', 'too long. Make two methods of it'),
           ('FRACTION', 'no fractions here'), ('VARS', 'too many names'), ('NESTED', 'too many brackets in brackets')]
 TEXTS = dict(ERRORS)
@@ -775,7 +787,7 @@ class Compiler:
 
     def block(self, e, fn, w):
         f = e[1]
-        self.out(w + 'BLK', len(f.args) | (128 if f.usesenv else 0), 0); at = len(self.code) - 1
+        self.out(w + 'BLK', len(f.args) | (128 if f.usesenv else 0) | (LINEBLOCK if self.line else 0), 0); at = len(self.code) - 1
         self.whole(f, e[2], e[3], True)
         self.code[at] = len(self.code) - at - 1 & 255
 
@@ -795,8 +807,8 @@ class Compiler:
         self.code[t] = fn.nslots - 2
 
     def compile(self, cls, m, value=False):
-        """A method's codes. cls: its class's number"""
-        self.cls, self.ivars, self.code = cls, self.im.allvars(cls), []
+        """A method's codes. cls: its class's number. value: it is a typed line, and answers its last statement"""
+        self.cls, self.ivars, self.code, self.line = cls, self.im.allvars(cls), [], value
         fn = Fn(None, m.args)
         temps = [Var(t, fn) for t in m.temps]
         body = [self.look(s, fn, [{v.name: v for v in fn.args}, {v.name: v for v in temps}]) for s in m.body]
@@ -813,7 +825,10 @@ class Image:
     """64K of RAM with a library in it"""
     def __init__(self):
         self.mem = bytearray(65536)
-        self.free = START
+        self.free, self.end = START, END                                # the free memory that is given out now. And ...
+        self.sealed, self.machine, self.collections = False, None, 0    # ... once the library is there, objects are freed too
+        self.unknown = bytearray(65536)                                 # 1: a byte that need not be the same in the ROM
+        self.top = START                                                # and how far memory was ever used
         self.super, self.vars, self.names = {0: 0}, {0: []}, {}         # the compiler's own view of the classes, by number
         self.selectors, self.symbols, self.globals = {}, {}, {}
         self.used, self.count = collections.Counter(), collections.Counter()
@@ -823,13 +838,72 @@ class Image:
         self.comp = Compiler(self)
 
     def take(self, n, what):
-        """n bytes that stay, from the free memory"""
+        """n bytes for a part of the library, or for a class, a name or a method that is made later"""
         n = n + 1 & ~1
-        if self.free + n >= END:
-            raise Mistake('MEMORY')
-        at = self.free; self.free += n
         self.used[what] += n; self.count[what] += 1
+        if self.sealed and what != 'classes':           # a piece that stays
+            at = self.room(n + 2)
+            self.mem[at], self.mem[at + 1] = 0, n | 1
+            return at + 2
+        return self.room(n)
+
+    def seal(self, base=None):
+        """The names and methods of the library are there. Now its classes, which are objects like any other, and from there on memory can be gone through"""
+        self.free = max(self.free, base or 0)           # (a test can say where: so that there is little memory left)
+        self.w(BASE, self.free)
+        self.sealed = True
+        self.finish_classes()
+
+    def room(self, n):
+        """n bytes, all 0. The free memory that is given out is one run, from free to end. If it is too short the next one is looked for"""
+        collected = False
+        while self.free + n > self.end:
+            while self.end < END and not self.mem[self.end + 1] & 1:    # everything without a mark, up to the next thing that has one, joins the run
+                self.end += self.piece(self.end)
+            if self.free + n <= self.end:
+                break
+            for at in range(self.free, self.end, 2):    # too short. It is filled with small dead objects, so that memory can still be gone through
+                self.mem[at], self.mem[at + 1] = 1, 0
+                self.unknown[at] = self.unknown[at + 1] = 0
+            if self.end < END:
+                if self.mem[self.end]:                  # the thing with a mark loses it. (What stays has a 0 here, and keeps it)
+                    self.mem[self.end + 1] &= 0xFE
+                self.end += self.piece(self.end); self.free = self.end
+            elif collected or not self.sealed:
+                self.free = self.end
+                raise Mistake('DEEP' if self.machine and self.machine.bot >> 8 >= 32 else 'MEMORY')
+            else:
+                self.collect(); collected = True
+                self.free = self.end = self.r(BASE)
+        at = self.free; self.free += n; self.top = max(self.top, self.free)
+        self.mem[at:at + n] = bytes(n); self.unknown[at:at + n] = bytes(n)
         return at
+
+    def piece(self, at):
+        """How many bytes the piece of memory at this address has"""
+        s = self.mem[at + 1] & 0xFE
+        n, head = (self.r(at + 2), 4) if s == 0xFE else (s >> 1, 2)
+        return head + (n + 2 & ~1 if self.mem[KIND * 256 + self.mem[at]] else 2 * n)
+
+    def collect(self):
+        """Mark everything that can still be reached"""
+        self.collections += 1
+        m, mem = self.machine, self.mem
+        todo = [self.getglobal(g) for g in range(256)]
+        if m:
+            todo += [m.V] + [v for v in m.st if isinstance(v, int)] + [c[0] for c in m.chunks]
+        while todo:
+            v = todo.pop()
+            if v & 1 or mem[v + 1] & 1:
+                continue
+            mem[v + 1] |= 1
+            if mem[KIND * 256 + mem[v]]:
+                continue
+            if self.sealed and mem[v] == self.globals['Block']:        # of its fields only the row of variables can be an object. Its codes may be in it too
+                todo.append(self.r(v + 4))
+            else:
+                n = self.piece(v)
+                todo += [self.r(a) for a in range(v + (4 if mem[v + 1] & 0xFE == 0xFE else 2), v + n, 2)]
 
     def w(self, at, v):
         self.mem[at] = v & 255; self.mem[at + 1] = v >> 8 & 255
@@ -929,7 +1003,6 @@ class Image:
         for x in items:                                 # (names first: a class can be the class of its own parts)
             if x[0] == 'class':
                 self.klass(*x[1:])
-        self.finish_classes()
         for at in self.symbols.values():
             mem[at] = self.globals['Symbol']
         for s in MESSAGES:
@@ -940,7 +1013,7 @@ class Image:
         for i in range(0, 256, 2):
             mem[CHARS * 256 + i] = self.globals['Char']
         mem[VERSION] = version()
-        mem[BACK:BACK + 3] = bytes((CODE['SEND0:0'], self.selectors['print'], CODE['HALT']))       # where a typed line goes back to
+        mem[BACK:BACK + 4] = bytes((CODE['SEND0:0'], self.selectors['print'], CODE['HALT'], CODE['UNSPILL']))   # where a typed line goes back to, and a method whose caller is in memory
         at = VARS * 256                                 # the names that are always there: size, number, slot, whose, and the name
         for name, no, slot, fn in ENTRIES:
             mem[at:at + 4 + len(name)] = bytes((4 + len(name), no, slot, fn)) + name.encode(); at += 4 + len(name)
@@ -956,7 +1029,6 @@ class Image:
             for x in items:
                 if x[0] == 'class':
                     self.klass(*x[1:])
-            self.finish_classes()
         for x in items:
             if x[0] == 'method':
                 try:
@@ -1001,6 +1073,7 @@ class Machine:
     """Runs the codes on an image, and counts"""
     def __init__(self, image):
         self.im, self.mem = image, image.mem
+        image.machine, self.bot, self.chunks = self, 0, []              # bot: how many words of the stack are in memory
         self.n, self.codes = collections.Counter(), collections.Counter()
         self.out, self.st, self.fp, self.ip, self.V = [], [], 0, 0, 0
         self.cache = {}
@@ -1019,11 +1092,11 @@ class Machine:
         return not v & 1 and self.mem[v] == self.im.globals[name]
 
     def size(self, o):
-        s = self.mem[o + 1]
+        s = self.mem[o + 1] & 0xFE
         return self.r(o + 2) if s == 0xFE else s >> 1
 
     def data(self, o):
-        return o + (4 if self.mem[o + 1] == 0xFE else 2)
+        return o + (4 if self.mem[o + 1] & 0xFE == 0xFE else 2)
 
     def isbytes(self, o):
         return not o & 1 and self.mem[KIND * 256 + self.mem[o]] == 1
@@ -1033,11 +1106,7 @@ class Machine:
         big = n >= 127
         need = ((n + 2 & ~1) if self.mem[KIND * 256 + c] else 2 * n) + (4 if big else 2)      # (there is always a 0 behind a text)
         self.n['objects made'] += 1; self.n['bytes made'] += need
-        o = self.im.free
-        if o + need >= END:
-            raise Mistake('MEMORY')
-        self.im.free = o + need
-        self.mem[o:o + need] = bytes(need)
+        o = self.im.room(need)
         self.mem[o], self.mem[o + 1] = c, 0xFE if big else 2 * n
         if big:
             self.w(o + 2, n)
@@ -1066,8 +1135,24 @@ class Machine:
         self.ip = at + 1
         self.st += [0] * self.mem[at]
         self.n['calls'] += 1; self.n['deepest'] = max(self.n['deepest'], len(self.st))
-        if len(self.st) >= DEEP:
-            raise Mistake('DEEP')
+        if len(self.st) - self.bot >= DEEP:
+            self.spill()
+
+    def spill(self):
+        """The older part of the stack goes to memory. Up to where? Go down the frames as long as enough is left below the next one. That one is the lowest
+        that stays, with the 16 words before it: more than it can have arguments. When it comes back to its caller, the rest has to be there again"""
+        f = self.fp
+        while self.st[f + 1][1] - self.bot >= STAYS:
+            f = self.st[f + 1][1]
+        n = f - 16 - self.bot
+        at = self.im.room(8 + 2 * n)
+        self.mem[at], self.mem[at + 1] = self.im.globals['Block'], 6 + 2 * n
+        self.w(at + 4, self.chunks[-1][0] if self.chunks else 0)
+        self.im.unknown[at + 2:at + 4] = b'\1\1'; self.im.unknown[at + 6:at + 8 + 2 * n] = b'\1' * (2 + 2 * n)       # (the words themselves are still in st)
+        self.chunks.append((at, self.bot, f)); self.bot += n; self.n['spills'] += 1
+
+    def unspill(self):
+        self.bot = self.chunks.pop()[1]
 
     def send(self, s, nargs, sup=None):
         """V is the last thing, not pushed yet"""
@@ -1100,6 +1185,8 @@ class Machine:
 
     def leave(self, n):
         fp = self.fp
+        if self.chunks and self.chunks[-1][2] == fp:
+            self.unspill()
         self.ip = self.st[fp][1]; self.fp = self.st[fp + 1][1]
         del self.st[fp - n - 1:]
 
@@ -1151,8 +1238,10 @@ class Machine:
                     n = mem[at + 1]
                     self.V = self.string(bytes(mem[at + 2:at + 2 + n])); self.ip = at + 2 + n
                 elif x == 'BLK':
-                    o = self.make(self.im.globals['Block'], 3)
-                    self.w(o + 2, at + 3); self.w(o + 4, st[fp + 2] if mem[at + 1] & 128 else 0); self.w(o + 6, odd(mem[at + 1] & 127))
+                    n = mem[at + 2] + 1 & ~1 if mem[at + 1] & LINEBLOCK else 0
+                    o = self.make(self.im.globals['Block'], 3 + n // 2)
+                    mem[o + 8:o + 8 + n] = mem[at + 3:at + 3 + n]
+                    self.w(o + 2, o + 8 if n else at + 3); self.w(o + 4, st[fp + 2] if mem[at + 1] & 128 else 0); self.w(o + 6, odd(mem[at + 1] & 63))
                     self.V = o; self.ip = at + 3 + mem[at + 2]
             elif w == 'ST':
                 if x in ('S', 'SX'):
@@ -1267,6 +1356,8 @@ class Machine:
                 while f != home:                        # is its method still under way? Then its frame is one of those above
                     if not f:
                         raise Mistake('ENDED')
+                    if self.chunks and self.chunks[-1][2] == f:
+                        self.unspill()
                     f = st[f + 1][1]
                 self.fp = home; self.leave(mem[at + 1])
             elif base == 'HALT':
@@ -1456,10 +1547,7 @@ class Session:
             if tokens(text) == [('end', '')]:                   # nothing, or only a remark
                 return ''
             code = im.comp.compile(im.globals['UndefinedObject'], tree, True)
-            if CODE['LDBLK'] in self.starts(code) or CODE['PUBLK'] in self.starts(code):    # a block may live on: so may its codes
-                at = im.take(len(code), 'lines')
-            else:
-                at = LINE
+            at = LINE
             im.mem[at:at + len(code)] = code
             m.st, m.ip = [0], BACK
             m.enter(at)
@@ -1468,21 +1556,13 @@ class Session:
             return ''.join(m.out) + '? ' + str(e) + '\r\n'
         return ''.join(m.out)
 
-    @staticmethod
-    def starts(code):
-        """The codes among the bytes"""
-        i, out = 1, set()
-        while i < len(code):
-            c = code[i]; out.add(c); n = CODES[c] if c <= PRIMS and c < len(CODES) else ''
-            i += 1 + (operands(n) if n else 0) + (1 + code[i + 1] if n[2:] == 'STR' else 0) + (1 if n[2:] == 'BLK' else 0)
-        return out
 
-
-def library(*files):
-    """An image with the library in it, and other files' classes if any are given"""
+def library(*files, base=None):
+    """An image with the library in it, and other files' classes if any are given. base: where memory begins, for tests with little of it"""
     im = Image()
     for f in (os.path.join(places.folder('smalltalk'), 'LIBRARY.ST'),) + files:
         im.load(open(f, encoding='latin1').read())
+    im.seal(base)
     return im
 
 

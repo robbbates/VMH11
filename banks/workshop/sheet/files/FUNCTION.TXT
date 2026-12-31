@@ -1,0 +1,31 @@
+; FUNCTION.TXT: functions for the spreadsheet, ROM bank 27. It reads this
+; file from folder TXT when the power comes on, and again at / F.
+; One function a line:  NAME(its arguments) = a formula     ; a remark
+; The first one of a name counts, and the ROM's own come before all.
+
+MOD(X,Y) = X-Y*INT(X/Y)                       ; what is left when X is divided
+TRUNC(X) = IF(X<0,-INT(-X),INT(X))            ; without what is behind the point
+POWER(X,Y) = X^Y
+PI() = 3.141592653590
+RADIANS(X) = X*PI()/180
+DEGREES(X) = X*180/PI()
+COS(X) = SIN(X+PI()/2)
+TAN(X) = SIN(X)/COS(X)
+ASIN(X) = ATAN(X/SQRT(1-X*X))                 ; X between -1 and 1
+ACOS(X) = PI()/2-ASIN(X)
+LOG(X,B) = ROUND(LN(X)/LN(B),11)
+LOG10(X) = LN(X)/2.302585092994
+LEFT(T,N) = MID(T,1,N)
+RIGHT(T,N) = MID(T,MAX(1,LEN(T)-N+1),N)
+CONCAT(A,B) = A&B
+SEARCH(A,T) = FIND(UPPER(A),UPPER(T))         ; FIND, and capitals or not is the same
+ISNUMBER(X) = COUNT(X)=1
+WEEKDAY(D) = MOD(D-1,7)+1                     ; 1 is Sunday
+EOMONTH(D,N) = DATE(YEAR(D),MONTH(D)+N+1,0)   ; the last day of a month, N further
+PMT(R,N,P) = IF(R,P*R/((1+R)^-N-1),-P/N)      ; each payment of a loan P, N of them
+FV(R,N,A,P) = IF(R,A*(1-(1+R)^N)/R,-A*N)-P*(1+R)^N    ; what savings come to
+PV(R,N,A) = IF(R,A*((1+R)^-N-1)/R,-A*N)       ; what N payments are worth today
+
+; Google Sheets does not know those below. They are here to show how it goes
+DAYNAME(D) = MID("SunMonTueWedThuFriSat",3*WEEKDAY(D)-2,3)
+CELSIUS(F) = (F-32)*5/9

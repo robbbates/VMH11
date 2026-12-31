@@ -50,6 +50,7 @@ let go. They stand in the order of a binary number, and the ROM bank is the sum 
 | on | on | off | off | off | 24 | The file manager |
 | on | on | off | off | on | 25 | Benchmarks in the machine's own code |
 | on | on | off | on | off | 26 | The text editor |
+| on | on | off | on | on | 27 | A spreadsheet |
 | on | on | on | off | off | 28 | The tests for a new board: [`power-up.md`](../docs/power-up.md) |
 | on | on | on | | | 29, 30, 31 | The free runs, for a new board |
 

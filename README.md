@@ -44,9 +44,10 @@ Set the toggles, press reset, and it is another machine. Files live on an SD car
 | 24 | **A file manager** | Moves files to and from a PC over the serial line. [More](docs/files.md) |
 | 25 | **Benchmarks** | How fast it is in its own machine code. [More](docs/benchmarks.md) |
 | 26 | **A text editor** | The whole screen, for programs in any of these languages, or a letter. [More](docs/editor.md) |
+| 27 | **A spreadsheet** | Budgets and lists, with formulas as in Google Sheets, in CSV files. [More](docs/sheet.md) |
 | 28 to 31 | **Tests** | For the first time a new board is switched on. [More](docs/power-up.md) |
 
-The other 8 are free.
+The other 7 are free.
 
 ## How can 11 chips do that?
 

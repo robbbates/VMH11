@@ -474,8 +474,8 @@ function tick(now) {
 
 const TOGGLES = [['sw2', 1], ['sw3', 2], ['sw4', 4], ['sw5', 8], ['sw6', 16]];
 // Which of the panel's keys mean something to each ROM, and which ROMs send their program back. A ROM of the person's own has them all
-const KEYS = { b8s: [7, 3, 12, 16, 14], basic: [7, 3, 12, 14], lisp: [3], prolog: [3], forth: [3], cpm: [3], apple: [3], kim: [], zork: [], files: [], bench: [], pascal: [], flex: [3], unix: [3], os8: [3], test: [], free: [], edit: [], chip8: [], reversi: [], chess: [], zx81: [3] };
-const FOLDER_OF = { basic: 'BAS', lisp: 'LSP', forth: 'FTH', prolog: 'PL', zork: 'Z', chip8: 'CH8', kim: 'PTP', apple: 'A1', files: 'TXT', edit: 'TXT', zx81: 'P' };       // the card's folder for each ROM
+const KEYS = { b8s: [7, 3, 12, 16, 14], basic: [7, 3, 12, 14], lisp: [3], prolog: [3], forth: [3], cpm: [3], apple: [3], kim: [], zork: [], files: [], bench: [], pascal: [], flex: [3], unix: [3], os8: [3], test: [], free: [], edit: [], sheet: [], chip8: [], reversi: [], chess: [], zx81: [3] };
+const FOLDER_OF = { basic: 'BAS', lisp: 'LSP', forth: 'FTH', prolog: 'PL', zork: 'Z', chip8: 'CH8', kim: 'PTP', apple: 'A1', files: 'TXT', edit: 'TXT', sheet: 'TXT', zx81: 'P' };       // the card's folder for each ROM
 const SAVES = ['b8s', 'basic', 'lisp', 'prolog'];
 function showBank() {
   const b = m.bank;
@@ -488,9 +488,9 @@ function showBank() {
   showBanks();
   $('cardwhere').value = kinds[b] === 'cpm' ? 'd0' : kinds[b] === 'pascal' ? '9' : kinds[b] === 'flex' ? 'f1' : kinds[b] === 'unix' ? 'r0' : kinds[b] === 'os8' ? 'e0' : FOLDER_OF[kinds[b]] || 'B8S';
   kimShows();
-  const own = ['edit', 'chip8', 'reversi', 'chess', 'zx81'].includes(kinds[b]) ? kinds[b] : '';
+  const own = ['edit', 'sheet', 'chip8', 'reversi', 'chess', 'zx81'].includes(kinds[b]) ? kinds[b] : '';
   if (own !== padsOf) {
-    if (isChip()) chipPads(); else if (isZx()) zxPads(); else pads({ edit: EDIT_PADS, reversi: REVERSI_PADS, chess: CHESS_PADS }[own] || [[], []]);
+    if (isChip()) chipPads(); else if (isZx()) zxPads(); else pads({ edit: EDIT_PADS, sheet: SHEET_PADS, reversi: REVERSI_PADS, chess: CHESS_PADS }[own] || [[], []]);
     if (padsOf === 'chip8' || padsOf === 'zx81') { term.show = true; term.all256 = false; term.touchAll(); }      // (a real Picoterm would stay without a cursor if you left in the middle of a game: docs/chip8.md)
   }
   padsOf = own;
@@ -586,6 +586,7 @@ const isApple = () => kinds[m.bank] === 'apple';
 const isKim = () => kinds[m.bank] === 'kim';
 const isFiles = () => kinds[m.bank] === 'files';
 const isEdit = () => kinds[m.bank] === 'edit';
+const isSheet = () => kinds[m.bank] === 'sheet';
 const isBench = () => kinds[m.bank] === 'bench';
 const isPascal = () => kinds[m.bank] === 'pascal';
 const isFlex = () => kinds[m.bank] === 'flex';
@@ -1260,12 +1261,13 @@ async function openFile(f) {
     say(wrong ? `${f.name} did not go on the card. ${wrong}` : `${name} is on the card, as number ${number}. AD 17F9 DA ${number} AD 1873 GO loads it, and the digits say 0000. Then AD, the address where it starts, and GO.`);
     return;
   }
-  if (isApple() || isFiles() || isEdit()) {     // these have no program of their own to load: a file goes on the card
+  if (/\.csv$/i.test(f.name) && !isApple() && !isFiles() && !isEdit()) chooseRom('sheet');
+  if (isApple() || isFiles() || isEdit() || isSheet()) {     // these have no program of their own to load: a file goes on the card
     const name = realName(f.name).toUpperCase(), folder = Card.folderOf(name, onFolder() ? where() : 'TXT');
     const wrong = !card.in ? 'Put the card in first.' : !card.ours() ? 'Format the card first.' : card.write(name, new Uint8Array(await f.arrayBuffer()), folder);
     if (!wrong) $('cardwhere').value = folder;
     cardChanged();
-    say(wrong ? `${f.name} did not go on the card. ${wrong}` : `${name} is on the card.` + (isApple() ? ` Type C100R, and at the * ${name.replace(/\.A1$/, '')}.` : isEdit() ? ` Ctrl-O lists it, in folder ${folder}.` : ` It is in folder ${folder}.`));
+    say(wrong ? `${f.name} did not go on the card. ${wrong}` : `${name} is on the card.` + (isApple() ? ` Type C100R, and at the * ${name.replace(/\.A1$/, '')}.` : isEdit() || (isSheet() && /\.CSV$/.test(name)) ? ` Ctrl-O lists it, in folder ${folder}.` : ` It is in folder ${folder}.`));
     return;
   }
   if (/\.(fth|4th|fs|fb)(\.txt)?$/i.test(f.name)) chooseRom('forth');
@@ -1340,6 +1342,9 @@ const HELLO_FILES = '<b>The file manager.</b> <code>F BAS</code> goes to that fo
   + 'This page does not: here the buttons by the card put files on it and take them off.';
 const HELLO_EDIT = '<b>The text editor,</b> for files on the card. Tab goes to the next folder, the arrows choose a file, and Enter opens it. Then just type: <code>Ctrl-S</code> saves, <code>Ctrl-O</code> opens another, <code>Ctrl-F</code> finds, <code>Ctrl-Z</code> takes back. '
   + '<code>Ctrl-X</code> cuts this line and <code>Ctrl-C</code> copies it, several if pressed again, and <code>Alt-V</code> puts them in: your browser has Ctrl-V, which pastes what your computer holds. To run a program, save it as NAME.B8S or NAME.BAS, and set the toggles to its language.';
+const HELLO_SHEET = '<b>The spreadsheet.</b> The arrows choose a file, and Enter opens it: try <code>BUDGET.CSV</code>, go to a number under Spent, and type another. A formula begins with <code>=</code>, as in Google Sheets: <code>=SUM(B2:B9)</code>. '
+  + '<code>Ctrl-S</code> saves, <code>Ctrl-O</code> opens another, <code>Ctrl-K</code> marks a block, <code>Ctrl-C</code> copies it, <code>Alt-V</code> puts it in (your browser has Ctrl-V), <code>Ctrl-Z</code> takes back, and <code>/</code> has more: rows, columns, sorting. '
+  + 'A .CSV file that you open or drop on the screen goes on the card.';
 const HELLO_PASCAL = '<b>The UCSD p-System.</b> Its first line says which keys it takes, and one key is a command: <code>E</code> edits, <code>R</code> compiles and runs, <code>F</code> files. The list above runs a program that is on unit 10. '
   + 'In the editor <code>I</code> inserts and Ctrl-C ends that, and <code>Q</code> <code>U</code> leaves it. Your own files are on unit 9, and a .PAS file that you open goes there. '
   + '© 1979 The Regents of the University of California, for education, research and non-profit use only: the terms are UCSD.TEXT and MILLER.TEXT on unit 10.';
@@ -1365,7 +1370,7 @@ function helloTest() {
 }
 function say(text) {                            // only this page's own texts hold markup. File names do not
   const el = $('say');
-  if (!text || INFO.has(text)) el.innerHTML = text || (!names[m.bank] ? HELLO_EMPTY : isBasic() ? HELLO_BASIC : isCpm() ? HELLO_CPM + helloMine() : isLisp() ? HELLO_LISP : isProlog() ? HELLO_PROLOG : isForth() ? HELLO_FORTH : isZork() ? HELLO_ZORK : isTest() ? helloTest() : isApple() ? HELLO_APPLE : isKim() ? (plugged ? HELLO_KIM : HELLO_KIM_T) : isChip() ? HELLO_CHIP : isZx() ? HELLO_ZX : isReversi() ? HELLO_REVERSI : isChess() ? HELLO_CHESS : isFiles() ? HELLO_FILES : isEdit() ? HELLO_EDIT : isBench() ? HELLO_BENCH : isPascal() ? HELLO_PASCAL : isFlex() ? HELLO_FLEX : isUnix() ? (rkThere('r0') ? HELLO_UNIX : HELLO_UNIX_NOT) : isOs8() ? (rkThere('e0') ? HELLO_OS8 : HELLO_OS8_NOT) : kinds[m.bank] === 'free' ? HELLO_FREE : HELLO); else el.textContent = text;
+  if (!text || INFO.has(text)) el.innerHTML = text || (!names[m.bank] ? HELLO_EMPTY : isBasic() ? HELLO_BASIC : isCpm() ? HELLO_CPM + helloMine() : isLisp() ? HELLO_LISP : isProlog() ? HELLO_PROLOG : isForth() ? HELLO_FORTH : isZork() ? HELLO_ZORK : isTest() ? helloTest() : isApple() ? HELLO_APPLE : isKim() ? (plugged ? HELLO_KIM : HELLO_KIM_T) : isChip() ? HELLO_CHIP : isZx() ? HELLO_ZX : isReversi() ? HELLO_REVERSI : isChess() ? HELLO_CHESS : isFiles() ? HELLO_FILES : isEdit() ? HELLO_EDIT : isSheet() ? HELLO_SHEET : isBench() ? HELLO_BENCH : isPascal() ? HELLO_PASCAL : isFlex() ? HELLO_FLEX : isUnix() ? (rkThere('r0') ? HELLO_UNIX : HELLO_UNIX_NOT) : isOs8() ? (rkThere('e0') ? HELLO_OS8 : HELLO_OS8_NOT) : kinds[m.bank] === 'free' ? HELLO_FREE : HELLO); else el.textContent = text;
   $('about').classList.remove('all'); measureSay();
 }
 const measureSay = () => { if (!$('about').classList.contains('all')) $('about').classList.toggle('long', $('say').scrollHeight > $('about').clientHeight + 4); };     // is it more than the strip shows?
@@ -1935,7 +1940,7 @@ function press(codes, held) {
 }
 const NAMED = { Enter: [13], Backspace: [8], Tab: [9], Escape: [27], Delete: [127],
   ArrowUp: ascii('\x1b[A'), ArrowDown: ascii('\x1b[B'), ArrowRight: ascii('\x1b[C'), ArrowLeft: ascii('\x1b[D') };
-// The text editor knows more keys, by the codes that Picoterm sends for them. The other ROMs do not
+// The text editor and the spreadsheet know more keys, by the codes that Picoterm sends for them. The other ROMs do not
 const EDIT_NAMED = { Delete: ascii('\x1b[3~'), Home: ascii('\x1b[1~'), End: ascii('\x1b[4~'), PageUp: ascii('\x1b[5~'), PageDown: ascii('\x1b[6~') };
 addEventListener('keydown', e => {
   if (e.metaKey || e.isComposing || e.target.tagName === 'SELECT') return;
@@ -1955,7 +1960,7 @@ addEventListener('keydown', e => {
     if (e.ctrlKey && e.key === 'c' && !getSelection().isCollapsed) return;      // copy
     const k = /^Key[A-Z]$/.test(e.code) ? e.code.charCodeAt(3) : e.key.length === 1 ? e.key.toUpperCase().charCodeAt(0) : 0;
     if (k >= 64 && k < 96 && !(e.ctrlKey && k === 86)) codes = [k & 31];        // but Ctrl-V pastes
-  } else if (isEdit() && EDIT_NAMED[e.key]) codes = EDIT_NAMED[e.key];
+  } else if ((isEdit() || isSheet()) && EDIT_NAMED[e.key]) codes = EDIT_NAMED[e.key];
   else if (NAMED[e.key]) codes = NAMED[e.key];
   else if (e.key.length === 1 && e.key.charCodeAt(0) < 256) codes = [e.key.charCodeAt(0)];
   if (!codes) return;
@@ -2041,8 +2046,9 @@ function key(label, codes, again) {
 const LABELS = { Spc: [32, 'Space'], Ret: [13, '⏎'], Bs: [8, '⌫'], Tab: [9, '⇥'], Esc: [27, 'Esc'], Dot: [46, '.'],
   Home: [EDIT_NAMED.Home, 'Home'], End: [EDIT_NAMED.End, 'End'], PgUp: [EDIT_NAMED.PageUp, 'PgUp'], PgDn: [EDIT_NAMED.PageDown, 'PgDn'], Del: [EDIT_NAMED.Delete, 'Del'],
   New: [78, 'New'], Back: [84, 'Back'], Side: [83, 'Side'], Now: [27, 'Now!'],
-  Save: [19, 'Save'], Open: [15, 'Open'], Find: [6, 'Find'], Undo: [26, 'Undo'], Cut: [24, 'Cut'], Copy: [3, 'Copy'], Put: [22, 'Put in'] };
+  Save: [19, 'Save'], Open: [15, 'Open'], Find: [6, 'Find'], Undo: [26, 'Undo'], Cut: [24, 'Cut'], Copy: [3, 'Copy'], Put: [22, 'Put in'], Mark: [11, 'Mark'], More: [47, 'More'] };
 const EDIT_PADS = [['Home PgUp', 'End PgDn', 'Del Undo'], ['Save Open', 'Cut Copy', 'Find Put']];
+const SHEET_PADS = [['Home PgUp', 'End PgDn', 'Del Undo'], ['Save Open', 'Mark More', 'Copy Put']];
 const REVERSI_PADS = [['a b c d', 'e f g h', '1 2 3 4', '5 6 7 8'], ['Bs Ret', 'New Back', 'Side Now']];
 const CHESS_PADS = [['a b c d', 'e f g h', '1 2 3 4', '5 6 7 8'], ['Bs Ret', 'New Back', 'Side Now', 'n b r']];
 function ctrlKey() { const b = key('Ctrl', () => setCtrl(!ctrl)); b.className = 'ctrl'; return b; }
@@ -2066,7 +2072,7 @@ function pads(keys) {
   fill($('pl'), keys[0]); fill($('pr'), keys[1]);
   $('touch').classList.toggle('has', keys[0].length + keys[1].length > 0);
   // held sideways, the keys go beside the screen
-  if (keys === EDIT_PADS) {                     // the text editor needs the arrows there too, and Escape. Ctrl-C is no Stop in it: it copies
+  if (keys === EDIT_PADS || keys === SHEET_PADS) {     // the text editor and the spreadsheet need the arrows there too, and Escape. Ctrl-C is no Stop in it: it copies
     const pair = (...two) => { const d = document.createElement('div'); d.className = 'pad'; d.style.gridTemplateColumns = 'auto auto'; d.append(...two); return d; };
     $('left').replaceChildren(pair(key('Menu', menu), key('⌫', [8], 1)), grid(keys[0]), pair(key('←', ascii('\x1b[D'), 1), key('→', ascii('\x1b[C'), 1)));
     $('right').replaceChildren(pair(key('Esc', [27]), key('⏎', [13])), grid(keys[1]), pair(key('↑', ascii('\x1b[A'), 1), key('↓', ascii('\x1b[B'), 1)), pair(openKeys(), key('⇥', [9])));

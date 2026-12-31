@@ -40,7 +40,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 #           forth: a program is a file on the card, and picking one types INCLUDE and its name
 #           zork: the stories are files on the card, and picking one starts it
 #           kim: what is picked is pressed on the panel's keys, or typed if it is unplugged
-#           apple: what is picked is typed at the monitor. files: there is nothing to pick. edit: nor here
+#           apple: what is picked is typed at the monitor. files: there is nothing to pick. edit, sheet: nor here
 #           pascal: a program of the list is on unit 10 of its card, compiled, and is run there
 #           flex: FLEX on the 6809, off its drives on the card: what is picked is typed at its prompt, +++
 #           unix: a PDP-11. Unix is not on the page: a person brings its disk. What is picked is typed at its prompt, #, once it is logged in
@@ -50,10 +50,16 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 #           reversi, chess: there is nothing to pick, and they have keys of their own on a phone
 #           test: the list is ways to break the board. free: there is nothing to load
 NAMES = {'b8script': ('B8Script', 'b8s'), 'basic': ('BASIC', 'basic'), 'z80': ('CP/M on a Z80', 'cpm'), 'test': ('Test ROM', 'test'), 'lisp': ('Lisp', 'lisp'), 'prolog': ('Prolog', 'prolog'), 'forth': ('Forth', 'forth'),
-         'zork': ('Zork and others', 'zork'), 'apple1': ('Apple 1', 'apple'), 'files': ('Files', 'files'), 'edit': ('Text editor', 'edit'), 'bench': ('Benchmarks', 'bench'), 'pascal': ('UCSD Pascal', 'pascal'),
+         'zork': ('Zork and others', 'zork'), 'apple1': ('Apple 1', 'apple'), 'files': ('Files', 'files'), 'edit': ('Text editor', 'edit'), 'sheet': ('Spreadsheet', 'sheet'), 'bench': ('Benchmarks', 'bench'), 'pascal': ('UCSD Pascal', 'pascal'),
          '6809': ('FLEX on a 6809', 'flex'), 'pdp11': ('PDP-11/40', 'unix'), 'pdp8': ('OS/8 on a PDP-8', 'os8'),
          'kim1': ('KIM-1', 'kim'), 'chip8': ('CHIP-8', 'chip8'), 'zx81': ('ZX81', 'zx81'), 'reversi': ('Reversi', 'reversi'), 'chess': ('Chess', 'chess'),
          'freerun3': ('Free run, 3', 'free'), 'freerun2': ('Free run, 2', 'free'), 'freerun': ('Free run', 'free')}
+
+
+def sheet_files():
+    """What the spreadsheet has on the card: three sheets, and the functions that are formulas"""
+    folder = os.path.join(places.folder('sheet'), 'files')
+    return [(name, open(os.path.join(folder, name), 'rb').read()) for name in sorted(os.listdir(folder))]
 
 
 def zx81_files():
@@ -496,7 +502,7 @@ def main():
     image = lambda name: base64.b64encode(open(places.rom(name + '.bin'), 'rb').read().rstrip(b'\xFF')).decode()
     roms = [dict(name=NAMES[name][0], kind=NAMES[name][1], data=image(name)) if name else dict(name='', kind='', data='') for name in banks()]
     files = [{'file': file, 'data': base64.b64encode(open(os.path.join(places.APPLE1, 'files', file), 'rb').read()).decode()} for file in sorted(os.listdir(os.path.join(places.APPLE1, 'files')))]
-    files += [{'file': name, 'data': base64.b64encode(data).decode()} for name, data in [*build_kim1.files().items(), *build_chip8.files().items(), *zx81_files(), *forth_files()]]
+    files += [{'file': name, 'data': base64.b64encode(data).decode()} for name, data in [*build_kim1.files().items(), *build_chip8.files().items(), *zx81_files(), *forth_files(), *sheet_files()]]
     stories = [{'file': file, 'name': name, 'info': info, 'data': base64.b64encode(open(os.path.join(places.ZORK, file), 'rb').read()).decode()}
                for file, name, info in STORIES]
     card = built_card(args.clone)

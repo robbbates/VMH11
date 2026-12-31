@@ -62,6 +62,7 @@ Nearly every ROM is held against a second version of the same thing, written apa
 | Reversi | `python3 tools/test_reversi.py` (C, 2 minutes) | |
 | Files | `python3 tools/test_files.py` (C). Needs `sx`, from lrzsz | |
 | Text editor | `python3 tools/test_editor.py` (C, 6 minutes). `keys --keys 1000000 --seed 2` types more | `tools/test_editor.py times` |
+| Spreadsheet | `python3 tools/test_sheet.py` (C, 1 minute). `keys --keys 20000 --seed 2` types more | `tools/test_sheet.py times` |
 | Benchmarks | `python3 tools/test_bench.py --clone ../B8Script` (C, B) | The same |
 | The card, in all of them | `python3 tools/test_card.py` (C, B, 5 minutes) | |
 

@@ -1,0 +1,22 @@
+January,Planned,Spent,Left,Of all spent
+Rent,"$1,250.00","$1,250.00",=B2-C2,"=TEXT(C2/C$11,""0.0%"")"
+Food,$520.00,$486.35,=B3-C3,"=TEXT(C3/C$11,""0.0%"")"
+Electric,$95.00,$112.40,=B4-C4,"=TEXT(C4/C$11,""0.0%"")"
+Water,$40.00,$38.75,=B5-C5,"=TEXT(C5/C$11,""0.0%"")"
+Phone,$45.00,$45.00,=B6-C6,"=TEXT(C6/C$11,""0.0%"")"
+Gas and car,$180.00,$203.18,=B7-C7,"=TEXT(C7/C$11,""0.0%"")"
+Doctor,$60.00,$0.00,=B8-C8,"=TEXT(C8/C$11,""0.0%"")"
+Fun,$100.00,$87.50,=B9-C9,"=TEXT(C9/C$11,""0.0%"")"
+Parts for the VMH11,$75.00,$91.22,=B10-C10,"=TEXT(C10/C$11,""0.0%"")"
+Total,=SUM(B2:B10),=SUM(C2:C10),=B11-C11
+
+Income,"$2,900.00","$2,900.00"
+To the savings,=B13-B11,=C13-C11
+Is it enough?,"=IF(B14>=B16,""yes"",""no"")","=IF(C14>=B16,""yes"",""no"")"
+Wanted,$500.00
+
+Saved so far,"$3,410.55"
+After this month,=B18+C14
+Goal,"$10,000.00"
+Months to go,=INT((B20-B19+C14-0.01)/C14)
+There by,"=DATE(2027,1+B21,31)"

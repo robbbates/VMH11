@@ -22,8 +22,8 @@ def names():
     out = [('; ---- pages of RAM', None)]
     out += [(n, getattr(st, n) << 8) for n in ('STKL', 'STKH', 'KIND', 'GLOL', 'GLOH', 'SUPER', 'CSEL', 'CPAG', 'CMETL', 'CMETP', 'SCR', 'CHARS', 'SELS', 'NAMES', 'VARS', 'ERRS')]
     out += [('LINE', st.LINE), ('END', st.END)]
-    out += [('; ---- page 0', None)] + [(n, getattr(st, n)) for n in ('TRUE', 'FALSE', 'VERSION', 'FREE', 'NSEL', 'NGLO', 'BACK')]
-    out += [('VERSNO', st.version()), ('DEEP', st.DEEP), ('LONGEST', st.LONGEST)]
+    out += [('; ---- page 0', None)] + [(n, getattr(st, n)) for n in ('TRUE', 'FALSE', 'VERSION', 'FREE', 'NSEL', 'NGLO', 'BASE', 'BACK')]
+    out += [('VERSNO', st.version()), ('DEEP', st.DEEP), ('STAYS', st.STAYS), ('LONGEST', st.LONGEST), ('LINEBLOCK', st.LINEBLOCK)]
     out += [('; ---- the codes', None)] + [('O_' + n.replace(':', '_').replace('-', 'M'), i) for i, n in enumerate(st.CODES) if n]
     out += [('O_ROW', st.GROUP), ('PRIM', st.PRIMS)]
     out += [('; ---- the first messages', None)] + [('S_' + n, i + 1) for i, n in enumerate(st.SPECNAMES)]
@@ -47,7 +47,7 @@ def main():
     if sys.argv[1:] != ['rom']:
         data = im.file()
         open(os.path.join(FOLDER, 'LIBRARY.IMG'), 'wb').write(data)
-        print('LIBRARY.IMG: %d bytes, and %d are free' % (len(data), st.END - len(data)))
+        print('LIBRARY.IMG: %d bytes, and %d are free' % (len(data), st.END - im.free))
 
 
 if __name__ == '__main__':

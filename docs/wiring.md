@@ -99,6 +99,7 @@ the machine runs, so they add nothing to the timing.
 | 1 | 1 | 0 | 0 | 0 | 24: the file manager | `$60000` |
 | 1 | 1 | 0 | 0 | 1 | 25: benchmarks | `$64000` |
 | 1 | 1 | 0 | 1 | 0 | 26: the text editor | `$68000` |
+| 1 | 1 | 0 | 1 | 1 | 27: the spreadsheet | `$6C000` |
 | 1 | 1 | 1 | 0 | 0 | 28: the test ROM | `$70000` |
 | 1 | 1 | 1 | 0 | 1 | 29: the third free run | `$74000` |
 | 1 | 1 | 1 | 1 | 0 | 30: the second | `$78000` |

@@ -167,7 +167,7 @@ Each kind of file has a folder of its own, with room for 255:
 | `$15` | `CH8` | `.CH8`, and the list, `CHIP8.TXT` | CHIP-8 |
 | `$16` | `PTP` | `.PTP` | The KIM-1 |
 | `$17` | `A1` | `.A1` | The Apple 1 |
-| `$18` | `TXT` | Everything else, and Smalltalk's `LIBRARY.IMG` | The editor and the file manager start here |
+| `$18` | `TXT` | Everything else: `.CSV` and `FUNCTION.TXT` for the spreadsheet, Smalltalk's `LIBRARY.IMG` | [The spreadsheet](sheet.md). The editor and the file manager start here |
 | `$19` | `P` | `.P`, and `ZX81.ROM` | The ZX81 |
 
 - **A ROM that has one folder knows nothing of the others.** It says once, when it starts the card, which byte every sector's number begins with: two bytes of code in [`sd.asm`](../banks/shared/sd.asm). So a folder costs nothing to read, and a list shows no other language's files.
