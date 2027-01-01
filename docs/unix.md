@@ -4,7 +4,7 @@ The machine becomes a PDP-11/40 without memory management: 56K of memory, a cons
 card. It starts the disk on drive 0, as a PDP-11 does. It was made to run **MINI-UNIX**: the sixth edition of Bell Labs' Unix, of 1975, cut down by
 Heinz Lycklama for the PDP-11s without memory management.
 
-The source is [`pdp11.asm`](../banks/computers/pdp11/pdp11.asm), 14,318 bytes. **None of this has been near the board or a real card.** It runs in
+The source is [`pdp11.asm`](../banks/computers/pdp11/pdp11.asm), 14,325 bytes. **None of this has been near the board or a real card.** It runs in
 `tools/model.c` and on [the simulator page](../simulator/index.html).
 
 - [Which file to fetch](#which-file-to-fetch), [on the simulator page](#on-the-simulator-page), [on a card](#on-a-card), [what to type until `#`](#what-to-type-until-)
@@ -113,7 +113,7 @@ An empty drive can be made a Unix disk too: `/etc/mkfs /dev/rk1 4872`. Then `mou
 
 `SHOW CONFIGURATION` is RT-11's own opinion of the machine, which it finds out by trying: "PDP 11/35,40 Processor", "Extended Instruction Set (EIS)", "60 Cycle System Clock". All three are what this ROM means to be. The monitor starts at 150076, so it leaves a program 52K of the 56K. `TYPE` of a long file and TECO's way in and out worked too. The assembler, the linker and the big editors are on the disk, and have not been tried. FORTRAN and BASIC are not on it: DEC sold them apart.
 
-The disk is `rtv4_rk.dsk`, in [SIMH's kit](https://simh.trailing-edge.com/software.html). **It is not in this repository:** the kit's licence is for use on SIMH only. If it lies in `VMH11-files/unix`, a name that comes after `tape1` keeps Unix on drive 0. Pick it from the list to start it.
+The disk is `rtv4_rk.dsk`, in [SIMH's kit](https://simh.trailing-edge.com/software.html). **It is not in this repository:** the kit's licence is for use on SIMH only. If you put it in `VMH11-files/unix`, give it a name that comes after `tape1`, such as `z-rt11.dsk`: the disks go on the drives in the order of their names, and so Unix keeps drive 0. Pick it from the list to start it.
 
 ## What runs, and what does not
 
@@ -126,8 +126,8 @@ instructions for decimals. Each one traps, and a library that the program brings
 - The disk's "format", "do not count memory on" and "write lock" are not made. The first two say "programming error".
 - A seek with interrupts on gives one interrupt, and a real RK11 gives two.
 - No trace trap, and no limit for the stack. If a trap comes and SP is where there is no memory, the PDP-11 halts.
-- **The clock is reckoned, not measured,** for the machine has none: 63 seconds of `sleep` are 66 to Unix, and 126 of `od` are 93. The date starts at the one on the disk. `date 1230120098` sets
-  30 December, 12:00, of 1998: it knows no year after 1999, and 1998 has the weekdays of 2026.
+- **The clock is reckoned, not measured,** for the machine has none: 63 seconds of `sleep` are 66 to Unix, and 126 of `od` are 93. The date starts at the one on the disk. `date 1230120099` sets
+  30 December, 12:00, of 1999: it knows no year after that, and 1999 has the weekdays of 2027.
 - With the card out for a minute, Unix loses the programs that it had put aside. Reset it.
 
 ## How fast it is

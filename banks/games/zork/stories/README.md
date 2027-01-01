@@ -1,7 +1,7 @@
 # The stories
 
 Zork I, II and III, and [five by other people](#five-by-other-people), as story files for the Z-machine in Zork's ROM: [`docs/zork.md`](../../../../docs/zork.md).
-They go on the SD card as they are, as ordinary files, where [B8Script](https://github.com/robbbates/B8Script) and BASIC keep theirs too:
+They go on the SD card as they are, as ordinary files, in a folder for Zork's ROM:
 
 ```
 python3 tools/card.py make CARD.IMG banks/games/zork/stories

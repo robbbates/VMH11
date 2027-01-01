@@ -280,7 +280,7 @@ X = 8.
 
 `(If -> Then ; Else)` is the usual choice, and has a cut inside.
 
-**On this machine a cut also saves memory.** For each place that it could go back to it keeps some 20 bytes, and everything that was there at that moment. Fibonacci's numbers, as the textbooks write them, come to 12 here and then memory is full, for every `fib(1, 1)` leaves such a place behind. With a `!` in the first two rules, `fib(20, F)` is there after 17 seconds.
+**On this machine a cut also saves memory.** For each place that it could go back to it keeps some 20 bytes, and everything that was there at that moment. The textbooks' program for Fibonacci's numbers gets as far as `fib(12, F)` here, and then memory is full, for every `fib(1, 1)` leaves such a place behind. With a `!` in the first two rules, `fib(20, F)` is there after 17 seconds.
 
 ### 11. Grammars
 

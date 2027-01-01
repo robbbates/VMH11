@@ -1,4 +1,4 @@
-# What the study measured. A line "@name" starts a job. ^C is Ctrl-C, ^[ is Escape.
+# What somebody types at OS/8, for tools/test_pdp8.py. A line "@name" starts a job. ^C is Ctrl-C, ^[ is Escape.
 @directory
 DIR SYS:/E
 @help

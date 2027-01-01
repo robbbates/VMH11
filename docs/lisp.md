@@ -81,7 +81,7 @@ function 1. A word like `apple` is called a symbol. A list can hold symbols, num
 ### 4. Three things to do with a list
 
 `car` is the first thing of a list. `cdr` (say "could-er") is the list without its first thing.
-`cons` puts a thing on the front. The names are sixty years old, and came from the machine that
+`cons` puts a thing on the front. The names are nearly seventy years old, and came from the machine that
 Lisp was first written for.
 
 ```
@@ -949,7 +949,7 @@ At the prompt after power-on 8,877 cells have not been used, with the 64. Readin
 | The ROM's own names: 46 of them, each with where its code is | 262 |
 | The library: PRELUDE.MIN | 811 |
 | **All of it** | **12,566** |
-| After it, free | 3,818 |
+| After it, free | 3,818, and the 399 at the ends of the ten pages |
 
 `tools/asm.py` calls that 12,167 bytes: it does not count the ends of the ten pages, where there is room for more.
 

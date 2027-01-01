@@ -28,7 +28,7 @@ The sizes are the program's own bytes, and its data's where it needs them.
 |---|---|---|---|---|---|---|
 | 1 | Colossal Cave (`ADVENT.CMD`, disk `ADVENT1`) | Crowther and Woods' Adventure, the 350-point game, compiled from C | Plays: rooms, the lamp, the cave | 26 KB and 56 KB of data | Says nothing | The first adventure, whole, at a good speed |
 | 2 | ADV9 (`ADVGAMES`) | Colossal Cave again, in 6809 code by Jack Doremus | Plays: the building, GET LAMP, ON | 35 KB | Copyright 1981 Jack Doremus | The same game in one file, with no data files |
-| 3 | Star Trek (`SPACEWAR.BAS`, `BASIC_1`) | The 8 × 8 galaxy Star Trek, in BASIC | Plays: its commands answer, the sensors report | 15 KB | Says nothing | The classic, and it runs in TSC's BASIC, which is in the repository |
+| 3 | Star Trek (`SPACEWAR.BAS`, `BASIC_1`) | The 8 × 8 galaxy Star Trek, in BASIC | Plays: its commands answer, the sensors report | 15 KB | Says nothing | The classic, and it runs in TSC's BASIC |
 | 4 | Pirate Adventure (`ALRUN1` and `PIRATES.AL1`, `ADVGAMES`) | Scott Adams' second game, on his interpreter; the same disk has Adventureland and a second interpreter's CRYSTAL | Starts: its title and first screen | 4 KB and 9 KB | Copyright Scott Adams | Adams' games, with their own interpreter |
 | 5 | The BASIC games (`BASIC_1`, `BASIC_3`, `AB004`, `AB014` and others) | 86 were tried, from Ahl's *BASIC Computer Games* and the clubs: Hamurabi, Eliza, Othello, Wumpus, Hexpawn, Reversi, Golf, Civil War, Bowling, Risk (`WORLDWAR`), Backgammon, Qubic, a lunar lander | Most run in TSC's BASIC: Hamurabi, Eliza, Othello and Wumpus 2 were played. DIET, POET, BINGO and Wumpus 1 are another BASIC's (ERROR #4) | 1 to 18 KB each | Says nothing. The book's listings are Creative Computing's copyright 1978 | An evening of the games every 1980 machine had |
 | 6 | CHESS (`AB135`) | A chess program in 6809 code, Harry Fair's | Plays: it takes e2-e4 and answers knight to f6 | 9 KB | Says nothing on `AB135`. `ADVGAMES`' `CHESS.CMD` is RAPIER under another name | Chess in 9 KB |
@@ -52,14 +52,14 @@ SBUG's.
 | 5 | DYNAMITE (`AB089`, on 45 disks) | A disassembler with FLEX's names for its calls | Works: LIST.CMD disassembled | 8 KB | Nothing allows it (the disk names Philip Lucido and Roger Holmstrand) | The same job, smaller |
 | 6 | PL/9 4.29 (`BB055`, on 25 disks) | Graham Trott's language, between C and Pascal, with its libraries | In part: `PL9 GROCERY.PL9,O=GROC.CMD` compiles, and GROC runs. Its own editor takes no keys; its I/O is set by `SETPL9`, not tried | 16 KB | Says nothing. Windrush sold it | A compiled language made for the 6809 |
 | 7 | eFORTH 1.0 (`EFORTH`) | A smaller Forth from Frank Hogg | Works: `2 3 + .` gives 5. Its words are lower case | 17 KB | Copyright 1984 Frank Hogg Laboratory | A second Forth |
-| 8 | Small C 1.1 (`SMALLC_2`) | Ron Cain's Small C, made for FLEX | In part: it compiles PRIME.C to assembly, but its run-time (`RUN9.ASM`) is written for the MACE assembler, which TSC's ASMB rejects | 31 KB | **Free:** "public domain via articles in Dr. Dobb's Journal" | The one compiler that can go in the repository; its run-time would need rewriting for ASMB |
+| 8 | Small C 1.1 (`SMALLC_2`) | Ron Cain's Small C, made for FLEX | In part: it compiles PRIME.C to assembly, but its run-time (`RUN9.ASM`) is written for the MACE assembler, which TSC's ASMB rejects | 31 KB | **Free:** "public domain via articles in Dr. Dobb's Journal" | The one compiler that may be passed on, and it is in the repository. Its run-time would need rewriting for ASMB |
 | 9 | SWEEP (`LIB29`) | Moves, copies, deletes and lists files from one menu | Works | 4 KB | **Free:** "for free distribution to 6809 FLEX users", its author's name kept | A file manager, and free |
 | 10 | PIE (`DISK08`, `DISK09`, `DISK12`; its source on `PIE_SJT033`) | A full-screen editor | In part: it opens, and draws for a TeleVideo (ESC `=` to place the cursor, ESC `*` to clear), not ANSI | 11 KB | Says nothing | A screen editor whose source is there to change for ANSI |
 | 11 | RAMEDIT (`AB071`, `AB164`, `AB181`) | A screen editor for memory, with its source | Works, through SBUG's table, but with the D-datorn's screen codes | 1 KB | Says nothing | Its source is there to give it ANSI's codes |
 | 12 | AUTOTASK 6.0 (`AUTOTSK`) | Menus that type FLEX commands | Works | 4 KB | Copyright James Arbuckle, all rights reserved | Menus for people who don't know FLEX |
 
 Also found, not tried: Lucidata's Pascal (`PASCALC`, `PASCAL9`: it stops at DISK ERROR #21 before reading a
-source, and no manual is on the disk), DynaSoft Pascal 1.3, OmegaSoft Pascal (`BB124`), A/BASIC (works, PR 48), the
+source, and no manual is on the disk), DynaSoft Pascal 1.3, OmegaSoft Pascal (`BB124`), A/BASIC (works), the
 D-BUG debugger (loads), Palm Beach Software's SPELLB and CALC56 (copyright). The word processors need a terminal
 file made by a program whose choices are in a manual that is not there (SCREDITOR III, `ED3.CMD`), or the D-datorn's
 screen (STYLO). Little was found for maths or ham radio beyond the serial programs below: MORSE and SSTV want boards
@@ -70,7 +70,7 @@ of their own.
 None of these was run. Each expects a 6850 (or a 6551) at an address near `$E000`. VMH11's second UART would be on
 an expansion card in its IO space (`docs/wiring.md`), a 16C550 like the first, whose registers are not a 6850's. So
 each program needs one of two things: its source changed for the 16C550, or the ROM showing the 6809 a 6850 at the
-address the program expects, made from the 16C550, as the ROM already shows it a 6809. The second works for the
+address the program expects, made from the 16C550. The second works for the
 programs with no source, but costs a check on every load and store the 6809 makes.
 
 | Program | Where | What it is | Chip and address it expects | Source |

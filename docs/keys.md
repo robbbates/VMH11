@@ -54,4 +54,4 @@ Beside a line stands the key that does the same without the menu. `^Z` is Ctrl-Z
 **[Smalltalk's editor for methods](smalltalk.md#the-editor) has these keys and places too, but not all.** Its File has only `S`, which saves and leaves, and `L`, which leaves the method as it was. Its Edit is as above, and its Search has Top and Bottom. A method is 2,000 characters at the most, so there is no Find.
 
 - **On the simulator page** the browser keeps some keys for itself. Alt with a letter is Ctrl there too, so Alt-V pastes and Alt-T goes to the top.
-- Chess, Reversi and the languages have no menus. Each one's page says what its keys are.
+- Chess, Reversi and the other languages have no menus. Each one's page says what its keys are.

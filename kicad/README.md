@@ -12,8 +12,7 @@ Open `vmh11.kicad_pro` in KiCad 7 or later.
 It has not been built. Before ordering, run KiCad's electrical rules check (Inspect menu of the
 schematic editor): the version these files were made with can't run it from a script.
 
-Every part on it is one the machine uses. There is no socket for a twelfth chip: the ROM's
-data pins go straight to the data bus, and its `/OE` to `/ROM_OE`.
+Every part on it is one the machine uses.
 
 ## Jumpers
 

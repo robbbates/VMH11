@@ -1,6 +1,6 @@
 # Which stories can there be?
 
-The count that was made before any code was written for versions 5 and 8 of the Z-machine.
+A count of the stories there are, for Zork's ROM.
 It decides how much RAM the dynamic memory may have, how deep the stack must go, and how a long story lies on the card.
 
 ## What was counted
@@ -38,9 +38,9 @@ The most dynamic memory, version 5: `zedfunge` 64,388 and `ZEDIT` 61,376 (two to
 `School` 56,408, `rogue` 55,453, `dumont` 51,536. Version 8: `adv550` 62,771, `Isolated` 59,365, `Advent_Crowther`
 56,948, `invisible` 56,813.
 
-What the RAM holds today, for scale: from `$0C00` to `$FDFF`, 61,952 bytes, for the dynamic memory and the slots
-together. Zork I uses 11,776 of it for dynamic memory and has 98 slots. The ROM plays Zork I with 9 slots
-(`test_zork.py small`), at 0.54 seconds a usual turn.
+What the RAM holds, for scale: from `$1200` to `$FDFF`, 60,416 bytes in version 3, for the dynamic memory and the slots
+together. Zork I uses 11,776 of it for dynamic memory and has 95 slots. The ROM plays Zork I with 9 slots
+(`test_zork.py small`), at 0.52 seconds a usual turn.
 
 ## File length
 
@@ -69,7 +69,7 @@ versions 3, 5 and 8 ran. Fifty commands show the usual depth, not the deepest: a
 | 8 | 23 | 49 | 79 | 96 | 56 | 721 |
 
 The deepest are Inform 7 stories: `starlight.z8` 721 words 81 routines deep, `Wrenlaw` 707, `DragonFliesLike` 702.
-Today's stack has 256 words, so about half the version 5 stories and three in four of the version 8 ones need more.
+The stack's two pages in RAM hold 256 words, and about half the version 5 stories and three in four of the version 8 ones need more. So the ROM copies the older words out, up to 1,024 in all.
 
 The most words one routine has on the stack (its locals, what it pushes, and 2 for the call): 84 (`HouseOfDreamOfMoon`,
 `TheGrandQuest`), 81, then 51 and less. So a stack that keeps only its newest 256 words near at hand, and the rest

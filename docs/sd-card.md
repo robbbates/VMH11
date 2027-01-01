@@ -1,6 +1,6 @@
 # Files on an SD card
 
-[B8Script](https://github.com/robbbates/B8Script), BASIC and Lisp can keep programs on an SD card. The card is on J3, the UART's spare pins. Nothing
+The languages keep their programs on an SD card, and most of the other ROMs use it too. The card is on J3, the UART's spare pins. Nothing
 on the board changes: no GAL, no wire and no chip. It is still 11 chips.
 
 The same card holds CP/M's sixteen drives, 256 MB into it: [`cpm.md`](cpm.md#the-drives) has
@@ -47,9 +47,7 @@ Smalltalk's are `Smalltalk read: 'NAME.ST'` and `Smalltalk save: 'NAME'`, which 
   changes, whatever is typed next.
 - **Neither ROM can format a card.** A card is formatted once in its life, from a PC or by
   `FORMAT.BAS`: see [getting files to and from a PC](#getting-files-to-and-from-a-pc). So no
-  command in either ROM can wipe a card, by mistake or otherwise. (Both ROMs did format, by
-  asking `Format? ` and taking `Y`. That came out to make room: 77 bytes of B8Script and 92
-  of BASIC.)
+  command in either ROM can wipe a card, by mistake or otherwise.
 - **A file is plain text,** as Ctrl-W and `LIST` print it. So a file can be read by anything,
   and a change to BASIC's tokens breaks nothing.
 - **Keys typed while the card works are not lost.** They wait in the UART, which tells the
@@ -102,7 +100,7 @@ Things to know:
   write one sector of a named file to memory, which is most of what save and load do
   already, and a place for the name. For B8Script that is a new command letter or an
   event, and it has none to spare. For BASIC it is `OPEN`, `PRINT #`, `INPUT #` and `CLOSE`,
-  which is some hundreds of bytes. There is room for it now. Neither was started.
+  which is some hundreds of bytes, and its ROM has no room for that. Neither was started.
 
 ## Wiring a module to J3
 
@@ -207,7 +205,7 @@ An entry:
 | Bytes | |
 |---|---|
 | 0 to 12 | The name, 1 to 12 characters, and a 0 after it. What follows that 0 is not looked at. **A first byte of 0 means the entry is free** |
-| 13, 14, 15 | The file's length in bytes, low byte first: 0 to 131,072. [The third byte](#a-length-of-three-bytes) was 0, to spare, until Zork's stories came |
+| 13, 14, 15 | The file's length in bytes, low byte first: 0 to 131,072. See [A length of three bytes](#a-length-of-three-bytes) |
 
 **File n is always in the same place,** so nothing is ever in pieces and there is no map of
 free space. Its bytes start at sector 256 n and run on. **After a file's last byte comes a
@@ -257,18 +255,14 @@ python3 tools/card.py list CARD.IMG                           everything on the 
 
 ### A length of three bytes
 
-A file has room for 128K, and its length was two bytes: 65,535 at the most. A story for
-[Zork's ROM](zork.md) is longer than that, and Zork I is 86,838 bytes. (A story of version 5 or
-8 can be longer still, and it goes on in parts of 128K, as [Getting files to and from a PC](#getting-files-to-and-from-a-pc) says.) So byte 15 of an entry, which
-was always 0, is the length's third byte. A file under 64K is stored exactly as it was.
+A file has room for 128K, and two bytes say 65,535 at the most. A story for [Zork's ROM](zork.md) can be longer than that: Zork I is 86,838 bytes.
+(A story of version 5 or 8 can be longer than 128K too, and it goes on in parts, as [Getting files to and from a PC](#getting-files-to-and-from-a-pc) says.) So byte 15 of an entry is the length's third byte.
 
 - **The tools and the simulator page read and write all three bytes.** So does Zork's ROM,
   when it saves a game. It never reads a length: a story says in its own header how long it is.
 - **B8Script's, BASIC's and Lisp's ROMs store a 0 in the third byte when they save,** since no
   file of theirs is as long as 64K. They never look at it. So a file has its own length, even
-  in an entry that was a story's. (For a day they left the byte as it was, and a file saved where
-  a story had been looked 65,536 bytes too long to the tools. One like that is put right by
-  saving it again.)
+  in an entry that was a story's.
 - **They never see a story,** for it is in Zork's folder. If a file that long gets into their own, under a wrong name,
   they list it like any other, and load what is before its first byte 0. `tools/test_zork.py others` plays that through.
 
@@ -335,11 +329,11 @@ each: `NAME.Z8`, then `NAME.Z8B`, `NAME.Z8C` and `NAME.Z8D`. Its name is the fil
 letters at the most, and `.Z` and its version. A `.zblorb` is unpacked to its story, the same
 way, and `del` of a story takes its parts off too. The simulator page does all of this the same
 way. `python3 tools/card.py make CARD.IMG banks/games/zork/stories` makes a
-card with the three Zorks on it.
+card with the eight stories on it.
 
 ## What goes over the wires
 
-The source is [`sd.asm`](../banks/shared/sd.asm), which B8Script, BASIC, Lisp, Zork and the file manager include. This is all of it,
+The source is [`sd.asm`](../banks/shared/sd.asm), which most of the ROMs that use the card take in. This is all of it,
 from the bottom up. ROM bank 9 has the same routines written again, with the eight bits of
 a byte one after another and no loop: [`z80.md`](z80.md#the-card) says why. Zork's ROM, in bank 16,
 reads a story's sectors by a loop of its own that is written
@@ -533,10 +527,6 @@ python3 tools/test_zork.py              # Zork's stories and saved games on the 
   `tools/EMPTY.IMG.xz` written to it, are then saved to and listed by both ROMs.
 - **Keys typed while a program is saved,** at the full speed of the line: none is lost.
 
-Those tests found two faults that are mended. A card pulled out while it was starting kept
-the machine waiting for six minutes. And a module whose data line reads low with no card in
-it was taken for an old card.
-
 **A card pulled out in the middle of a list** is not looked after: what is printed then is junk, and RESET ends it.
 
 ## Untested, and what to check first on the bench
@@ -605,15 +595,3 @@ crunched program as it is in memory was counted: it would be about 60 bytes smal
 more, because the same sectors still have to be read and written and the program's end
 found again. For 60 bytes, a file would be unreadable anywhere else and would die with the
 next change to the tokens. So it is text.
-
-**What could still come out,** each on its own. None of these is done: they change what
-the card does, and are yours to choose.
-
-(The bytes were counted before the machine had registers. They are fewer now.)
-
-| | B8Script | BASIC | What is lost |
-|---|---|---|---|
-| No `.B8S` or `.BAS` by itself | 37 | 32 | You type the whole name, and `GAME` is one file in both languages |
-| No test for a 2 GB card | 33 | 26 | Such a card gives `Card failed` on a good day, and on a bad one, if it holds our layout, a save goes to the wrong sector |
-| `No card` and `Card failed` are one message | 13 | 7 | Which of the two it was |
-| The card is not asked whether it took a sector | 7 | 7 | A card that says no is not noticed |

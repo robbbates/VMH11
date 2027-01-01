@@ -116,7 +116,7 @@ Here another processor's instructions are done one at a time by this machine's. 
 | 17 | CHIP-8 | Up to about 59,000 instructions a second. Most games want 420 to 1,800, and leave nine tenths of the time |
 | 3 | The p-machine | 75,000 to 115,000 p-codes a second: ten times an Apple II |
 
-The PDP-11's row is from an earlier run, for MINI-UNIX is not in the repository. The change since then made the machine a little faster, and not slower.
+The PDP-11's row is from an earlier run, for MINI-UNIX is not in the repository. The machine has become a little faster since, so it can only be on the slow side.
 
 ## The benchmarks in the machine's own code
 
@@ -137,7 +137,7 @@ ROM bank 25, [`bench.asm`](../banks/workshop/benchmarks/bench.asm): 1,621 bytes.
 - **Pi gains the least of the three:** it is all multiplying and dividing, and the interpreter does those in machine code already.
 - **Rugg and Feldman's 3 to 7 are one division over and over.** `K/2` is a call of a routine that goes round sixteen times, as a plain compiler would have it. BASIC's own division has a shorter way for a divisor below 256, so there it is less far behind.
 
-`python3 tools/test_bench.py --clone B8SCRIPT` checks what each prints, and times it. The bank is there for measuring only. If something wants the room, take it out of `tools/build_roms.sh`.
+`python3 tools/test_bench.py --clone B8SCRIPT` checks what each prints, and times it. The ROM bank is there for measuring only. If something wants the room, take it out of `tools/build_roms.sh`.
 
 ## Why it is as fast as it is
 

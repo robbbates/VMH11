@@ -233,7 +233,7 @@ Many Forths leave that out, for the sake of speed. Here it is 7 steps in each wo
 | `MANDEL` | 11.9 s | 12.3 s | 3% |
 | Reading Tetris from the card | 2.32 s | 2.41 s | 4% |
 
-(Both columns are from before [`LMPD`](instruction-set.md#pointing-mar-at-something), and from before `NXD`, which make this ROM some 7% quicker together: `QUEENS` is 2.47 s now, and `9 HANOI` 0.63.)
+(Both columns were counted on a slower build. The times are some 7% shorter now: `QUEENS` takes 2.47 s, and `9 HANOI` 0.63.)
 
 A few words for files give -4 as their result, and no message, as they do with every other mistake.
 
@@ -279,7 +279,7 @@ INCLUDE EDIT.FTH        an editor for blocks, on the whole screen
 | `OLDFORTH.FTH` | What Forth-79 and Forth-83 called otherwise |
 | `FIGFORTH.FTH` | For programs written for fig-FORTH, 1978. If it says `0 VARIABLE X`, this is the one |
 
-To run a program that you have found, try it as it is, and then with `INCLUDE GFORTH.FTH` before it. Of fourteen from [a list in Vienna](https://www.complang.tuwien.ac.at/forth/program-links.html), six were read whole and three of them did their work: a block editor, a pentomino solver, a program that counts primes. What stopped the others is in the same readme as below. Too small a return stack stopped three.
+To run a program that you have found, try it as it is, and then with `INCLUDE GFORTH.FTH` before it. Of fourteen from [a list in Vienna](https://www.complang.tuwien.ac.at/forth/program-links.html), six were read whole and three of them did their work: a block editor, a pentomino solver, a program that counts primes. What stopped the others is in [the programs' readme](../banks/languages/forth/programs/README.md). Too small a return stack stopped three.
 
 The programs, who wrote them and why they may be here are in [their own readme](../banks/languages/forth/programs/README.md).
 
@@ -628,8 +628,6 @@ The ROM can't be read as data here, only run. So the names and the rows of `kern
 
 The registers are only 16 bytes under the data stack, with 16 bytes of scratch between. A word in a loop that took too much would run down into them, and the machine would run wild. [Every word looks first](#every-word-looks-before-it-takes), so none gets there. In the source it is the macro `NEED`, with the number of cells that the word takes.
 
-(At first only the calls and the turns of a loop looked, and the words that store. That was enough to keep the machine safe, but `5 +` went unnoticed. Now that every word looks, those have nothing left to find, and are gone.)
-
 A mistake is a `THROW`, and its number counts as one on the stack. That matters: `THROW` is made of words that look too, and if the stack were empty then, it would be a mistake in the mistake, and so on for ever.
 
 One time in 16 a call or a jump back looks at the return stack, and whether Ctrl-C was typed.
@@ -644,7 +642,7 @@ One time in 16 a call or a jump back looks at the return stack, and whether Ctrl
 | `$0800` | the 8 open files, 32 bytes each |
 | `$0900` to `$0CFF` | the line that was typed, the line of a file, two texts of `S"` |
 | `$0D00`, `$0E00` | where the ROM's own rows are |
-| `$1000` | the dictionary. The ROM's words end at `$33A8`, and yours go on up to `$F1EF` |
+| `$1000` | the dictionary. The ROM's words end at `$33CF`, and yours go on up to `$F1EF` |
 | `$F1FC` | two blocks |
 | `$FA00` | a sector of the card |
 | `$FE00` | the 16 registers, scratch, the data stack at `$20` to `$7F`, and the rest of the machine's cells. The serial port is at `$F8` |
@@ -738,7 +736,7 @@ Left alone, for each brings less than 2%:
 ## What is not here
 
 - **`CODE` words, and an assembler.** Machine code runs only from the ROM: programs and data are apart in this machine, and a word made in RAM can only be data. `CODE` says so. Programs that have such words need them written again in Forth.
-- **Numbers with decimals.** There was not enough room left at the end: 476 bytes then, and 578 now. `*/` does what most programs need.
+- **Numbers with decimals.** The ROM has no room for them. `*/` does what most programs need.
 - **`ASSEMBLER` and `EDITOR`,** the standard's old names for lists of words. The editor for blocks is `EDIT.FTH`.
 - **`TIME&DATE`.** The machine has no clock. `GFORTH.FTH` has one that gives the first of January 2027, so that programs that ask go on.
 - **Memory from `ALLOCATE`, local variables, and the "extended characters"** of Forth 2012.

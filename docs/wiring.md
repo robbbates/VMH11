@@ -56,9 +56,8 @@ the outputs of A, which only drive the bus while `/A_OE` is low. The `.pld` file
 
 SEQ has one line to PCH that has nothing to do with steps: P5, the sixth bit of a jump's page.
 
-These wires only run between two GALs: C1-C3 and C5-C7 do not leave their chip at all, C4,
-CY and ZL join the two ALU chips, CARRY and H5X join the two MAR chips, and PCC and
-P4 join the two PC chips. P0 to P3 do not leave PCH.
+Some signals never get far. C4, CY and ZL only join the two ALU chips, CARRY and H5X the two MAR chips, and PCC and
+P4 the two PC chips. C1-C3, C5-C7 and P0 to P3 do not leave their chip at all.
 
 ## ROM: SST39SF040-55, in a PLCC-32
 
@@ -234,7 +233,7 @@ seven GALs. A chip here can count it: that is a timer, which VMH11 has none of.
 
 **/IRQ is for asking to be heard.** It is high, by 10k in RN1, and a chip pulls it low with an open-drain output, so several can share it. It ends at SEQ's pin 13.
 **While it is low, an `LMPD` with `JNZ` or `JNC` does not go,** and the program runs on behind it. So a ROM has to be written for it: today's would think that
-PC had crossed a page. A chip that changes it with CLKD changes it just after the clock rises, so it stands still by the time that SEQ looks.
+the pointer into the program had come to a new page. A chip that changes it with CLKD changes it just after the clock rises, so it stands still by the time that SEQ looks.
 
 A second UART fits: CS0 to IO, CS1 to A4, /CS2 to A3, and its clock from CLKD, for 7.3728 MHz makes every usual baud rate. A chip here must let go of the bus when `/RD` goes high,
 and take a byte from it when `/WR` does.

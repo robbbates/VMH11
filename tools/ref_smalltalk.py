@@ -5,7 +5,7 @@ image for the card (tools/build_smalltalk.py).
     python3 tools/ref_smalltalk.py                 the sizes of the library
     python3 tools/ref_smalltalk.py "3 + 4" ...     type lines at it, one after the other
 
-It came from experiments/smalltalk/st.py, the study's trial. It keeps all of RAM in one array of 65,536 bytes, each thing at the
+It keeps all of RAM in one array of 65,536 bytes, each thing at the
 address where the ROM puts it, so the two can be compared to the byte. It is written another way than the ROM on purpose: it makes trees out
 of the text first and codes out of the trees, where the ROM makes codes while it reads. So a mistake in one is not in the other.
 

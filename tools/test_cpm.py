@@ -200,7 +200,7 @@ def returns(stats):
     return [i for i, x in enumerate(stats['events']) if x['key'] == 13]
 
 
-# ---------------------------------------------------------------- what the study tested
+# ---------------------------------------------------------------- CP/M's own commands and programs
 def ccp():
     """The CCP's own commands."""
     keys = (b'DIR\rTYPE HELLO.ASM\rREN NEW.ASM=HELLO.ASM\rDIR *.ASM\rERA NEW.ASM\rDIR *.ASM\r'
@@ -307,7 +307,7 @@ def own():
     say('own', f'the card has BASIC\'s {len(before.files())} files in our own folders, and they are as they were after CP/M copied to B: and erased on D:')
 
 
-# ---------------------------------------------------------------- what the study left
+# ---------------------------------------------------------------- the editor, and what else a person does
 def ed():
     """CP/M's editor: a new file, and then a change to it."""
     keys = (b'ED TEST.TXT\ri\rline one\rline two\rline three\r\x1ae\rTYPE TEST.TXT\r'

@@ -29,6 +29,7 @@ The tools are plain Python 3, with nothing to install. Run them from the reposit
 
 | Command | Shows |
 |---|---|
+| `python3 tools/test_asm.py` | The assembler writes the bytes that `gal/steps.txt` gives |
 | `python3 tools/test_gals.py` | The eight GALs, from their fuses, on random programs, against a plain model (20 seconds) |
 | `python3 tools/test_panel.py` | [The panel](panel.md): its GAL and the ROM code for keys and digits, against a strict TM1638 (30 seconds) |
 | `python3 tools/compare.py` | The fast model does what the fuses do, step by step (C) |
@@ -53,10 +54,14 @@ Nearly every ROM is held against a second version of the same thing, written apa
 | Forth | `python3 tools/test_forth.py` (C, 1 minute). `suite`, `ours`, `leaks`, `programs`, `paste` or `times` for a part. After a change in `kernel.fs`: `python3 tools/forth_rows.py` first | `tools/forth_words.py 'DUP DROP'`, and `INCLUDE SIEVE.FTH` |
 | Smalltalk | `python3 tools/test_smalltalk.py` (C, a minute), against `tools/ref_smalltalk.py`: what is printed, and all of memory. `lines`, `methods`, `little`, `editor`, `long`, `image`, `card` or `windows` for a part. `python3 tools/test_smalltalk_programs.py` (20 seconds): the programs, and the manual's examples | `python3 tools/harness_smalltalk.py '20 factorial'` says how many steps it took |
 | UCSD Pascal | `python3 tools/test_pascal.py` (C) | `tools/test_pascal.py speed` |
+| COSMAC ELF | `python3 tools/test_elf.py` (C, 1 minute): the 1802 against a second one, `tools/elf_ref.h`, at every instruction; the Studio II's games; and Elf/OS. `fuzz`, `elf`, `games` or `elfos` for a part | |
 | CP/M | `python3 tools/test_z80.py` (C, B, F, 2 minutes). `zexdoc` is ten minutes on four processors | `tools/test_z80.py speed` |
 | FLEX, 6809 | `python3 tools/test_6809.py` (C, B, F, 20 seconds) | `tools/test_6809.py speed` |
 | Apple 1 | `python3 tools/test_apple1.py` (C, B, F) | `tools/test_apple1.py speed` |
 | KIM-1 | `python3 tools/test_kim1.py` (C), and `tools/test_kim1_games.py` | `tools/test_kim1.py speed` |
+| PDP-8 | `python3 tools/test_pdp8.py` (C, under a minute), against a second PDP-8 at every instruction. Its longest part wants a disk that is not here: the head of the file says which | `tools/test_pdp8.py speed` |
+| PDP-11 | `python3 tools/test_pdp11.py` (C, 1 minute), the same way. Most of it wants [MINI-UNIX's tapes](../banks/computers/pdp11/README.md), which you fetch | `tools/test_pdp11.py speed` |
+| ZX81 | `python3 tools/test_zx81.py` (C, 1 minute), against a second ZX81. `keys`, `person`, `basic`, `time`, `card` or `play` for a part | |
 | Zork | `python3 tools/test_zork.py` (C, F) | `tools/test_zork.py speed` |
 | CHIP-8 | `python3 tools/test_chip8.py` (C, 3 minutes). `suite FOLDER` is Timendus' test suite, which you fetch | `tools/test_chip8.py times` |
 | Chess | `python3 tools/test_chess.py` (C, 1 minute. It needs `pip install chess`) | |
@@ -65,11 +70,15 @@ Nearly every ROM is held against a second version of the same thing, written apa
 | Text editor | `python3 tools/test_editor.py` (C, 6 minutes). `keys --keys 1000000 --seed 2` types more | `tools/test_editor.py times` |
 | Spreadsheet | `python3 tools/build_sheet.py` after `asm.py`: it makes `SHEET.SYS`, the half that comes from the card. `python3 tools/test_sheet.py` (C, 1 minute). `keys --keys 20000 --seed 2` types more | `tools/test_sheet.py times` |
 | Calculator | `python3 tools/test_calc.py` (C, 1 minute), against `tools/ref_calc.py`: every function, the screens, random keys, and the manual's examples. `numbers`, `functions`, `pro`, `examples`, `reset`, `ahead`, `times` or `keys` for a part. `--long` tries thousands of each: half an hour for a part | `tools/test_calc.py times` |
+| Terminal | `python3 tools/test_term.py` (C, and `sx` and `sb` from lrzsz), against a VT100 of its own, with a modem that is played. The head of the file names its parts | |
 | Benchmarks | `python3 tools/test_bench.py --clone ../B8Script` (C, B) | The same |
 | The page at the start, in all of them | `python3 tools/test_start.py` (C, 20 seconds). In the browser: `test_page.js --howto` | |
 | The card, in all of them | `python3 tools/test_card.py` (C, B, 5 minutes) | |
+| The list of the card's files, in all of them | `python3 tools/test_lists.py` (C) | |
+| A clean screen at the start, in all of them | `node tools/test_clean.js` (N, 20 seconds) | |
+| CP/M's `XM` | `python3 tools/test_xm.py` (C, 2 minutes). Needs `sx` | |
 
-`python3 tools/same.py --old main` runs random programs on these ROMs and on those of another commit, and compares what they print.
+`python3 tools/same.py --old main` runs random programs on the ROMs of B8Script, BASIC and Lisp and on those of another commit, and compares what they print.
 
 ## Is the page right?
 
@@ -84,7 +93,7 @@ Nearly every ROM is held against a second version of the same thing, written apa
 
 | Command | Does |
 |---|---|
-| `python3 tools/card.py make CARD.IMG FOLDER` | A card's image from a folder of files. `banks/games/zork/stories` as the folder gives the three Zorks |
+| `python3 tools/card.py make CARD.IMG FOLDER` | A card's image from a folder of files. `banks/games/zork/stories` as the folder gives the three Zorks and five other stories |
 | `python3 tools/build_cpm.py --clone ../B8Script CARD.IMG` | CP/M 2.2, with a ready drive A: |
 | `python3 tools/build_apple1.py card CARD.IMG` | Microsoft BASIC, B8Script and Microchess for the Apple 1 |
 | `python3 tools/build_kim1.py card CARD.IMG` | Eight games and Microsoft BASIC for the KIM-1 |

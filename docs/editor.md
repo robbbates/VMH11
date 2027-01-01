@@ -211,7 +211,7 @@ Whatever changes the text writes into a log what it did. There are only three ki
 
 Neither of them changes the log: only the place in it moves. A new change is written at that place, and what lay ahead is gone. The log's 4K go round, so when it is full the oldest step makes room.
 
-While you type, a record stays open: a letter is put behind the others and counted, and that is all. The rest is written when something else comes. The first way of doing it worked out the whole record for each letter. It took 860 steps, and a letter that is pasted comes every 640: letters were lost. Now it is some 450.
+While you type, a record stays open: a letter is put behind the others and counted, and that is all. The rest is written when something else comes. It has to be quick: a letter that is pasted comes every 640 steps, and this takes some 450.
 
 ### Replacing
 
@@ -235,24 +235,24 @@ A menu lies over the rows of the text, as one more thing to be laid out: the row
 
 | | Bytes |
 |---|---|
-| All the texts, power-on, and what comes back after a RESET | 1,260 |
-| What each key does | 391 |
-| The menus: `menu.asm`, and their words | 943 |
-| Marking, and the plain keys | 830 |
-| Changing the text, and moving the gap | 679 |
-| Laying out a row, and rows up and down | 867 |
-| Undo and redo | 1,281 |
-| Cut, copy and paste | 476 |
-| Find | 340 |
-| Replace | 560 |
-| Code | 560 |
+| All the texts, power-on, and what comes back after a RESET | 1,274 |
+| What each key does | 392 |
+| The menus: `menu.asm`, and their words | 918 |
+| Marking, and the plain keys | 832 |
+| Changing the text, and moving the gap | 674 |
+| Laying out a row, and rows up and down | 878 |
+| Undo and redo | 1,262 |
+| Cut, copy and paste | 477 |
+| Find | 338 |
+| Replace | 562 |
+| Code | 559 |
 | The other bracket, go to a line | 348 |
 | Record and play | 248 |
-| Drawing, and what is dark in it | 1,754 |
-| The bottom line, and what is typed there | 731 |
-| Keys coming in | 429 |
-| The list, opening, saving, and what can go wrong | 2,111 |
-| The card: `sd.asm` | 560 |
+| Drawing, and what is dark in it | 1,765 |
+| The bottom line, and what is typed there | 730 |
+| Keys coming in | 426 |
+| The list, opening, saving, and what can go wrong | 2,100 |
+| The card: `sd.asm` | 563 |
 
 **RAM:** 50,686 bytes for the text and its gap, which never closes below 510. 4K for what was cut and 4K for the log of changes. A page for the recorded keys. The rest is the screen's copy, the ring of keys, a sector and small things.
 
@@ -292,6 +292,7 @@ Pasting keeps up with the line: 48,475 characters took 4.3 seconds, and the line
 | `files` | 13 sizes, lists of up to 255 files, no card, a full card, a file that is too big. A file put in, and a block saved |
 | `pull` | The card pulled out at 472 moments of saves and opens |
 | `reset` | RESET at 1,000 moments, 300 kinds of junk, 150 texts with one byte wrong, and other ROMs run in between |
+| `folders` | The twelve folders: Tab shows the next one, a file is saved in its own, and a name that is typed can say another |
 | `others` | What is saved here loads in B8Script, BASIC and Lisp, and what they save opens here |
 | `times` | The table above |
 

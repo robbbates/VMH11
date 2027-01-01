@@ -1,6 +1,6 @@
 # Programs for the ZX81
 
-Sixteen programs by other people, for a ZX81 with 16K, and three small ones of our own. Each author lets anyone pass theirs on. They are unchanged; only the names are shorter.
+Sixteen programs by other people, for a ZX81 with 16K, and three small ones of our own. Each author lets anyone pass theirs on. They are unchanged, but for a space that one line of ZXMon had lost. The names are shorter, and three were assembled here.
 
 All of them draw with the ZX81's own characters, so they can be shown on a terminal. **Each was started and played for some seconds** on a small ZX81 of our own on a PC, and on a model of VMH11. None has been on the board.
 

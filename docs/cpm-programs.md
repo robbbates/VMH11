@@ -28,7 +28,6 @@ As of 31 December 2026. **The best of it is on the ready card:** [the list, with
 
 **Also tried:** a [lunar lander](https://github.com/georgekauffman/My-CPM-Lunar-Lander) for the 8080 plays, but says nothing of a licence. MINCE, a small Emacs, wants to be set up first, and its owners' yes is not clear.
 
-**Found on the way:** the card tool and the page took a `.LIB`, `.DOC` or `.BAS` for text by its name alone, and spoiled those that are not: C libraries, WordStar documents, Microsoft's BASIC programs. Now they look at what is in the file. Files that were put on before that have to be put on again.
 
 ## The CP/M Users Group and SIG/M
 

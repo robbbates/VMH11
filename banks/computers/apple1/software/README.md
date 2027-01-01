@@ -38,7 +38,7 @@ No byte and no line came from any other version. `mist64/msbasic`, the well-know
 
 ## The seven programs by other people
 
-They came on 30 December 2026, and [`games/`](games) has their sources. `python3 tools/build_apple1.py games` makes the files, with [cc65](https://cc65.github.io/) and the assembler `xa`.
+[`games/`](games) has their sources. `python3 tools/build_apple1.py games` makes the files, with [cc65](https://cc65.github.io/) and the assembler `xa`.
 
 - **The adventures and Yum:** from [jefftranter/6502](https://github.com/jefftranter/6502) `06f4b53`, folder `c`, there named `adventure1` to `adventure4` and `yum`. The adventures are not changed. Yum got two lines, marked `VMH11`. [`games/c/apple1.s`](games/c/apple1.s) is ours: what a C program needs from an Apple 1, a keyboard with Backspace and a screen. Parts of cc65's library are in the files, and its terms allow that.
 - **Worple:** from [JeffJetton/apple1-worple](https://github.com/JeffJetton/apple1-worple) `9498d41`. Its own `worple.bin`, not changed.

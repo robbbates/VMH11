@@ -4,14 +4,14 @@
     python3 tools/test_pdp8.py                      every test: under a minute
     python3 tools/test_pdp8.py NAME ...             some of them: their names are at the end of this file. They run side by side
     python3 tools/test_pdp8.py fuzz N               the random programs, N thousand of them on each of four seeds
-    python3 tools/test_pdp8.py speed                how long each job of the study's session takes
+    python3 tools/test_pdp8.py speed                how long each job of the session takes
     python3 tools/test_pdp8.py one FIELD WORD ...   one instruction (octal), step by step, with the ROM's own lines
     python3 tools/test_pdp8.py simh FOLDER          the second PDP-8 held to SIMH's. FOLDER is SIMH's source, as the PiDP-8/I project has it
                                                     in src/SIMH
 
 It needs a C compiler. tools/pdp8_bench.c runs the ROM, and tools/pdp8_ref.h is the second PDP-8.
 
-THE STUDY'S SESSION (banks/computers/pdp8/test-session.txt) wants a disk with Adventure, chess, FOCAL and a C compiler, which are not DEC's, and are
+THE SESSION (banks/computers/pdp8/test-session.txt) wants a disk with Adventure, chess, FOCAL and a C compiler, which are not DEC's, and are
 not in this repository. It is the PiDP-8/I project's ock.rk05: banks/computers/pdp8/software/README.md says how to build it. The tests look for it in
 banks/computers/pdp8/ext/, which git does not see, or in the folder $OS8. Without it they are left out, and the last line says which.
 """
@@ -214,14 +214,14 @@ def more():
 
 
 def halves():
-    """The study's session as two, each from a fresh disk, so that they can run side by side: Adventure's first start is a third of it all."""
+    """The session as two, each from a fresh disk, so that they can run side by side: Adventure's first start is a third of it all."""
     text = open(SESSION).read()
     at = text.index('@adventure-first')
     return text[:at] + '@end\n', text[at:]
 
 
 def session():
-    """The study's session, Adventure and all. The screens are the second PDP-8's."""
+    """The session, Adventure and all. The screens are the second PDP-8's."""
     disk = project()
     (one_, two) = halves()
     done = at_once(lambda way: way[0](*way[1:]), [(run, 'session1', one_, disk), (run, 'session2', two, disk),

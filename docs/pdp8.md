@@ -6,7 +6,7 @@ card. It starts **OS/8**, DEC's system of the 1970s, with BASIC, FORTRAN IV, an 
 The PDP-8 came in 1965 and was the first small computer that sold by the ten thousand. It has eight instructions and one register. CP/M and MS-DOS look the way they do because
 people had used DEC's systems: `DIR`, a name with an ending, and a device with a colon come from there.
 
-The source is [`pdp8.asm`](../banks/computers/pdp8/pdp8.asm), 7,311 bytes. **None of this has been near the board or a real card.** It runs in `tools/model.c` and on
+The source is [`pdp8.asm`](../banks/computers/pdp8/pdp8.asm), 7,318 bytes. **None of this has been near the board or a real card.** It runs in `tools/model.c` and on
 [the simulator page](../simulator/index.html).
 
 - [Start it](#start-it), [the dot](#the-dot), [BASIC](#basic) and [its games](#games-of-1973), [FORTRAN](#fortran), [the PDP-8's own language](#the-pdp-8s-own-language), [the editor](#the-editor), [E8, a screen editor](#e8-an-editor-that-shows-what-you-do), [TECO](#teco)

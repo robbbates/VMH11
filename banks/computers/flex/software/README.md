@@ -80,9 +80,9 @@ A file is as long as its sectors on the disk it came from: 252 bytes each, the l
 | `XBASIC.CMD` | 19,656 | `0dcfcfa5753db96eded79ccbc361892e` |
 
 **Two files are ours.** `STARTUP.TXT` is the command line that FLEX runs when it has started, after the date:
-`TTYSET WD=80,NL=0,BE=08`, the terminal as an 80-column ANSI one. `WD=80` has FLEX start a new line after 80
+`TTYSET WD=80,NL=0,BE=08,DP=22`, the terminal as an 80-column ANSI one. `WD=80` has FLEX start a new line after 80
 characters, `NL=0` sends no zeros after a line's end (a teletype needed them, to give its carriage time), and `BE=08`
-rubs a character out on the screen when it is backspaced over (FLEX sends a space and another backspace). LIST it,
+rubs a character out on the screen when it is backspaced over (FLEX sends a space and another backspace). `DP=22` has FLEX wait after 22 lines. LIST it,
 change it with EDIT, or delete it: FLEX then starts as TSC left it. `B8S.ASM` puts [B8Script](https://github.com/robbbates/B8Script)'s own 6809 interpreter
 under FLEX; `tools/build_flex.py` makes `B8S.CMD` and `B8SF.CMD` of it and of a clone of B8Script.
 

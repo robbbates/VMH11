@@ -82,9 +82,13 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 - `MSLOOP` is how many looks at the keyboard make a millisecond. `test_forth.py times` says if it is off, and it is after a change that moves `MS2` across the end of a page.
 - A `SAVE`d file belongs to one build of the ROM. The bytes of the basic words are where their code stands.
 
+## The guide for a new board
+
+- `docs/power-up.md` says with which four bytes each of the last four ROM banks of `power-up.bin` begins, and how `flash.bin` is told from it. If the test ROM's first instructions change, or a free run, look at that table again.
+
 ## CP/M
 
-- The BIOS on the card asks the ROM by codes that an 8080 has no name for, and the ROM changes them in RAM to its own: [why](z80.md#the-bioss-calls).
+- The BIOS on the card asks the ROM by codes of one byte, which a Z80 would take for instructions. The ROM changes them in RAM to its own: [why](z80.md#the-bioss-calls).
 - `DELAY` in Turbo Pascal counts by 2 MHz.
 
 ## The Apple 1

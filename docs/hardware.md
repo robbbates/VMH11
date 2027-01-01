@@ -88,7 +88,7 @@ beside each product. Then `tools/gal.py` says if it fits, and `tools/test_gals.p
 
 **The numbers also keep `/RD` quiet.** The six bits of a number do not change at quite the same moment. For some nanoseconds CTL sees a mixture of the old number and the new one, and answers to that.
 Every other line is only looked at when the clock rises, or while the clock is low, so it does not matter to them. But the UART hands over a character whenever `/RD` goes low and high again. With MAR still on it, a flicker could make it hand
-over the next one to nobody. So no mixture between two steps turns `/RD` on. The first numbers had 38 changes of step in which one did. `tools/steps.py` checks it each time.
+over the next one to nobody. So no mixture between two steps turns `/RD` on. `tools/steps.py` checks it each time.
 
 ## The control lines
 
@@ -131,7 +131,7 @@ takes the number from the instruction **while SEQ takes the instruction**:
 
 From there on it is an instruction on the RAM byte at MAR. `LDA r` goes on as `LDA M+` does, by the same step. Neither CTL nor any step knows about registers.
 
-So it is cheap to give a register's code to one instruction for registers 0 to 7 and to another for 8 to 15: only SEQ is told. Three rows of eight are split that way, and that makes eleven
+So it is cheap to give a register's code to one instruction for registers 0 to 7 and to another for 8 to 15: only SEQ is told. Of the eight rows from `$80` to `$FF` three are split that way, and that makes eleven
 instructions of them.
 
 ## Jumps
@@ -181,7 +181,7 @@ If the byte in step 3 is 0, the low half went from `$FF` to 0. The pointer is at
 
 `NXD` has `LMPD`'s steps in place of 4 to 6. Over the end of a page it takes the same way as `NXA`: the byte is in A then, and the program goes on behind the `NXD`. There stands what finishes the job, `LDA i` and `LMPD`.
 
-It needed three things of the machine, and no chip: `MARH_LD` goes to MARL too, on a pin that was free, SEQ looks at the bus in two more steps, and MARL knows two more rows of codes that name a register.
+It takes three things of the machine, and no chip: `MARH_LD` goes to MARL too, SEQ looks at the bus in those two steps, and MARL knows two rows of codes that name a register.
 
 ## Counting
 

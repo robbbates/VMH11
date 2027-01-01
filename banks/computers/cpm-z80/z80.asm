@@ -71,7 +71,7 @@ MSR     = $FE           ; bit 7: the card's data line. Every one of these four p
 ; ============================================================
 ;  The BIOS's calls. In bios.asm each is one byte, a code that an 8080 has no
 ;  instruction for. A Z80 has instructions for them all: $10 is DJNZ. So here the calls are $ED $80 to $ED $89,
-;  which even a Z80 has nothing for. The card stays as it is, for the 8080 that ran it first: when CP/M has come from the card,
+;  which even a Z80 has nothing for. The card keeps the one byte, which an 8080 could use too: when CP/M has come from the card,
 ;  this ROM changes the one-byte calls in RAM to its own. See LOADSYS. They are two bytes, so most of them
 ;  cover the RET after the old one, and end with a RET of their own.
 ; ============================================================

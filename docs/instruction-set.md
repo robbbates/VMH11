@@ -144,7 +144,7 @@ A stack is a cell that holds the address of the next free byte, and it lies in p
 | Pop A | `POP SP` | 1 | 4 |
 | Drop a byte, and look at it later | `DEC SP` | 2 | 4 |
 
-That is with SP in an index register. In any other cell each instruction takes a byte and a step more.
+That is with SP in an index register. In any other cell, each instruction of the push and the pop takes a byte and a step more. `DEC` is the same for every cell.
 
 - **A two-byte entry goes in high half first.** Then its low half comes off first, and a sum starts with that: `POP SP`, `ADDS TL`, `POP SP`, `ADCS TH` adds the top of a stack to T. `POP` leaves the carry alone.
 - **`POP` is one instruction, and a push is not.** Pushing has to add 1 to the pointer, and only the ALU can add, through A. But A is where the byte is. So the byte is stored first

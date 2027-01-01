@@ -129,7 +129,7 @@ runs the program. The next `R` only runs it, and so does `X` once it is filed. A
 | Enter | `Map name?` None |
 | `#9:NAME.CODE`, Enter | `Output file?` **With** its end, or `X` does not find it |
 
-**A program that makes several files at once** has to say how big they may become. `REWRITE(A, '#9:A.TEXT')` takes all the room that the volume has in one piece until the file is closed, and a second `REWRITE` then ends with `no room on vol`. In blocks of 512 bytes:
+**A program that makes several files at once** has to say how big they may become. `REWRITE(A, '#9:A.TEXT')` takes all the room that the volume has in one piece until the file is closed, and a second `REWRITE` then ends with `no room on vol`. Say how big in blocks of 512 bytes:
 `REWRITE(A, '#9:A.TEXT[20]')`. Or `[*]` for half the room.
 
 ## When something is wrong
@@ -155,9 +155,6 @@ The segment, the procedure and the place in it, counted in bytes. The numbers ar
 | `No room on vol`, `No directory on vol`, `Bad unit number`, `No file` | The filer means it |
 | `Card?` | No card at the start. Put one in, and press a key |
 | `No SYSTEM.PASCAL` | A card without the system on unit 4 |
-
-**A card made before 29 December 2026 has the volume `SYSTEM:` as it was supplied,** and that one compiles a program with two or more file variables wrongly, or never ends, and does not link. `python3 tools/card.py add CARD.IMG 4: banks/languages/pascal/psystem/mended.vol` puts the mended one in its place.
-That is the whole volume: file your workfile on unit 9 first.
 
 ## Putting it on a card
 
@@ -381,7 +378,7 @@ The parts of `BENCH`. 1 to 7 are Rugg and Feldman's benchmarks for BASIC, in Pas
 
 ### Where the steps go
 
-The compiler at work on itself, without `$S+`: 9.74 million p-codes, 1,042 million steps, 107 for each. This table and the next are from before the instructions `LMPA`, `LMPD`, `NXA` and `NXD`. With them the same work takes 8% less, 98 for each p-code, and the shares are much the same.
+The compiler at work on itself, without `$S+`: 9.74 million p-codes, 1,042 million steps, 107 for each. This table and the next were counted on a slower build. The same work takes 8% less now, 98 steps for each p-code, and the shares are much the same.
 
 | | How often | | Steps for one | Of all steps |
 |---|---|---|---|---|
@@ -398,7 +395,7 @@ The compiler at work on itself, without `$S+`: 9.74 million p-codes, 1,042 milli
 | An address: of a variable, a field, an element | 351,500 | 3.6% | 94 | 3.2% |
 | Store through an address: bytes, fields, records | 56,314 | 0.6% | 140 | 0.8% |
 
-The first form that worked took 1,824 million steps for the text with `$S+`. This one takes 1,518 million. What helped: calls that follow the static links in place of looking through the callers, and move
+What keeps it quick: calls that follow the static links in place of looking through the callers, and move
 parameters straight to their place; sets of one word, which `IN` mostly has; a short way for each p-code whose number is below 128.
 
 ### What the instruction set lacked
@@ -419,22 +416,22 @@ Asked of the same run, where 393 million instructions took 2.65 steps each:
 - **The one real gap is the store.** To *fetch* from an address in two registers is `LDA XL+`, `LMP`. To store there, A has to hold the byte, and then nothing is left to carry the address: MAR's low half can come from a register, but its high half only from A, from the ROM, or from the RAM byte that MAR points at.
   So the high half is first written into a page of RAM, at the place that the low half names, and fetched from there: `LML XL,#>SCR`, `LMH M+`, 5 steps for each byte, and 9 before the first. A word costs 30 steps. An instruction that points MAR by a pair of registers and leaves A alone would make that some 18, and save **about 3 or 4 steps in a hundred** here.
 - **An `INC` that stores first,** `STA (EP)` with the pointer moved, as `POP` moves it, would save 2 of 6 steps for each byte pushed: 24 million, 2.3 in a hundred.
-- **Nothing else stands out.** The rest is what 16 bits cost on a bus of 8: every word is two of everything. `DISP`, on the other hand, is worth more here than in any other ROM. Zork's Z-machine, with its packed operands, does 28,000 instructions a second, and this one does 70,000.
+- **Nothing else stands out.** The rest is what 16 bits cost on a bus of 8: every word is two of everything. `DISP`, on the other hand, is worth more here than in any other ROM. Zork's Z-machine, with its packed operands, does 28,000 instructions a second, and this one does 75,000.
 
 ## Sizes
 
-14,813 bytes of the ROM's 16,384. 1,571 were free, in small pieces. (The table is from before `NXA` and `NXD`, which made the p-codes shorter. It is **14,569 bytes now, and 1,815 are free.**)
+14,569 bytes of the ROM's 16,384. 1,815 are free, in small pieces.
 
 | | Bytes |
 |---|---|
-| The p-codes: loads, stores, sums, compares, jumps, strings, packed fields | 5,602 |
-| Sets, of any size | 1,741 |
-| Calls, returns, segments, long jumps, errors | 1,419 |
-| The standard procedures | 1,458 |
-| Real numbers | 1,104 |
-| Units, the terminal, the keys | 1,139 |
+| The p-codes: loads, stores, sums, compares, jumps, strings, packed fields | 5,007 |
+| Sets, of any size | 1,708 |
+| Calls, returns, segments, long jumps, errors | 1,391 |
+| The standard procedures | 1,407 |
+| Real numbers | 1,094 |
+| Units, the terminal, the keys | 1,117 |
 | The card | 792 |
-| Starting; the reserved words; the texts; `SIN`, `LN` and their like, 785 bytes of p-code | 2,044 |
+| Starting; the reserved words; the texts; `SIN`, `LN` and their like, 785 bytes of p-code | 2,053 |
 
 ## What was left out
 

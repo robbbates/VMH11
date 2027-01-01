@@ -73,12 +73,12 @@ socket. When a line is right on the leg that drives it and wrong on the leg that
 
    | At | Is | Begins with |
    |---|---|---|
-   | `$70000` | ROM bank 28, the test ROM | `08 83 5B FB` |
-   | `$74000` | 29, the third free run | `62 C8 00 06` |
+   | `$70000` | ROM bank 28, the test ROM | `08 83 50 FB` |
+   | `$74000` | 29, the third free run | `1D C8 00 06` |
    | `$78000` | 30, the second | `08 AA 08 55` |
    | `$7C000` | 31, the first | `5A 5A 5A 5A` |
 
-   With `08 83 5B FB` at `$7C000`, and not at `$70000`, you have `flash.bin`, which is for later.
+   With `08 83 50 FB` at `$7C000`, and not `5A 5A 5A 5A`, you have `flash.bin`, which is for later.
 6. **The RAM and the UART can't be programmed, so they can't be checked this way.** Some programmers have a test for a
    128K x 8 static RAM (it may be listed as 628128). It finds a dead one. It says nothing about its speed.
 
@@ -619,7 +619,7 @@ Every step above has its own list. This is the short way in.
 | Step 1 is right and the terminal is blank | Is `SOUT`, J2 pin 5, a wave of 57.6 kHz? If it is: J2, the cable, the port | [Step 2](#2-the-first-letter) |
 | Blank, and `SOUT` stands still | Where do `PC8` to `PC13` stand? | Step 2's two tables |
 | Blank, and they say 010010 | The UART never answers. **A jumper on JP3 does that** | Step 2 |
-| Another ROM's text, or a mess, in place of the `U`s | **The toggles:** U9 pins 29 and 3 high, 2, 30 and 1 low | Step 0 |
+| Another ROM's text, or a mess, in place of the `U`s | **The toggles:** U9 pins 29 and 3 low, and 2, 30 and 1 high | Step 0 |
 | Letters, but a mess from the first one | The speed: 115,200 at the terminal, and 7.3728 MHz on R6 | |
 | `U`s, and then a mess, round and round | A data line, or `F0`, `F1`, `F2`, `S0` or `C4`, at U5, U6 or U11 | Step 2's last table |
 | One letter for ever | It is the name of the fault | Step 2's letters |

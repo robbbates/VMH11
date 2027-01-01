@@ -5,7 +5,7 @@
 
    and between TRIES and FILE, if wanted:
      norule      without the rule for a reset, below. The numbers in the machine were found so
-     codes       instructions may change places too. What stays: $00-$0F and $5A, which the free runs (ROM banks 30 and 31) are made of, and $70-$7F, for
+     codes       instructions may change places too. What stays: $00-$0F and $5A, which the free runs (ROM banks 29 to 31 of power-up.bin) are made of, and $70-$7F, for
                  MARL knows those
      wake        ask of WAKE to FETCH, too, that no mixture of the two numbers turns /RD on
      wb=1.5      what it costs if /RD goes up and down twice where it should once. A product costs 1

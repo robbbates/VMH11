@@ -4,7 +4,7 @@ ROM bank 12 makes VMH11 a KIM-1, MOS Technology's board of 1976: a 6502, a keypa
 
 Set the toggles for ROM bank 12 (+8 and +4 on) and press reset. **With [the panel](panel.md)** its digits light up. **Without it the terminal is the panel:** it draws the digits, and its keys are the keypad. That works on the board as it is today.
 
-**None of this has been near the board, a panel or a real card.** It runs in `tools/model.c`, against a card and a TM1638 that are strict about how they are driven.
+**None of this has been near the board, a panel or a real card.** It runs in `tools/model.c`, against a card and a panel chip (the TM1638) that are strict about how they are driven.
 
 - [A first session](#a-first-session): twenty minutes, key by key
 - [The card is the tape](#the-card-is-the-tape)
@@ -402,7 +402,7 @@ That last column is all that the ports, the timers and `S` cost. Instruction by 
 
 | What touches the KIM-1's own | Steps |
 |---|---|
-| `STA $1742`, no time gone by | 97 |
+| `STA $1742`, no time gone by | 91 |
 | `STA $1742`, the same picture again | 196 |
 | `STA $1742`, a new digit | 840 |
 | `STA $1707`: start a timer | 393 |
@@ -410,7 +410,7 @@ That last column is all that the ports, the timers and `S` cost. Instruction by 
 | `LDA $1740`: a row of keys | 166 |
 | `LDA` of an address whose low half could be a port's: `$00` to `$07`, `$40` to `$47` | 74, where another takes 27 |
 
-This last table is from before the instructions `LMPA`, `LMPD`, `NXA` and `NXD`. Each of these takes up to 10 steps less now.
+All but the first were counted on a slower build, and may take up to 10 steps less.
 
 `python3 tools/test_kim1.py speed` prints every instruction.
 

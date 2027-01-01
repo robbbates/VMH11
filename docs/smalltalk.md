@@ -14,7 +14,7 @@ This page teaches it [from nothing](#smalltalk-from-nothing), lists [every messa
 | New here? | [Esc](start-pages.md), as the very first key, shows a page that says how to begin, and starts programs by a digit |
 | You type | A line, and Enter. What it answers is printed |
 | Numbers | Whole, and as long as you like |
-| Memory | 30,500 bytes for what you make |
+| Memory | 28,000 bytes for what you make |
 | Stop a program | Ctrl-C |
 | Programs | [Thirteen](../banks/languages/smalltalk/programs/README.md): `Smalltalk read: 'ANIMALS.ST'` |
 
@@ -470,7 +470,7 @@ Two that share something need a `Semaphore`. Only one at a time gets past it:
 | Ctrl-T, Ctrl-B | To the top, to the bottom |
 | Ctrl-L | Draw the screen anew |
 
-**Ctrl-C copies here, and stops nothing.** It left the editor before the menus came. `Esc L` does that now, for as long as the menu File is the one that opens, and `Esc F L` always.
+**Ctrl-C copies here, and stops nothing.** To leave the editor, type `Esc F L`. `Esc L` is enough while File is the menu that opens.
 
 2,000 characters fit. `edit:` a method that a class has from above, and the class gets one of its own.
 
@@ -623,7 +623,7 @@ And each has some of its own:
 
 | | Written in | It does | Bytes |
 |---|---|---|---|
-| **The ROM** | VMH11's own machine code: `smalltalk.asm` | Runs methods, adds, looks for messages, makes objects and takes them back, reads the card and the keys. And what the compiler does for each letter | 12,935 |
+| **The ROM** | VMH11's own machine code: `smalltalk.asm` | Runs methods, adds, looks for messages, makes objects and takes them back, reads the card and the keys. And what the compiler does for each letter | 13,237 |
 | **The compiler** | Short instructions of our own: `compiler.asm` | Everything else of the compiler. It comes from the card | 2,900 in RAM |
 | **The library** | Smalltalk: `LIBRARY.ST` | 31 classes with 457 methods: all numbers above 16,383, all rows and tables, windows and processes, the editor, files, images | 23,600 in RAM |
 

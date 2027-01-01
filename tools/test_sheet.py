@@ -888,7 +888,7 @@ def likes(args):
 
 
 def google(args):
-    """Does the ROM say what Google Sheets said? Robb asked it on 31 December 2026: tools/google_answers.csv has its answers in column A, and the questions in B and C."""
+    """Does the ROM say what Google Sheets said? It was asked by hand: tools/google_answers.csv has its answers in column A, and the questions in B and C."""
     with open(os.path.join(harness.HERE, 'google_answers.csv'), 'rb') as f:
         m = Machine({b'A.CSV': f.read(), b'FUNCTION.TXT': open(os.path.join(places.folder('sheet'), 'files', 'FUNCTION.TXT'), 'rb').read()})
     m.type(b'\r')

@@ -1,5 +1,5 @@
 "FROMFILE: the front part of BASIC.B8S. BASIC.B8S is Tiny BASIC, TINYBAS.B8S of the B8Script";
-"  repository, which can type a program in from a file: B8S BASIC.B8S LANDER.BAS. tools/build_cpm.py";
+"  repository, which can type a program in from a file: B8SZ BASIC.B8S LANDER.BAS. tools/build_cpm.py";
 "  puts this part in front of it, and makes three small changes in Tiny BASIC itself:";
 "    K in place of 0? in G, the word that reads a line: a key comes from the file while there is one.";
 "    l@2_! in place of 2_; at the start: the memory limit, which this part has already read.";

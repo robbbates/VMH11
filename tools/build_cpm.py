@@ -55,8 +55,8 @@ LITE = ['programs/B8SCALC', 'programs/FORM', 'programs/MANDEL', 'programs/MON', 
 # ---- drives B: and C:, by other people: every file of these folders of banks/computers/cpm-disk/others/, but for licences, which README.TXT names
 OTHERS = {'B': ['signal-seeker', 'gorilla', 'cwordle', 'lighthouse', 'ftm', 'guess'], 'C': ['hitech', 'f83', 'algol', 'te', 'el-e', 'kcalc', 'cal', 'scalc', 'suntimes', 'wtd']}
 TURBO = os.path.join(places.CPM, 'ext', 'turbo')
-OURS = [('programs/LANDER.BAS', 'a moon landing for Tiny BASIC: B8S BASIC.B8S LANDER.BAS'),
-        ('programs/TREK.BAS', 'a small Star Trek for Tiny BASIC: B8S BASIC.B8S TREK.BAS')]
+OURS = [('programs/LANDER.BAS', 'a moon landing for Tiny BASIC: B8SZ BASIC.B8S LANDER.BAS'),
+        ('programs/TREK.BAS', 'a small Star Trek for Tiny BASIC: B8SZ BASIC.B8S TREK.BAS')]
 
 
 def read(where, clone):

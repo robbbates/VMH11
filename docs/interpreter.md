@@ -20,7 +20,7 @@ editor, four utilities, the hex loader and files on an SD card: 9,475 bytes of a
 | | |
 |---|---|
 | Every command of the spec | Yes. It passes B8Script's own suite, and prints what the reference interpreter prints on all 67 of its games and programs |
-| Events | `[1` break, `[2` end and `[3` idle. `[0` is taken and never runs, as in every unchecked build |
+| Events | `[1` break, `[2` end and `[3` idle. And `[0`, error, in a checked build, as the ROM is. An unchecked one takes it, and never runs it |
 | The break key | Ctrl-C, looked for one time in 256 at a word call and at a true `)`, and by `?` while it waits |
 | Console escapes | ANSI sequences |
 | Checked build | Yes, as its own ROM. Every error letter of the spec, the error event `[0`, and the full report: the letter, the line and column, and both stacks |
@@ -208,9 +208,8 @@ or past it, stops with `O`, and the monitor is left.
 | `$0600`-`$067F` | The line that `n~?` reads |
 | `$0680`-`$06EB` | Four NULs that events and undefined words return to; then the texts of the console escapes, of the error report and of the editor |
 | `$0700` page | Return stack, 64 entries, growing up. A checked build stops at 96 |
-| `$0800` up | The program text, its NUL, then the heap. While a utility runs: the program text, its NUL, the utility's text, its NUL, then the heap |
+| `$0800` up | The program text, its NUL, then the heap. While a utility runs: the program text, its NUL, the utility's text, its NUL, then the heap. The heap ends below `$FE00` |
 | `$FB00`-`$FD01` | While the card is used: a sector of its directory, and its two bytes of checksum |
-| `$FE00` | The heap limit |
 | `$FE00`-`$FE0F` | [The 16 registers](#the-registers) |
 | `$FE10`-`$FE27` | Plain cells: signs, the held key, the heap's top, counters, the events |
 | `$FE28`-`$FE3F` | The ways back from the ROM's routines. The assembler gives them out: two routines that are never under way at the same time share a pair |
@@ -221,7 +220,7 @@ or past it, stops with `O`, and the monitor is left.
 | `$FEF8`-`$FEFF` | The UART |
 | `$FF00` page | While a utility is put in RAM: the pairs of characters it is packed with. Not used otherwise |
 
-Pages 0 and `$FF` are left alone by habit, and not by need: a ROM bank that runs another machine's programs wants them
+Page 0 is left alone, and so is `$FF` at all other times. That is habit, and not need: a ROM bank that runs another machine's programs wants them
 ([`hardware.md`](hardware.md#the-control-lines)).
 
 ### The registers
@@ -313,13 +312,13 @@ Twenty steps, and 2.7 millionths of a second. Then `NXD IPL` stands there again.
   place to carry on from is kept as one less than its address. That is so on the return
   stack, in a word's cell and in an event's cell. `{` takes the one off and `}` puts it back,
   so a program never sees it.
-- **There is no table.** There was one until the last day of 2026: a byte in RAM for each character, and `DISP` jumped by that. But `DISP` can reach 256 places, and there are 256 characters. With each handler at its character's own place
+- **There is no table.** `DISP` can reach 256 places, and there are 256 characters. With each handler at its character's own place
   the byte of the program is the jump. All 256 have one, so bytes from `$80` up are ignored, or in a checked build are an error, with no test.
 - **A place has 32 bytes,** and then the next character's page begins. In the source, `PLACE $2B` stands before the handler of `+`. What does not fit in 32 bytes goes on somewhere else, and the assembler puts the jump there.
   Pieces that are only jumped to or called are marked `LOOSE`, and fill what is left between the places. The price is in the listing: such a piece stands where it was put, not where it was written. The `LOOSE` line
   stays behind, with the piece's address beside it. [The instruction set](instruction-set.md#places) has the rules.
-- **A handler knows who it is.** With a table, one handler did all the letters, and one all the digits, and each had to work out from the character which cell or number was meant. Now there are 26 handlers for the variables, 26 for the words and 10 for the digits,
-  the same lines written out by a macro, with the cell's address or the number in them. That is 2,300 bytes, and most of what B8Script has grown by.
+- **A handler knows who it is.** One handler for all the letters would have to work out from the character which cell is meant. So there are 26 handlers for the variables, 26 for the words and 10 for the digits,
+  the same lines written out by a macro, with the cell's address or the number in them. That is 2,300 bytes.
 - **What is written out, and what is shared, goes by how often it runs.** In the speed runs and the games a letter with `@` behind it is the commonest thing of all: `x@` is written out 26 times. `x!`, `x^` and a letter alone are done in one place for all 26, and the letter's cell waits in a register.
   A number of one digit is written out ten times. From the second digit on there is one place for all.
 - **Zero is a character too.** The NUL that ends a program goes to address 0, where the machine starts at RESET. So the first thing that the ROM does is to ask which of the two it was: the UART's speed is 0 only after a reset.
@@ -345,7 +344,7 @@ Twenty steps, and 2.7 millionths of a second. Then `NXD IPL` stands there again.
   to more: that takes 64 entries on the return stack, or 32 cells on the data stack with
   32 entries on the other.
 - **A digit looks ahead too.** Is there another digit behind it? Two subtractions and a jump say so, and MAR is there already. If there is none, T is the digit, and the next character has not been touched.
-  If there is one, both are done at once: the second digit is in A, and the first one's handler adds its own ten times. There was a second table for the character after a digit, and it is gone as well.
+  If there is one, both are done at once: the second digit is in A, and the first one's handler adds its own ten times.
 - **Most numbers are small.** If T is below 25, ten times T and a digit is 249 at the most, and one byte is all there is to work out.
 - **The false `(`, the false `)` and `\`** look at the next character for an else, and leave it alone if it is none.
 - **A character that does nothing has a handler:** the way to the next one. A space and the two line ends have it at their own places, for programs are full of them.
@@ -394,7 +393,7 @@ Twenty steps, and 2.7 millionths of a second. Then `NXD IPL` stands there again.
   text costs a byte a character and one more. The assembler's `TEXT` writes `STI` for each
   character, and a row of `STI` becomes blocks. Each row of a table is stored the same way,
   where it has a 0 to end on.
-- **The utilities are packed.** At a byte a character the four of them would be 1,256
+- **The utilities are packed.** At a byte a character the four of them would be 1,252
   bytes. The assembler's `PACK` first puts one byte, from `$80` up, in place of each of the
   58 commonest pairs of characters in the four texts: `0)` `1(` `"$` and so on. The 1,248
   characters become 859 bytes, the pairs are 120. The loop that unpacks them is short.
@@ -466,17 +465,15 @@ The eight runs of B8Script's `docs/benchmarks.md`, each printing what the refere
 
 So the checks cost 21% on top of the unchecked build.
 
-**Before the machine had `NXD`,** the eight took 400.5 M steps in the ROM and 344.5 M unchecked. So they are 14% and 17% shorter now. The 67 games and programs, each run to its end (`tools/profile.py b8s`), went from 3,503 M steps to 2,968 M: 15%.
-
 For scale, the Z80's small build takes 109.4 M clock cycles for SIEVE, which is 27 seconds
 at 4 MHz.
 
 ## Sizes
 
-| Part | Bytes |
+| Part | Bytes, about |
 |---|---|
 | Variables: a handler for each letter, and what `x!` and `x^` share | 1,089 |
-| The utilities: the four texts, packed (863 with their NULs), their pairs (120), and Ctrl-P with the unpacking | 1,218 |
+| The utilities: the four texts, packed (859 with their NULs), their pairs (120), and Ctrl-P with the unpacking | 1,218 |
 | Words: a handler for each capital, `]` and the break key | 1,031 |
 | The card: its own routines, and saving, loading, listing and deleting | 891 |
 | The editor: its keys, the line, Ctrl-E, lines in and out, the listing, Ctrl-R and Ctrl-W | 770 |
@@ -500,7 +497,7 @@ at 4 MHz.
 | `&` `\|` `~` | 61 |
 | The return stack as routines | 30 |
 Each part is counted from where it is written in the source, wherever the assembler put its
-`LOOSE` pieces. So the whole language, without the editor, the utilities and the card, is about 3,700 bytes.
+`LOOSE` pieces. The whole language with no checks, and without the editor, the utilities and the card, is 4,582 bytes: that is the plain build.
 
 ## What could still be done
 

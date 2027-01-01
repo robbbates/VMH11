@@ -71,7 +71,7 @@ From the left: digits 0 to 3 are an address, 4 and 5 a byte, and 6 and 7 are ext
 
 ## The ROM's side
 
-[`banks/shared/panel.asm`](../banks/shared/panel.asm), 248 bytes, does the talking for every ROM. It has three calls:
+[`banks/shared/panel.asm`](../banks/shared/panel.asm), 248 bytes, does the talking for the ROMs that use the panel. It has three calls:
 
 | Call | Does | Steps |
 |---|---|---|
@@ -88,12 +88,12 @@ They share the panel and its code. Each ROM only has to catch what its own machi
 
 | Computer | Processor | How its programs reach the panel | ROM bank |
 |---|---|---|---|
-| **KIM-1,** 1976 | 6502 | Memory addresses, `$1740` to `$1743` | **13: [it is there](kim1.md)** |
+| **KIM-1,** 1976 | 6502 | Memory addresses, `$1740` to `$1743` | **12: [it is there](kim1.md)** |
 | **CHIP-8,** 1977 | A processor that was only ever a program | Instructions of its own: is this key down? It looks for two keys at once, as two of its games want. The digits stay dark | **17: [it is there](chip8.md)** |
-| **Micro-Professor,** 1981 | Z80 | `IN` and `OUT`. It has 36 keys, so `R` would be a shift: press it, let go, and then the key | A free one |
-| **Intel SDK-85,** 1977 | 8085, an 8080 with two instructions more | Memory addresses | 15 |
-| **A DSKY,** verbs and nouns | Any | Ours to say | |
-| **COSMAC ELF,** 1976 | 1802 | One `OUT` for two digits | |
+| **Micro-Professor,** 1981 | Z80 | `IN` and `OUT`. It has 36 keys, so `R` would be a shift: press it, let go, and then the key | None yet |
+| **Intel SDK-85,** 1977 | 8085, an 8080 with two instructions more | Memory addresses | None yet |
+| **A DSKY,** verbs and nouns | Any | Ours to say | None yet |
+| **COSMAC ELF,** 1976 | 1802 | One `OUT` for two digits | **8: [it is there](elf.md)** |
 
 `IN` and `OUT` are the cheap way: only those two instructions have to look whether the panel is meant. With memory addresses every store has to.
 
@@ -103,6 +103,6 @@ They share the panel and its code. Each ROM only has to catch what its own machi
 - The two wires of the reset button should lie beside a ground. A spike there would be a reset.
 - How high the switches may stand under the lid, and which digits: one row of 0.36 inch ones as drawn, or two rows of 0.56 inch.
 - The order of K1 to K3 in the bytes that come back is from the data sheet's chart, and another sentence in it can be read otherwise. If a real one answers the other way, it is a line in `PNKEY`.
-- The lights that show the bus need no chip, but each needs its resistor on the main board, at the pin that drives it.
+- Lights that show the bus are only an idea. They would need no chip, but each its resistor on the main board, at the pin that drives it.
 
 Data sheet: [TM1638, Titan Micro Electronics](https://cdn.shopify.com/s/files/1/2386/9605/files/tm1638.pdf).

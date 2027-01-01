@@ -98,7 +98,7 @@ If `banks/computers/cpm-disk/ext/turbo/` has `TURBO.COM`, `TURBO.MSG` and `TURBO
 | B8Script for CP/M | `B8S.COM`, the checked interpreter for the 8080, and `B8SF.COM`, the same built for speed |
 | Its programs | `TINYBAS`, `PI`, `SIEVE`, `MANDEL`, `MON`, `B8SCALC`, and the two that read and write CP/M's files: `HEXDUMP` and `LEDIT` |
 | Its games | `SUPERTRK`, `WUMPUS`, `HANGMAN`, `MASTER`, `G2048`, `MINES`, `ROBOTS`, `CONNECT4`, `FIFTEEN`, `LIGHTS`, `MERCHANT`, `DUNGEON`, `KLONDIKE`, `GREED`: the ones where you take turns. Those that run against a clock are slow three languages deep |
-| From here | `BASIC.B8S`, Tiny BASIC that reads a listing from a file: `B8S BASIC.B8S LANDER.BAS`. [How](programs/FROMFILE.TXT). And [`LANDER.BAS`](programs/LANDER.BAS), a moon landing, and [`TREK.BAS`](programs/TREK.BAS), a small Star Trek |
+| From here | `BASIC.B8S`, Tiny BASIC that reads a listing from a file: `B8SZ BASIC.B8S LANDER.BAS`. [How](programs/FROMFILE.TXT). And [`LANDER.BAS`](programs/LANDER.BAS), a moon landing, and [`TREK.BAS`](programs/TREK.BAS), a small Star Trek |
 | For a Z80 only | `B8SZ.COM`, the base checked B8Script for the Z80. `B8SE.COM`, the same with its line editor |
 | **In user area 1,** for a Z80 only | `LITE.COM`, which is B8Script Lite, and 33 programs and games written for it, from `lite/` in B8Script's repository. `USER 1` goes there |
 

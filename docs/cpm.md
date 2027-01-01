@@ -111,8 +111,7 @@ A drive is an ordinary CP/M 2.2 disk, so other tools can read one. For cpmtools:
 
 ### Why the blocks are so big
 
-CP/M keeps a map of every drive in memory, a bit for each block, and that memory is taken from the programs. With four drives, blocks of 4K
-and a checksum of each directory it was 1,340 bytes. Sixteen drives like that would have taken 5,360.
+CP/M keeps a map of every drive in memory, a bit for each block, and that memory is taken from the programs. So the bigger the blocks, the more room for them:
 
 | Blocks of | The map of a drive | Sixteen drives, with their tables | A small file takes |
 |---|---|---|---|
@@ -120,10 +119,10 @@ and a checksum of each directory it was 1,340 bytes. Sixteen drives like that wo
 | 8K | 128 | 2,304 | 8K |
 | **16K** | **64** | **1,280** | **16K** |
 
-So sixteen drives cost no more than four did, and a program has the same 58,630 bytes. The room that small files waste does not matter: the directory is full at 512
+So a program has 58,630 bytes. The room that small files waste does not matter: the directory is full at 512
 files, and 509 blocks hold that many.
 
-**The checksums went,** 64 bytes for each drive. CP/M looks at them to see if a floppy was changed behind its back. Here the ROM sees it: a card that was put in
+**There are no checksums,** which would be 64 bytes for each drive. CP/M looks at them to see if a floppy was changed behind its back. Here the ROM sees it: a card that was put in
 has to be started, and until a warm start does that, every read and write says `Bad Sector`.
 
 **A record is a quarter of a sector, and one sector is kept in memory.** CP/M reads and writes
@@ -227,7 +226,7 @@ Your own listings work the same way: put `GAME.BAS` on D:. Its lines have number
 It says when to start the PC's side. 64K takes 15 seconds, either way. A file that comes in is `NAME.$$$` until all of it is there, so a transfer that breaks off leaves an older one as it was. A long name is cut to 8 letters and 3.
 A CP/M file is whole records of 128 bytes, so what goes to the PC can have up to 127 bytes more at its end than it once had. `XM.ASM`, its source, is on the drive too, and `ASM XM` and `LOAD XM` make it there.
 
-It asks the ROM for a byte by the code `$10` itself, for the BIOS gives a program only seven bits of a key. `python3 tools/test_xm.py` has it talk to lrzsz's programs, as [`files.md`](files.md#tests) says of the other one.
+It asks the ROM for a byte itself, by a code of the ROM's own, `$ED $86`, for the BIOS gives a program only seven bits of a key. `python3 tools/test_xm.py` has it talk to lrzsz's programs, as [`files.md`](files.md#tests) says of the file manager's.
 
 **With a PC that can write a card.** `tools/card.py` works on an image of the card:
 
@@ -309,16 +308,16 @@ From the model. The card's own time, which a real card adds, is not in these.
 |---|---|
 | Power-on to `A>` | 0.9 s |
 | A program ends with a warm start, or Ctrl-C, to `A>` | 0.9 s: 12 sectors of CP/M, and then CP/M reads the directory of A: |
-| `DIR`, 21 files | 0.3 s |
-| Load a program of 16K | 0.8 s, with the return to `A>` |
-| `TYPE` | 1,500 characters a second: a full screen in a second and a quarter |
-| `STAT` | 1.7 s |
-| `ASM HELLO`, 16 lines | 2.9 s |
+| `DIR`, 17 files | 0.2 s |
+| Load a program of 16K | 0.7 s, with the return to `A>` |
+| `TYPE` | 1,700 characters a second: a full screen in little more than a second |
+| `STAT` | 1.5 s |
+| `ASM HELLO`, 16 lines | 2.7 s |
 | `LOAD HELLO` | 0.5 s |
-| `ASM BIG`, 21,072 bytes of source, with its listing | 41 s |
-| `PIP`, a copy of 7,424 bytes | 2.5 s, with loading `PIP` |
+| `ASM BIG`, 21,072 bytes of source, with its listing | 36 s |
+| `PIP`, a copy of 7,424 bytes | 2.4 s, with loading `PIP` |
 | A sector of the card | 14 ms to read, 16 to write, and what the card itself takes |
-| `B8S MANDEL.B8S` | 1.8 minutes. In ROM bank 0 the same picture takes a few seconds: there B8Script is this machine's own code |
+| `B8S MANDEL.B8S` | 1.6 minutes. In ROM bank 0 the same picture takes a few seconds: there B8Script is this machine's own code |
 | `LANDER.BAS` read into Tiny BASIC, and run as far as its first question | 65 s. Three languages deep |
 | `TREK.BAS`, the same, which is twice as long | 3.2 minutes |
 
@@ -382,7 +381,7 @@ screen, upright and sideways.
 
 ## What was not tested
 
-- **A real card, and the board.** As for the two languages:
+- **A real card, and the board.**
   [`sd-card.md`](sd-card.md#untested-and-what-to-check-first-on-the-bench) lists what to check first.
   A sector is read here at 369 kHz, where `sd.asm` clocks the card at 199.
 - **From the fuses.** The ROM ran in the model and on the page. `tools/sim.py` would take

@@ -371,7 +371,7 @@ line number if a program line was running. After either, `OK` is printed.
 
 ## What is not in the ROM
 
-17 bytes were free when this list was made, and 130 are now, and so these are not in. Their words are not keywords, so their letters are read as names.
+These are not in, for only 130 bytes are free. Their words are not keywords, so their letters are read as names.
 
 | | About how many bytes |
 |---|---|
@@ -406,7 +406,7 @@ and cannot be seen from a program. It prints with the rules of Microsoft's six-d
 
 ## Old listings
 
-290 old listings were run on 29 December 2026, from three collections on the web. 98 of the first are here: [the games, and what each is](../banks/languages/basic/ahl/README.md).
+290 old listings were run, from three collections on the web. 98 of the first are here: [the games, and what each is](../banks/languages/basic/ahl/README.md).
 
 | Collection | Listings | What stops them |
 |---|---|---|
@@ -414,9 +414,9 @@ and cannot be seen from a program. It prints with the rules of Microsoft's six-d
 | His *101 BASIC Computer Games* (1973), adapted for Microsoft's 6502 BASIC. Many are older versions of the same games | 110 | One has `PRINT USING`. Three have a mistake in the listing: `GOTO` with no number, `INPUT` with no variable, a `\` in front of a line number |
 | Programs from CP/M disks of about 1980, in the library of the "mbasic" project, less the games above | 76 | **53 want more than this BASIC has: below.** Five of the others are not listings for this kind of BASIC: no line numbers, or none on some lines |
 
-**One small thing stopped many:** `GO TO` with a space, in 21 of the 110 of 1973. After that came names longer than two
+**What old listings often have:** `GO TO` with a space, in 21 of the 110 of 1973. Names longer than two
 letters (`FOR DELAY=1 TO 2000`), `'` for `REM` (22 of the 76), a `+` in front of a number, and `CLEAR 1000`. All
-of them are in now, for 67 bytes together.
+of them work here.
 
 What the 76 programs from CP/M disks use that is not here. Most use several, so no one thing would let many of them run:
 
@@ -681,8 +681,8 @@ them not the true value to six digits (the last digit one off); 75,038 read as t
 `2.5` is read once, when the line is typed. When the line runs, the four bytes are taken as they are, and the
 text is stepped over.
 
-With `B` = 3, the statement took 1,721 steps when this was counted (it takes 1,488 now), where `A=5*7`, two
-whole numbers, took 586. Where they went, routine by routine:
+With `B` = 3, the statement takes some 1,500 steps, where `A=5*7`, two
+whole numbers, takes 540. Where they go, routine by routine, counted on a build that took 1,721:
 
 | Routine | Steps | What it does |
 |---|---|---|
@@ -703,7 +703,7 @@ whole numbers, took 586. Where they went, routine by routine:
 All three keep what they need on one stack: fourteen bytes for each that is open, and each of the fourteen in a page of its own.
 So `NEXT` reads the step and the limit from where they lie, and copies nothing. One of them is the
 byte by which `DISP` finds the right `NEXT`. There is a quick one for a whole number with a name of one letter and a step
-up, and others for the rest. A `GOSUB`'s says `?NF ERROR`. There is room for 37, and then comes error `OM`.
+up, and others for the rest. In a `GOSUB`'s that byte leads to `?NF ERROR`, for a `NEXT` that finds it there. There is room for 37, and then comes error `OM`.
 
 `WHILE` goes on that stack with the address of its own word, and then works out its condition.
 `WEND` finds the newest `WHILE` there, takes it off, and runs its statement again, as if it had just been met. So only
@@ -766,7 +766,7 @@ Each is explained again in the source where it is used.
 
 ## Sizes
 
-BASIC is 16,254 of the 16,384 bytes in its ROM bank, and 130 are free. What the larger parts took when they went in:
+BASIC is 16,254 of the 16,384 bytes in its ROM bank, and 130 are free. What the larger parts took, each by itself:
 
 | What | Bytes, about |
 |---|---|
@@ -781,7 +781,7 @@ BASIC is 16,254 of the 16,384 bytes in its ROM bank, and 130 are free. What the 
 | What old listings have, and longer names | 70 |
 | The page at the start | 227 |
 
-Then what was written out twice was shared, and that is how it all fits.
+That is more than the ROM has: what two parts have in common is there only once.
 
 `DISP` reaches only the lower 8K, and its places stand 32 bytes apart. The pieces of code that the assembler may put anywhere (`LOOSE`) fill the gaps between them.
 

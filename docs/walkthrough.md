@@ -132,7 +132,7 @@ Because the low part still has to be read from the *old* place. If the page chan
 
 Two chips run the show, and they share the work in a way that is worth knowing.
 
-**SEQ knows where we are.** There are 63 *kinds* of step, and each has a number. SEQ holds the number of the one that is happening now, and at every tick it changes to the number of the one that follows. After a FETCH, the instruction decides which that is. After any other step it is always the same: step 26 is followed by a FETCH, whatever brought us there. (Three steps look at the byte that goes by, and choose between two if it is a 0. The one that copies a text repeats until then.) The whole table is in [`gal/steps.txt`](../gal/steps.txt).
+**SEQ knows where we are.** There are 63 *kinds* of step, and each has a number. SEQ holds the number of the one that is happening now, and at every tick it changes to the number of the one that follows. After a FETCH, the instruction decides which that is. After any other step it is nearly always the same: step 26 is followed by a FETCH, whatever brought us there. (Three steps look at the byte that goes by, and choose between two if it is a 0. The one that copies a text repeats until then. One more looks at two wires from outside.) The whole table is in [`gal/steps.txt`](../gal/steps.txt).
 
 SEQ keeps one thing more from the instruction: three bits that tell the ALU *which* sum to do. So adding and subtracting are the same steps, and only those three bits differ.
 
@@ -226,7 +226,7 @@ How can one byte be an address of 14 bits? It can't name every address. But it c
 
 (Some of the languages here have commands of another shape, and for those there is a table in the RAM: look the command up, and jump by the byte that is there.)
 
-**The jump and the way to it are one instruction.** Before that jump, MAR has to be pointed at the byte. For a long time that was an instruction of its own, `LMP`, and every one of the interpreters did `LMP` and then `DISP`, millions of times a second. But if the same thing always follows, why fetch it? Each FETCH is a step that brings one byte, and here everybody knew what the byte would be. So `LMP` can now *run on*:
+**The jump and the way to it are one instruction.** Before that jump, MAR has to be pointed at the byte. `LMP` does that, and an interpreter that does `LMP` and then `DISP` does it millions of times a second. But if the same thing always follows, why fetch it? Each FETCH is a step that brings one byte, and here everybody knew what the byte would be. So there is an `LMP` that *runs on*:
 
 | | Steps | Bytes |
 |---|---|---|
@@ -243,7 +243,7 @@ All of that cost no chip. It took other fuses, one pin that was free, and the la
 
 **A jump can hear a knock.** Two wires come to SEQ from outside: one from the UART, and one from the expansion plug. If either asks for attention, an `LMPD JNZ` that was about to jump doesn't, and the ROM goes on with what stands behind it. That costs no step, for SEQ looks at the wires while it is choosing the next step anyway. Nothing asks yet. It is there for the day that somebody plugs in a clock that ticks.
 
-**`DISP` is why this machine is quick at being other computers.** Reading the next command and getting to its code takes 6 steps in B8Script. To add two numbers takes 14 more. (That is without its checks for mistakes. With them it is 14 and 20.) Then the same again for the next character, for ever.
+**`DISP` is why this machine is quick at being other computers.** Reading the next command and getting to its code takes 6 steps in B8Script. To add two numbers takes 14 more. (That is without its checks for mistakes. With them, reading takes 14 steps and adding 20.) Then the same again for the next character, for ever.
 
 **The ROMs that are other computers are the same loop.** A real Z80 processor reads a byte and does what it says. So an interpreter whose "language" is the Z80's own instructions *is* a Z80, as far as any program can tell. Put CP/M on the card, and it starts. The same goes for the 6502 of an Apple 1, and the 6809.
 
@@ -364,7 +364,7 @@ There are some 10 to the 89th ways to hand out the numbers, more than there are 
 | **Pointer** | A number that is an address |
 | **Product** | One condition in a 22V10's output: "this is 1 and that is 0 and ...". An output is the OR of 8 to 16 of them |
 | **ROM bank** | One 16K part of the flash chip. The toggles choose one of 32 |
-| **Step** | What the machine does in one tick of the clock: usually, one byte is moved. There are 58 kinds of it |
+| **Step** | What the machine does in one tick of the clock: usually, one byte is moved. There are 63 kinds of it |
 | **Toggles** | The five switches that choose the ROM bank |
 
 A name that starts with `/`, such as `/RD`, is a wire that is on when it is low. That is a habit of electronics, and means nothing more.

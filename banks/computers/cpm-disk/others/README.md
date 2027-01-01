@@ -23,4 +23,4 @@ Picked out of [what there is](../../../../docs/cpm-programs.md). `tools/build_cp
 
 The two groups' disks are from [agn453/CPM-UG-Disks](https://github.com/agn453/CPM-UG-Disks) `8b25ca0`.
 
-**On the simulator page** they are in the second half of each drive and of its directory. The page keeps what a person put on B: and C: before they came, and CP/M fills a drive from the front: so the two do not meet.
+**On the simulator page** they are in the second half of each drive and of its directory. CP/M fills a drive from the front, so what you put on B: and C: yourself does not meet them.

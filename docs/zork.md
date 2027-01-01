@@ -141,8 +141,8 @@ A story with dynamic memory under 30K is quick. One near the limit can take seco
 
 These are well-loved stories from the IF Archive. Each was started on the ROM in the model and played for 15 ordinary
 commands (`look`, `inventory`, the directions, `wait`, `take all` and the like). **All of them play:** none stopped,
-none said `Bad code`, and each answered each command as a story does. The Dreamhold and Jigsaw were played
-further, through to the end and for 1,394 moves; their times are from those.
+none said `Bad code`, and each answered each command as a story does. The Dreamhold was played
+through to its end, and its time is from that. Jigsaw went on for 1,394 moves, and its time is from 200 of them.
 
 | Story | By | File | Version | Size | Dynamic memory | Start | The usual turn | The slowest |
 |---|---|---|---|---|---|---|---|---|
@@ -221,7 +221,7 @@ dd if=CARD.IMG of=/dev/sdX                         on to a real card (Linux: any
 The +16 toggle chooses Zork's ROM.
 
 - **The list of programs is the stories on the card while Zork's ROM is chosen.** The page
-  comes with the three Zorks on its card. Picking one starts it: the page resets the machine
+  comes with the eight stories on its card. Picking one starts it: the page resets the machine
   and presses the story's number for you.
 - **"Open a file" takes any story of version 3, 5 or 8, and a `.zblorb`,** from a PC or a phone, and so does
   dropping one on the screen. It goes on the card in parts as the tools put it there, and starts. A file that is not
@@ -232,7 +232,7 @@ The +16 toggle chooses Zork's ROM.
   file" brings the picked one to the PC, and "Add a file" puts one back. Between visits the
   browser keeps the card, where it lets a page keep anything: so a game saved today can be
   restored tomorrow.
-- **"Format", for Zork's folder, puts the three Zorks back** and takes everything else off:
+- **"Format", for Zork's folder, puts the eight stories back** and takes everything else off:
   other stories and saved games. It asks first, by its own label.
 - **On a phone** the keys beside the screen are the six directions, `l`, `i` and `y`. The
   screen stays where it is when the keyboard opens.
@@ -580,8 +580,7 @@ Versions 5 and 8 are the same machine as version 3 with more of everything: a st
   pictures, sounds or timer, as the Standard asks. A story reads that and does without them.
 - **A long story is in parts on the card,** each its own file, and `FAULT` finds the part from the address.
 
-All of it is in the same ROM as version 3, and version 3 pays nothing for it: the three Zorks run 1.5% faster than
-they did before versions 5 and 8 were added, for the dictionary is looked up by halves in every version.
+All of it is in the same ROM as version 3, and version 3 pays nothing for it.
 
 ## Memory
 
@@ -627,21 +626,21 @@ By the headings of `zork.asm`, from the listing:
 | 542 | Objects |
 | 315 | Properties |
 | 319 | The long sums |
-| 498 | Text |
+| 496 | Text |
 | 175 | The story's memory |
 | 569 | The story on the card |
-| 720 | The screen |
-| 926 | read |
-| 199 | save, restore, restart, verify, quit |
-| 4,870 | Versions 5 and 8: their calls and returns, the stack's spill, the windows, styles, streams, tables, Unicode, and their other instructions |
-| 808 | Power on, and the clean screen |
+| 717 | The screen |
+| 924 | read |
+| 197 | save, restore, restart, verify, quit |
+| 4,871 | Versions 5 and 8: their calls and returns, the stack's spill, the windows, styles, streams, tables, Unicode, and their other instructions |
+| 811 | Power on, and the clean screen |
 | 1,021 | Filling the tables that an instruction's first byte leads by, `SHAPE` and `HANDLER`, for each version |
-| 467 | save and restore, of a game and of UNDO |
-| 190 | The alphabets |
+| 465 | save and restore, of a game and of UNDO |
+| 196 | The alphabets |
 | 453 | The card, as B8Script and BASIC have it (banks/shared/sd.asm) |
 | 3 | The jump at address 0 |
-| 1,374 | Not used: what is left before a place that `DISP` can reach |
-| **15,505** | 879 of the ROM's 16,384 are free |
+| 1,378 | Not used: what is left before a place that `DISP` can reach |
+| **15,508** | 876 of the ROM's 16,384 are free |
 
 **Every instruction of versions 3, 5 and 8 is there,** with `[MORE]`, the status line, the list of stories, saved
 games by name, and UNDO.
@@ -652,7 +651,7 @@ games by name, and UNDO.
   operands, written out where they are used. One routine for all of them would be much shorter, and every operand would pay for a call and for asking where it goes.
 - **The two tables of 256,** which are 1,019 bytes of code that fills them at power-on, and again for a story of
   version 5 or 8. With 96 bytes of table instead, an instruction's first byte would have to be taken apart first.
-- **Pieces stand where the jumps to them are short,** and that leaves bytes unused before the next place: 1,327 of them.
+- **Pieces stand where the jumps to them are short,** and that leaves bytes unused before the next place: 1,378 of them.
   `DISP` reaches only the first 8K, so every handler is there, and what is not a handler stands above it.
 - **Reading a sector with the eight bits of a byte written out,** as CP/M's ROM does it.
 
@@ -707,14 +706,14 @@ the card like any other: `python3 tools/zstories.py info STORY.Z5` says whether 
 
 ```
 tools/build_roms.sh                             banks/games/zork/zork.asm to banks/games/zork/zork.bin and banks/games/zork/zork.lst, and into banks/shared/flash.bin
-python3 tools/card.py make CARD.IMG banks/games/zork/stories        a card with the three stories
+python3 tools/card.py make CARD.IMG banks/games/zork/stories        a card with the eight stories
 ```
 
 | File | |
 |---|---|
 | [`zork.asm`](../banks/games/zork/zork.asm) | The ROM's source: start-up, the story's memory, the instructions by kind, text, the screen, a typed line, saving, and versions 5 and 8 |
 | `sd.asm` | The card's routines, which this ROM takes in as B8Script's and BASIC's do |
-| [`banks/games/zork/stories/`](../banks/games/zork/stories) | The three stories, their licence, and where each came from. In `moves/`, a list of moves that wins each. In `test/`, the test stories, in source and as built, with their licences |
+| [`banks/games/zork/stories/`](../banks/games/zork/stories) | The eight stories, their licences, and where each came from. In `moves/`, a list of moves that wins each Zork and Vanyar. In `test/`, the test stories, in source and as built, with their licences |
 | `tools/zork_bench.c`, `tools/test_zork.py` | The tests |
 | `tools/zstories.py` | What a story file is, and whether it fits |
 
@@ -776,9 +775,7 @@ Stories that are not free to pass on are fetched from the IF Archive the first t
 kept out of the repository: [`banks/games/zork/stories/README.md`](../banks/games/zork/stories/README.md#stories-the-tests-fetch) lists them.
 
 **What no test could find** is a fault that the ROM and the reference share, since one author
-wrote both. So the reference was read against the Standards Document 1.1, section by section. For version 3 a
-second reader did it, and found one such fault: an object with a name of no words printed as rubbish, in both. It is
-mended in both, and tested against Frotz. For versions 5 and 8 the reading found that a restore and an UNDO must keep
+wrote both. So the reference was read against the Standards Document 1.1, section by section. For versions 5 and 8 the reading found that a restore and an UNDO must keep
 Flags 2 as it was, and the reference does: the ROM does not, and it is listed [above](#what-was-left-out).
 Beyond the reference, the ROM's text for versions 5 and 8 is held against Frotz over CZECH, Praxix, TerpEtude and The
 Dreamhold, and TerpEtude's and `strictz`'s other tests were looked at by hand.
@@ -791,7 +788,7 @@ Dreamhold, and TerpEtude's and `strictz`'s other tests were looked at by hand.
 - **From the fuses.** The ROM ran in the model. `tools/compare.py` proves the
   model against the fuses with ROMs of random bytes, which covers every instruction this ROM uses.
 - **Whole games of the other stories.** The stories in [the table](#stories-that-were-tried) were played for 15
-  commands each. Only the three Zorks and The Dreamhold were played to their ends on the ROM; Jigsaw went 1,394
+  commands each. Only the three Zorks, Vanyar and The Dreamhold were played to their ends on the ROM; Jigsaw went 1,394
   moves in lockstep with the reference, but its list of moves is not in the tests.
 - **A card that fails only now and then.** The tests have one that is pulled out, one that
   will not be written, and one that is full.

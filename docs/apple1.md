@@ -4,7 +4,7 @@ ROM bank 11 makes VMH11 an Apple 1: a 65C02, a keyboard, a screen that types, an
 bank 11 (+8, +2 and +1 on), press reset, and there is a `\`. Microsoft BASIC, [B8Script](https://github.com/robbbates/B8Script) and Microchess come off the SD card.
 
 What the ROM holds is a 65C02, written in this machine's instructions, and the few things that were hardware on an
-Apple 1. The 65C02 is [`65c02.asm`](../banks/shared/65c02.asm), which [the KIM-1](kim1.md) in ROM bank 12 has too. That one had the 6502 before it, and runs the same programs: [what the 65C02 adds](#what-a-65c02-adds) came some years later. The source is [`apple1.asm`](../banks/computers/apple1/apple1.asm), and it is written to be read. The 6502's own programs,
+Apple 1. The 65C02 is [`65c02.asm`](../banks/shared/65c02.asm), which [the KIM-1](kim1.md) in ROM bank 12 has too. A real Apple 1 had the 6502, which came before it. Its programs run here just the same, and [what the 65C02 adds](#what-a-65c02-adds) is there too. The source is [`apple1.asm`](../banks/computers/apple1/apple1.asm), and it is written to be read. The 6502's own programs,
 where they came from and their licences are in [`banks/computers/apple1/software/`](../banks/computers/apple1/software).
 
 **None of this has been near the board or a real card.** It runs in `tools/model.c`, against a card that is strict
@@ -16,7 +16,7 @@ about how it is driven.
 - [For who writes 6502 code](#for-who-writes-6502-code): [what a 65C02 adds](#what-a-65c02-adds), memory, the screen, [the ROM's own calls](#the-roms-own-calls)
 - [How long things take](#how-long-things-take)
 - [How a 6502 is made](#how-a-6502-is-made): [one instruction, from its fetch to the next](#one-instruction-from-its-fetch-to-the-next), [a store](#a-store-has-to-borrow), [the flags](#the-flags), [sizes](#sizes)
-- [The speed of each instruction](#the-speed-of-each-instruction), and [what the instruction set lacked](#what-the-instruction-set-lacked)
+- [The speed of each instruction](#the-speed-of-each-instruction)
 - [Building and testing](#building-and-testing), and [what was not tested](#what-was-not-tested)
 
 ## On one screen
@@ -128,7 +128,7 @@ Peter Jennings's program of 1976, the first chess program that was sold for a mi
 So `C`, `P`, your move, `P`, your move, `P`. The three numbers under the board are the last move: the piece, from, and to. `FF FF FF` is the machine giving up.
 It does not take *en passant* or turn a pawn into a queen. It castles only out of its opening book, says the original manual: then it moves the king two squares, and you move its rook. And it does not mind what you do: a move of yours that is not allowed is made all the same. To castle, move the king and then the rook.
 
-**It thinks for about a minute a move,** and up to 107 seconds in the eight games that were timed: 0.90 of a real Apple 1's speed then, and some 3% more since the machine got `NXD`. The first moves are from its opening book and come at once. Two bytes make it faster, and it plays worse for it. Type them at the monitor, before `1000R`:
+**It thinks for about a minute a move,** and up to 107 seconds in the eight games that were timed. That is some 0.93 of a real Apple 1's speed. The first moves are from its opening book and come at once. Two bytes make it faster, and it plays worse for it. Type them at the monitor, before `1000R`:
 
 | Level | Type | Two moves that took 94 s |
 |---|---|---|
@@ -304,18 +304,7 @@ No page is the ROM's own but `$FE`, and there the cells are. So a byte of the 65
 4. store A;
 5. put the borrowed byte back.
 
-That is 37 steps of the 59. With a page of the ROM's own there is nothing to keep and put back. Page `$D1` stays with the programs all the same, for it gains little. Who wants to see: `python3 tools/asm.py banks/computers/apple1/apple1.asm --set OWNPAGE` makes a ROM that keeps page `$D1`:
-
-| | As it is | With a page of its own |
-|---|---|---|
-| `STA $1234` | 64 steps | 48 |
-| `STA $1234,X` | 73 | 46 |
-| `STA ($12),Y` | 77 | 52 |
-| BASIC, 100 sines | 0.880 of a real one | 0.882 |
-| B8Script, MANDEL | 0.952 | 0.964 |
-| RAM that programs can't have | page `$FE` | pages `$FE` and `$D1` |
-
-(Measured before `NXA` and `NXD`. They take 5 to 10 steps off the first two rows in both columns, and one off the third.)
+That is 37 steps of the 59. With a page of the ROM's own there is nothing to keep and put back. Page `$D1` stays with the programs all the same, for it gains little. Who wants to see: `python3 tools/asm.py banks/computers/apple1/apple1.asm --set OWNPAGE` makes a ROM that keeps page `$D1`. BASIC's sines run 0.2% faster in it, and B8Script's MANDEL 1.3%.
 
 ### The flags
 
@@ -332,32 +321,17 @@ That is 37 steps of the 59. With a page of the ROM's own there is nothing to kee
 
 ### Sizes
 
-6,911 bytes of 16,384, with 9,473 free. The busy instructions stand whole in their places as before. What does not fit goes above `$2000`.
+6,911 bytes of 16,384, with 9,473 free. What does not fit in an instruction's place goes above `$2000`.
 
 | | Bytes |
 |---|---|
-| Loads | 397 |
-| Stores | 463 |
-| `AND`, `ORA`, `EOR`, `BIT` | 736 |
-| `ADC`, `SBC` | 546 |
-| Decimal mode | 137 |
-| Compares | 367 |
-| Shifts | 410 |
-| `INC`, `DEC` and theirs | 177 |
-| Branches | 140 |
-| Jumps, `BRK`, the stack, the flags, transfers | 478 |
-| `STZ`, `TSB`, `TRB`, `RMB`, `SMB`, `BBR`, `BBS`, which are the 65C02's own | 638 |
-| **The 65C02** | **4,489** |
-| The keyboard and the screen | 177 |
-| Codes that are no instruction, and printing them | 160 |
-| The ROM's own calls, and the card a byte at a time | 437 |
-| Starting the card | 134 |
-| Starting up, with the 6502 code that is put into RAM: 1,329 bytes of it | 1,780 |
-| **All** | **7,177** |
+| The 65C02's instructions, each with the way to the next one at its end | 4,227 |
+| Codes that are no instruction, and printing them | 312 |
+| The keyboard, the screen, the ROM's own calls, and the card | 582 |
+| Starting up, with the 6502 code that is put into RAM: 1,329 bytes of it | 1,790 |
+| **All** | **6,911** |
 
 1,329 bytes in RAM cost 1,708 in the ROM because ROM can't be read as data: each byte is stored by an instruction, in rows of 21.
-
-(The table is from before `LMPA` and `LMPD`. They took 225 bytes off, and `NXA` and `NXD` 205 more, one here and one there, most of them in loads, stores and sums.)
 
 ## The speed of each instruction
 
@@ -400,23 +374,6 @@ What the NMOS 6502 had too is held against that one's clocks, for a real Apple 1
 | `PHP`, `PLP` | 74 to 89: about 0.29, 61: 0.50 |
 | Decimal `ADC`, `SBC` | 84 to 90 more, and 41 to 51 more |
 
-## What the instruction set lacked
-
-Counted in four programs: BASIC, and B8Script's MANDEL, SIEVE and PI. An instruction takes 28 to 30 steps in them. The last column is reckoned from the counts, and nothing was built to try it.
-
-| What is not there | How often it was wanted | What it costs now | It would save, of all steps |
-|---|---|---|---|
-| **The way to the next instruction in one:** PC = PC + n, MAR = PC, `DISP` | 77% to 79% of instructions | 8 or 10 steps, in two or three instructions, and it needs A | 9%, if it were 6 for all of them |
-| **An answer to two cells at once,** or a flag that keeps itself | 49% to 54%: whatever sets zero and negative | 2 steps | 3.5% |
-| **The carry to a cell and back** | 17% to 25% keep it, and as many ask for it | 4 steps to keep it | 2.5% to 3.5% |
-| **MAR = a pair of cells, with A left alone** | 0.6% to 2%: every store outside zero page and the stack | 37 steps in place of about 8 | 0.6% to 2% |
-| **A second pointer.** The first byte of an address has to be put away, and that moves MAR off the second | 1.3% to 7%: `LDA nn,X`, `STA nn` and the like | 9 steps to point MAR there again | 0.4% to 2% |
-| **Reading ROM as data** | once, at a reset | 379 bytes: 1,708 in place of 1,329 | |
-
-The first is the one that mattered, and it came in two pieces. `LMPD` was the last two of the three in one. `NXD` is all three, for n = 1. (When this was counted the way took 9 or 11 steps. It is 6 or 9 now.) **`NXA` is the fifth row,** without a second pointer: it goes back to the program by itself.
-
-What it had from the start that carried this: `DISP`, `LMP`, `LMPD`, `LML x,#p`, `ADDS` that leaves MAR on the next cell, and `INC` that leaves the carry alone.
-
 ## On the simulator page
 
 [`simulator/index.html`](../simulator/index.html) runs this ROM at the machine's own speed, in ROM bank 11: the +8, +2 and +1 toggles. BASIC, B8Script and Microchess are on its card from the start.
@@ -450,7 +407,7 @@ In every test a second 65C02, written in C from WDC's data sheet, does the same 
 | `chess` | Microchess opens, takes a move, answers it, changes sides and ends. (Once, by hand: eight games against moves at random. An independent chess library found all 80 of its moves legal, and it won three by checkmate) |
 | `yours` | WozMon and Integer BASIC, if they are in `banks/computers/apple1/software/ext/` |
 
-To see that the bench notices, 13 faults were put into the 65C02's new parts, one at a time, such as a wrong bit for `RMB7`. The random test saw every one. Before that, 300 bits of the ROM were turned over, one at a time, when the NMOS 6502 was first complete. It noticed 293. Five of the others change nothing that can be seen, and two only a longer run or the keyboard's test finds.
+To see that the bench notices, 13 faults were put into the 65C02's new parts, one at a time, such as a wrong bit for `RMB7`. The random test saw every one.
 
 ### What was not tested
 

@@ -69,7 +69,7 @@ Bold is only for show: it marks the value. A terminal without bold, as Picoterm,
 |---|---|---|
 | `sin` `cos` `tan` | `s` `c` `t` | Of an angle in what the top line says: DEG, RAD or GRD |
 | `asin` `acos` `atan` | `S` `C` `T` | Back to the angle |
-| `hyp` | `h` | The next of those six is sinh, cosh, and so on. Then it is off again. With `DMS` it is the way back |
+| `hyp` | `h` | The next of those six is sinh, cosh, and so on. Then it is off again. `hyp` and then `DMS` is the way back from degrees, minutes and seconds |
 | `DRG` | `d` | Degrees (90 is a right angle), radians (pi/2), grads (100) |
 | `DMS` | `D` | Degrees or hours become degrees, minutes and seconds: 12.5 is 12.3, which is 12 30' 00". `hD` is the way back |
 | `sqrt` `root` | `r` `R` | `3R8` is the third root of 8 |

@@ -1,6 +1,6 @@
 # FILES: a file manager, in ROM bank 24
 
-It lists the SD card, takes files from a PC over the serial line, and sends them back. [B8Script](https://github.com/robbbates/B8Script), BASIC, Lisp, Zork, the Apple 1, the KIM-1, CHIP-8, the ZX81 and Smalltalk keep their files in [folders](sd-card.md#the-folders) on the card, and this one goes into all of them.
+It lists the SD card, takes files from a PC over the serial line, and sends them back. [B8Script](https://github.com/robbbates/B8Script), BASIC, Lisp, Forth, Prolog, Zork, the Apple 1, the KIM-1, CHIP-8, the ZX81 and Smalltalk keep their files in [folders](sd-card.md#the-folders) on the card, and this one goes into all of them.
 CP/M's drives are another part of the card, and it does not go there: CP/M has [a program of its own](cpm.md).
 
 Set the ROM bank switches to 24 (+16 and +8 on, the others off) and press reset.
@@ -45,7 +45,7 @@ It leaves the RAM alone where [the text editor](editor.md) has its text. So you 
 
 ## Sizes
 
-5,170 bytes of 16,384. 3,020 of them were there before there was a screen, with a prompt and a list.
+5,170 bytes of 16,384.
 
 | | Bytes |
 |---|---|

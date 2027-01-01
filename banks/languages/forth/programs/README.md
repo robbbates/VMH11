@@ -108,4 +108,4 @@ These were looked at, and nothing was found by which their authors let them be p
 | Pentominoes in a box of 4 by 15, by Albert van der Horst | `programs/mpent4x15.frt` | Not tried. It keeps the box in a pair of 32-bit numbers, 60 bits | Yes, under the GPL |
 | Sunrise and sunset; Ramanujan's taxi; text with wildcards | `programs/sun.4th`, `taxi.fs`, `wildcmp.fs` | No: numbers with a point; 26 megabytes; local variables | Not said |
 
-Of the index's games, Eliza, Core Wars and SHRDLU by Marcel Hendrix, and Sokoban, Life and Einstein's riddle by Leo Wong are marked as belonging to their authors. Their addresses, `home.iaehv.nl/users/mhx` and `www.albany.net/~hello`, are on hosts that this session can't reach, so nobody has looked whether they are still there.
+Of the index's games, Eliza, Core Wars and SHRDLU by Marcel Hendrix, and Sokoban, Life and Einstein's riddle by Leo Wong are marked as belonging to their authors. Their addresses, `home.iaehv.nl/users/mhx` and `www.albany.net/~hello`, could not be reached, so they may be gone.

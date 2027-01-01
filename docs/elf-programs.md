@@ -335,7 +335,7 @@ The same interrupt, but register 0 points to `$0000`. **So the picture is the pr
 00D8  00           SEA:    DB   00
 ```
 
-(What comes before is as in Jupiter, but for register 0.)
+(What comes before is as in Jupiter, but for the registers that it sets: 4 and 5 get a 0 in their high halves here, and so `MAIN` is at `0030`.)
 
 **`IDL` is the trick.** The 1802 sleeps until the interrupt wakes it, and goes on when that is done: then the picture has just been sent, and there is the most time until the next one. So the ship never moves while it is being sent.
 

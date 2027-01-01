@@ -293,7 +293,7 @@ end;
 
 
 def work_card():
-    """A card with Turbo Pascal, the two programs, and WORK.COM, that Turbo Pascal makes of the first."""
+    """A card with Turbo Pascal, the two programs, and WORK.COM, that Turbo Pascal makes of the first. Without Turbo Pascal's files: the card with what is left."""
     path = os.path.join(T.B, 'work.img')
     card = own_card(with_turbo=True)
     a = card.drive('A')
@@ -301,6 +301,9 @@ def work_card():
     a.add('LONG.PAS', long_pas() + b'\x1a')
     a.add('BIG.ASM', T.big_source())
     T.image('work0.img', card)
+    if 'TURBO.COM' not in a.files():
+        card.save(path)
+        return 'work.img'
     out, _, after = T.run('work0', b'TURBO\r\xfcYWWORK\rOCQCQ\xfc', card='work0.img', gap=1500, budget=4e9)
     assert 'WORK.COM' in after.drive('A').files(), out
     after.save(path)
@@ -319,7 +322,10 @@ WORK = [('turbo', f'Turbo Pascal compiles `LONG.PAS`, {len(long_pas().splitlines
 def speeds(names=None):
     """Each piece of work from its last Return (or the last key): {name: (what, instructions, steps, clocks, out, stats)}"""
     card = work_card()
-    todo = [w for w in WORK if not names or w[0] in names]
+    turbo = 'TURBO.COM' in T.cardfile.Card.load(os.path.join(T.B, card)).drive('A').files()
+    if not turbo:
+        print('(Left out, for Turbo Pascal is not here: its compiler, and WORK.COM)')
+    todo = [w for w in WORK if (not names or w[0] in names) and (turbo or w[0] not in ('turbo', 'work'))]
 
     def one(w):
         name, what, keys, last = w
@@ -331,8 +337,9 @@ def speeds(names=None):
 
 
 def speed():
+    rows = speeds()
     print('| Program | Instructions | Steps for one | Here | A 2 MHz Z80 | Speed |\n|---|---|---|---|---|---|')
-    for name, (what, n, steps, clocks, out, stats) in speeds().items():
+    for name, (what, n, steps, clocks, out, stats) in rows.items():
         print(f'| {what} | {n / 1e6:.2f} million | {steps / n:.1f} | {steps * T.STEP:.1f} s | {clocks / 2e6:.1f} s | {(clocks / 2e6) / (steps * T.STEP):.2f} |')
 
 

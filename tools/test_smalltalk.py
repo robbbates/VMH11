@@ -3,7 +3,7 @@
 
     python3 tools/test_smalltalk.py             everything: about a minute
     python3 tools/test_smalltalk.py lines       typed lines only
-    python3 tools/test_smalltalk.py methods     all methods of the library, and of the study's kernel.st and programs.st, compiled in the ROM:
+    python3 tools/test_smalltalk.py methods     all methods of the library, and of tests/kernel.st and tests/programs.st beside it, compiled in the ROM:
                                                 every one has to come out as the second opinion has it, to the byte
     python3 tools/test_smalltalk.py little      the typed lines again, and programs that make a lot, with very little memory: so the collector comes all the time,
                                                 and what is in memory is still the same to the byte. And that nothing is taken back that is still in use
@@ -32,7 +32,7 @@ import harness_vmh11
 import ref_menus
 import ref_smalltalk as ref
 
-STUDY = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'experiments', 'smalltalk')
+SECOND = os.path.join(st.places.folder('smalltalk'), 'tests')          # a second library, which is only here to be compiled
 
 OWN = {0x10, 0x11, 0x18, 0x19, ref.ERRS << 8, (ref.ERRS << 8) + 1} | set(range((ref.VARS << 8) + ref.V['END'] if hasattr(ref, 'V') else 0x162E, (ref.VARS << 8) + 256))     # FREE, which only an image has, where a mistake's text is, and the compiler's table
 
@@ -682,10 +682,10 @@ def spoiled(name, lines, every):
 def methods(name, path):
     """Every method of a file, compiled in the ROM. Their texts are in memory from the start, in an Array named Texts, and their classes in Places"""
     text = open(path, encoding='latin1').read()
-    if name == 'kernel.st':                             # (the study had a Process and a Semaphore too, with other variables in them)
+    if name == 'kernel.st':                             # (it has a Process and a Semaphore too, with other variables in them)
         text = text.replace('Process', 'OldProcess').replace('Semaphore', 'OldSemaphore')
     items = ref.filein(text)
-    # (>> is one operator here. The study's compiler took it for two > behind a primitive in a primitive, which kernel.st has once)
+    # (>> is one operator here. kernel.st takes it for two > behind a primitive in a primitive, once)
     todo = [(*x[:2], x[2].replace('<59>>]', '<59> >]')) for x in items if x[0] == 'method']
     wrong = 0
     for first in range(0, len(todo), 60):
@@ -804,8 +804,8 @@ def said(job):
 def main():
     what = sys.argv[1:] or ['lines', 'methods', 'little', 'editor', 'image', 'card', 'nonsense', 'windows']
     jobs = [(session, name, lines) for name, lines in SESSIONS.items() if 'lines' in what or name in what]
-    for name, path in (('LIBRARY.ST', os.path.join(st.places.folder('smalltalk'), 'LIBRARY.ST')), ('kernel.st', os.path.join(STUDY, 'kernel.st')),
-                       ('programs.st', os.path.join(STUDY, 'programs.st'))):
+    for name, path in (('LIBRARY.ST', os.path.join(st.places.folder('smalltalk'), 'LIBRARY.ST')), ('kernel.st', os.path.join(SECOND, 'kernel.st')),
+                       ('programs.st', os.path.join(SECOND, 'programs.st'))):
         if 'methods' in what or name in what:
             jobs.append((methods, name, path))
     if 'little' in what:
