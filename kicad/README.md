@@ -2,7 +2,7 @@
 
 Open `vmh11.kicad_pro` in KiCad 7 or later.
 
-- **Schematic:** one A2 sheet, finished: [as a PDF](vmh11-schematic.pdf). Its GAL pins come straight from `gal/*.pld`. **The netlist:** [to read](../docs/netlist.md), and [`vmh11.net`](vmh11.net).
+- **Schematic:** one A2 sheet, laid out like [the block diagram](../docs/block-diagram.md): [as a PDF](vmh11-schematic.pdf). Its GAL pins come straight from `gal/*.pld`. **The netlist:** [to read](../docs/netlist.md), and [`vmh11.net`](vmh11.net).
 - **Board:** two layers. **Not finished:** the parts are placed and nothing is routed. There are no ground zones yet: those are left for the routing. The Gerbers come here when a board has been built and works.
 - **Its outline** will be a plain rectangle. Put it in any box that you like.
 - **The data bus has `D7` at the top in every GAL that reads it,** and the DIPs all have their notch at the top.

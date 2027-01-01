@@ -36,6 +36,50 @@ def num(v):
 
 # ---------------------------------------------------------------- symbols
 
+# The sheet is docs/block-diagram.md with every pin: the same blocks in the same places around the data bus. So a chip above the bus has its data
+# pins below and its control lines above, and a chip under the bus has them the other way round. What goes to a neighbour stands on that side.
+# A name is that of the pin. 0 leaves a gap. Two chips side by side have the same line in the same row, and then it is one straight wire.
+def run(name, first, last):
+    return [f'{name}{i}' for i in range(first, last + 1)]
+
+
+ROWS = 17                                       # pins on the left and the right of each of these, so that the rows stand level
+SIDES = {
+    'U9': dict(top=['~{OE}', 0, 'VCC'], left=[*run('A', 14, 18), 0, 0, '~{CE}', 0, 0, '~{WE}'], right=run('A', 0, 13), bottom=[*run('DQ', 0, 7), 0, 'GND']),
+    'U1': dict(top=['PC_LD', '~{ROM_OE}', '~{RD}', 'CLKD', 0, 'VCC'], left=run('PC', 0, 7), right=[0] * 15 + ['P4', 'PCC'], bottom=[*run('D', 0, 7), 0, 'GND']),
+    'U2': dict(top=['PC_LD', 'P5', 'S1', '~{RD}', 'CLKD', 0, 'VCC'], left=[*run('PC', 8, 13), *[0] * 9, 'P4', 'PCC'], right=run('P', 0, 3), bottom=[*run('D', 0, 4), 0, 'GND']),
+    'U3': dict(top=['P5', 'F2', 'F1', 'F0', 0, 'INTR', '~{IRQ}', '~{RST}', 'CLKD', 0, 'VCC'], left=[], right=[0] * 6 + run('S', 0, 5), bottom=[*run('D', 0, 7), 0, 'GND']),
+    'U4': dict(top=['T', '~{RST}', 'CLK', 0, 'CLKD', 'PC_LD', 'MARL_LD', 'MARH_LD', 'MAR_CNT', 'A_LD', '~{A_OE}', '~{ROM_OE}', '~{RD}', '~{WR}', 0, 'VCC'],
+               left=[0] * 6 + run('S', 0, 5), right=['NC'], bottom=['GND']),
+    'U10': dict(top=[*run('DQ', 0, 7), 0, 'VCC'], left=['NC/A18', 0, 0, 'A16', 0, 0, 'CE2'], right=run('A', 0, 15), bottom=['~{CE}', '~{OE}', '~{WE}', 0, 'GND']),
+    'U7': dict(top=[*run('D', 0, 7), 0, 'VCC'], left=run('A', 0, 7), right=['CARRY', 'H5X'], bottom=['MARL_LD', 'MARH_LD', 'MAR_CNT', 'CLKD', 0, 'GND']),
+    'U8': dict(top=[*run('D', 0, 7), 0, 'VCC'], left=['CARRY', 'H5X', 0, 0, *run('A', 8, 15)], right=['IO'], bottom=['MARL_LD', 'MARH_LD', 'CLKD', 0, 'GND']),
+    'U11': dict(top=[*run('D', 0, 7), 0, 'VCC'], left=['CS0', 0, '~{CS2}', 0, 'A0', 'A1', 'A2', 'CS1'],
+                right=['SOUT', 'SIN', '~{RTS}', '~{CTS}', 0, '~{DTR}', '~{DCD}', '~{OUT1}', '~{OUT2}', 0, '~{DSR}', '~{RI}', 0, 'INTR', 0, '~{BAUDOUT}', 'RCLK'],
+                bottom=['~{RD1}', '~{WR1}', 'MR', 'XIN', 0, 'RD2', 'WR2', '~{ADS}', 'GND', 0, 'XOUT', 'DDIS', '~{TXRDY}', '~{RXRDY}', 'NC']),
+    'U5': dict(top=[*run('D', 0, 4), 0, *run('Q', 0, 3), 0, 'VCC'], left=run('C', 1, 3), right=['C4', 'ZL', 'CY'], bottom=['~{A_OE}', 'A_LD', 'F2', 'F1', 'F0', 'S0', 'CLKD', 0, 'GND']),
+    'U6': dict(top=[*run('D', 4, 7), 0, *run('Q', 4, 7), 0, 'VCC'], left=['C4', 'ZL', 'CY'], right=run('C', 5, 7), bottom=['~{A_OE}', 'A_LD', 'F2', 'F1', 'F0', 'S0', 'CLKD', 0, 'T', 0, 'GND']),
+}
+
+
+def block_sides(ref):
+    """SIDES with the pins' numbers for their names. Every pin of the chip has to be there, once."""
+    table, sides = design.CHIPS[ref][3], {}
+    left_over = dict(table)
+    for side, names in SIDES[ref].items():
+        sides[side] = []
+        for name in names:
+            found = [n for n in left_over if left_over[n][0] == name]
+            if name and not found:
+                raise SystemExit(f'{ref} has no pin {name}, which SIDES wants on its {side}')
+            for n in found if name == 'NC' else found[:1] or [0]:
+                sides[side].append(n)
+                left_over.pop(n, None)
+    if left_over:
+        raise SystemExit(f'SIDES says nothing of these pins of {ref}: {left_over}')
+    return sides
+
+
 def layout(ref):
     """Which pins are on the left and on the right of a chip's symbol, top to bottom.
     A 0 leaves a gap."""
@@ -63,25 +107,34 @@ def layout(ref):
 def chip_symbol(ref):
     """Text of the symbol, its pins' ends {number: (x, y, side)}, and its half height and width."""
     part, name, footprint, table, _ = design.CHIPS[ref]
-    left, right = layout(ref)
-    rows = max(len(left), len(right))
-    half = (rows + 3) // 2 * G
+    sides = block_sides(ref) if ref in SIDES else None
+    left, right = (sides['left'], sides['right']) if sides else layout(ref)
+    rows = ROWS if sides else max(len(left), len(right))
+    half = (rows + 5) // 2 * G if sides else (rows + 3) // 2 * G
     longest = max([len(re.sub(r'[~{}]', '', table[n][0])) for n in left if n] or [0]) + \
         max([len(re.sub(r'[~{}]', '', table[n][0])) for n in right if n] or [0])
     width = max(4, -(-(longest * 1.1 + 6) // (2 * G))) * G          # half the width
+    if sides:                                                       # the names of the pins above and below must not meet those at the sides
+        across = max(len(sides['top']), len(sides['bottom']))
+        beside = max(len(re.sub(r'[~{}]', '', table[n][0])) for n in left + right + [next(iter(table))] if n)
+        width = -(-(across * G / 2 + beside * 1.1 + 1) // G) * G
     ends, text = {}, []
 
     def pin(number, x, y, angle):
         label, _, kind = table[number]
         ends[str(number)] = (x, y, {0: 'left', 180: 'right', 270: 'top', 90: 'bottom'}[angle])
-        text.append(f'(pin {kind} line (at {num(x)} {num(y)} {angle}) (length {num(G)}) (name "{'~' if kind == 'power_in' else label}" (effects (font (size 1.27 1.27)))) '
+        text.append(f'(pin {kind} line (at {num(x)} {num(y)} {angle}) (length {num(G)}) (name "{'~' if kind == 'power_in' and not sides else label}" (effects (font (size 1.27 1.27)))) '
                     f'(number "{number}" (effects (font (size 1.27 1.27)))))')
     for side, x, angle in ((left, -width - G, 0), (right, width + G, 180)):
         for i, number in enumerate(side):
             if number:
-                pin(number, x, half - 2 * G - i * G, angle)
+                pin(number, x, half - (3 if sides else 2) * G - i * G, angle)
+    for side, y, angle in (('top', half + G, 270), ('bottom', -half - G, 90)) if sides else ():
+        for i, number in enumerate(sides[side]):
+            if number:
+                pin(number, (i - len(sides[side]) // 2) * G, y, angle)
     for number, (label, net, kind) in table.items():
-        if kind == 'power_in':
+        if kind == 'power_in' and not sides:
             pin(number, 0, half + G if net == '+5V' else -half - G, 270 if net == '+5V' else 90)
     assert len(ends) == len(table), (ref, set(map(str, table)) - set(ends))
     symbol = 'GAL_' + name if part.startswith('ATF') else name.replace(' ', '_')
@@ -93,7 +146,7 @@ def chip_symbol(ref):
             f'(property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))\n'
             f'(symbol "{symbol}_0_1" (rectangle (start {num(-width)} {num(half)}) (end {num(width)} {num(-half)}) '
             f'(stroke (width 0.254) (type default)) (fill (type background)))\n'
-            f'(text "{name}" (at 0 {num(half - 1.6)} 0) (effects (font (size 1.8 1.8) bold))))\n'
+            f'(text "{name}" (at 0 {num(0 if sides else half - 1.6)} 0) (effects (font (size {"3 3" if sides else "1.8 1.8"}) bold))))\n'
             f'(symbol "{symbol}_1_1" ' + '\n'.join(text) + '))')
     return symbol, body, ends, half, width
 
@@ -210,6 +263,67 @@ class Drawing:
         for number, (px, py, side) in ends.items():
             self.connect(table[int(number)][1], x + px, y - py, side)
 
+    def bus(self, *points):
+        """A thick line from point to point."""
+        for (x1, y1), (x2, y2) in zip(points, points[1:]):
+            self.count += 1
+            self.add(f'(bus (pts (xy {num(x1)} {num(y1)}) (xy {num(x2)} {num(y2)})) (stroke (width 0.5) (type default)) (uuid {uid("bus", self.count)}))')
+
+    def junction(self, x, y):
+        self.count += 1
+        self.add(f'(junction (at {num(x)} {num(y)}) (diameter 0) (color 0 0 0 0) (uuid {uid("junction", self.count)}))')
+
+    def onto_bus(self, net, x, y, side, at, turn):
+        """From a pin's end to a bus: a wire with the net's name on it, and a slanted piece. at: where the bus is, its y for a pin above or below
+        and its x for one at the side. turn: which way the slant goes, along the bus."""
+        dx, dy = {'left': (-1, 0), 'right': (1, 0), 'top': (0, -1), 'bottom': (0, 1)}[side]
+        self.label(net, x + dx * G / 2, y + dy * G / 2, side)       # (clear of the pin's number)
+        self.count += 1
+        along = {'left': -1, 'right': 1, 'top': -1, 'bottom': 1}[side] * G
+        if side in ('top', 'bottom'):
+            self.wire(x, y, x, at - along)
+            start, size = (x, at - along), (turn * G, along)
+        else:
+            self.wire(x, y, at - along, y)
+            start, size = (at - along, y), (along, turn * G)
+        self.add(f'(bus_entry (at {num(start[0])} {num(start[1])}) (size {num(size[0])} {num(size[1])}) (stroke (width 0) (type default)) (uuid {uid("entry", self.count)}))')
+
+    def block(self, ref, x, y, buses, straight=()):
+        """One of the eleven. buses: {the beginning of a net's name: (where its bus is, which way the slant goes)}. straight: nets whose pins at the sides are left
+        open here. They come back as {(net, side): (x, y)}, and a wire goes from one chip to the next."""
+        part, name, footprint, table, _ = design.CHIPS[ref]
+        symbol, body, ends, half, width = chip_symbol(ref)
+        self.library[f'{NAME}:{symbol}'] = (body.replace('{lib}', NAME + ':'), ends)
+        self.symbol(f'{NAME}:{symbol}', ref, part, x, y, 0, footprint, ((0, -4.5, ''), (0, 4.5, '')), True, sorted(ends, key=int))
+        open_ends, grounds = {}, []
+        for number, (px, py, side) in ends.items():
+            net, px, py = table[int(number)][1], x + px, y - py
+            bus = buses.get(re.sub(r'\d+$', '', net or ''))
+            if bus and net[-1].isdigit():
+                self.onto_bus(net, px, py, side, *bus)
+            elif net in straight and side in ('left', 'right'):
+                open_ends[net, side] = (px, py)
+            elif net == 'GND' and side == 'bottom':
+                grounds.append((px, py))
+            else:
+                self.connect(net, px, py, side)
+        grounds.sort()
+        for i, (px, py) in enumerate(grounds):                  # those that stand side by side share one symbol
+            self.wire(px, py, px, py + G)
+            if i + 1 < len(grounds):
+                self.wire(px, py + G, grounds[i + 1][0], py + G)
+                if i:
+                    self.junction(px, py + G)
+            else:
+                self.power('GND', px, py + G, 'bottom')
+        return open_ends
+
+    def straight(self, net, a, b):
+        """One straight wire from chip to chip, with its name on it."""
+        assert abs(a[1] - b[1]) < .01, (net, a, b)
+        self.wire(*a, *b)
+        self.label(net, min(a, b)[0] + G, a[1], 'right')
+
     def small(self, ref, x, y, rotation=0, fields=None, reach=G, flat=None):
         """A part from KiCad's libraries. Rotation is anticlockwise, in degrees."""
         lib_id, value, footprint, table = design.SMALL[ref]
@@ -225,28 +339,68 @@ class Drawing:
 def draw():
     d = Drawing()
     g = lambda v: round(v / G) * G                              # keep to the 2.54 grid
-    row1, row2 = g(82), g(205)
-    d.box(12, 24, 292, 148, 'PROGRAM: PC and ROM')
-    d.box(296, 24, 580, 148, 'INSTRUCTION: the sequencer and control')
-    d.box(12, 152, 192, 266, 'ALU: A, carry, and the jump test')
-    d.box(196, 152, 384, 266, 'ADDRESS: MAR')
-    d.box(388, 152, 580, 266, 'MEMORY AND UART')
     d.box(12, 270, 152, 396, 'POWER')
     d.box(156, 270, 292, 396, 'RESET AND CLOCKS')
     d.box(296, 270, 452, 396, 'SERIAL, AND THE SD CARD')
     d.box(456, 270, 580, 314, 'EXPANSION')
     d.box(456, 317, 580, 373, 'ROM BANK SWITCHES')
-    for ref, x, y in (('U1', 52, row1), ('U2', 138, row1), ('U9', 236, row1 + G), ('U3', 384, row1), ('U4', 506, row1),
-                      ('U5', 58, row2), ('U6', 148, row2), ('U7', 240, row2), ('U8', 334, row2), ('U10', 432, row2 + G), ('U11', 530, row2 + G)):
-        d.chip(ref, g(x), g(y))
+    # The eleven chips stand as in docs/block-diagram.md: ROM, PC, SEQ and CTL over the data bus, and RAM, MAR, the UART and the ALU under it
+    upper, data, lower = g(80), g(139), g(198)
+    far_up, far_down = g(34), g(242)                            # where the address buses run past a chip
+    wide = lambda ref: chip_symbol(ref)[4] + G                  # from a chip's middle to the end of its pins at the side
+    reach = 6 * G                                               # from there to a bus
+    first = g(98)                                               # the buses between ROM and PC, and between RAM and MAR
+    spot = {'U9': first - reach - wide('U9'), 'U1': first + reach + wide('U1'), 'U10': first - reach - wide('U10'), 'U7': first + reach + wide('U7')}
+    pair = spot['U7'] + wide('U7') + 3 * G + reach + wide('U8')         # PCH and MARH, close behind PCL and MARL: a bus and the two wires fit between
+    spot.update(U2=pair, U8=pair, U3=g(304), U11=g(304), U4=g(466), U5=g(428), U6=g(505))
+    pch, marh = spot['U2'] - wide('U2') - reach, spot['U8'] - wide('U8') - reach
+    uart = spot['U11'] - wide('U11') - reach
+    edge = [12, first - 1.5, first + 1.5, uart - 1.5, uart + 1.5, g(360), g(363), 580]
+    for n, title in enumerate(('ROM', 'PC', 'SEQUENCER (SEQ)', 'CONTROL (CTL)')):
+        d.box(edge[2 * n], 24, edge[2 * n + 1], data - 4, title)
+    for n, title in enumerate(('RAM', 'MAR', 'UART', 'ALU')):
+        d.box(edge[2 * n], data + 4, edge[2 * n + 1], 262, title)
+    down, up = (data, 1), (data, 1)
+    left = d.block('U9', spot['U9'], upper, {'D': down, 'PC': (first, -1)})
+    left = d.block('U1', spot['U1'], upper, {'D': down, 'PC': (first, -1)}, ('P4', 'PCC'))
+    right = d.block('U2', spot['U2'], upper, {'D': down, 'PC': (pch, -1)}, ('P4', 'PCC'))
+    for net in ('P4', 'PCC'):
+        d.straight(net, left[net, 'right'], right[net, 'left'])
+    left = d.block('U3', spot['U3'], upper, {'D': down}, run('S', 0, 5))
+    right = d.block('U4', spot['U4'], upper, {}, run('S', 0, 5))
+    for net in run('S', 0, 5):
+        d.straight(net, left[net, 'right'], right[net, 'left'])
+    d.block('U10', spot['U10'], lower, {'D': up, 'A': (first, 1)})
+    left = d.block('U7', spot['U7'], lower, {'D': up, 'A': (first, 1)}, ('CARRY', 'H5X'))
+    right = d.block('U8', spot['U8'], lower, {'D': up, 'A': (marh, 1)}, ('CARRY', 'H5X', 'IO'))
+    for net in ('CARRY', 'H5X'):
+        d.straight(net, left[net, 'right'], right[net, 'left'])
+    left = right
+    right = d.block('U11', spot['U11'], lower, {'D': up, 'A': (uart, 1)}, ('IO',))
+    d.straight('IO', left['IO', 'right'], right['IO', 'left'])
+    left = d.block('U5', spot['U5'], lower, {'D': up}, ('C4', 'ZL', 'CY'))
+    right = d.block('U6', spot['U6'], lower, {'D': up}, ('C4', 'ZL', 'CY'))
+    for net in ('C4', 'ZL', 'CY'):
+        d.straight(net, left[net, 'right'], right[net, 'left'])
+    # the buses themselves
+    d.bus((14, data), (580, data))
+    d.label('D[0..7]', g(338), data, 'right')
+    d.text('8-BIT DATA BUS', g(362), data - 0.8, 2, True)
+    row = lambda y, n: y - 8 * G + n * G                        # where row n of a chip's sides is
+    d.bus((first, row(upper, 13)), (first, far_up), (pch, far_up), (pch, row(upper, 5)))
+    d.label('PC[0..13]', first + 2 * G, far_up, 'right')
+    d.bus((first, row(lower, 0)), (first, far_down), (marh, far_down), (uart, far_down), (uart, row(lower, 4)))
+    d.bus((marh, row(lower, 4)), (marh, far_down))
+    d.junction(marh, far_down)
+    d.label('A[0..15]', first + 2 * G, far_down, 'right')
     beside = lambda dx=2.5: ((dx, -1.3, 'left'), (dx, 1.3, 'left'))
     # power
     d.small('J1', g(32), g(296), 0, ((0, -8, ''), (0, 8, '')))
     d.small('F1', g(70), g(290), 90, ((0, -4, ''), (0, 4, '')))
     d.small('D1', g(92), g(296), 270, beside(3))
     d.small('C15', g(112), g(296), 0, beside(3))
-    d.small('R2', g(130), g(292), 0, beside())
-    d.small('D2', g(130), g(322), 90, ((-4, 0, ''), (5, 0, '')))
+    d.small('R2', g(130), g(289.5), 0, beside())
+    d.small('D2', g(130), g(317.5), 90, ((-4, 0, ''), (5, 0, '')))
     for i in range(len(design.DECOUPLES)):
         x, y = g(24 + (i % 6) * 21), g(342 + (i // 6) * 26)
         d.small(f'C{i + 1}', x, y, 0, beside())
@@ -268,9 +422,9 @@ def draw():
     d.small('Q1', g(262), g(352), 0, ((5.5, -1.3, 'left'), (5.5, 1.3, 'left')))
     for ref, x, y in (('SW6', 478, 332), ('SW5', 516, 332), ('SW4', 554, 332), ('SW3', 478, 353), ('SW2', 516, 353)):
         d.small(ref, g(x), g(y), 0, ((0, -6, ''), (0, 6, '')))
-    d.small('RN2', g(560), g(350), 0, ((9, -1.3, 'left'), (9, 1.3, 'left')))
-    d.text('A switch at +5V counts what it says: +16, +8, +4, +2, +1. Hold RESET, set them, let go.\n'
-           'With no switches fitted, RN2 chooses ROM bank 0.', 460, 371.5, 1.5)
+    d.small('RN2', g(560), g(354), 0, ((9, -1.3, 'left'), (9, 1.3, 'left')))
+    d.text('A switch at +5V counts what it says: +16, +8, +4, +2, +1.\nHold RESET, set them, let go. With no switches fitted,\n'
+           'RN2 chooses ROM bank 0.', 460, 371.5, 1.5)
     d.chip('X1', g(184), g(330))
     d.small('R1', g(240), g(330), 90, ((0, -3, ''), (0, 3, '')))
     d.small('R9', g(240), g(340), 90, ((0, -3, ''), (0, 3, '')))
@@ -294,7 +448,7 @@ def draw():
     for i, ref in enumerate(design.HOLES):
         d.use('Mechanical:MountingHole')
         d.symbol('Mechanical:MountingHole', ref, 'M3', g(515 + i * 16), g(309), 0, 'MountingHole:MountingHole_3.2mm_M3', ((4, -1, ''), (4, 1.5, '')), numbers=[])
-    title = (f'(title_block (title "VMH11") (date "2026-12-28") (rev "5") (company "Robb Bates")\n'
+    title = (f'(title_block (title "VMH11") (date "2026-12-31") (rev "5") (company "Robb Bates")\n'
              f'(comment 1 "Virtual Machine Hybrid: Von Neumann, Move, Harvard, on 11 chips") (comment 2 "Drawn by tools/build_kicad.py from the GAL sources"))')
     library = '\n'.join(text for text, _ in d.library.values())
     sheet = (f'(kicad_sch (version 20230121) (generator eeschema)\n(uuid {SHEET})\n(paper "A2")\n{title}\n(lib_symbols\n{library}\n)\n'
