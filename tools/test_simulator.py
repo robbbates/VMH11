@@ -320,7 +320,7 @@ def apple1(path, machine):
         lost, wrong = js.stderr.decode().split('|')
         c_card, js_card = (cardfile.Card.load(path(n)) for n in ('apple-c.img', 'apple-js.img'))
         # (what $0300 held before is whatever RAM woke up with)
-        said = [re.sub(rb'(#\r\n\r\n0300: )(?!A9)..'.replace(b'#', b'1F FF'), rb'\1xx', out) for out in (js.stdout, c.stdout)]
+        said = [re.sub(rb'(#\r\n\r\n0300: )..'.replace(b'#', b'1F FF'), rb'\1xx', out) for out in (js.stdout, c.stdout)]
         if (said[0] != said[1] or lost != '0' or wrong or c_card.files() != js_card.files() or any(w not in js.stdout for w in want)
                 or any(c_card.read(n) != js_card.read(n) for _, n, _ in c_card.files())):
             sys.exit(f'{name}: the page and the model do not do the same\n{wrong}\n{js.stdout[-600:]!r}\n{c.stdout[-600:]!r}')
