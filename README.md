@@ -137,7 +137,7 @@ Honestly, I don't even know what it stands for anymore. But it is always 11 chip
 
 Five chips off, to be exact. VMH11 has a little sister: **[B8SIX](https://github.com/robbbates/B8SIX)**, a 4-bit computer on **six** chips. *Honey, I shrunk the computer again!*
 
-She has one logic chip each for the program counter, the memory address, the arithmetic and the control, and then a ROM and a RAM. She has a serial line but no serial chip, and no instruction register at all. She speaks one language, a small B8Script called B8S Lite, and with it she plays Snake, Breakout and Connect Four, and works out 250 digits of pi. She is in no hurry about it.
+She has one logic chip each for the program counter, the memory address, the arithmetic and the control, and then a ROM and a RAM. She has a serial line but no serial chip, and no instruction register at all. Yet she speaks B8Script, all of it but the Z80 code, and 43 of its programs run on her unchanged: Tetris, 2048, a dungeon, and 250 digits of pi. She takes about six times as long as her big sister, and she doesn't mind.
 
 She hasn't been built yet either, but you can [try her in your browser](https://robbbates.github.io/B8SIX/simulator/index.html).
 
