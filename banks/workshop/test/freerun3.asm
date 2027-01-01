@@ -1,5 +1,5 @@
 ; ============================================================
-;  The third run: it jumps to and fro, and makes every line of seven chips move. ROM bank 29: all
+;  The third run: it jumps to and fro, and makes every line of seven chips move. ROM bank 29 of power-up.bin: all
 ;  the toggles on but +2.
 ;
 ;  For a board with PCL, PCH, SEQ, CTL, the ROM, MARL and MARH in it, after ROM banks 31 and 30 have

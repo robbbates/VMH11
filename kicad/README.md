@@ -32,17 +32,18 @@ let go. They stand in the order of a binary number, and the ROM bank is the sum 
 |---|---|---|---|---|---|---|
 | off | off | off | off | off | 0 | [B8Script](https://github.com/robbbates/B8Script) |
 | off | off | off | off | on | 1 | BASIC |
+| off | off | off | on | off | 2 | Smalltalk |
 | off | off | off | on | on | 3 | UCSD Pascal |
 | off | off | on | off | off | 4 | Lisp |
 | off | off | on | off | on | 5 | Forth |
 | off | off | on | on | off | 6 | Prolog |
-| off | on | off | off | off | 8 | CP/M on an 8080 |
 | off | on | off | off | on | 9 | CP/M on a Z80 |
 | off | on | off | on | off | 10 | FLEX on a 6809 |
 | off | on | off | on | on | 11 | An Apple 1 |
 | off | on | on | off | off | 12 | A KIM-1 |
 | off | on | on | off | on | 13 | OS/8 on a PDP-8 |
 | off | on | on | on | off | 14 | A PDP-11 |
+| off | on | on | on | on | 15 | A ZX81 |
 | on | off | off | off | off | 16 | Zork, and other adventures |
 | on | off | off | off | on | 17 | CHIP-8 |
 | on | off | off | on | off | 18 | Chess |
@@ -51,8 +52,10 @@ let go. They stand in the order of a binary number, and the ROM bank is the sum 
 | on | on | off | off | on | 25 | Benchmarks in the machine's own code |
 | on | on | off | on | off | 26 | The text editor |
 | on | on | off | on | on | 27 | A spreadsheet |
-| on | on | on | off | off | 28 | The tests for a new board: [`power-up.md`](../docs/power-up.md) |
-| on | on | on | | | 29, 30, 31 | The free runs, for a new board |
+| on | on | on | off | off | 28 | A scientific calculator |
+| on | on | on | on | on | 31 | The test ROM |
+
+That is `flash.bin`. A new board begins with `power-up.bin`, which has its own last four: [`power-up.md`](../docs/power-up.md).
 
 **The top two choose a shelf, and the other three what is on it:** languages (0 to 7), computers (8 to 15), games (16 to 23), and the workshop (24 to 31). What is not in the table is empty.
 

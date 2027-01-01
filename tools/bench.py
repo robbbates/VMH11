@@ -35,7 +35,7 @@ import sim
 import steps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FLASH = places.rom('flash.bin')
+FLASH = places.rom('power-up.bin')                                      # the test ROM in ROM bank 28, and the free runs behind it
 OTHERS = ['ROM', 'RAM', 'UART']                                         # after the eight GALs, in bench.c's order
 REFS = [kicad_design.GAL_REFS[name] for name in sim.CHIPS] + ['U9', 'U10', 'U11']
 NAME = dict(zip(REFS, sim.CHIPS + OTHERS))
@@ -148,8 +148,8 @@ def prove():
     jobs += [('B8Script', None, typed, 1_000_000, text, symbols['PROG'], kept if text else ())
              for typed, text in (('\x07', b'1i! 1( i@# " "$ i@1+:i! 11<)\0'), ('\x07', b'2/%#" "$# 300 300*# 5x! 3x^#\0'), ('1 ac\x1b[Db\r1\x05\x08x\r\x17', b''))]
     b8script = open(places.rom('b8script.bin'), 'rb').read().ljust(16384, b'\xff')
-    flash = open(FLASH, 'rb').read()
-    for bank in range(28):                                              # (28 and up are the test ROM and the free runs, for the board's own UART)
+    flash = open(places.rom('flash.bin'), 'rb').read()
+    for bank in range(31):                                              # (31 is the test ROM, for the board's own UART)
         rom = flash[bank * 16384:(bank + 1) * 16384]
         if rom.strip(b'\xff'):
             jobs.append((f'ROM bank {bank}', rom, '1+2\r A\r', 600_000, b'', 0, ()))

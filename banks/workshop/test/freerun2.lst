@@ -1,5 +1,5 @@
                          ; ============================================================
-                         ;  The second free run, in which every data line moves. ROM bank 30: all the toggles on but +1.
+                         ;  The second free run, in which every data line moves. ROM bank 30 of power-up.bin: all on but +1.
                          ;
                          ;  $08 to $0F are LDA #n, AND #n, and so on to SBB #n: each fetches the byte after it, for the ALU. With no ALU
                          ;  chips nobody takes that byte, so it may be anything. Here it is $AA, and then $55. So a byte comes from the ROM in

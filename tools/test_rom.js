@@ -29,7 +29,7 @@ for (const n of stops) check(`${n} is at an address of its own`, names[n] % 16 =
 
 function board(card) {
   const m = new Machine();
-  m.rom.set(FLASH); m.bank = 28; m.powerUp();
+  m.rom.set(FLASH); m.bank = 31; m.powerUp();
   if (card) m.card.format(); else if (card === null) m.card.put(false);
   return m;
 }
@@ -172,7 +172,7 @@ const keep = card => new Map([...card.sectors].map(([n, d]) => [n, Uint8Array.fr
   const names_R_NO = 0xC8;
   let part = 0;
   while (m.pc !== names.START && m.steps < 3e6) {
-    const op = m.rom[28 * BANK + m.pc], use = kind(op, m.rom[28 * BANK + m.pc + 1]);
+    const op = m.rom[31 * BANK + m.pc], use = kind(op, m.rom[31 * BANK + m.pc + 1]);
     if (part === 0 && /jump/.test(use)) part = 1;
     if (m.pc === names.UART) part = 2;
     if (m.pc === names.WORDS) part = 3;
@@ -193,7 +193,7 @@ const keep = card => new Map([...card.sectors].map(([n, d]) => [n, Uint8Array.fr
   only('part 3 up to the cells: no register, no call, no block, no opS, INC or DEC', 3, [...NO_RAM, 'store RAM', 'read RAM', 'store M+', 'store # M+', 'M+ to ALU*', '# to MAR', 'A to MAR', 'MAR from UART']);
   only('INC and DEC, before the text needs them', 4, [...NO_RAM, 'store RAM', 'read RAM', 'INC, DEC RAM']);
 
-  for (const end = m.steps + 20e6; m.steps < end && !(m.pc >= names.WAITS && m.pc < names.WAITS + 7);) { ran.add(m.rom[28 * BANK + m.pc]); m.run(m.steps + 1); }
+  for (const end = m.steps + 20e6; m.steps < end && !(m.pc >= names.WAITS && m.pc < names.WAITS + 7);) { ran.add(m.rom[31 * BANK + m.pc]); m.run(m.steps + 1); }
   const steps = fs.readFileSync(path.join(root, 'gal/steps.txt'), 'latin1').split('\nCODES\n')[1], codes = [];
   for (const l of steps.split('\n')) {
     const c = /^\$([0-9A-F]{2})(?:-\$([0-9A-F]{2}))? +\w/.exec(l);

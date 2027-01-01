@@ -9,6 +9,7 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 - **`LMP` with `LDA M+` or `DISP` behind it is one instruction, `LMPA` or `LMPD`,** unless something jumps to the second of the two. `tools/asm.py FILE.asm --pairs` lists where the two still stand, and where an `NXA` or `NXD` could. The assembler never puts one in place of the other by itself.
 - **Only `LMPD JNZ` and `LMPD JNC` listen to `/IRQ` and the UART's interrupt.** What stands behind them is for a page that was crossed. If a ROM is ever to use an interrupt, it is reached for that too, and has to find out which of the two it was: see [the instruction set](instruction-set.md#jumps). Until then, turn on no interrupt in the UART.
 - **Every ROM clears the screen first,** with `INCLUDE banks/shared/clean.asm` behind the lines that set up the UART, and before it looks for the card. So nothing behind it begins with an empty line. It sends `ESC c`, which every VT100 knows. The test ROM and the three free runs don't have it. `node tools/test_clean.js` looks at every ROM bank. `tools/model.c` leaves those two characters out of what the tests read, right after the UART's speed was set and nowhere else.
+- **Bold is only ever a convenience,** for a terminal may not have it. Nothing may depend on it: whoever can't see it still has to be able to tell what is marked, by reverse video, a sign or its place. The same goes for color, underlined and italic letters. What both terminals surely know is in [the editor's list](editor.md#it-only-says-what-both-terminals-know).
 - **`INC r` leaves the new value in A.** What A held is gone.
 - **A routine has one pair of cells for its way back.** It can't call itself. The assembler lets routines share a pair if they are never under way together. It works that out from the source, so a jump that it can't see has to be told to it (`RETURNS`, `WAYS`).
 - **`PLACE` is where `DISP` can go:** 32 bytes apart, and below `$2000`. `LOOSE` lets the assembler move a piece into the gaps. A piece without either belongs to the one above it.
@@ -129,6 +130,16 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 - Routines share the cells for their ways back. The assembler works out which ones may, but it can't see which ones a function's short instructions call in the middle of `EVAL`. `WITHIN` in `formulas.asm` lists them, and a new one goes on that list.
 - **`tools/ref_sheet.py` shares nothing with the ROM.** If the two differ, find out first which one is right.
 - A new function that can be a formula belongs in `FUNCTION.TXT`, and costs no ROM.
+
+## The calculator
+
+- **To move a button, or give it another key,** change its line in `buttons.asm`: the screen and the keys both come from it. Then change `buttons` in `tools/ref_calc.py` the same way, for the test holds one against the other. The simulator page reads the keys off the screen, so there is nothing to change.
+- **No function may get one of `u i o p j k l m ;`:** they are a number pad.
+- **The examples in [`calculator.md`](calculator.md#examples) are the page's list and a part of the test.** Write a new one into its table, and it is in all three. `⏎` is Enter. The keys must not have a `|` or a backtick in them.
+- **`LDA` of a cell may use MAR.** So `LML`, and then the cell, and then `M+` takes a byte from the wrong place. Get the cell first.
+- **`POLL` at least every 10,240 steps,** as in the spreadsheet. `LOADV` has one, and all functions come by there often enough.
+- A number has 17 or 18 digits, and `TIDY` ends whatever is done to one: read what stands above it before you change how many digits there are.
+- `DONE` is where all that `EVAL` jumps to comes back. In RAM page `KEEP` the stack, M, Ans and the modes lie at fixed places: what is kept over a RESET is the whole page.
 
 ## The menus
 

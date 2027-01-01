@@ -29,6 +29,7 @@ import build_kim1                                       # noqa: E402
 import flexdisk                                         # noqa: E402
 import os8                                              # noqa: E402
 import places                                             # noqa: E402
+import ref_calc                                         # noqa: E402
 import psystem                                          # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -42,6 +43,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 #           zork: the stories are files on the card, and picking one starts it
 #           kim: what is picked is pressed on the panel's keys, or typed if it is unplugged
 #           apple: what is picked is typed at the monitor. files: there is nothing to pick. edit, sheet: nor here
+#           calc: what is picked is a sum, and is typed
 #           pascal: a program of the list is on unit 10 of its card, compiled, and is run there
 #           flex: FLEX on the 6809, off its drives on the card: what is picked is typed at its prompt, +++
 #           unix: a PDP-11. Unix is not on the page: a person brings its disk. What is picked is typed at its prompt, #, once it is logged in
@@ -51,10 +53,9 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 #           reversi, chess: there is nothing to pick, and they have keys of their own on a phone
 #           test: the list is ways to break the board. free: there is nothing to load
 NAMES = {'b8script': ('B8Script', 'b8s'), 'basic': ('BASIC', 'basic'), 'z80': ('CP/M on a Z80', 'cpm'), 'test': ('Test ROM', 'test'), 'lisp': ('Lisp', 'lisp'), 'prolog': ('Prolog', 'prolog'), 'forth': ('Forth', 'forth'), 'smalltalk': ('Smalltalk', 'smalltalk'),
-         'zork': ('Zork and others', 'zork'), 'apple1': ('Apple 1', 'apple'), 'files': ('Files', 'files'), 'edit': ('Text editor', 'edit'), 'sheet': ('Spreadsheet', 'sheet'), 'bench': ('Benchmarks', 'bench'), 'pascal': ('UCSD Pascal', 'pascal'),
+         'zork': ('Zork and others', 'zork'), 'apple1': ('Apple 1', 'apple'), 'files': ('Files', 'files'), 'edit': ('Text editor', 'edit'), 'sheet': ('Spreadsheet', 'sheet'), 'calc': ('Calculator', 'calc'), 'bench': ('Benchmarks', 'bench'), 'pascal': ('UCSD Pascal', 'pascal'),
          '6809': ('FLEX on a 6809', 'flex'), 'pdp11': ('PDP-11/40', 'unix'), 'pdp8': ('OS/8 on a PDP-8', 'os8'),
-         'kim1': ('KIM-1', 'kim'), 'chip8': ('CHIP-8', 'chip8'), 'zx81': ('ZX81', 'zx81'), 'reversi': ('Reversi', 'reversi'), 'chess': ('Chess', 'chess'),
-         'freerun3': ('Free run, 3', 'free'), 'freerun2': ('Free run, 2', 'free'), 'freerun': ('Free run', 'free')}
+         'kim1': ('KIM-1', 'kim'), 'chip8': ('CHIP-8', 'chip8'), 'zx81': ('ZX81', 'zx81'), 'reversi': ('Reversi', 'reversi'), 'chess': ('Chess', 'chess')}
 
 
 def sheet_files():
@@ -190,7 +191,7 @@ FORTH = {
 LISP = {
     'INSIDE': ('a small adventure', 'You are inside a VMH11, and it has stopped. Two things are missing. Say one or two words: <code>north</code>, <code>take lamp</code>, <code>look</code>, <code>have</code>, <code>drop lamp</code>. <code>quit</code> ends it.',
                '(inside)', [['n s', 'e w'], ['Ret']]),
-    'ANIMAL': ('guesses your animal, and learns', 'Answer <code>yes</code> or <code>no</code>. If it is wrong it asks for a question: write it in brackets, <code>(does it have stripes)</code>. <code>(pp knows)</code> shows all that it knows.',
+    'ANIMAL': ('guesses your animal, and learns', 'Answer <code>yes</code> or <code>no</code>. If it is wrong it asks for a question: write it in parentheses, <code>(does it have stripes)</code>. <code>(pp knows)</code> shows all that it knows.',
                '(animal)', [['y n', '( )'], ['Spc Ret']]),
     'GPS': ('the General Problem Solver', 'Tell it how things are and how you want them, and it finds out what to do. A hungry monkey, and then a maze. Try <code>(solve maze \'(5) \'(16))</code>. An idea of 1957, after Peter Norvig\'s program.',
             '(demo)', [['( )', 'Spc Ret'], NUMBERS]),
@@ -203,7 +204,7 @@ LISP = {
     'HANOI': ('the Towers of Hanoi', 'It moves three discs. Try <code>(hanoi 5)</code>, or <code>(pp move)</code> to see how.', '(hanoi 3)', [['( )', 'Spc Ret'], NUMBERS]),
     'QUEENS': ('eight queens on a chessboard', 'Six queens first, in less than half a second. <code>(queens 8)</code> takes two and a half.', '(queens 6)', [['( )', 'Spc Ret'], NUMBERS]),
     'DERIV': ('the derivative of a formula', "Try <code>(deriv '(+ (* 3 (* x x)) (* 5 x)) 'x)</code>.", "(deriv '(* x x) 'x)", [['( )', 'Spc Ret'], NUMBERS]),
-    'ELIZA': ('a program that talks back', 'Say things in brackets, with no commas or full stops: <code>(i am tired of this)</code>. <code>(bye)</code> ends it.',
+    'ELIZA': ('a program that talks back', 'Say things in parentheses, with no commas or full stops: <code>(i am tired of this)</code>. <code>(bye)</code> ends it.',
               '(eliza)', [['( )', 'Spc Ret'], []]),
     'CHASE': ('a small game', 'You are <code>@</code>. Pick up the five <code>*</code> before <code>M</code> reaches you: w is up, s down, a left, d right, and q gives up.',
               '(chase)', [['w', 'a s d', 'q'], []]),
@@ -517,6 +518,12 @@ def main():
     games = [{'id': f'apple/{name}', 'name': b8s[name + '.B8S']['name'], 'cmd': 'C100R\rB8SCRIPT\rE003R\r', 'src': b8s[name + '.B8S']['src'], 'info': b8s[name + '.B8S']['info'],
               'keys': b8s[name + '.B8S']['keys'], 'apple': True} for name in APPLE_B8S]
     groups.append({'group': "Benchmarks in the machine's own code", 'items': [{'id': f'bench/{key}', 'name': name, 'cmd': key, 'info': info, 'keys': [['s', 'm', 'p'], ['1 2 3', '4 5 6', '7']], 'bench': True} for key, name, info in BENCH]})
+    # the calculator's are the examples of its manual
+    for layout, title in (('sci', 'With parentheses'), ('rpn', 'RPN'), ('pro', 'Whole numbers')):
+        groups.append({'group': title, 'items': [
+            {'id': f'calc/{i}', 'name': re.search(r'\*\*(.*?)[.,]?\*\*', what).group(1), 'cmd': keys, 'layout': at, 'keys': [[], []], 'calc': True,
+             'info': re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', re.sub('`(.*?)`', r'<code>\1</code>', what)) + f'. The keys: <code>{keys.replace(chr(13), "⏎").replace("&", "&amp;")}</code>, and the answer: {answer}.'}
+            for i, (at, what, keys, answer) in enumerate(ref_calc.examples()) if at == layout]})
     groups.append({'group': 'The Apple 1', 'items': apple})
     groups.append({'group': 'B8Script programs, on the Apple 1', 'items': games})
     groups.append({'group': 'Eight games of The First Book of KIM, and more', 'items': [

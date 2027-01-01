@@ -474,7 +474,7 @@ function tick(now) {
 
 const TOGGLES = [['sw2', 1], ['sw3', 2], ['sw4', 4], ['sw5', 8], ['sw6', 16]];
 // Which of the panel's keys mean something to each ROM, and which ROMs send their program back. A ROM of the person's own has them all
-const KEYS = { b8s: [7, 3, 12, 16, 14], basic: [7, 3, 12, 14], lisp: [3], prolog: [3], forth: [3], smalltalk: [3], cpm: [3], apple: [3], kim: [], zork: [], files: [], bench: [], pascal: [], flex: [3], unix: [3], os8: [3], test: [], free: [], edit: [], sheet: [], chip8: [], reversi: [], chess: [], zx81: [3] };
+const KEYS = { b8s: [7, 3, 12, 16, 14], basic: [7, 3, 12, 14], lisp: [3], prolog: [3], forth: [3], smalltalk: [3], cpm: [3], apple: [3], kim: [], zork: [], files: [], bench: [], pascal: [], flex: [3], unix: [3], os8: [3], test: [], free: [], edit: [], sheet: [], calc: [], chip8: [], reversi: [], chess: [], zx81: [3] };
 const FOLDER_OF = { basic: 'BAS', lisp: 'LSP', forth: 'FTH', prolog: 'PL', smalltalk: 'ST', zork: 'Z', chip8: 'CH8', kim: 'PTP', apple: 'A1', files: 'TXT', edit: 'TXT', sheet: 'TXT', zx81: 'P' };       // the card's folder for each ROM
 const SAVES = ['b8s', 'basic', 'lisp', 'prolog'];
 function showBank() {
@@ -488,9 +488,9 @@ function showBank() {
   showBanks();
   $('cardwhere').value = kinds[b] === 'cpm' ? 'd0' : kinds[b] === 'pascal' ? '9' : kinds[b] === 'flex' ? 'f1' : kinds[b] === 'unix' ? 'r0' : kinds[b] === 'os8' ? 'e0' : FOLDER_OF[kinds[b]] || 'B8S';
   kimShows();
-  const own = ['edit', 'sheet', 'files', 'chip8', 'reversi', 'chess', 'zx81'].includes(kinds[b]) ? kinds[b] : '';
+  const own = ['edit', 'sheet', 'calc', 'files', 'chip8', 'reversi', 'chess', 'zx81'].includes(kinds[b]) ? kinds[b] : '';
   if (own !== padsOf) {
-    if (isChip()) chipPads(); else if (isZx()) zxPads(); else pads({ edit: EDIT_PADS, sheet: EDIT_PADS, files: FILES_PADS, reversi: REVERSI_PADS, chess: CHESS_PADS }[own] || [[], []]);
+    if (isChip()) chipPads(); else if (isZx()) zxPads(); else pads({ edit: EDIT_PADS, sheet: EDIT_PADS, calc: CALC_PADS, files: FILES_PADS, reversi: REVERSI_PADS, chess: CHESS_PADS }[own] || [[], []]);
     if (padsOf === 'chip8' || padsOf === 'zx81') { term.show = true; term.all256 = false; term.touchAll(); }      // (a real Picoterm would stay without a cursor if you left in the middle of a game: docs/chip8.md)
   }
   padsOf = own;
@@ -588,6 +588,7 @@ const isKim = () => kinds[m.bank] === 'kim';
 const isFiles = () => kinds[m.bank] === 'files';
 const isEdit = () => kinds[m.bank] === 'edit';
 const isSheet = () => kinds[m.bank] === 'sheet';
+const isCalc = () => kinds[m.bank] === 'calc';
 const isBench = () => kinds[m.bank] === 'bench';
 const isPascal = () => kinds[m.bank] === 'pascal';
 const isFlex = () => kinds[m.bank] === 'flex';
@@ -807,10 +808,10 @@ function fillMenu() {
   }
   const kind = kinds[m.bank], empty = !names[m.bank];
   if (isReversi() || isChess()) { $('prog').replaceChildren(new Option(`${names[m.bank]}: nothing to load`, ''), ...myFiles()); return; }
-  const of = g => g.items[0].os8 ? 'os8' : g.items[0].unix ? 'unix' : g.items[0].kim ? 'kim' : g.items[0].bench ? 'bench' : g.items[0].flex ? 'flex' : g.items[0].pascal ? 'pascal' : g.items[0].smalltalk ? 'smalltalk' : g.items[0].forth ? 'forth' : g.items[0].apple ? 'apple' : g.items[0].cmd ? 'cpm' : g.items[0].basic ? 'basic' : g.items[0].lisp ? 'lisp' : g.items[0].prolog ? 'prolog' : 'b8s';
-  const shown = empty ? [] : GROUPS.filter(g => kind ? of(g) === kind : !['cpm', 'forth', 'smalltalk', 'apple', 'kim', 'pascal', 'flex', 'unix', 'os8', 'bench'].includes(of(g)));
+  const of = g => g.items[0].os8 ? 'os8' : g.items[0].unix ? 'unix' : g.items[0].kim ? 'kim' : g.items[0].bench ? 'bench' : g.items[0].calc ? 'calc' : g.items[0].flex ? 'flex' : g.items[0].pascal ? 'pascal' : g.items[0].smalltalk ? 'smalltalk' : g.items[0].forth ? 'forth' : g.items[0].apple ? 'apple' : g.items[0].cmd ? 'cpm' : g.items[0].basic ? 'basic' : g.items[0].lisp ? 'lisp' : g.items[0].prolog ? 'prolog' : 'b8s';
+  const shown = empty ? [] : GROUPS.filter(g => kind ? of(g) === kind : !['cpm', 'forth', 'smalltalk', 'apple', 'kim', 'pascal', 'flex', 'unix', 'os8', 'bench', 'calc'].includes(of(g)));
   $('prog').replaceChildren(
-    new Option(empty ? 'This ROM bank is empty' : isBench() ? 'Pick a benchmark…' : kind ? `${names[m.bank]} programs…` : 'Load a program…', ''),
+    new Option(empty ? 'This ROM bank is empty' : isBench() ? 'Pick a benchmark…' : isCalc() ? 'Pick an example…' : kind ? `${names[m.bank]} programs…` : 'Load a program…', ''),
     ...shown.map(g => {
       const og = document.createElement('optgroup'); og.label = g.group;
       og.append(...g.items.map(it => new Option(it.name, it.id)));
@@ -905,6 +906,33 @@ function* timing(it) {
   m.type(ascii(it.cmd));
   while (m.steps < from + CLOCK / 50 || !m.waits()) yield;
   if (isBench()) say(`${it.name}: ${((m.steps - from) / CLOCK).toFixed(2)} seconds of the machine's time, from the key to DONE.`);
+}
+// The calculator's examples are typed for you, slowly enough to follow. It goes to the layout they are for first, and begins a new sum
+const calcLayout = () => { const top = String.fromCharCode(...term.rows[0].map(cell => cell[0])); return / PRO /.test(top) ? 'pro' : / RPN /.test(top) ? 'rpn' : 'sci'; };
+function* atCalc(it) {
+  const wait = function* (time) { for (const end = m.steps + CLOCK * time; m.steps < end || !m.waits();) yield; };
+  yield* wait(0.1);
+  if (it.layout !== 'pro' && calcLayout() === 'pro') { m.send(ascii('`')); yield* wait(0.1); }
+  if (it.layout !== calcLayout()) { m.send(ascii(it.layout === 'pro' ? '`' : '~')); yield* wait(0.1); }
+  for (const c of '\x1b\x1b' + it.cmd) { m.send(ascii(c)); yield* wait(c === '\x1b' ? 0.1 : 0.25); }
+}
+function onCalc(it) { running = ''; job = atCalc(it); say(it.info); focusKeys(); }
+// A tap on one of its buttons presses that button's key, and the page finds the key where a person does: on the screen, to the right of the button. So the ROM
+// does nothing for it, and if a button is moved this needs no change. A button without a key has its name for one. The name above a button is Shift and its key
+function calcKey(x, y) {
+  const at = $('screen').getBoundingClientRect(), c = Math.floor((x - at.left) / at.width * COLS), r = Math.floor((y - at.top) / at.height * ROWS);
+  if (r < 9 || r > 22 || c < 0 || c >= COLS) return null;
+  const above = (r - 9) % 3 === 0, row = term.rows[above ? r + 1 : r - (r - 10) % 3], letters = (a, b) => String.fromCharCode(...row.slice(a, b).map(cell => cell[0])).trim();
+  let a = c; while (a > 0 && !(row[a][1].rev && !row[a - 1][1].rev)) a--;       // the button begins here,
+  let b = a; while (b < COLS && row[b][1].rev) b++;                             //   ends here,
+  let e = b; while (e < COLS && e < b + 3 && !row[e][1].rev) e++;               //   and its key ends here
+  if (b === a || c >= e) return null;
+  const name = letters(a, b), k = letters(b, e);
+  if (k === 'Esc') return [27];
+  if (k === 'BS') return [8];
+  if (k === 'Ent') return [13];
+  if (!k) return name.length === 1 ? ascii(name) : null;
+  return ascii(above ? k.toUpperCase() : k);
 }
 // Is this file of the page's on the card? If somebody has deleted it, it is put there again
 function ready(file) {
@@ -1251,8 +1279,8 @@ $('prog').onchange = () => {
   if ($('prog').value.startsWith('chip:')) { const n = +$('prog').value.slice(5); $('prog').value = ''; playChip(n); return; }
   if ($('prog').value.startsWith('zx81:')) { const name = $('prog').value.slice(5); $('prog').value = ''; playZx(name); return; }
   const it = byId[$('prog').value]; if (!it) return;
-  pads(it.keys);
-  if (it.bench) { running = ''; job = timing(it); say(it.info); focusKeys(); } else if (it.apple) onApple(it); else if (it.kim) onKim(it); else if (it.forth) onForth(it.file, it.cmd, it.info); else if (it.smalltalk) onSmalltalk(it.file, it.cmd, it.info); else if (it.unix || it.os8 || it.cmd) command(it); else if (it.prolog) toProlog(it.file, ascii(it.src), it.info); else load(it.file, ascii(it.src), it.info);
+  if (!it.calc) pads(it.keys);                  // (the calculator keeps its own)
+  if (it.bench) { running = ''; job = timing(it); say(it.info); focusKeys(); } else if (it.calc) onCalc(it); else if (it.apple) onApple(it); else if (it.kim) onKim(it); else if (it.forth) onForth(it.file, it.cmd, it.info); else if (it.smalltalk) onSmalltalk(it.file, it.cmd, it.info); else if (it.unix || it.os8 || it.cmd) command(it); else if (it.prolog) toProlog(it.file, ascii(it.src), it.info); else load(it.file, ascii(it.src), it.info);
   $('prog').value = '';                         // so that the same one can be picked again
 };
 async function openFile(f) {
@@ -1368,6 +1396,8 @@ const HELLO_EDIT = '<b>The text editor,</b> for files on the card. Tab goes to t
 const HELLO_SHEET = '<b>The spreadsheet.</b> The arrows choose a file, and Enter opens it: try <code>BUDGET.CSV</code>, go to a number under Spent, and type another. A formula begins with <code>=</code>, as in Google Sheets: <code>=SUM(B2:B9)</code>. '
   + '<b><code>Esc</code> opens the menus,</b> and beside each line stands the key that does the same: <code>Ctrl-S</code> saves, <code>Ctrl-Z</code> takes back, <code>Ctrl-K</code> marks a block, <code>Ctrl-C</code> copies it, and <code>Alt-V</code> pastes it: your browser has Ctrl-V. Rows, columns and sorting are in the menu Table. '
   + 'A .CSV file that you open or drop on the screen goes on the card.';
+const HELLO_CALC = '<b>The calculator.</b> Type a sum, and Enter: <code>2*(3+4)</code>. Each button has its key beside it, and a click or a tap on a button presses it. The name above a button is Shift and the same key. <code>=</code> is plus, so that adding needs no Shift, and <code>uio jkl m</code> are a number pad. '
+  + '<code>~</code> goes to RPN and back, and <code>`</code> to the programmer\'s whole numbers and back. <code>Esc</code> clears the number, and a second time the sum. The list above types some examples.';
 const HELLO_PASCAL = '<b>The UCSD p-System.</b> Its first line says which keys it takes, and one key is a command: <code>E</code> edits, <code>R</code> compiles and runs, <code>F</code> files. The list above runs a program that is on unit 10. '
   + 'In the editor <code>I</code> inserts and Ctrl-C ends that, and <code>Q</code> <code>U</code> leaves it. Your own files are on unit 9, and a .PAS file that you open goes there. '
   + '© 1979 The Regents of the University of California, for education, research and non-profit use only: the terms are UCSD.TEXT and MILLER.TEXT on unit 10.';
@@ -1382,8 +1412,6 @@ const HELLO_OS8 = "<b>A PDP-8 with 32K words, and DEC's OS/8.</b> At its dot try
 const HELLO_OS8_NOT = "<b>A PDP-8, and no disk on drive 0.</b> Pick \"The PDP-8's drive 0\" by the card, and press Format: that puts OS/8 there.";
 const HELLO_TEST = '<b>The test ROM,</b> for a new board: <code>docs/power-up.md</code> says how it is used. It goes through the machine by itself, and this is what a good one shows. '
   + 'Then a key from its list runs one test. The list above breaks the board in one of nine ways, so that you can practise finding out how.';
-const HELLO_FREE = '<b>The free runs,</b> for the first five chips of a new board. ROM banks 31, 30 and 29 have no use for RAM or the UART, so PC goes round for ever and '
-  + 'nothing is sent: <b>it is right that nothing new comes on the screen.</b> On the board, a scope on <code>PC0</code> shows 1.8432 MHz in ROM bank 31, and each line after it half of the one before, down to 225 Hz on <code>PC13</code>. In ROM bank 30 it is all twice as fast, and the data lines move too. ROM bank 29 is for when <code>MARL</code> and <code>MARH</code> are in as well: it jumps to and fro, and moves every line of the seven chips.';
 const INFO = new Set([...Object.values(byId).map(it => it.info), ...STORIES.map(st => st.info)]);
 const helloMine = () => MINE_ON.size ? ' <b>From your own folder:</b> ' + [...MINE_ON].sort((a, b) => a[0] - b[0]).map(([d, n]) => `${n} file${n === 1 ? '' : 's'} on <code>${LETTERS[d]}:</code>`).join(', ') + '.' : '';
 function helloTest() {
@@ -1393,7 +1421,7 @@ function helloTest() {
 }
 function say(text) {                            // only this page's own texts hold markup. File names do not
   const el = $('say');
-  if (!text || INFO.has(text)) el.innerHTML = text || (!names[m.bank] ? HELLO_EMPTY : isBasic() ? HELLO_BASIC : isCpm() ? HELLO_CPM + helloMine() : isLisp() ? HELLO_LISP : isProlog() ? HELLO_PROLOG : isForth() ? HELLO_FORTH : isSmalltalk() ? HELLO_SMALLTALK : isZork() ? HELLO_ZORK : isTest() ? helloTest() : isApple() ? HELLO_APPLE : isKim() ? (plugged ? HELLO_KIM : HELLO_KIM_T) : isChip() ? HELLO_CHIP : isZx() ? HELLO_ZX : isReversi() ? HELLO_REVERSI : isChess() ? HELLO_CHESS : isFiles() ? HELLO_FILES : isEdit() ? HELLO_EDIT : isSheet() ? HELLO_SHEET : isBench() ? HELLO_BENCH : isPascal() ? HELLO_PASCAL : isFlex() ? HELLO_FLEX : isUnix() ? (rkThere('r0') ? HELLO_UNIX : HELLO_UNIX_NOT) : isOs8() ? (rkThere('e0') ? HELLO_OS8 : HELLO_OS8_NOT) : kinds[m.bank] === 'free' ? HELLO_FREE : HELLO); else el.textContent = text;
+  if (!text || INFO.has(text)) el.innerHTML = text || (!names[m.bank] ? HELLO_EMPTY : isBasic() ? HELLO_BASIC : isCpm() ? HELLO_CPM + helloMine() : isLisp() ? HELLO_LISP : isProlog() ? HELLO_PROLOG : isForth() ? HELLO_FORTH : isSmalltalk() ? HELLO_SMALLTALK : isZork() ? HELLO_ZORK : isTest() ? helloTest() : isApple() ? HELLO_APPLE : isKim() ? (plugged ? HELLO_KIM : HELLO_KIM_T) : isChip() ? HELLO_CHIP : isZx() ? HELLO_ZX : isReversi() ? HELLO_REVERSI : isChess() ? HELLO_CHESS : isFiles() ? HELLO_FILES : isEdit() ? HELLO_EDIT : isSheet() ? HELLO_SHEET : isCalc() ? HELLO_CALC : isBench() ? HELLO_BENCH : isPascal() ? HELLO_PASCAL : isFlex() ? HELLO_FLEX : isUnix() ? (rkThere('r0') ? HELLO_UNIX : HELLO_UNIX_NOT) : isOs8() ? (rkThere('e0') ? HELLO_OS8 : HELLO_OS8_NOT) : HELLO); else el.textContent = text;
   $('about').classList.remove('all'); measureSay();
 }
 const measureSay = () => { if (!$('about').classList.contains('all')) $('about').classList.toggle('long', $('say').scrollHeight > $('about').clientHeight + 4); };     // is it more than the strip shows?
@@ -2043,7 +2071,7 @@ if (window.visualViewport) for (const e of ['resize', 'scroll']) visualViewport.
 kbd.addEventListener('blur', () => setTimeout(layout, 400));    // once it has slid away
 layout();
 function focusKeys() { if (!touch) kbd.focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
-$('glass').addEventListener('click', e => { if (!e.target.closest('a') && getSelection().isCollapsed) kbd.focus({ preventScroll: true }); });
+$('glass').addEventListener('click', e => { const k = isCalc() && getSelection().isCollapsed && calcKey(e.clientX, e.clientY); if (k) { press(k); focusKeys(); return; } if (!e.target.closest('a') && getSelection().isCollapsed) kbd.focus({ preventScroll: true }); });
 document.addEventListener('click', e => { if (!touch && e.target.closest('button') && e.detail) focusKeys(); });
 // These buttons press B8Script's keys. In BASIC they type its commands
 const WORDS = { 7: 'RUN\r', 12: 'LIST\r', 14: 'NEW\r' };
@@ -2068,10 +2096,12 @@ function key(label, codes, again) {
 }
 const LABELS = { Spc: [32, 'Space'], stop: [3, 'Stop'], other: [15, 'Other window'], Ret: [13, '⏎'], Bs: [8, '⌫'], Tab: [9, '⇥'], Esc: [27, 'Esc'], Dot: [46, '.'],
   Home: [EDIT_NAMED.Home, 'Home'], End: [EDIT_NAMED.End, 'End'], PgUp: [EDIT_NAMED.PageUp, 'PgUp'], PgDn: [EDIT_NAMED.PageDown, 'PgDn'], Del: [EDIT_NAMED.Delete, 'Del'],
+  Sin: [115, 'sin'], Cos: [99, 'cos'], Root: [114, '√'], Sign: [110, '±'],
   New: [78, 'New'], Back: [84, 'Back'], Side: [83, 'Side'], Now: [27, 'Now!'],
   Save: [19, 'Save'], Open: [15, 'Open'], Find: [6, 'Find'], Undo: [26, 'Undo'], Cut: [24, 'Cut'], Copy: [3, 'Copy'], Paste: [22, 'Paste'], Mark: [11, 'Mark'] };
 const EDIT_PADS = [['Home PgUp', 'End PgDn', 'Del Undo'], ['Save Mark', 'Cut Copy', 'Find Paste']];      // for the text editor and the spreadsheet: they have the same keys, and all the rest is in the menus, by way of Esc
 const FILES_PADS = [['Home PgUp', 'End PgDn'], ['Del']];             // for the file manager: the rest is in its menus too
+const CALC_PADS = [['( )', 'Sin Cos', 'Root ^', 'Esc Sign'], ['7 8 9 /', '4 5 6 *', '1 2 3 -', '0 Dot e +']];   // for the calculator: the rest are buttons on its own screen, and a tap presses them
 const REVERSI_PADS = [['a b c d', 'e f g h', '1 2 3 4', '5 6 7 8'], ['Bs Ret', 'New Back', 'Side Now']];
 const CHESS_PADS = [['a b c d', 'e f g h', '1 2 3 4', '5 6 7 8'], ['Bs Ret', 'New Back', 'Side Now', 'n b r']];
 function ctrlKey() { const b = key('Ctrl', () => setCtrl(!ctrl)); b.className = 'ctrl'; return b; }

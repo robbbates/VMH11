@@ -9,7 +9,7 @@ Everything that a VMH11 needs, and where it is. **It is not finished yet:** nobo
 | **The netlist,** for a breadboard | [`netlist.md`](netlist.md) to read, and [`vmh11.net`](../kicad/vmh11.net) for a program | Yes |
 | **The board,** and its Gerbers | [`kicad/`](../kicad/README.md) | **No.** The parts are placed, and nothing is routed. The Gerbers come here when a board has worked |
 | **The logic chips' files** | [`gal/`](../gal): eight `.jed` files, and the equations beside them | Yes. Tested from the fuses, in software |
-| **The ROM** | [`flash.bin`](../banks/shared/flash.bin), 512K: every language, computer and game | Yes. Tested in software |
+| **The ROM** | [`flash.bin`](../banks/shared/flash.bin), 512K: every language, computer and game. [`power-up.bin`](../banks/shared/power-up.bin) goes in first | Yes. Tested in software |
 | **The SD card** | [Below](#the-sd-card) | Yes, but no real card was tried. 4 GB or more |
 | **What is not here** | [Software that you have to fetch](extras.md) | |
 

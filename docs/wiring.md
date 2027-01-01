@@ -82,6 +82,7 @@ the machine runs, so they add nothing to the timing.
 |---|---|---|---|---|---|---|
 | 0 | 0 | 0 | 0 | 0 | 0: [B8Script](https://github.com/robbbates/B8Script) | `$00000` |
 | 0 | 0 | 0 | 0 | 1 | 1: BASIC | `$04000` |
+| 0 | 0 | 0 | 1 | 0 | 2: Smalltalk | `$08000` |
 | 0 | 0 | 0 | 1 | 1 | 3: UCSD Pascal | `$0C000` |
 | 0 | 0 | 1 | 0 | 0 | 4: Lisp | `$10000` |
 | 0 | 0 | 1 | 0 | 1 | 5: Forth | `$14000` |
@@ -92,6 +93,7 @@ the machine runs, so they add nothing to the timing.
 | 0 | 1 | 1 | 0 | 0 | 12: a KIM-1 | `$30000` |
 | 0 | 1 | 1 | 0 | 1 | 13: OS/8 on a PDP-8 | `$34000` |
 | 0 | 1 | 1 | 1 | 0 | 14: a PDP-11 | `$38000` |
+| 0 | 1 | 1 | 1 | 1 | 15: a ZX81 | `$3C000` |
 | 1 | 0 | 0 | 0 | 0 | 16: Zork, and other adventures | `$40000` |
 | 1 | 0 | 0 | 0 | 1 | 17: CHIP-8 | `$44000` |
 | 1 | 0 | 0 | 1 | 0 | 18: chess | `$48000` |
@@ -100,11 +102,11 @@ the machine runs, so they add nothing to the timing.
 | 1 | 1 | 0 | 0 | 1 | 25: benchmarks | `$64000` |
 | 1 | 1 | 0 | 1 | 0 | 26: the text editor | `$68000` |
 | 1 | 1 | 0 | 1 | 1 | 27: the spreadsheet | `$6C000` |
-| 1 | 1 | 1 | 0 | 0 | 28: the test ROM | `$70000` |
-| 1 | 1 | 1 | 0 | 1 | 29: the third free run | `$74000` |
-| 1 | 1 | 1 | 1 | 0 | 30: the second | `$78000` |
-| 1 | 1 | 1 | 1 | 1 | 31: the first | `$7C000` |
+| 1 | 1 | 1 | 0 | 0 | 28: the calculator | `$70000` |
+| 1 | 1 | 1 | 1 | 1 | 31: the test ROM | `$7C000` |
 | | | | | | n | `$4000` x n |
+
+**This is `flash.bin`.** A new board begins with `power-up.bin`, where the test ROM is 28, and 29 to 31 are [the free runs](power-up.md#1-the-free-runs).
 
 The top two lines choose a shelf of eight: languages, computers, games, and the workshop.
 

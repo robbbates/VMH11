@@ -146,8 +146,9 @@ What was decided about VMH11, and the reason. The goal behind all of it: **as fe
 
 | Decision | Why |
 |---|---|
-| **A test ROM in ROM bank 28, in which each part leans only on what is proved** | A new board that shows nothing could be anything. So the first letter needs no RAM, no `CALL` that comes back and no jump with a condition, and the RAM test keeps its counter in the UART. When it can't speak, the page that it stops on is the answer. See [`power-up.md`](power-up.md#how-the-roms-work) |
-| **Three free runs, not one** | ROM bank 31 is one byte 16,384 times. Breaking every wire showed what that can't see: a data line that is stuck at the level it has anyway, and every joint that only a jump or a load of MAR uses. ROM banks 30 and 29 are for those |
+| **A test ROM in which each part leans only on what is proved** | A new board that shows nothing could be anything. So the first letter needs no RAM, no `CALL` that comes back and no jump with a condition, and the RAM test keeps its counter in the UART. When it can't speak, the page that it stops on is the answer. See [`power-up.md`](power-up.md#how-the-roms-work) |
+| **Three free runs, not one** | The first is one byte 16,384 times. Breaking every wire showed what that can't see: a data line that is stuck at the level it has anyway, and every joint that only a jump or a load of MAR uses. The other two are for those |
+| **Two images for the flash** | Who powers up a new board needs the free runs for an hour, and nobody after that. In `flash.bin` they would take three ROM banks for good. So `power-up.bin` has them, and is programmed first: [`power-up.md`](power-up.md#8-the-everyday-flash) |
 | **Files from a PC, in ROM bank 24** | XMODEM and YMODEM over the serial line, for the files that all the ROMs share. One ROM of its own, 2,490 bytes, and not 800 more in each language. CP/M's drives get a program of their own under CP/M. See [`files.md`](files.md) |
 
 ## What was turned down

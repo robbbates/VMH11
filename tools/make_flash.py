@@ -2,11 +2,15 @@
 """Join up to 32 ROM images into one file for the flash chip.
 
     python3 tools/make_flash.py b8script.bin basic.bin
+    python3 tools/make_flash.py --power-up test.bin freerun3.bin freerun2.bin freerun.bin
 
 The first goes in ROM bank 0, the second in ROM bank 1, and so on. A - leaves a ROM bank empty.
 tools/places.py knows where each of them is. Writes banks/shared/flash.bin: 512K, 32 ROM banks of 16K, which is all of the flash chip.
+--power-up writes banks/shared/power-up.bin: flash.bin as it is, but with these in its last ROM banks. That one is for a new
+board: only there is any use for the free runs.
 The five toggles on the board choose one. A ROM of 8K is in the lower half of its ROM bank.
 """
+import os
 import sys
 
 import places
@@ -15,6 +19,7 @@ BANK = 16384            # what PC can reach: 14 bits
 BANKS = 32              # what the five toggles can choose from
 EMPTY = b'\xff'         # what an erased flash holds
 OUT = places.rom('flash.bin')
+NEW = places.rom('power-up.bin')
 
 
 def join(names):
@@ -31,7 +36,12 @@ def join(names):
 
 
 if __name__ == '__main__':
-    image = join(sys.argv[1:])
-    with open(OUT, 'wb') as f:
+    names, out = sys.argv[1:], OUT
+    if names[:1] == ['--power-up']:
+        last, out = join(names[1:])[:len(names[1:]) * BANK], NEW
+        image = open(OUT, 'rb').read()[:-len(last)] + last
+    else:
+        image = join(names)
+    with open(out, 'wb') as f:
         f.write(image)
-    print(f'banks/shared/flash.bin: {len(image)} bytes')
+    print(f'banks/shared/{os.path.basename(out)}: {len(image)} bytes')

@@ -18,6 +18,7 @@
        node tools/test_page.js --forth     only Forth, number 24
        node tools/test_page.js --edit      only the text editor, number 18
        node tools/test_page.js --sheet     only the spreadsheet, number 27
+       node tools/test_page.js --calc      only the calculator, number 28
        node tools/test_page.js --files     only the file manager, in number 7
        node tools/test_page.js --trek      and TREK.BAS read into Tiny BASIC from the menu: 4 minutes more
 
@@ -38,7 +39,7 @@
       restored and carried on. The saved game comes off the card as a file. A story file from
       the PC is put on the card and started, and two files that are no stories are told so.
    9. The test ROM: it passes on the good board, each of its faults shows what it should, and the
-      board is whole again in another ROM bank. The three free runs send nothing.
+      board is whole again in another ROM bank.
    10. A phone, upright and sideways: the screen is under the title bar and does not move when the
       box that brings the keyboard up takes the focus, with Zork running too.
    11. The Apple 1 from its menu: the monitor, BASIC, a B8Script program. The file manager lists the card, and the
@@ -93,6 +94,8 @@
       and take it out. RESET, and the sheet is there. A block is copied.
       It is saved, and comes off the card as a file with its formulas. A .CSV file from the PC chooses this ROM, and opens. On a phone, upright and
       sideways, all of it is seen, and its buttons work.
+   28. The calculator: a sum is typed, its own buttons are clicked, one of each kind, an example of each layout is picked from the list, and its answer is
+      the manual's. RESET, and M is there. On a phone, upright and sideways, its buttons are tapped, and so are those beside the screen.
 */
 const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
 const { execFileSync } = require('child_process');
@@ -268,7 +271,7 @@ const wrong = what => { throw new Error(what); };
   // 9
   const testRom = async () => {
     await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1200);
-    await toggles(28, 'Test ROM');
+    await toggles(31, 'Test ROM');
     const good = 'All good\n\nr RAM  m machine';
     await shows(good);
     if (!(await said()).startsWith('The test ROM,')) wrong('the line under the screen is ' + await said());
@@ -282,15 +285,8 @@ const wrong = what => { throw new Error(what); };
     await page.selectOption('#prog', { label: 'Mend it' }); await shows(good);
     await page.selectOption('#prog', { label: 'Fault 9' });
     await toggles(1, 'BASIC'); await shows('OK');                   // (it would show nothing on a board that was still broken)
-    await toggles(28, 'Test ROM'); await shows(good);
-    await page.waitForTimeout(1500);
-    const had = await screen();
-    for (const [bank, name] of [[31, 'Free run'], [30, 'Free run, 2'], [29, 'Free run, 3']]) {
-      await toggles(bank, name);
-      await page.waitForTimeout(1000);
-      if (await screen() !== had) wrong('the free run sent something: ' + await screen());
-    }
-    console.log('the test ROM passes on the good board, its nine faults show what they should, and the free runs send nothing');
+    await toggles(31, 'Test ROM'); await shows(good);
+    console.log('the test ROM passes on the good board, and its nine faults show what they should');
   };
   // 12
   const pascal = async () => {
@@ -1071,6 +1067,53 @@ const wrong = what => { throw new Error(what); };
     }
     console.log('the spreadsheet: a budget opened, changed, taken back, copied into and saved, a file from the PC with formulas, and a phone upright and sideways');
   };
+  // 28
+  const calc = async () => {
+    await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1200); await toggles(28, 'Calculator');
+    await until('its buttons', s => s.startsWith(' CALCULATOR   DEG   NORM') && s.includes('sin s'));
+    if (!(await said()).startsWith('The calculator.')) wrong('the line under the screen is ' + await said());
+    const value = (s, row = 6) => (s.split('\n')[row] || '').slice(42).trim(), is = (want, row) => until(want, s => value(s, row) === want, 10000);
+    // where a button stands: its column and its row, as the screen has them
+    const click = async (c, r, p = page) => { const b = await p.locator('#screen').boundingBox(); const x = b.x + (c + .5) * b.width / 80, y = b.y + (r + .5) * b.height / 24; await (p === page ? p.mouse.click(x, y) : p.touchscreen.tap(x, y)); await p.waitForTimeout(120); };
+    await page.keyboard.type('2*(3+4)'); await page.keyboard.press('Enter'); await is('14');
+    await click(46, 10); await click(53, 13); await click(67, 10); await click(46, 16); await click(70, 22); await is('75');      // 7 5 / 1 =
+    await click(10, 10); await click(46, 19); await click(67, 19); await click(53, 16); await click(70, 22); await is('0.0348994967025');      // sin 0 + 2 =
+    await click(10, 9); await click(53, 19); await click(53, 13); await click(74, 19); await is('30');                                          // (the name above sin:) asin . 5 )
+    await click(74, 10); await click(74, 10); await click(53, 16); await click(53, 16); await click(74, 13); await is('2');                     // CLR CLR 2 2 <--
+    await click(3, 22); await until('M', s => /^ CALCULATOR   DEG   NORM   M/.test(s)); await click(44, 2); await click(43, 11); await is('2');  // STO. And where no button is, nothing happens
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'calc.png') });
+    const labels = await page.evaluate(() => [...document.querySelectorAll('#prog optgroup')].map(g => g.label).join());
+    if (labels !== 'With parentheses,RPN,Whole numbers') wrong('its list is ' + labels);
+    for (const [name, answer, row, top] of [['The lottery', '13983816', 6, 'DEG'], ['Two resistors side by side', '149.855072464', 5, 'RPN'], ['Where is ROM bank 28 in the flash?', '0007 0000', 3, 'PRO']]) {
+      await page.selectOption('#prog', { label: name }); await until(name, s => value(s, row).endsWith(answer) && s.split('\n')[0].includes(top), 20000);
+      if (!(await said()).includes(answer)) wrong('the page said ' + await said());
+    }
+    await page.click('#reset'); await until('PRO after a RESET, and M', s => s.includes('PRO   32 BITS') && / M +0000 0002 /.test(s.split('\n')[2]), 10000);
+    for (const [how, device] of [['upright', devices['iPhone 13']], ['sideways', devices['iPhone 13 landscape']]]) {
+      const phone = await (await browser.newContext({ ...device })).newPage();
+      phone.on('pageerror', e => errors.push(e.message));
+      await phone.goto(PAGE); await phone.waitForTimeout(1000);
+      await phone.evaluate(() => document.body.classList.add('menu')); await toggles(16, 'Zork and others', phone); await toggles(28, 'Calculator', phone);      // (+4 and +8 first would come by the KIM-1, whose panel is where the toggles are)
+      await phone.evaluate(() => document.body.classList.remove('menu'));
+      const text = () => phone.evaluate(() => [...document.querySelectorAll('#screen div')].map(d => d.textContent.trimEnd()).join('\n').trimEnd());
+      const sees = async (what, test) => { for (let i = 0; i < 80; i++) { if (test(await text())) return; await phone.waitForTimeout(100); } wrong(`a phone held ${how} never showed ${what}:\n${await text()}`); };
+      const button = label => phone.locator('#touch, #keys, #left, #right').locator(`button:visible:text-is("${label}")`).first();
+      await sees('its buttons', s => s.includes('sin s'));
+      const [wide, high] = await phone.evaluate(() => [innerWidth, innerHeight]);
+      for (const b of ['7', '8', '9', '/', '4', '5', '6', '*', '1', '2', '3', '-', '0', '.', 'e', '+', 'Esc', '(', ')', 'sin', 'cos', '√', '^', '±']) {
+        const box = await button(b).boundingBox();
+        if (!box || box.x < 0 || box.y < 0 || box.x + box.width > wide + 1 || box.y + box.height > high + 1) wrong(`a phone held ${how}: the button ${b} is at ${JSON.stringify(box)}, and the phone is ${wide} by ${high}`);
+      }
+      for (const b of ['1', '2', '*', '3', '⏎']) { await button(b).tap(); await phone.waitForTimeout(150); }
+      await sees('36', s => value(s) === '36');
+      await click(3, 13, phone); await click(46, 10, phone); await click(70, 22, phone); await sees('the root of 7', s => value(s) === '2.64575131106');
+      if (process.env.SHOTS) await phone.screenshot({ path: path.join(process.env.SHOTS, `calc-${how}.png`) });
+      await phone.context().close();
+    }
+    console.log('the calculator: a sum, its buttons clicked, an example of each layout, RESET, and a phone upright and sideways');
+  };
+  if (process.argv.includes('--calc')) { await calc(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (everyPart && has('calc')) await calc();
   if (everyPart && has('prolog')) await prolog();
   if (everyPart && has('smalltalk')) await smalltalk();
   const files = async () => {   // the file manager: the arrows, a menu, a folder, and a file that is deleted. The rest is in tools/test_files.py

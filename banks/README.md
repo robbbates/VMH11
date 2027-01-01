@@ -30,10 +30,11 @@ Five toggles choose one of 32 ROM banks of 16K. The top two choose a shelf, and 
 | 25 | [`benchmarks`](workshop/benchmarks) | [`bench.asm`](workshop/benchmarks/bench.asm) | | [`benchmarks.md`](../docs/benchmarks.md) |
 | 26 | [`editor`](workshop/editor) | [`edit.asm`](workshop/editor/edit.asm) | | [`editor.md`](../docs/editor.md) |
 | 27 | [`sheet`](workshop/sheet) | [`sheet.asm`](workshop/sheet/sheet.asm) | [`files`](workshop/sheet/files) | [`sheet.md`](../docs/sheet.md) |
-| 28 | [`test`](workshop/test) | [`test.asm`](workshop/test/test.asm) | | [`power-up.md`](../docs/power-up.md) |
-| 29 to 31 | [`test`](workshop/test) | `freerun3.asm`, `freerun2.asm`, `freerun.asm` | | [`power-up.md`](../docs/power-up.md) |
+| 28 | [`calc`](workshop/calc) | [`calc.asm`](workshop/calc/calc.asm), and its buttons in [`buttons.asm`](workshop/calc/buttons.asm) | | [`calculator.md`](../docs/calculator.md) |
+| 31 | [`test`](workshop/test) | [`test.asm`](workshop/test/test.asm) | | [`power-up.md`](../docs/power-up.md) |
+| | [`test`](workshop/test) | `freerun3.asm`, `freerun2.asm`, `freerun.asm`: 29 to 31 in `power-up.bin`, and the test ROM is 28 there | | [`power-up.md`](../docs/power-up.md) |
 
-[`shared/`](shared) has [`sd.asm`](shared/sd.asm), the SD card's routines that eleven of the ROMs take in, [`z80.asm`](shared/z80.asm) and [`z80-start.asm`](shared/z80-start.asm), the Z80 that CP/M and the ZX81 have in common, [`panel.asm`](shared/panel.asm), the keys and digits of [the panel](../docs/panel.md), [`65c02.asm`](shared/65c02.asm) and [`65c02-calls.asm`](shared/65c02-calls.asm), the 65C02 that the Apple 1 and the KIM-1 have in common, [`games.asm`](shared/games.asm), what Reversi and chess share: the line, the screen, and thinking on your time, and `flash.bin`: all the ROM banks in one file, for the flash chip.
+[`shared/`](shared) has [`sd.asm`](shared/sd.asm), the SD card's routines that eleven of the ROMs take in, [`z80.asm`](shared/z80.asm) and [`z80-start.asm`](shared/z80-start.asm), the Z80 that CP/M and the ZX81 have in common, [`panel.asm`](shared/panel.asm), the keys and digits of [the panel](../docs/panel.md), [`65c02.asm`](shared/65c02.asm) and [`65c02-calls.asm`](shared/65c02-calls.asm), the 65C02 that the Apple 1 and the KIM-1 have in common, [`games.asm`](shared/games.asm), what Reversi and chess share: the line, the screen, and thinking on your time, and two files for the flash chip: `flash.bin`, with all the ROM banks, and `power-up.bin`, the same for a new board.
 
 `sh tools/build_roms.sh` builds them all. The tools find a ROM through [`tools/places.py`](../tools/places.py), so a new ROM needs a line there, one in `build_roms.sh`, and one here.
 

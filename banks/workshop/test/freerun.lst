@@ -1,5 +1,5 @@
                          ; ============================================================
-                         ;  The free run. ROM bank 31: all five toggles on.
+                         ;  The free run. ROM bank 31 of power-up.bin: all five toggles on.
                          ;
                          ;  All 16,384 bytes are $5A, INM, which reads RAM, tells nobody, and moves MAR on by one. So PC counts through
                          ;  the whole ROM bank for ever, and MAR through all of RAM. Nothing else has to work: no jump, no RAM, no ALU,

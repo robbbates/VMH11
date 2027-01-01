@@ -1,5 +1,5 @@
                          ; ============================================================
-                         ;  The test ROM. ROM bank 28: toggles +16, +8 and +4 on.
+                         ;  The test ROM. ROM bank 31, all five toggles on. In power-up.bin, for a new board, it is ROM bank 28: +16, +8 and +4.
                          ;
                          ;  For a board that has never run. docs/power-up.md is the guide to use beside it, and says how
                          ;  this works. The rule of it: EACH PART LEANS ONLY ON WHAT THE PART BEFORE IT HAS PROVED. So this

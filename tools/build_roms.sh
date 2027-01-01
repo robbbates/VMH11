@@ -1,5 +1,5 @@
 #!/bin/sh
-# Assemble every ROM, and put them all into banks/shared/flash.bin, each in its ROM bank. It takes some four minutes.
+# Assemble every ROM, and put them all into banks/shared/flash.bin, each in its ROM bank. power-up.bin is the same for a new board. It takes some four minutes.
 # The .bin and .lst of the ROMs that go into the flash are kept in git.
 # B8Script's three other builds, and Lisp's for its stress test, are only for the tests and the stepper, and are not.
 cd "$(dirname "$0")/../banks"
@@ -40,15 +40,17 @@ asm workshop/files/files.asm &                                                  
 asm workshop/benchmarks/bench.asm &                                                                          # 25
 asm workshop/editor/edit.asm --set SDKEYS &                                                                  # 26: the text editor, which takes keys while the card works
 { asm workshop/sheet/sheet.asm --set SDKEYS && python3 ../tools/build_sheet.py > /dev/null; } &              # 27: the spreadsheet, and SHEET.SYS for its card, which has half of it
-asm workshop/test/test.asm &                                                                                 # 28
-asm workshop/test/freerun3.asm &                                                                             # 29: the free runs, for a new board
-asm workshop/test/freerun2.asm &                                                                             # 30
-asm workshop/test/freerun.asm &                                                                              # 31
+asm workshop/calc/calc.asm &                                                                                # 28: the calculator
+asm workshop/test/test.asm &                                                                                 # 31, and 28 in power-up.bin
+asm workshop/test/freerun3.asm &                                                                             # the free runs, for a new board: 29 to 31 in power-up.bin
+asm workshop/test/freerun2.asm &
+asm workshop/test/freerun.asm &
 wait
 python3 ../tools/make_flash.py \
     b8script.bin basic.bin smalltalk.bin pascal.bin lisp.bin forth.bin prolog.bin - \
     - z80.bin 6809.bin apple1.bin kim1.bin pdp8.bin pdp11.bin zx81.bin \
     zork.bin chip8.bin chess.bin reversi.bin - - - - \
-    files.bin bench.bin edit.bin sheet.bin test.bin freerun3.bin freerun2.bin freerun.bin > /dev/null
+    files.bin bench.bin edit.bin sheet.bin calc.bin - - test.bin > /dev/null
+python3 ../tools/make_flash.py --power-up test.bin freerun3.bin freerun2.bin freerun.bin > /dev/null
 # A name that Windows does not take would stop every clone there
 python3 ../tools/names.py

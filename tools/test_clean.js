@@ -5,13 +5,13 @@
 
    Each is switched on, with a card and without one, and RESET is pressed when it has talked for a while. Each time Escape and c have to come before
    anything else, and before the card has been asked anything. Behind them no line may be empty: that was to get away from what the last ROM left.
-   The test ROM and the three free runs are the exceptions: docs/power-up.md reads what the first one says, and the others have no UART. */
+   The test ROM is the exception: docs/power-up.md reads what it says. */
 'use strict';
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const { Machine } = require(path.join(root, 'simulator/machine.js'));
 const FLASH = fs.readFileSync(path.join(root, 'banks/shared/flash.bin'));
-const EXCEPT = { 28: 'the test ROM', 29: 'a free run', 30: 'a free run', 31: 'a free run' };
+const EXCEPT = { 31: 'the test ROM' };
 let faults = 0;
 for (let bank = 0; bank < 32; bank++) {
   if (bank in EXCEPT || FLASH.subarray(bank * 16384, bank * 16384 + 16384).every(b => b === 0xFF)) continue;

@@ -12,7 +12,8 @@ simulator shows with that one thing broken: 1,476 faults, one at a time. [`fault
 
 - [What you need](#what-you-need), [the chips, programmed and checked](#the-chips-programmed-and-checked), and [the two PLCCs](#the-two-plccs)
 - The ladder: [0. No chips](#0-no-chips) · [1. The free runs](#1-the-free-runs) · [2. The first letter](#2-the-first-letter) ·
-  [3, 4 and 5. Everything](#3-4-and-5-everything) · [6. The SD card](#6-the-sd-card) · [7. The expansion header](#7-the-expansion-header)
+  [3, 4 and 5. Everything](#3-4-and-5-everything) · [6. The SD card](#6-the-sd-card) · [7. The expansion header](#7-the-expansion-header) ·
+  [8. The everyday flash](#8-the-everyday-flash)
 - [If you see this, look there](#if-you-see-this-look-there), [a machine that is only just too slow](#a-machine-that-is-only-just-too-slow),
   and [what nothing here finds](#what-nothing-here-finds)
 - [How the ROMs work](#how-the-roms-work)
@@ -59,7 +60,7 @@ socket. When a line is right on the leg that drives it and wrong on the leg that
 |---|---|---|
 | U1 PCL, U2 PCH, U3 SEQ, U4 CTL, U7 MARL, U8 MARH | `gal/PCL.jed` and so on | 15 ns |
 | U5 ALUL, U6 ALUH | `gal/ALUL.jed`, `gal/ALUH.jed` | **10 ns or 7 ns.** Mark these two before anything else |
-| U9 | `flash.bin`, 524,288 bytes | All the ROM banks, the three free runs and the test ROM among them |
+| U9 | [`power-up.bin`](../banks/shared/power-up.bin), 524,288 bytes | **The flash for a new board:** every ROM bank, and the test ROM and the three free runs in the last four. [When all is good](#8-the-everyday-flash) it gives way to `flash.bin` |
 
 1. **Label each GAL before it goes into the programmer,** not after. Eight chips that look the same are the easiest way to go wrong, and
    the test ROM can't help with it before step 2.
@@ -76,6 +77,8 @@ socket. When a line is right on the leg that drives it and wrong on the leg that
    | `$74000` | 29, the third free run | `62 C8 00 06` |
    | `$78000` | 30, the second | `08 AA 08 55` |
    | `$7C000` | 31, the first | `5A 5A 5A 5A` |
+
+   With `08 83 5B FB` at `$7C000`, and not at `$70000`, you have `flash.bin`, which is for later.
 6. **The RAM and the UART can't be programmed, so they can't be checked this way.** Some programmers have a test for a
    128K x 8 static RAM (it may be listed as 628128). It finds a dead one. It says nothing about its speed.
 
@@ -587,6 +590,19 @@ J4 comes last, when `a` has run a night without a fault. What you plug in there 
 
 Two outputs that fight get hot. Don't leave it like that while you think.
 
+## 8. The everyday flash
+
+**Program U9 once more, with [`flash.bin`](../banks/shared/flash.bin).** Power off, pull it with the PLCC puller, and erase, program and verify as before. Look at the cut corner when it goes back.
+
+It is the same but for its last four ROM banks. The free runs are gone, for they have done what they are for, and the test ROM has moved to **ROM bank 31: all five toggles on.**
+
+| | Do | Right |
+|---|---|---|
+| ☐ | All five toggles on | `All good` |
+| ☐ | Every toggle off | `>` |
+
+Keep `power-up.bin`, or a second flash chip with it. If the board ever stops and the test ROM says nothing, step 1 is where to begin.
+
 ## If you see this, look there
 
 Every step above has its own list. This is the short way in.
@@ -696,7 +712,7 @@ One is enough to see that the machine is alive. But it can only show what it use
 | CTL and SEQ | One instruction, two steps | Half of their outputs never move |
 
 Without the other two, those faults come out at step 2, where three new chips have just gone in and most of them look the same: a blank terminal. With them, 239 of the 1,476
-faults are seen in step 1, by these two. They cost two ROM banks of the 32.
+faults are seen in step 1, by these two. They need three ROM banks of the 32, and only until the board is good. So they are in `power-up.bin` and not in `flash.bin`.
 
 ### The test ROM
 
@@ -790,3 +806,4 @@ things that real chips do untidily are done tidily there, twice each:
 | ☐ | **Every toggle off** | | None | `>`: B8Script | |
 | ☐ | The other ROM banks: 1, 2, 3, 9, 10, 11, 16, 24 | | +1, +2, +2 +1, +8 +1, +8 +2, +8 +2 +1, +16, +16 +8 | Each starts | |
 | ☐ | **7** `a` and `h`, with a board on J4 | + J4 | +16 +8 +4 | `All good`, no faults | |
+| ☐ | **8** `flash.bin` in U9 | | All five | `All good` | |

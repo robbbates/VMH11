@@ -14,10 +14,11 @@ FOLDERS = {                                             # the ROM's name -> its 
     'z80': 'computers/cpm-z80', '6809': 'computers/flex', 'apple1': 'computers/apple1', 'kim1': 'computers/kim1',
     'pdp11': 'computers/pdp11', 'pdp8': 'computers/pdp8', 'zx81': 'computers/zx81',
     'zork': 'games/zork', 'chip8': 'games/chip8', 'chess': 'games/chess', 'reversi': 'games/reversi',
-    'files': 'workshop/files', 'edit': 'workshop/editor', 'sheet': 'workshop/sheet', 'bench': 'workshop/benchmarks', 'test': 'workshop/test',
+    'files': 'workshop/files', 'edit': 'workshop/editor', 'sheet': 'workshop/sheet', 'calc': 'workshop/calc', 'bench': 'workshop/benchmarks', 'test': 'workshop/test',
     'freerun': 'workshop/test', 'freerun2': 'workshop/test', 'freerun3': 'workshop/test',
     'fbmath': 'languages/basic', 'fbmtest': 'languages/basic',      # BASIC's decimal numbers, and a ROM that tests them
-    'sd': 'shared', 'panel': 'shared', 'flash': 'shared'}       # the card's routines, the panel's, and all the ROMs in one file for the flash chip
+    'sd': 'shared', 'panel': 'shared',      # the card's routines, the panel's,
+    'flash': 'shared', 'power': 'shared'}               # and all the ROMs in one file for the flash chip: flash.bin, and power-up.bin for a new board
 
 
 def folder(name):
