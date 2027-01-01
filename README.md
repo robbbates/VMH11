@@ -131,6 +131,14 @@ What it stands for is [further up](#how-can-11-chips-do-that). What it *also* st
 
 Honestly, I don't even know what it stands for anymore. But it is always 11 chips.
 
+## A chip off the old block
+
+Five chips, to be exact. VMH11 has a little sister: **[B8SIX](https://github.com/robbbates/B8SIX)**, a 4-bit computer on **six** chips. *Honey, I shrunk the computer again!*
+
+She has one logic chip each for the program counter, the memory address, the arithmetic and the control, and then a ROM and a RAM. She has a serial line but no serial chip, and no instruction register at all. She speaks one language, a small B8Script called B8S Lite, and with it she plays Snake, Breakout and Connect Four, and works out 250 digits of pi. She is in no hurry about it.
+
+She hasn't been built yet either, but you can [try her in your browser](https://robbbates.github.io/B8SIX/simulator/index.html).
+
 ## Software by others
 
 CP/M, FLEX, Microsoft BASIC, BBC BASIC, Microchess, the UCSD p-System and the Zorks are their owners' work, each under its own terms. The CHIP-8 games are from the CHIP-8 Archive, where their authors gave them to everyone. The folder's readme quotes them. **The p-System's volumes are for education, research and non-profit use only.** B8Script is [Robb's own language](https://github.com/robbbates/B8Script), under its own licence.
