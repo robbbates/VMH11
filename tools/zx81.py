@@ -1,6 +1,7 @@
 """The ZX81's ROM bank for tests: zx81.bin in the machine's model, with a terminal and a card, and a second ZX81 beside it.
 
-    m = Machine({'GAME.P': bytes})          power on, with these files on the card and ZX81.ROM. rom=False: without that
+    m = Machine({'GAME.P': bytes})          power on, with these files on the card and ZX81.ROM. rom=False: without that.
+                                            text=bytes: the page at the start
     m.type('10 print 1\\r')                  characters from the terminal, as a person may type them ahead
     m.seconds(2)                            two seconds pass
     m.screen()                              the ZX81's screen, out of its memory: 24 lines of the ZX81's codes
@@ -61,9 +62,9 @@ def setup():
         subprocess.run(['cc', '-O2', '-w', '-shared', '-fPIC', '-o', bench, sources[0]], check=True)
     shared = os.path.join(ROOT, 'banks', 'shared')
     made_of = [ROM[:-4] + '.asm', os.path.join(os.path.dirname(ROM), 'ports.asm')] + [
-        os.path.join(shared, f) for f in ('z80.asm', 'z80-start.asm', 'sd.asm', 'folders.asm')]
+        os.path.join(shared, f) for f in ('z80.asm', 'z80-start.asm', 'sd.asm', 'folders.asm', 'start.asm', 'start-disk.asm')]
     if not newer(ROM[:-4] + '.json', made_of):
-        subprocess.run([sys.executable, os.path.join(HERE, 'asm.py'), ROM[:-4] + '.asm', '--set', 'SMALL', '--tight'], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([sys.executable, os.path.join(HERE, 'asm.py'), ROM[:-4] + '.asm', '--set', 'SMALL', '--set', 'STDISK', '--set', 'STQUEUE', '--tight'], check=True, stdout=subprocess.DEVNULL)
     lib = ctypes.CDLL(bench)
     u64, i64, size, u8 = ctypes.c_ulonglong, ctypes.c_longlong, ctypes.c_size_t, ctypes.POINTER(ctypes.c_uint8)
     for name, gives, takes in (
@@ -108,6 +109,10 @@ class Terminal:
         while i < len(data):
             c = data[i]
             if c == 27:
+                if data[i + 1:i + 2] == b'c':           # as if it had just been switched on
+                    self.__init__()
+                    data, i = data[i + 2:], 0
+                    continue
                 if data[i + 1:i + 2] == b'F':           # Picoterm: all 256 characters
                     i += 2; continue
                 m = re.compile(rb'\x1b\[([?=0-9;]*)([A-Za-z])').match(data, i)
@@ -143,7 +148,7 @@ class Terminal:
 
 
 class Machine:
-    def __init__(self, files=None, rom=True, seed=1, card=True):
+    def __init__(self, files=None, rom=True, seed=1, card=True, text=None):
         self.lib, self.names = setup()
         self.lib.zb_start(ROM.encode(), seed)
         if card:
@@ -151,6 +156,9 @@ class Machine:
             made.format()
             for name, data in {**({'ZX81.ROM': ZX81_ROM} if rom else {}), **(files or {})}.items():
                 made.write(name.encode(), data, 'P')
+            if text:
+                for n in range(40): made.write(b'NOTE%d.TXT' % n, b'a note\r\n', 'TXT')     # (so the text is in the third sector of the directory)
+                made.write(b'ZX81.TXT', text, 'TXT')
             with tempfile.NamedTemporaryFile(suffix='.img') as f:
                 made.save(f.name)
                 self.lib.zb_card(f.name.encode())

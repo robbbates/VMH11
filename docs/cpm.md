@@ -9,6 +9,8 @@ loaded from the card, and so are `PIP`, `STAT`, `ED`, `ASM`, `LOAD`, `DDT`, `DUM
 few things that Z80 code cannot do here: take a key, send a character, and move a record
 of a file to or from the card.
 
+**New here?** [Esc](start-pages.md), as the very first key, shows a page that says how to begin, and starts programs by a digit. The card needs the text `CPM.TXT` for that.
+
 This page is CP/M: using it, its drives, its memory, and getting files on and off. [`z80.md`](z80.md) is the Z80: what programs
 there are for it, Turbo Pascal and BBC BASIC among them, how fast it is, and how it works inside.
 

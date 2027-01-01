@@ -10,17 +10,26 @@
 ;     SDPRE   C0 less 40, as a byte
 ;     SDFOLDER  a macro: C2 = this ROM's folder of the card. MAR is at C2, so an STI does it
 ;     names   RBR, LSR, MCR and MSR: the UART
+;     with --set STDISK, for the page at the start: what start-disk.asm asks for, and a cell STON, which is 1 while the card is read
+;             for the page. And two macros: STPOLL, where a key that a number types may be given at each look for a key, and STGOT, which is
+;             given the key that has come in A, and looks at it if it is the very first
 ; ============================================================
 
 ; ---- POLL: A = $80 if a key is waiting in KB, or 0. It never waits
         LOOSE
 POLL:   LDA KR
         JNZ POLL1
+        IF STDISK
+        STPOLL
+        ENDIF
         LDA LSR
         AND #1
         JZ  POLL1
         LDA RBR
-        STA KB
+        IF STDISK
+        STGOT
+        ENDIF
+POLL2:  STA KB
         LDA #$80
         STA KR
 POLL1:  RET POLL
@@ -119,6 +128,10 @@ CARDOK: STC CF,#$FF
         LOOSE
 SDFAIL: CALL SDX/SDOFF          ; the card is let go
         STC CNTH,#0,#0
+        IF STDISK
+        LDA STON
+        JNZ STCARD1             ; it was for the page at the start
+        ENDIF
         STC CF,#0
         NEXT1
 

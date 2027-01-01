@@ -1,0 +1,31 @@
+Apple 1                Esc: how this works
+~
+Steve Wozniak's first computer, of 1976. It was sold as one bare board, and
+some 200 were made. It has a 6502, and a program of 256 bytes, the monitor,
+which shows memory, changes it and starts programs. All numbers are in hex.
+A \ says that the monitor waits.
+
+Try it. Each line ends with Enter:
+   FF00.FF0F                       shows 16 bytes: the monitor's own beginning
+   300: A9 C1 20 EF FF 4C 1F FF    puts a program of 8 bytes into memory
+   300R                            runs it: it prints A, and is done
+   C100R                           the card. Its * wants a name. Enter alone
+                                   lists the files
+
+To stop a program:  RESET. What is in memory stays there
+To keep memory:     C100R, and at the * 300.3FF MINE
+To leave:           set the toggles to another ROM bank, and press RESET
+
+Some programs. A number loads it and starts it:
+   1  BASIC    Microsoft's                4  WORPLE    a word in six guesses
+   2  CHESS    Microchess. C, then P:     5  FARM      an adventure
+               it makes a move            6  YUM       five dice
+   3  CASTLE   an adventure               7  MANDEL65  a picture in letters
+
+A number, or Esc for the monitor: ~1 C100R|BASIC|BD61R|||
+~2 C100R|CHESS|1000R|C
+~3 C100R|CASTLE|300R|
+~4 C100R|WORPLE|300R|
+~5 C100R|FARM|300R|
+~6 C100R|YUM|300R|
+~7 C100R|MANDEL65|280R|

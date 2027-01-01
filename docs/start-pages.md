@@ -9,13 +9,23 @@ Switch on a ROM bank that you do not know, and its first line says `Esc: how thi
 | 0 | B8Script | `B8SCRIPT.TXT` |
 | 1 | BASIC | `BASIC.TXT` |
 | 2 | Smalltalk | `SMALLTLK.TXT` |
+| 3 | UCSD Pascal | `PASCAL.TXT` |
 | 4 | Lisp | `LISP.TXT` |
 | 5 | Forth | `FORTH.TXT` |
 | 6 | Prolog | `PROLOG.TXT` |
+| 9 | CP/M | `CPM.TXT` |
+| 10 | FLEX | `FLEX.TXT` |
+| 11 | Apple 1 | `APPLE1.TXT` |
+| 12 | KIM-1 | `KIM1.TXT` |
+| 13 | OS/8 | `OS8.TXT` |
+| 14 | PDP-11 and Unix | `UNIX.TXT` |
+| 15 | ZX81 | `ZX81.TXT` |
+
+**The computers, from 9 on, and Pascal, start by themselves under the line,** also with nobody there. So nothing waits for you, and you have all the time you want. If your first key is Esc, the computer starts once more, and the page comes before that.
 
 **To have no page:** delete the text. With no card, or no such text on it, there is no line and nothing waits. So if you want to be rid of the line, that is all there is to do.
 
-**To put them on a card:** with the [file manager](files.md), or on the PC with [`tools/card.py`](../tools/card.py). Copy them before other files: most of the ROMs look for theirs only among the first 31 files of the folder, because reading all of a full folder takes half a second.
+**To put them on a card:** with the [file manager](files.md), or on the PC with [`tools/card.py`](../tools/card.py). Copy them before other files: the languages, except Prolog, look for theirs only among the first 31 files of the folder, because reading all of a full folder takes half a second. The computers stop at the first 16 places that are all free, so for them it may be anywhere in a folder that is well filled.
 
 ## What such a text looks like
 
@@ -41,6 +51,7 @@ A number, or Esc for the prompt: ~1 LOAD "MANDEL"|RUN|
 | **`~` and the line's end** | The next screen. It begins on a clean one. Esc brings the first of them. From there Space or Enter brings the next, and Esc is out |
 | **`~` and a digit** | That was the last screen. What follows the digit and a blank is **typed for you** when somebody presses it |
 | **`\|`** | Enter, in what is typed. The end of the line itself is not typed |
+| **`\:`** | Wait until the computer has printed a `:`, and only then type on. Any other character will do too. In the PDP-11's text only: Unix throws away what comes before it has asked |
 | **`^O`** | Ctrl-O, in B8Script's text only. In the others `^` is a `^` |
 
 - **A digit works on every screen after the first,** not only on the last.

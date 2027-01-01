@@ -160,7 +160,7 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 
 ## The page at the start
 
-`banks/shared/start.asm` shows the text that Esc brings: [how such a text is written](start-pages.md). It takes 200 to 350 bytes of a ROM, with all that the ROM itself has to do for it, and no RAM but a few cells and the card's sector. How a ROM gets it:
+`banks/shared/start.asm` shows the text that Esc brings: [how such a text is written](start-pages.md). It takes 200 to 350 bytes of a language's ROM and 400 to 630 of a computer's, with all that the ROM itself has to do for it, and no RAM but a few cells and the card's sector. How a ROM gets it:
 
 1. **Give it what the top of `start.asm` lists:** the flag `--set HOWTO` in `tools/build_roms.sh`, some cells, five short macros, and two labels. BASIC's are the shortest to read.
 2. **`INCLUDE` it where the greeting's first line has been sent, and its end has not.** The rest of that line comes from the text, or else from the ROM.
@@ -172,6 +172,16 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 - **Two ROMs do it their own way.** Forth's is the word `_HELP` in `forth.asm`, which takes in the same file. Prolog's is `K_HELP` in `prolog-core.asm`, in the core's short instructions, because 200 bytes of machine code did not fit: it reads the same texts. If the form of a text changes, change both `start.asm` and `K_HELP`.
 - **With `HOWTO`, `sd.asm` waits a shorter time for the answer to a card's first command.** An empty slot is asked at every power-on now, and that took 0.7 seconds.
 - **The line and the page come before anything in RAM is touched** that has to live through a RESET. Forth's words and B8Script's program are still there after all of the page has been read.
+
+**The computers read their own disks, and start by themselves.** They take in [`start-disk.asm`](../banks/shared/start-disk.asm), which has `start.asm` in it. Its top says what the ROM must give.
+
+- **Flags:** `--set STDISK`. With `--set STQUEUE` the ROM has its own queue of typed keys, as Pascal and the ZX81. With `--set STWAITS` a text can say `\:`, as for Unix.
+- **Nothing waits.** The line is sent, and the computer starts. At its first key, `STFIRST` looks if that is Esc. Then the ROM begins again at `AGAIN1`, and the page comes.
+- **What a digit types is given out where the computer waits for a key,** not where it only asks if there is one. FLEX and OS/8 throw away what they are given at the wrong moment.
+- **The text is looked for to the first 16 places of the folder that are all free.** The languages look only among the first 31 files.
+- **A computer that cleans the screen itself** takes the line with it. [`start-low.asm`](../banks/shared/start-low.asm) writes it once more on the last row: Pascal and the KIM-1.
+- **RAM that outlives a reset must not be touched.** The Apple 1 and the KIM-1 read the card's sector only to where the ROM writes its own 6502 code afterwards: [`65c02-start.asm`](../banks/shared/65c02-start.asm).
+- **A bench that starts in the middle** has to set `SDFLD`, `STQR` and `STON` to 0. Otherwise its first key is looked at.
 
 ## CHIP-8
 

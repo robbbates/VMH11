@@ -1,0 +1,28 @@
+Unix on a PDP-11       Esc: how this works
+~
+Unix was made at Bell Labs in 1969. Linux, and what runs in a Mac and in most
+phones, go back to it. This ROM bank acts as a PDP-11, the computer it grew up
+on, and was made for MINI-UNIX, of 1975. That may not be handed out with the
+ROM: docs/unix.md says where to fetch it. It goes on the card as drive 0.
+
+It starts with a @ and does not say what it wants. Each line ends with Enter:
+   rkmx                   the system's name. Then wait 15 seconds
+   root                   at login: and then a # asks for a command
+   ls -l /bin             the files in a directory: these are its commands
+   cat /etc/passwd        shows a text. This one has the users
+
+Typing:    # takes back a character, and @ the line, as on a teletype
+To stop:   the key Delete stops a program. Ctrl-D ends what you type to one
+To leave:  type sync, wait a second, then the toggles and RESET
+
+Press a number: it starts Unix, logs in for you, and then types
+   1  nothing more                        4  cal 9 1752: a month of 19 days
+   2  ls -l /bin                          5  dc: reckons 2 to the 200th
+   3  /usr/games/chess, of 1973           6  bas: BASIC. done leaves it
+
+A number, or Esc for Unix: ~1 \@rkmx|\:\ root|
+~2 \@rkmx|\:\ root|\#\ ls -l /bin|
+~3 \@rkmx|\:\ root|\#\ /usr/games/chess|
+~4 \@rkmx|\:\ root|\#\ cal 9 1752|
+~5 \@rkmx|\:\ root|\#\ dc|2 200^p|
+~6 \@rkmx|\:\ root|\#\ bas|

@@ -22,7 +22,8 @@
        node tools/test_page.js --calc      only the calculator, number 28
        node tools/test_page.js --term      only the terminal, number 29
        node tools/test_page.js --files     only the file manager, in number 7
-       node tools/test_page.js --howto     only the page that Esc shows at the start, number 29
+       node tools/test_page.js --howto     only the page that Esc shows at the start, number 29: the languages
+       node tools/test_page.js --howto-computers     and the computers
        node tools/test_page.js --trek      and TREK.BAS read into Tiny BASIC from the menu: 4 minutes more
 
    tools/test_simulator.py holds the page's machine against the model. This is the rest of the
@@ -99,7 +100,7 @@
       sideways, all of it is seen, and its buttons work.
    28. The calculator: a sum is typed, its own buttons are clicked, one of each kind, an example of each layout is picked from the list, and its answer is
       the manual's. RESET, and M is there. On a phone, upright and sideways, its buttons are tapped, and so are those beside the screen.
-   29. The page that Esc shows when a ROM has just started, in six ROMs: its line, a number on it, another key, the menu, and a phone's Esc button.
+   29. The page that Esc shows when a ROM has just started, in six languages and seven computers: its line, a number on it, another key, the menu, and a phone's Esc button.
    30. The terminal in ROM bank 29: the BBS and the Linux machine that are in the page are called, and each of their screens is the same here as in the machine's own copy. The
       menus open over one and it comes back. vi scrolls and writes, less and top end. One that the page can't call is told so. The other ROM banks have no second UART. And on a phone.
 */
@@ -273,9 +274,20 @@ const wrong = what => { throw new Error(what); };
   // 29
   // Each ROM that has a page shows its line. Esc brings the page, a number starts a program, and after RESET another key is the program's own. The menu starts
   // one while the line stands there. And on a phone, upright and sideways, the button Esc does it
+  const LINE = 'Esc: how this works';
+  const howtoComputers = async () => {
+    await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1200);
+    // the computers start by themselves under the line, and only the very first key counts
+    for (const [bank, name, number, says, ready] of [[3, 'UCSD Pascal', '6', '1: A1 B5 C8', 'Command:'], [9, 'CP/M on a Z80', '2', 'Guess five-letter words.', 'A>'], [10, 'FLEX on a 6809', '2', 'MINESWEEPER', 'DATE (MM,DD,YY)?'], [11, 'Apple 1', '5', 'Abandoned Farmhouse', '\\'],
+      [12, 'KIM-1', '9', 'MEMORY SIZE?', 'Tab  teletype'], [13, 'OS/8 on a PDP-8', '2', 'ARE YOU CONTINUING', '\n.'], [15, 'ZX81', '6', 'WHATISIT?', 'this works']]) {
+      await toggles(bank, name); await shows(name === 'ZX81' ? 'this works' : LINE); await shows(ready); await page.waitForTimeout(name === 'ZX81' ? 5000 : 1000);
+      await page.keyboard.press('Escape'); await until(`the page of ${name}`, s => /\nA number, or Esc/.test(s));
+      await page.keyboard.press(number); await until(`${name}: ${says}`, s => (s.includes(says) || s.replace(/ /g, '').includes(says)) && !/\nA number, or Esc/.test(s), 60000);
+    }
+    console.log('seven computers show their page for Esc, and a number on it starts a program');
+  };
   const howto = async () => {
     await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1200);
-    const LINE = 'Esc: how this works';
     for (const [bank, name, number, says, menu, runs] of [[1, 'BASIC', '2', '222222', 'TEMPS', 'CELSIUS'], [2, 'Smalltalk', '8', 'Number 1', 'QUEENS', 'Number 1'], [4, 'Lisp', '6', 'Move disc 1 from a to c', 'HANOI', 'Move disc 1 from a to c'],
       [5, 'Forth', '7', '.... . .-.. .-.. ---', 'QUEENS', 'Q . . .'], [6, 'Prolog', '5', '. . . Q . . . .', 'HANOI', 'true.'], [0, 'B8Script', '8', '::::::', null, null]]) {
       await toggles(bank, name); await shows(LINE);
@@ -305,6 +317,7 @@ const wrong = what => { throw new Error(what); };
     }
     console.log('six ROMs show their page for Esc, a number on it starts a program, another key is the ROM\'s own, the menu works while the line stands there, and a phone has the button Esc');
   };
+  if (process.argv.includes('--howto-computers')) { await howtoComputers(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (process.argv.includes('--howto')) { await howto(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
 
   await page.goto(PAGE);
@@ -789,7 +802,7 @@ const wrong = what => { throw new Error(what); };
 
     await page.click('#plug'); await shows('Tab  teletype'); if (await over()) wrong('the panel is unplugged, and still there');
     await pick('Bandit');
-    await until('25 dollars on the terminal', s => { const l = s.split('\n'); return l[1].trimEnd().endsWith('_') && l[2].trimEnd().endsWith('_| |_') && l[3].trimEnd().endsWith('|_   _|'); }, 25000);
+    await until('25 dollars on the terminal', s => { const l = s.split('\n'); return l.length > 3 && l[1].trimEnd().endsWith('_') && l[2].trimEnd().endsWith('_| |_') && l[3].trimEnd().endsWith('|_   _|'); }, 25000);
     await page.click('#plug'); await page.waitForTimeout(600); if (!await over()) wrong('the panel is plugged in, and not there');
 
     const phone = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
@@ -1316,7 +1329,7 @@ const wrong = what => { throw new Error(what); };
   if (process.argv.includes('--calc')) { await calc(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (everyPart && has('calc')) await calc();
   if (everyPart && has('prolog')) await prolog();
-  if (everyPart) await howto();
+  if (everyPart) { await howto(); await howtoComputers(); }
   if (everyPart && has('smalltalk')) await smalltalk();
   const files = async () => {   // the file manager: the arrows, a menu, a folder, and a file that is deleted. The rest is in tools/test_files.py
     const key = async (k, text) => { await page.keyboard.press(k); await shows(text); await page.waitForTimeout(150); };

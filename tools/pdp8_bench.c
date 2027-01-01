@@ -53,7 +53,7 @@ static void read_cfg(const char *path) {
 }
 /* The ROM's cells and places, looked up once */
 #define NAMES X(ACL) X(ACH) X(IFB) X(DFB) X(IBB) X(PCL) X(PCH) X(CPH) X(JPH) X(EV) X(MQLO) X(MQHI) X(SCN) X(GTFL) X(SFB) X(SPL) X(FLG) \
-    X(IEN) X(TWT) X(KBUF) X(KLEFT) X(RSL) X(RSH) X(RCL) X(RCH) X(RDL) X(RDH) X(RML) X(RMH) X(SDUP) X(COLD) X(PL) X(PH) X(SCR) X(NOJUMP) X(GOTO) X(BOOT) X(F7GO) X(INTGO) X(KEY) X(F_KEY) X(F_PR) X(F_RK)
+    X(IEN) X(TWT) X(KBUF) X(KLEFT) X(RSL) X(RSH) X(RCL) X(RCH) X(RDL) X(RDH) X(RML) X(RMH) X(SDUP) X(COLD) X(PL) X(PH) X(SCR) X(NOJUMP) X(GOTO) X(STCARD) X(F7GO) X(INTGO) X(KEY) X(F_KEY) X(F_PR) X(F_RK)
 #define X(n) static unsigned c_##n;
 NAMES
 #undef X
@@ -187,7 +187,7 @@ static int run_fuzz(int argc, char **argv) {
     srand(atoi(argv[4]));
     made_seed += strtoull(argv[4], 0, 0) * 7919;
     for (int i = 0; i < 100; i++) rnd();
-    if (!start_rom(c_BOOT)) return 1;
+    if (!start_rom(c_STCARD)) return 1;
     for (int i = 0; i < 32768; i++) poke(i, rnd() & 07777);
     for (unsigned long long k = 0; k < count; k++) {
         make_test(poke);
@@ -252,7 +252,7 @@ static int run_devices(int argc, char **argv) {
     srand(atoi(argv[4]));
     made_seed += strtoull(argv[4], 0, 0) * 104729;
     for (int i = 0; i < 100; i++) rnd();
-    if (!start_rom(c_BOOT)) return 1;
+    if (!start_rom(c_STCARD)) return 1;
     ref_there = card_there; ref_sector = card_sector;
     for (int i = 0; i < 32768; i++) poke(i, rnd() & 07777);
     for (unsigned long long k = 0; k < count; k++) {
@@ -411,7 +411,7 @@ static int run_ref(int argc, char **argv) {
 
 /* One instruction at 0400. Every word of memory is 0500, but those that count by themselves are 0477. AC is 1234, and the data field is 1 */
 static int run_one(int argc, char **argv) {
-    if (!start_rom(c_BOOT)) return 1;
+    if (!start_rom(c_STCARD)) return 1;
     unsigned f = atoi(argv[4]);
     for (int i = 0; i < 32768; i++) poke(i, (i & 07770) == 010 ? 0477 : 0500);
     for (int i = 5; i < argc; i++) poke(f << 12 | (0400 + i - 5), strtoul(argv[i], 0, 8));

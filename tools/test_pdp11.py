@@ -215,7 +215,7 @@ def plain():
     instructions, that loop often among them, and the session. (See CLRL in pdp11.asm. The option is on in pdp11.bin.)"""
     os.makedirs(os.path.join(B, 'plain'), exist_ok=True)
     name = os.path.join(B, 'plain', 'pdp11')
-    done = subprocess.run([sys.executable, os.path.join(HERE, 'asm.py'), ROM[:-4] + '.asm', '--name', name], capture_output=True, text=True)
+    done = subprocess.run([sys.executable, os.path.join(HERE, 'asm.py'), ROM[:-4] + '.asm', '--name', name, '--set', 'STDISK', '--set', 'STWAITS'], capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
     config(name)
     own = lambda *a, **k: bench(*a, rom=name, **k)

@@ -1,0 +1,33 @@
+KIM-1                  Esc: how this works
+~
+MOS Technology's board of 1976: a 6502, a keypad and six digits. There are no
+letters and no screen. You press a program in as numbers, and run it. Here the
+terminal draws the digits, and its keys are the keypad.
+
+Try it. N: the address. V: the byte there. +: the next address. G: go
+   N 0200 V E6 + F9 + 20 + 1F + 1F + 4C + 00 + 02      a program of 8 bytes
+   N 0200 G      runs it: it counts, in the last two digits
+   S             stops it, and shows where. G goes on
+   R             one instruction at a time, for each G. R again: off
+
+The card is the tape, and each file on it has a number, say 01:
+   To load:      N 17F9 V 01, N 1873 G. 0000 says that it is in, FFFF that not
+   To save:      N 17F5 V, then where from, up to where, and the number, each
+                 with its low half first: 00 + 02 + 08 + 02 + 20. Then N 1800 G
+To leave:        set the toggles to another ROM bank, and press RESET
+
+Some programs. A number loads it and starts it, key by key:
+   1  Lunar Lander    1 to 9: thrust       6  Bagels      guess four letters
+   2  Wumpus          words run through    7  Horserace   the keys P, C and 4
+   3  Asteroid        0: left, 3: right    8  Bandit      any key spins
+   4  Farmer Brown    call each animal     9  BASIC       Microsoft's, on the
+   5  Blackjack       your bet, 1 to 9                    screen, as a teletype
+A number, or Esc for the keypad: ~1 N17F9V01N1873GN0200G
+~2 N17F9V02N1873GN0305G
+~3 N17F9V03N1873GN0200G
+~4 N17F9V04N1873GN0200G
+~5 N17F9V05N1873GN0200G
+~6 N17F9V06N1873GN0200G
+~7 N17F9V07N1873GN0200G
+~8 N17F9V08N1873GN0200G
+~9 N17F9V09N1873GN0000G

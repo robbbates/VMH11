@@ -1,0 +1,30 @@
+FLEX                   Esc: how this works
+~
+FLEX is from 1976, for the computers that were built around Motorola's 6800 and
+6809. Many were made by small firms and by people at home. This is version 9.1,
+on a 6809 that this ROM bank acts as. It starts by asking for the date.
+
+Try it. Each line ends with Enter, and FLEX wants capitals:
+   1,1,27                 the date: month, day, year. Then comes +++, and that
+                          says: type a command
+   CAT                    the files on drive 0. It stops when the screen is
+                          full: Escape goes on, and Enter ends it
+   LIST STARTUP.TXT       shows a text
+   DATE 12,31,27          sets another date
+Escape also holds a long listing. RESET stops a program that will not end, and
+what is on the card stays there.
+
+On the card:  drive 0 is FLEX's own, 1 is free for you, and 2 has free programs
+To leave:     set the toggles to another ROM bank, and press RESET
+
+Some programs in B8Script. Press a number: it types a date, and starts one:
+   1  SUPERTRK   Star Trek                4  DUNGEON    down into the dark
+   2  MINES      find the mines           5  KLONDIKE   a game of patience
+   3  REVERSI    against the machine      6  CHESS      against the machine
+
+A number, or Esc for FLEX: ~1 1,1,27|B8SF SUPERTRK|
+~2 1,1,27|B8SF MINES|
+~3 1,1,27|B8SF REVERSI|
+~4 1,1,27|B8SF DUNGEON|
+~5 1,1,27|B8SF KLONDIKE|
+~6 1,1,27|B8SF CHESS|

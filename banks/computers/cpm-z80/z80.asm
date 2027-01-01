@@ -39,6 +39,15 @@ C5      = $44
 CURV    = $45           ; not 0: SDBUF holds sector C3 C4 of CP/M's part of the card
 DIRTY   = $46           ; not 0: and it has been changed since it was read
 R_FAIL  = $47           ; where to go if the card fails: whoever asks for the card says first. Page, then low byte
+STP     = AA            ; the page at the start: start-disk.asm says what these are. The Z80 has nothing in its A yet
+SDFLD   = $88
+STQR    = $89
+STQP    = $8A
+STN     = $8B
+SDT     = $8C
+STW     = $8D
+STQ     = $90           ; (and 40 after it)
+SDNAME  = CCP             ; (CP/M comes from the card right after that. SCR will not do: SDRD stores by way of it)
         RETURNS $4B,$75         ; the ways back from the routines. The assembler shares them out
 
 ; ---- page $FE: the UART. Always store to it by naming its cell: docs/instruction-set.md says why
@@ -119,12 +128,14 @@ GETKEY: LDA DIRTY
         STC R_FAIL,#>CONINF,#<CONINF
         CALL FLUSH
 KEYWAIT:
+        STTYPED KEYGOT          ; (a number on the page at the start types)
         INC RR
         LDA LSR
         AND #1
         JZ  KEYWAIT
         LDA RBR
-        RET GETKEY
+        STFIRST                 ; (only the very first key after power-on or reset is looked at)
+KEYGOT: RET GETKEY
         LOOSE
 CONINF: CALL LOST
         JMP KEYWAIT
@@ -579,6 +590,8 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see NOP)
         LDA #$22                ; flow control on: with 8 characters waiting, the UART tells
         STA MCR                 ;   the terminal to stop
+        STC SDFLD,#$18,#0       ; LOADSYS is to show the line "how this works"
+AGAIN1:
         INCLUDE ../../shared/clean.asm  ; a clean screen
         INCLUDE ../../shared/z80-start.asm
         STC DIRTY,#0
@@ -610,6 +623,7 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
 LOADSYS:
         STC R_FAIL,#>NOCARD,#<NOCARD
         CALL SDINIT
+        CALL STPAGE             ; how this works, if the card has the text. Only after power-on and reset
         LDM C2
         STI #8
         STI #0
@@ -654,6 +668,17 @@ LOADSYS1:
         NOW $84
         STC CURV,#0
         RET LOADSYS
+
+; ---- The page at the start, with its text, CPM.TXT
+        MACRO STNAME
+        AT  SDNAME
+        TEXT "CPM.TXT\0"
+        ENDM
+        MACRO STREAD
+        STC BH,#>SDBUF
+        CALL SDRD
+        ENDM
+        INCLUDE ../../shared/start-disk.asm
 
 ; ---- No card, or not one with CP/M: say so, wait for a key, and try again
         LOOSE

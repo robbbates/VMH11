@@ -1,0 +1,31 @@
+UCSD Pascal            Esc: how this works
+~
+Pascal was made in 1970 to teach good programming. This is the system that the
+University of California, San Diego, put around it: an editor, a compiler and a
+filer. Many people learned to program on it, on an Apple II. Here it is as
+it was in 1979.
+
+One key is a command, and Enter is not wanted. The top line of the screen shows
+which ones there are: E(dit, R(un, F(ile ... For your first program:
+   E  Enter  I            the editor, a new text, insert. Then type:
+      PROGRAM HI; BEGIN WRITELN('HELLO') END.
+   Ctrl-C  Q  U           done, quit, and keep the text
+   R                      compiles it, and runs it: HELLO
+
+To stop:   Ctrl-@ (often Ctrl-Space) stops a program that prints, RESET any one
+To keep:   F S #9:HI Enter Q       later X #9:HI Enter runs it
+To leave:  set the toggles to another ROM bank, and press RESET
+
+Some programs on the card's volume PROGS, which is #10. Press a number:
+   1  BLACKJACK   for up to seven         5  AMAZING   draws a maze
+   2  BASEBALL    nine innings, told      6  QUEENS    eight on a chessboard
+   3  ANKA        mancala against it      7  LIFE      Conway's cells
+   4  BAA         guess three digits
+
+A number, or Esc for Pascal: ~1 X#10:BLACKJACK|
+~2 X#10:BASEBALL|
+~3 X#10:ANKA|
+~4 X#10:BAA|
+~5 X#10:AMAZING|
+~6 X#10:QUEENS|
+~7 X#10:LIFE|

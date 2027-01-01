@@ -1,0 +1,32 @@
+OS/8 on a PDP-8        Esc: how this works
+~
+The PDP-8 came in 1965. It had 8 instructions and was the first small computer
+that sold by the ten thousand. This ROM bank acts as one with 32K words, and
+OS/8 is its maker's own system. DIR, and names like HELLO.BA, began in that
+family. Small letters become capitals by themselves.
+
+A dot asks for a command. Each ends with Enter:
+   DIR                    the files that are yours. DIR SYS: the system's own
+   TYPE HELLO.BA          shows a text
+   EXE HELLO.FT           compiles a FORTRAN program and runs it
+   R BASIC                starts BASIC. It asks NEW OR OLD: type OLD, and then
+                          HELLO.BA. Now LIST shows the program, and RUN runs it
+
+To stop a program:  Ctrl-C, which also leaves BASIC. Ctrl-S holds the screen,
+                    Ctrl-Q lets it go on
+To keep a program:  SAVE in BASIC. To leave: the toggles, and RESET
+
+Some games of 1973 in BASIC, and a newer chess. Press a number:
+   1  SPACWR   Star Trek, the first one   5  CHECKR   checkers
+   2  KING     rule an island             6  HOCKEY   ice hockey
+   3  ROCKET   land on the moon           7  LIFE2    Conway's Life for two
+   4  BLKJAC   blackjack                  8  CLASH    chess
+
+A number, or Esc for OS/8: ~1 EXE SPACWR.BA|
+~2 EXE KING.BA|
+~3 EXE ROCKET.BA|
+~4 EXE BLKJAC.BA|
+~5 EXE CHECKR.BA|
+~6 EXE HOCKEY.BA|
+~7 EXE LIFE2.BA|
+~8 EXE CLASH.BN|

@@ -1108,6 +1108,8 @@ function showDigits(out) {
 }
 // The keys of this computer, for the panel's: a key that is held is held there. Returns whether it was one of them
 const panelKey = key => { const k = key.length === 1 ? key.toLowerCase() : key; return /^[0-9a-f]$/.test(k) ? parseInt(k, 16) : k in PANEL_KEYS ? PANEL_KEYS[k] : -1; };
+// Esc is no key of the panel. It goes to the terminal, and so do we: if it is the first key after a reset, the page "how this works" comes there
+function escPanel() { if (typingFor()) return; facing = false; kimShows(); m.send([27]); }
 function pressPanel(key) { const n = panelKey(key); if (n >= 0 && !typingFor()) { m.finger(n); m.finger(-1); } }
 // What is picked from the list is pressed for you, key by key, as docs/kim1.md says it. '?' waits until the tape is in: then the
 // address in the digits, which the monitor keeps at $FA and $FB, is 0000. If the tape was not read it is FFFF
@@ -1507,7 +1509,7 @@ const HELLO_ZORK = '<b>Zork</b>: the list above has the stories on the card, and
   + '"Open a file" takes a story file of version 3, 5 or 8, and a .zblorb. <span class="mouse">You can also drop one on the screen.</span>';
 const HELLO_APPLE = '<b>An Apple 1.</b> <code>\\</code> is its monitor, and it waits for you. <code>FF00.FF0F</code> shows memory. <code>C100R</code> is the card: at its <code>*</code>, Enter alone lists the files, and <code>BASIC</code> loads Microsoft BASIC. '
   + 'The list above types all of that for you. <span class="mouse">Paste an old listing as it is, or drop an .A1 file on the screen: it goes on the card.</span>';
-const HELLO_KIM = '<b>A KIM-1,</b> with the panel that VMH11 is to have. Click its keys, or type: <code>N</code> is AD, <code>V</code> DA, <code>G</code> GO, <code>S</code> ST, and <code>+</code>, the space bar or Enter the next address. '
+const HELLO_KIM = '<b>A KIM-1,</b> with the panel that VMH11 is to have. <code>Esc</code> as the first key shows how it works. Click its keys, or type: <code>N</code> is AD, <code>V</code> DA, <code>G</code> GO, <code>S</code> ST, and <code>+</code>, the space bar or Enter the next address. '
   + '<code>N 0200 V</code> and then the bytes of a program, with <code>+</code> after each: that is how it was done. The list above presses the keys for you. Two of the panel\'s parts are only drawn: the 32 lights and the knob. '
   + '<span class="mouse">A paper tape, .PTP, that you drop on the screen goes on the card.</span>';
 const HELLO_KIM_T = '<b>A KIM-1 without its panel:</b> the terminal shows the digits, and its keys are the keypad. The names of the keys are on the screen. <code>Tab</code> makes it a teletype.';
@@ -2118,7 +2120,7 @@ $('cardimg').onchange = async e => {
 let ctrl = false;
 function setCtrl(v) { ctrl = v; for (const b of document.querySelectorAll('.ctrl')) b.classList.toggle('on', v); }
 function press(codes, held) {
-  if (onPanel()) { if (!held) for (const c of codes) pressPanel(c === 13 ? 'Enter' : String.fromCharCode(c)); return; }
+  if (onPanel()) { if (!held && codes.length === 1 && codes[0] === 27) escPanel(); else if (!held) for (const c of codes) pressPanel(c === 13 ? 'Enter' : String.fromCharCode(c)); return; }
   if (job && (isUnix() || isOs8() || isElf())) { job = null; m.stopSending(); }         // someone types what the page was going to: then the page leaves it to them
   if (job) { if (codes[0] === 3) { restart(false); say('Stopped.'); } return; }
   if (m.feed.length) { if (codes[0] !== 3) return; m.stopSending(); }      // Ctrl-C ends what was being typed for you
@@ -2139,6 +2141,7 @@ addEventListener('keydown', e => {
   if (e.target.tagName === 'BUTTON' && ['Enter', ' ', 'Tab'].includes(e.key)) return;
   if (e.key === 'Tab' && e.shiftKey) return;                    // the way out, for the keyboard
   if (onPanel() && !e.ctrlKey && !e.altKey) {
+    if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat) escPanel(); return; }
     const n = panelKey(e.key); if (n < 0) return;
     e.preventDefault(); if (!e.repeat && !typingFor()) { holding = e.code; m.finger(n); }
     return;

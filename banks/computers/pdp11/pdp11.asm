@@ -69,6 +69,18 @@ IREQ    = $2F           ; who asks for an interrupt: I_CLK, I_RK, I_TTI and I_TT
         RETURNS $30,$4F
 PTL     = $80           ; PC as the PDP-11 has it, for an instruction that has PC as a plain register. ITS NUMBER IS $80
 PTH     = $81           ;   OR MORE, and no other register's cell is: so JN after a table tells PC from the rest
+; ---- the page at the start: banks/shared/start-disk.asm says what these are
+STQ     = $82           ; (and 40 after it)
+SDFLD   = $AA
+STQR    = $AB
+STQP    = $AC
+STN     = $AD
+SDT     = $AE
+STW     = $AF
+STON    = $B0           ; not 0 while the card is asked for the page. If it fails then, nothing is said: BOOT finds that out too
+STTICK  = $B1           ; sixtieths of a second since the character came that the page's typing waited for
+STP     = SPL           ; (the PDP-11 has not begun yet)
+SDNAME  = $1000         ; (and its memory is made 0 after that)
 ; ---- time
 CLKFL   = $50           ; how much of a sixtieth of a second has gone by, in parts of 65,536
 CLKFH   = $51
@@ -3774,6 +3786,7 @@ WAIT:   LDA #T_WAIT
         ADDS CLKFH
         JNC WAIT1
         INC TKQ
+        INC STTICK
         CALL CLKRUN
 WAIT1:  CALL POLL
         LDA IREQ
@@ -4185,7 +4198,10 @@ IOTPB1: LML #$76,#>IO
         LDA M+
         AND #$7F
         STA RBR
-        INC TXN
+        LDA STQR                ; does what the page types wait for a character?
+        JZ  IOTPB3
+        CALL STSEEN
+IOTPB3: INC TXN
         SUB #16
         JNC IOTPB2
         LDA IREQ                ; there is room for the next: done, as it was
@@ -4198,6 +4214,20 @@ IOTPB1: LML #$76,#>IO
         LDA EL
         STA IREQ
         JMP INTCHK
+        LOOSE
+STSEEN: LML STQR                ; if it waits for this one, go on behind it
+        LDA M+
+        XOR #$80
+        STA STW
+        LML #$76,#>IO
+        LDA M+
+        AND #$7F
+        XOR STW
+        JNZ STSEEN1
+        INC STQR
+        STC STTICK,#0
+STSEEN1:
+        RET STSEEN
         LOOSE
 IOTPB2: LML #$74,#>IO           ; it is full: not done, until POLL sees it empty
         LDA M+
@@ -4234,11 +4264,19 @@ IOCLK:  LML #$66,#>IO
 POLL:   LML #$70,#>IO
         LDA M+
         JN  POLL2               ; the last key is still there
+        LDA STQR                ; a number on the page at the start types, half a second after the computer has asked:
+        JZ  POLL5               ;   at "login:" Unix first drops what has come up to then
+        LDA STTICK
+        SUB #30
+        JC  POLL5
+        STTYPED POLL4
+POLL5:
         LDA LSR
         SHR A
         JNC POLL2               ; no key
         LDA RBR
-        LML #$72,#>IO
+        STFIRST                 ; (only the very first key after power-on or reset is looked at)
+POLL4:  LML #$72,#>IO
         STA M+
         LML #$70,#>IO
         LDA M+
@@ -4335,6 +4373,7 @@ TICKS:  LDA #<T_TICK
         ADCS CLKFH
         JNC TICKS1
         INC TKQ
+        INC STTICK
 TICKS1: CALL CLKRUN
         CALL POLL
         RET TICKS
@@ -4786,6 +4825,7 @@ RKSTEP: LDA #T_SECT
         ADDS CLKFH
         JNC RKS1
         INC TKQ
+        INC STTICK
 RKS1:   LDA DAL
         AND #$0F
         XOR #11
@@ -4982,6 +5022,8 @@ SDERR:  CALL SDX/SDOFF
         LDA SDUP
         STA EL
         STC SDUP,#0
+        LDA STON
+        JNZ STCARD1
         LDA EL
         JZ  SDERR1              ; (it did not even start)
         DEC SDTRY
@@ -5131,6 +5173,24 @@ SDRDP:  INC BH                  ; the next page
         JNZ SDBYTE
         JMP SDRD2
 
+; ---- The page at the start, with its text, UNIX.TXT
+        MACRO STNAME
+        AT  SDNAME
+        TEXT "UNIX.TXT\0"
+        ENDM
+        MACRO STREAD
+        STC BL,#0,#>SDBUF
+        CALL SDRD
+        ENDM
+        INCLUDE ../../shared/start-disk.asm
+        LOOSE
+STCARD: STC STON,#1,#0          ; (if the card fails now, SDERR ends this. And STTICK begins at 0)
+        CALL SDINIT
+        CALL STPAGE
+STCARD1:
+        STC STON,#0
+        RET STCARD
+
 ; ---- SDWR: the 512 bytes from BL and BH to sector C2 C3 C4. 17 steps a bit
         MACRO SEND
         LDA SDS
@@ -5211,6 +5271,7 @@ KEY:    LDA LSR                 ; wait for a key
         SHR A
         JNC KEY
         LDA RBR
+        STFIRST                 ; (Esc: the page. All else begins again)
         RET KEY
 
 ; ============================================================
@@ -5671,6 +5732,8 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see $00)
         LDA #$22                ; flow control on: with 8 characters waiting, the UART tells
         STA MCR                 ;   the terminal to stop
+        STC SDFLD,#$18,#0       ; the line "how this works" is to be shown
+AGAIN1:
         INCLUDE ../../shared/clean.asm  ; a clean screen
         CALL TABLES
         LDA #>DW1               ; the pages that RET DW and the other two go to
@@ -5690,6 +5753,9 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STC CLKFL,#0,#0
         STC CLK,#0
         STC SDUP,#0
+        CALL STCARD             ; "how this works" comes first, if the card has the text
+        LDA SDUP
+        JZ  NOCARD
 ; ---- What a PDP-11's own small ROM does: the disk's first sector goes to 0, and is started there. The registers are as that
 ;      leaves them
 BOOT:   CALL CLEAR

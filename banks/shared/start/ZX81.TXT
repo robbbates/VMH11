@@ -1,0 +1,31 @@
+Sinclair ZX81          Esc: how this works
+~
+Sinclair's computer of 1981, with 16K. It knows BASIC, and nothing else. You do
+not spell PRINT: you press P. The K at the bottom left is the cursor, and says
+that the next key is a whole word. At an L the keys are letters.
+
+Try it. Each line ends with Enter:
+   p2+2                     PRINT 2+2. It shows 4, and 0/0: no error
+   10p"hello "              line 10 of a program: PRINT "HELLO "
+   20g10                    line 20: GOTO 10
+   r                        RUN. It fills the screen, and stops with 5/10
+   k                        LIST
+
+To stop a program:  Ctrl-C        To see all the keys:      Ctrl-K
+To save:            s"name"       To load:                  j"name"
+What is on the card: j""          To change line 10:        Ctrl-E
+To leave:           set the toggles to another ROM bank, and press RESET
+
+Some programs. A number loads it and starts it:
+   1  MAZEZAM   push the rows aside      5  JUMP      S starts, O and P, space
+   2  FACTORY   two brothers and boxes   6  GUESS     a number, in BASIC
+   3  KNIGHTS   goblins: fight or run    7  WAVES     a picture, in BASIC
+   4  PIRATES   S starts, O and P        8  GOTHIC    a horror story
+A number, or Esc for the ZX81: ~1 j"mazezam"|
+~2 j"factory"|
+~3 j"knights"|
+~4 j"pirates"|
+~5 j"jump"|
+~6 j"guess"|r|
+~7 j"waves"|r|
+~8 j"gothic"|

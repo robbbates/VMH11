@@ -169,6 +169,15 @@ LP      = $76           ; LOADFLEX: where the next byte is, in the page HP
 LCNT    = $77           ;   how many bytes of a record are still to come
 XFRL    = $78           ;   and where FLEX is to start
 XFRH    = $79
+STP     = EL            ; the page at the start: start-disk.asm says what these are. The 6809 has not begun yet
+SDFLD   = $7A
+STQR    = $7B
+STQP    = $7C
+STN     = $7D
+SDT     = $7E
+STW     = $7F
+STQ     = $80           ; (and 40 after it)
+SDNAME  = $CD00         ; (FLEX itself is loaded there right after that)
 
 ; ---- page $FE: the UART. Always store to it by naming its cell: docs/instruction-set.md says why
 RBR     = $F8           ; a character in, or out
@@ -4444,12 +4453,14 @@ LDOWN2: PUSHPC
 
 ; ---- A = the next character from the terminal, with its top bit 0. It waits for one
         LOOSE
-KEYIN:  LDA LSR
+KEYIN:  STTYPED KEYGOT          ; (a number on the page at the start types)
+KEYIN1: LDA LSR
         AND #1
-        JZ  KEYIN
+        JZ  KEYIN1
         LDA RBR
+        STFIRST                 ; (only the very first key after power-on or reset is looked at)
         AND #$7F
-        RET KEYIN
+KEYGOT: RET KEYIN
         LOOSE
 SSTAT:  LDA LSR
         AND #1
@@ -4881,6 +4892,13 @@ GETSECF:                        ;   once more. A card that was taken out and put
 LOADFLEX:
         STC R_FAIL,#>NOCARD,#<NOCARD
         STC SDUP,#0             ; (so the card is started)
+        LDA SDFLD               ; After power-on or reset, "how this works" comes first, if the card has the text
+        JZ  LOADFX1
+        CALL SDINIT
+        LDA #1
+        STA SDUP
+        CALL STPAGE
+LOADFX1:
         STC DRV,#0
         STC CURV,#0
         STC SPT,#0,#0
@@ -5081,6 +5099,17 @@ GETB1:  LDA HP
         INC LP                  ; (which leaves LP in A)
         LDA TB
         RET GETB
+
+; ---- The page at the start, with its text, FLEX.TXT
+        MACRO STNAME
+        AT  SDNAME
+        TEXT "FLEX.TXT\0"
+        ENDM
+        MACRO STREAD
+        STC BH,#>SDBUF
+        CALL SDRD
+        ENDM
+        INCLUDE ../../shared/start-disk.asm
 
 ; ---- No card, or no FLEX on drive 0: say so, wait for a key, and try again
         LOOSE
@@ -5335,6 +5364,8 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see NEG <, the code $00)
         LDA #$22                ; flow control on: with 8 characters waiting, the UART tells
         STA MCR                 ;   the terminal to stop
+        STC SDFLD,#$18,#0       ; LOADFLEX is to show the line "how this works"
+AGAIN1:
         INCLUDE ../../shared/clean.asm  ; a clean screen
         CALL T10SET             ; the table of the codes after $10
         STC DPR,#0              ; a 6809's reset: DP 0, and I and F on

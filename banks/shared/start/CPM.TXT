@@ -1,0 +1,32 @@
+CP/M 2.2               Esc: how this works
+~
+CP/M is from 1974. Before the IBM PC most small computers in offices ran it.
+WordStar and dBASE began on it. This is the real one, on a Z80 that this ROM
+bank acts as. A> says that you are on drive A:
+
+Try it. Each line ends with Enter, and small letters do as well:
+   DIR                    the files on this drive. DIR B: has those on B:
+   STAT                   how much room there is
+   TYPE HELLO.ASM         shows a text. Ctrl-S holds it, and lets it go on
+   B:                     go to drive B:. Now it says B>. A program is started
+                          by its name, as in LIGHT for LIGHT.COM
+Ctrl-C at the prompt starts CP/M afresh. To stop a program that runs, it has to
+ask for it: if it does not, press RESET. What is on the card stays there.
+
+On the card:  A: is CP/M's own. B: has games, C: tools, and D: B8Script
+To leave:     set the toggles to another ROM bank, and press RESET
+
+Some programs. Press a number, and it is started for you:
+   1  LIGHT      a lighthouse, and its lamp is out   5  BBCBASIC  BBC BASIC
+   2  CWORDLE    a word in six guesses               6  B8SE      B8Script
+   3  FTM        find that mine                      7  KCALC     a calculator
+   4  GORILLA    two gorillas throw bananas          8  F83       a Forth, 1983
+
+A number, or Esc for CP/M: ~1 B:|LIGHT|
+~2 B:|CWORDLE|
+~3 B:|FTM VT100|
+~4 B:GORILLA VT100|
+~5 BBCBASIC|
+~6 D:|B8SE|
+~7 C:|KCALC|
+~8 C:|F83|

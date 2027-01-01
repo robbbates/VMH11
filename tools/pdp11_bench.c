@@ -56,7 +56,7 @@ static void cells(void) {
     static const char *names[8] = { "R0L", "R1L", "R2L", "R3L", "R4L", "R5L", "SPL", "PCL" };
     for (int i = 0; i < 8; i++) c_r[i] = C(names[i]);
     c_resl = C("RESL"); c_resh = C("RESH"); c_tl = C("TL"); c_th = C("TH"); c_cf = C("CF"); c_vf = C("VF"); c_psx = C("PSX");
-    k_sysp = C("SYSP") >> 8; go = C("GOPC"); halt = C("HALT"); wait_ = C("WAIT"); start_at = C("BOOT");
+    k_sysp = C("SYSP") >> 8; go = C("GOPC"); halt = C("HALT"); wait_ = C("WAIT"); start_at = C("STCARD");             /* (the tables are made by then) */
     v_off = C("V_OFF"); v_cmp = C("V_CMP"); v_cmpb = C("V_CMPB"); v_dec = C("V_DEC"); v_inc = C("V_INC"); v_add = C("V_ADD");
     v_sub = C("V_SUB"); v_nc = C("V_NC"); v_incb = C("V_INCB"); v_decb = C("V_DECB"); v_on = C("V_ON"); v_n = C("V_N"); v_nv = C("V_NV");
 }

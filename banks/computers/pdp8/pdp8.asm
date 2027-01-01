@@ -90,6 +90,19 @@ C3      = $63
 C4      = $64
 C5      = $65
         RETURNS $70,$A7
+; ---- The page at the start: banks/shared/start-disk.asm says what these are
+STQ     = $A8           ; (and 40 after it)
+SDFLD   = $D0
+STQR    = $D1
+STQP    = $D2
+STN     = $D3
+SDT     = $D4
+STW     = $D5
+STLOOKS = $D6           ; how often the program has looked for a key since anything else happened. See KEYIN
+STON    = $D7           ; not 0 while the card is asked for the page. If it fails then, nothing is said: BOOT finds that out too
+STP     = XL            ; (the PDP-8 has not begun yet)
+SDBUF   = $1000         ; the PDP-8's memory is made 0 after that
+SDNAME  = $1200
 ; ---- while a sector goes to or from the card, some registers are the card's
 SDS     = EL            ; the byte on its way
 BL      = PL            ; where in memory
@@ -2163,13 +2176,21 @@ KEYIN:  LDA FLG
         INC KLEFT
         JNZ KEYIN9
         STC KLEFT,#$FF          ; from now on every look counts
-KEYIN0: LDA LSR
+KEYIN0: LDA STQR                ; Is there something that the page at the start types? OS/8 drops a key that comes while it is busy,
+        JZ  KEYIN4              ;   so it gets one when it has looked for it 256 times, and did nothing else
+        INC STLOOKS
+        JNZ KEYIN9
+        CALL STMORE
+        JNZ KEYIN5
+KEYIN4: LDA LSR
         SHR A
         JNC KEYIN9
-        STC KLEFT,#$100-KEYLKS
         LDA RBR
-        AND #$7F
+        STFIRST                 ; (only the very first key after power-on or reset is looked at)
+KEYIN5: AND #$7F
         STA KBUF
+        STC KLEFT,#$100-KEYLKS
+        LDA KBUF
         XOR #$08
         JNZ KEYIN2
         STC KBUF,#$7F
@@ -2207,6 +2228,7 @@ TXR9:   RET TXREADY
 ; ---- SEND: A to the UART, when it has room
         LOOSE
 SEND:   STA OUTB
+        STC STLOOKS,#0
         LDA TXN
         SUB #16
         JC  SEND2
@@ -2408,7 +2430,8 @@ RKDO2:  LDA #$80
         JNZ RKDO9               ; 2, 3, 6 and 7: "write protect" and "go to the track". Nothing to do here
         STC RKWR,#1             ; 4 and 5: write
 RKDO3:  STC SDTRY,#2
-RKDO4:  LDA SDUP
+RKDO4:  STC STLOOKS,#0
+        LDA SDUP
         JNZ RKDO5
         CALL SDINIT
 RKDO5:  LDA RML                 ; where in memory
@@ -2576,6 +2599,8 @@ SDERR:  CALL SDX/SDOFF
         LDA SDUP
         STA SBYTE
         STC SDUP,#0
+        LDA STON
+        JNZ STCARD1
         LDA SBYTE
         JZ  RKDO8               ; (it did not even start)
         DEC SDTRY
@@ -2737,6 +2762,53 @@ SDRD6:  CALL SDGET              ; to field 7
         CALL WR7
         JMP SDRD2
 
+; ---- The page at the start, with its text, OS8.TXT
+        MACRO STNAME
+        AT  SDNAME
+        TEXT "OS8.TXT\0"
+        ENDM
+        MACRO STREAD
+        CALL STSECT
+        ENDM
+        INCLUDE ../../shared/start-disk.asm
+        LOOSE
+STCARD: STC STON,#1             ; (if the card fails now, SDERR ends this)
+        LDM C2                  ; (SDINIT keeps the sector's number, and there is none yet)
+        STI #0
+        STI #0
+        STI #0
+        CALL SDINIT
+        CALL STPAGE
+STCARD1:
+        STC STON,#0
+        RET STCARD
+; ---- STSECT: sector C2 C3 C4 to the 512 bytes at SDBUF, as it is. (SDRD makes words of 12 bits)
+        LOOSE
+STSECT: LDA #$51                ; command 17
+        CALL SDCMD
+        XOR #$FF
+        JNZ SDERR
+        CALL SDCMD/SDWAIT
+        XOR #$01
+        JNZ SDERR
+        STC BL,#<SDBUF,#>SDBUF  ; (and BH)
+STSECT1:
+        LDA BH
+        PLANT BL
+        CALL SDGET
+        LML BL,#>SCR
+        LMH M+
+        STA M+
+        INC BL
+        JNZ STSECT1
+        INC BH
+        XOR #>SDBUF+512
+        JNZ STSECT1
+        CALL SDX/SDRCV          ; two bytes of checksum, which nothing looks at
+        CALL SDX/SDRCV
+        CALL SDX/SDOFF
+        RET STSECT
+
 ; ---- SDSTEP: BL and BH on by a word. At a field's end round to its beginning
         LOOSE
 SDSTEP: LDA #2
@@ -2849,6 +2921,7 @@ KEY:    LDA LSR                 ; wait for a key
         SHR A
         JNC KEY
         LDA RBR
+        STFIRST                 ; (Esc: the page. All else begins again)
         RET KEY
 
 ; ---- HLT: say where, and wait for a key. Then it all begins again, as with the reset button
@@ -2921,10 +2994,15 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see $00)
         LDA #$22                ; flow control on: with 8 characters waiting, the UART tells
         STA MCR                 ;   the terminal to stop
+        STC SDFLD,#$18,#0       ; the line "how this works" is to be shown
+AGAIN1:
         INCLUDE ../../shared/clean.asm  ; a clean screen
         STC TXN,#16
         STC SDUP,#0
         CALL TABLES
+        CALL STCARD             ; "how this works" comes first, if the card has the text
+        LDA SDUP
+        JZ  NOCARD
 ; ---- What the key LOAD did: the disk's first sector goes to 0, and is started there. All memory is 0 before
 BOOT:   CALL CLEAR
         CALL DEVRST

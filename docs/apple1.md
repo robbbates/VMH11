@@ -21,6 +21,8 @@ about how it is driven.
 
 ## On one screen
 
+**New here?** [Esc](start-pages.md), as the very first key, shows a page that says how to begin, and starts programs by a digit. The card needs the text `APPLE1.TXT` for that.
+
 The terminal: 115,200 baud, 8 bits, no parity, flow control on (RTS/CTS). What you type is before the arrow.
 
 | Type | |
@@ -321,7 +323,7 @@ That is 37 steps of the 59. With a page of the ROM's own there is nothing to kee
 
 ### Sizes
 
-6,911 bytes of 16,384, with 9,473 free. What does not fit in an instruction's place goes above `$2000`.
+7,404 bytes of 16,384, with 8,980 free. What does not fit in an instruction's place goes above `$2000`.
 
 | | Bytes |
 |---|---|
@@ -329,7 +331,8 @@ That is 37 steps of the 59. With a page of the ROM's own there is nothing to kee
 | Codes that are no instruction, and printing them | 312 |
 | The keyboard, the screen, the ROM's own calls, and the card | 582 |
 | Starting up, with the 6502 code that is put into RAM: 1,329 bytes of it | 1,790 |
-| **All** | **6,911** |
+| [The page at the start](start-pages.md) | 493 |
+| **All** | **7,404** |
 
 1,329 bytes in RAM cost 1,708 in the ROM because ROM can't be read as data: each byte is stored by an instruction, in rows of 21.
 

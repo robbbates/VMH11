@@ -81,7 +81,7 @@ It moves a byte in nearly every tick, some 7 million in a second. By the count o
 | You want to | Read |
 |---|---|
 | **Understand it** | [The walkthrough](docs/walkthrough.md), with [the block diagram](docs/block-diagram.md) beside it. [The stepper](stepper/index.html) shows every step as it happens: download it and open it |
-| **Use it** | [The simulator](simulator/README.md), then the page of the machine that you like, in the table above. In the six languages, [Esc as the very first key](docs/start-pages.md) shows how to begin, and starts programs by a digit. [Files on the SD card](docs/sd-card.md) |
+| **Use it** | [The simulator](simulator/README.md), then the page of the machine that you like, in the table above. In the languages and the computers, [Esc as the very first key](docs/start-pages.md) shows how to begin, and starts programs by a digit. [Files on the SD card](docs/sd-card.md) |
 | **Know the hardware** | [How it works](docs/hardware.md), [every pin](docs/wiring.md), [the GALs](gal), [the steps](gal/steps.txt). [The front panel](docs/panel.md), an accessory with keys and digits |
 | **Program it** | [The instruction set](docs/instruction-set.md), [the cheat sheet](docs/cheat-sheet.md), and any `.asm` file in [`banks/`](banks/README.md) |
 | **Build one** | [What you need](#what-you-need-to-build-one), below. [The power-up guide](docs/power-up.md): a few chips at a time, and what to measure. [What each of 1,476 faults looks like](docs/faults.md) |
@@ -135,7 +135,7 @@ Honestly, I don't even know what it stands for anymore. But it is always 11 chip
 
 ## A chip off the old block
 
-Five chips, to be exact. VMH11 has a little sister: **[B8SIX](https://github.com/robbbates/B8SIX)**, a 4-bit computer on **six** chips. *Honey, I shrunk the computer again!*
+Five chips off, to be exact. VMH11 has a little sister: **[B8SIX](https://github.com/robbbates/B8SIX)**, a 4-bit computer on **six** chips. *Honey, I shrunk the computer again!*
 
 She has one logic chip each for the program counter, the memory address, the arithmetic and the control, and then a ROM and a RAM. She has a serial line but no serial chip, and no instruction register at all. She speaks one language, a small B8Script called B8S Lite, and with it she plays Snake, Breakout and Connect Four, and works out 250 digits of pi. She is in no hurry about it.
 

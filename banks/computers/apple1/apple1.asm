@@ -43,6 +43,16 @@ C2      = $25
 C3      = $26
 C4      = $27
 C5      = $28
+STQ     = $60           ; the page at the start, 40 cells: banks/shared/start-disk.asm says what these are
+SDFLD   = $88
+STQR    = $89
+STQP    = $8A
+STN     = $8B
+STW     = $8C
+STON    = $8D
+STP     = PCL           ; (the 6502 has not begun yet)
+SDBUF   = CARD          ; RAM stays as it was through a reset. So only that is used which the ROM writes new at each one
+SDNAME  = CARD+$200
 SDPRE   = C0-40+256     ;   where SDP starts: so many bytes are fetched before a command
         RETURNS $30,$50 ; the ways back from routines
 
@@ -135,6 +145,23 @@ PIADEL: LDA #$DF
         STI #F_A1
         ENDM
         INCLUDE ../../shared/65c02-calls.asm
+
+; ---- The page at the start, with its text, APPLE1.TXT
+        MACRO STNAME
+        AT  SDNAME
+        TEXT "APPLE1.TXT\0"
+        ENDM
+        MACRO STREAD
+        CALL STSECT
+        ENDM
+        MACRO STPOLL
+        STTYPED POLL2           ; (a number on the page at the start types)
+        ENDM
+        MACRO STGOT
+        STFIRST                 ; (only the very first key after a reset is looked at)
+        ENDM
+        INCLUDE ../../shared/start-disk.asm
+        INCLUDE ../../shared/65c02-start.asm
         PLACE $A3               ; from now on the card's sectors are those of folder A: folders.asm has their numbers. Starting the card
         LDA AA                  ;   goes back to our own
         STA C2
@@ -250,7 +277,10 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see BRK)
         LDA #$22                ; flow control on
         STA MCR
+        STC SDFLD,#$18,#0       ; the line "how this works" is to be shown
+AGAIN1:
         INCLUDE ../../shared/clean.asm  ; a clean screen
+        CALL STCARD
 ; The RAM stays as it was, but for the two pieces of 6502 code that this ROM puts there: the card's, at
 ; $C100, and the monitor, in page $FF
 WARM:   IMAGE CARD,software/card.bin

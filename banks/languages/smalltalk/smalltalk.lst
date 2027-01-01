@@ -8409,6 +8409,7 @@
                          ;               was the last one
                          ;       ~1 LOAD "MANDEL"|RUN|       what the key 1 types. | is Enter. The line's own end is not typed.
                          ;                                   With --set STCTRL, ^O is Ctrl-O. (Only B8Script wants that, and it costs the others nothing)
+                         ;                                   With --set STWAITS, \: waits until the computer has printed a : and goes on typing after it
                          ;  So this code knows nothing of any language: it only types.
                          ;
                          ;  What the ROM that takes this in must give, beside what sd.asm asks for:
@@ -8430,6 +8431,8 @@
                          ;       LDA SDFLD
                          ;       XOR #F_TXT
                          ;       JZ  STNONE      not a word about it: nobody has asked for the card
+                         ;
+                         ;  The computers, from CP/M to the PDP-11, take it in by way of start-disk.asm, which has all of this for them.
                          ; ============================================================
                          ; (here it begins)
 2764  68 69                      LDA SDFLD       ; the second greeting: all of this is over
@@ -8473,7 +8476,8 @@
 
                          ; ---- A screen stands there. What now? ----
 2E9D                             LOOSE
-2E9D                     STWAIT: STKEY
+2E9D                     STWAIT:
+2E9D                             STKEY
 2E9D  1D 52 2E A3 04 73            + CALL KEYIN
 2EA3  50 4B                      STA STN
 2EA5  08 1B                      LDA #27         ; whatever the key is, the screen is cleaned (clean.asm says how)

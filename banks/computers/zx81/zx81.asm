@@ -222,20 +222,20 @@ AGAIN:  LDA PCL
         LDA #$80
         ORS TLO
         INC THI
-        JN  AGAIN1
+        JN  AGAIN2
         LDA NMION
         JNZ FRAME
         LDA THI                 ; no picture is due: this is FAST, or a program that draws in points, with a routine of its own and by
-        JNZ AGAIN1              ;   tricks with the hardware that a terminal knows nothing of. IX says which: it has that routine, and the
+        JNZ AGAIN2              ;   tricks with the hardware that a terminal knows nothing of. IX says which: it has that routine, and the
         LDA IXH                 ;   ZX81's own is at $0281. Say so after a second without a SHOW. (THI is 0 here some 22 times a second)
         XOR #$02
-        JZ  AGAIN1
+        JZ  AGAIN2
         INC DARK
         XOR #22
-        JNZ AGAIN1
+        JNZ AGAIN2
         LDA #<M_HIRES
         CALL NOTE
-AGAIN1: CALL PUMP,GO
+AGAIN2: CALL PUMP,GO
 
 ; ---- The program's share is used up. On a ZX81 the last of the NMIs finds A' = 0, and goes to $006F in its ROM. The
 ;      address where the program was is on the stack then. What is at $006F is EX AF,AF', which undoes the NMI's
@@ -729,7 +729,14 @@ PORTK:  LDA QHEAD               ; a character has come. (If KEYQ is full it stay
 ; ---- A = a character from the terminal. An Escape begins an arrow, ESC [ A, or a key that is let go, ESC [ 97 ; 1 : 3 u
         LOOSE
 KEYIN:  STA CH
-        LDA ESCN
+        LDA SDFLD               ; is this the very first key since the reset?
+        JZ  KEYIN1
+        LDA CH
+        XOR #27                 ; an Escape: that is the page "how this works", or an arrow. KEYS waits and sees
+        JZ  KEYIN1
+        STC SDFLD,#0            ; any other: the line goes. SHOW does it, and the key does what it always does
+        STC TODO,#1
+KEYIN1: LDA ESCN
         JNZ KEYE
         LDA CH
         XOR #27
@@ -1024,7 +1031,16 @@ KEYSUP: STC COL1,#$FF
 ;      The ZX81 waits for a key at $04CF. In SLOW that is the program, and its address is on the stack under the four pairs that the ROM
 ;      has put there. In FAST the ROM's own loop shows the pictures, and $04CF is where that will return to
         LOOSE
-KEYS:   LML #<CDFLAG,#>CDFLAG
+KEYS:   LDA SDFLD               ; an Escape as the very first key, and nothing behind it for five frames: so it is not an arrow
+        JZ  KEYSA
+        LDA ESCN
+        JZ  KEYSA
+        INC STW
+        XOR #5
+        JNZ KEYSA
+        STC SDFLD,#1            ; once more from the beginning, with the page. Nothing is lost, for nothing was typed
+        JMP AGAIN1
+KEYSA:  LML #<CDFLAG,#>CDFLAG
         LDA M+
         JN  KEYS1
         LDA #2
@@ -1122,6 +1138,9 @@ KEYST2: LDA QHEAD
         LOOSE
 OURS:   LDA TODO
         STC TODO,#0
+        XOR #1                  ; (the first key has come)
+        JZ  OURS1
+        XOR #1
         XOR #9
         JZ  OURSET
         XOR #9
@@ -1760,6 +1779,8 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see NOP)
         LDA #$22                ; flow control on, both ways
         STA MCR
+        STC SDFLD,#$18          ; the line "how this works" is to be shown
+AGAIN1:
         INCLUDE ../../shared/clean.asm  ; a clean screen
         STC N,#TLO              ; all of our cells start as 0, but for N itself, which counts here
 COLD2:  LML N
@@ -1774,7 +1795,15 @@ COLD2:  LML N
         CALL BUILD
         LDA #<M_CLEAR
         CALL SAY/SAYA
-        CALL SDMNT              ; the ZX81's ROM, from the card to address 0
+        CALL SDMNT              ; the card, and then the page at the start. What is in the ring has to go out before it
+COLD3:  CALL PUMP
+        LDA HEAD
+        XOR TAIL
+        JNZ COLD3
+        CALL STPAGE
+        LDM C2                  ; the ZX81's ROM, from the folder P to address 0
+        STI #F_P
+        CALL SDMNT/SDDIR
         LML #0,#>SDNAME
         TEXT "ZX81.ROM\0"
         STC SDNB,#0
@@ -1799,6 +1828,23 @@ COLD4:  STC DSTL,#0,#0
         STC SAVPH,#>SHADOW
         STC REFL,#0,#>SHADOW
         CALL CLEAR
+        STC STW,#0              ; (KEYS counts with it)
+        LDA SDFLD
+        JZ  COLD5
+        AT  SDNAME              ; the line goes to the right, for the rest of the screen is the ZX81's
+        BYTES 27
+        TEXT "[5;67HEsc: how"
+        BYTES 27
+        TEXT "[6;67Hthis works\0"
+        STC TP,#0
+COLD6:  LML TP,#>SDNAME
+        LDA M+
+        JZ  COLD7
+        CALL OUT
+        INC TP
+        JMP COLD6
+COLD7:  CALL CLEAR/SETTLED
+COLD5:
         STC IXH,#2              ; the ZX81 first looks at all its memory, and sets IX after that. AGAIN looks at IX before
         STC PCL,#0,#0
         JMP GO
@@ -1907,3 +1953,26 @@ WORDL   = $D4           ; the next letter of a word
 WORDH   = $D5
 WLEN    = $D6
 DARK    = $D7           ; how long there was no picture, for a program that has its own routine for one
+
+; ============================================================
+;  The page at the start, with its text, ZX81.TXT. A number types into KEYQ, and the ZX81 takes its keys from there, one by one
+; ============================================================
+SDFLD   = $D8           ; what these are, start-disk.asm says
+STN     = $D9
+STW     = $DA
+STP     = PCL           ; (the Z80 has not begun yet)
+        MACRO STNAME
+        AT  SDNAME
+        TEXT "ZX81.TXT\0"
+        ENDM
+        MACRO STREAD
+        STC BUFL,#0,#>SDBUF
+        LDA #0
+        CALL SDIO
+        ENDM
+        MACRO STTYPE
+        LML QHEAD,#>KEYQ
+        STA M+
+        INC QHEAD
+        ENDM
+        INCLUDE ../../shared/start-disk.asm

@@ -4,13 +4,15 @@ The machine becomes a PDP-11/40 without memory management: 56K of memory, a cons
 card. It starts the disk on drive 0, as a PDP-11 does. It was made to run **MINI-UNIX**: the sixth edition of Bell Labs' Unix, of 1975, cut down by
 Heinz Lycklama for the PDP-11s without memory management.
 
-The source is [`pdp11.asm`](../banks/computers/pdp11/pdp11.asm), 14,325 bytes. **None of this has been near the board or a real card.** It runs in
+The source is [`pdp11.asm`](../banks/computers/pdp11/pdp11.asm), 14,881 bytes. **None of this has been near the board or a real card.** It runs in
 `tools/model.c` and on [the simulator page](../simulator/index.html).
 
 - [Which file to fetch](#which-file-to-fetch), [on the simulator page](#on-the-simulator-page), [on a card](#on-a-card), [what to type until `#`](#what-to-type-until-)
 - [Using it](#using-it), [the two other disks](#the-two-other-disks), [what runs, and what does not](#what-runs-and-what-does-not), [how fast it is](#how-fast-it-is)
 - [How it works inside](#how-it-works-inside), and [one instruction from its fetch to the next](#one-instruction-from-its-fetch-to-the-next)
 - [Testing it](#testing-it), and [what was not tested](#what-was-not-tested)
+
+**New here?** [Esc](start-pages.md), as the very first key, shows a page that says how to begin, and starts programs by a digit. The card needs the text `UNIX.TXT` for that. A digit logs in, and starts a program.
 
 ## Which file to fetch
 

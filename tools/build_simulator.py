@@ -609,7 +609,8 @@ def main():
     image = lambda name: base64.b64encode(open(places.rom(name + '.bin'), 'rb').read().rstrip(b'\xFF')).decode()
     roms = [dict(name=NAMES[name][0], kind=NAMES[name][1], data=image(name)) if name else dict(name='', kind='', data='') for name in banks()]
     files = [{'file': file, 'data': base64.b64encode(open(os.path.join(places.APPLE1, 'files', file), 'rb').read()).decode()} for file in sorted(os.listdir(os.path.join(places.APPLE1, 'files')))]
-    files += [{'file': name, 'data': base64.b64encode(data).decode()} for name, data in [*build_kim1.files().items(), *build_chip8.files().items(), *build_elf.files().items(), *zx81_files(), *forth_files(), *smalltalk_files(), *sheet_files(), *start_files(), *term_files()]]
+    # the pages at the start go first: the languages look for theirs among the first 31 files of the folder
+    files += [{'file': name, 'data': base64.b64encode(data).decode()} for name, data in [*start_files(), *build_kim1.files().items(), *build_chip8.files().items(), *build_elf.files().items(), *zx81_files(), *forth_files(), *smalltalk_files(), *sheet_files(), *term_files()]]
     stories = [{'file': file, 'name': name, 'info': info, 'data': base64.b64encode(open(os.path.join(places.ZORK, file), 'rb').read()).decode()}
                for file, name, info in STORIES]
     card = built_card(args.clone)

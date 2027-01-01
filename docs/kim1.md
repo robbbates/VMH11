@@ -15,6 +15,8 @@ Set the toggles for ROM bank 12 (+8 and +4 on) and press reset. **With [the pane
 - [How fast it is](#how-fast-it-is)
 - [Building and testing](#building-and-testing), and [what was not tested](#what-was-not-tested)
 
+**New here?** [Esc](start-pages.md), as the very first key, shows a page that says how to begin, and starts programs by a digit. The card needs the text `KIM1.TXT` for that. It comes on the terminal, also with the panel plugged in, and the digit presses the keys for you, one by one.
+
 ## The keys
 
 | Panel | On a KIM-1 | Terminal | What it does |
@@ -425,7 +427,7 @@ python3 tools/test_simulator.py kim1              the page's machine and its TM1
 NODE_PATH=$(npm root -g) node tools/test_page.js --kim1
 ```
 
-The ROM is 11,011 bytes of 16,384. The monitor is 1,523 bytes of its 2,048, and 328 more are at `$1400`.
+The ROM is 11,661 bytes of 16,384. The monitor is 1,523 bytes of its 2,048, and 328 more are at `$1400`.
 
 [`simulator/index.html`](../simulator/index.html) has it all, with the panel: click its keys, or type. "Unplug the panel" shows it as it is with the terminal alone. The list presses the keys for you. The panel's 32 lights and its knob are only drawn there.
 

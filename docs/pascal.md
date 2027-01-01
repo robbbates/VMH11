@@ -16,6 +16,8 @@ That is not the licence of the rest of this repository: see [`banks/languages/pa
 
 ## A first program
 
+**New here?** [Esc](start-pages.md), as the very first key, shows a page that says how to begin, and starts programs by a digit. The card needs the text `PASCAL.TXT` for that. Its programs are on the volume `PROGS`, unit 10.
+
 Hold reset, set the **+2** and **+1** toggles, let go. A second and a half later this is the screen's first line:
 
 ```
@@ -420,7 +422,7 @@ Asked of the same run, where 393 million instructions took 2.65 steps each:
 
 ## Sizes
 
-14,569 bytes of the ROM's 16,384. 1,815 are free, in small pieces.
+15,203 bytes of the ROM's 16,384. 1,181 are free, in small pieces.
 
 | | Bytes |
 |---|---|
@@ -432,6 +434,7 @@ Asked of the same run, where 393 million instructions took 2.65 steps each:
 | Units, the terminal, the keys | 1,117 |
 | The card | 792 |
 | Starting; the reserved words; the texts; `SIN`, `LN` and their like, 785 bytes of p-code | 2,053 |
+| [The page at the start](start-pages.md) | 634 |
 
 ## What was left out
 

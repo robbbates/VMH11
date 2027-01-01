@@ -128,6 +128,18 @@ ROW     = $A9           ; for the keys
 ; and a mark that says that these cells have been set before: so a reset can tell itself from a power-up
 SIG1    = $AA
 SIG2    = $AB
+; the page at the start: banks/shared/start-disk.asm says what these are
+STQ     = $AC           ; 40 cells
+SDFLD   = $D4
+STQR    = $D5
+STQP    = $D6
+STN     = $D7
+STW     = $D8
+STON    = $D9
+STP     = PCL           ; (the 6502 has not begun yet)
+STROW   = $FE00+STQ     ; (the line stands only as long as no number has typed anything)
+SDBUF   = MONITOR       ; RAM stays as it was through a reset. So only that is used which the ROM writes new at each one
+SDNAME  = MONITOR+$200
 
 ; ---- page $FE: the UART. Always store to it by naming its cell: docs/hardware.md says why
 RBR     = $F8           ; a character in, or out
@@ -553,6 +565,10 @@ TURN2:  LDA #2
         JZ  TURN3
         XOR PREVK
         STA PREVK
+        XOR #$FF
+        JZ  TURN2A
+        STC SDFLD,#0            ; (a key of the panel can be the very first one too. From now on Esc would end what was begun)
+TURN2A: LDA PREVK
         CALL SWITCH
 TURN3:  LDA TTY
         JZ  TURNK
@@ -947,6 +963,22 @@ WHICH1: ADD #21
 ; ---- $0B: the same for the monitor's own keypad: with 23 for - and 24 for Tab, and $FF for none. ST means nothing there
         PLACE $0B
         STC STOPQ,#0
+        JMP PADKEY
+        LOOSE
+PADKEY: LDA PNON                ; the monitor has written on the screen, and waits: now the line "how this works" can come
+        JNZ PADKEY1             ;   (with a panel it has written nothing, and the line is still there)
+        CALL STLOW
+PADKEY1:
+        LDA KR                  ; a number on the page at the start types, with the same care: a key is pressed when the last one has been
+        OR  VTIM                ;   let go, and the monitor looks for one. So none is lost while a tape is loading
+        JNZ PADKEY3
+        STTYPED PADKEY2
+        JMP PADKEY3
+        LOOSE
+PADKEY2:
+        STA KB
+        STC KR,#$80
+PADKEY3:
         CALL KEYNOW
         ANSWER AA
         NEXT1
@@ -1352,6 +1384,26 @@ POKES:  LDA TRAPB
         ENDM
         INCLUDE ../../shared/65c02-calls.asm
 
+; ---- The page at the start, with its text, KIM1.TXT
+        MACRO STNAME
+        AT  SDNAME
+        TEXT "KIM1.TXT\0"
+        ENDM
+        MACRO STREAD
+        CALL STSECT
+        ENDM
+        MACRO STPOLL            ; (see PADKEY)
+        ENDM
+        MACRO STGOT
+        STA KB
+        CALL STLOWX             ; (if the line "how this works" stands on the last row, it goes)
+        LDA KB
+        STFIRST                 ; (only the very first key after a reset is looked at)
+        ENDM
+        INCLUDE ../../shared/start-disk.asm
+        INCLUDE ../../shared/start-low.asm
+        INCLUDE ../../shared/65c02-start.asm
+
 ; ============================================================
 ;  The other codes that are no instruction, and WAI ($CB) and STP ($DB), stop as ST does: the monitor shows where. A KIM-1's own 6502 did
 ;  strange things for some of them, which nobody counted on
@@ -1419,6 +1471,8 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see BRK)
         LDA #$22                ; flow control on
         STA MCR
+        STC SDFLD,#$18,#0       ; the line "how this works" is to be shown
+AGAIN1:
         INCLUDE ../../shared/clean.asm  ; a clean screen
         CALL PNINIT
 ; Has this been running? Then RS was pressed. If not, there is junk in the cells, and in the vectors
@@ -1473,7 +1527,8 @@ COLD3:  LML IX
         JMP COLD4
 ; The 6502 code. The RAM below $1400 stays as it was
         LOOSE
-COLD4:  IMAGE EXTRA,software/extra.bin
+COLD4:  CALL STCARD
+        IMAGE EXTRA,software/extra.bin
         IMAGE MONITOR,software/monitor.bin
         LML #$FA,#$FF           ; what a KIM-1 has at $1FFA, it has at $FFFA too, and every 8K
         STI #$1C

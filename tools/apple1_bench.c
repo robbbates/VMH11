@@ -636,6 +636,9 @@ int main(int argc, char **argv) {
         CELL(PCL) = 0; CELL(PCH) = 3; CELL(CF) = 0; CELL(DF) = 0; CELL(IFL) = 4; CELL(VC) = 1; CELL(KR) = 0; CELL(KB) = 0x41;
         lcr = 3; pc = C("GO"); nkeys = 0;
     }
+    if (getenv("BENCH_LOAD") || getenv("BENCH_FUZZ")) {             /* the page at the start is over */
+        ram[0xFE00 + C("SDFLD")] = ram[0xFE00 + C("STQR")] = ram[0xFE00 + C("STON")] = 0;
+    }
 #ifdef KIM1
     if (getenv("BENCH_LOAD") || getenv("BENCH_FUZZ")) {             /* the ROM's own cells, as after a start */
         memset(ram + 0xFE00 + C("T"), 0, C("SIG1") - C("T"));

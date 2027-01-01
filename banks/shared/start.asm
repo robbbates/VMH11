@@ -19,6 +19,7 @@
 ;               was the last one
 ;       ~1 LOAD "MANDEL"|RUN|       what the key 1 types. | is Enter. The line's own end is not typed.
 ;                                   With --set STCTRL, ^O is Ctrl-O. (Only B8Script wants that, and it costs the others nothing)
+;                                   With --set STWAITS, \: waits until the computer has printed a : and goes on typing after it
 ;  So this code knows nothing of any language: it only types.
 ;
 ;  What the ROM that takes this in must give, beside what sd.asm asks for:
@@ -40,8 +41,12 @@
 ;       LDA SDFLD
 ;       XOR #F_TXT
 ;       JZ  STNONE      not a word about it: nobody has asked for the card
+;
+;  The computers, from CP/M to the PDP-11, take it in by way of start-disk.asm, which has all of this for them.
 ; ============================================================
 ; (here it begins)
+        IF STDISK       ; (one of the computers: start-disk.asm has found the text already, or has gone to STOVER)
+        ELSE
         LDA SDFLD       ; the second greeting: all of this is over
         XOR #F_TXT
         JNZ STOVER
@@ -54,6 +59,7 @@
         LDA SLOT        ; the file's true number, which is the middle byte of its place on the card
         ADD #32
         STA C3
+        ENDIF
         STC C4,#$FF     ; the sector before its first one,
         STC STP,#<SDBUF+511,#>SDBUF+511 ; and the last byte of that: so the first STGET reads a sector
 
@@ -66,12 +72,20 @@ STSHOW: CALL STGET
         JMP STSHOW
 
 ; ---- A screen stands there. What now? ----
-STWAIT: STKEY
+STWAIT:
+        IF STDISK
+        LDA SDFLD       ; the line stands there, and now the computer starts. Its first key is for STFIRST
+        XOR #F_TXT
+        JZ  STOVER
+        ENDIF
+        STKEY
         STA STN
         LDA #27         ; whatever the key is, the screen is cleaned (clean.asm says how)
         STSEND
         LDA #'c'
         STA RBR         ; (room for it there is: STSEND waits until the UART has room for 16)
+        IF STDISK
+        ELSE
         LDA SDFLD       ; Was it the very first key?
         XOR #F_TXT
         JNZ STWAIT1
@@ -82,6 +96,7 @@ STWAIT: STKEY
         JZ  STNEXT
         STBACK          ; not Esc: it is the program's
         JMP STAGAIN
+        ENDIF
 STWAIT1:
         LDA STN         ; A later one. Esc: out
         XOR #27
@@ -115,6 +130,14 @@ STCMD:  CALL STGET      ; type what stands there, up to the line's end
         JMP STCMD2
 STCMD3:
         ENDIF
+        IF STWAITS
+        XOR #'|'^'\'
+        JNZ STCMD4
+        CALL STGET
+        OR  #$80                ; (it goes into the row with its top bit on)
+        JMP STCMD2
+STCMD4:
+        ENDIF
         LDA SDT
         JMP STCMD2
 STCMD1: LDA #13
@@ -131,11 +154,18 @@ STGET:  NXA STP         ; (the pointer moves on first, and then reads)
         JZ  STAGAIN
         RET STGET
 STGET1: INC C4          ; yes: read the next sector
+        IF STDISK
+        STREAD
+        ELSE
         SDDPTR
         LDA #0
         CALL SDIO
+        ENDIF
         STC STP,#<SDBUF-1,#>SDBUF-1
         JMP STGET
 
+        IF STDISK
+        ELSE
 STNONE: LDM SDFLD       ; no card, no text, or no answer. The card is the ROM's own from now on
         STI #F_OWN      ; (and on to STOVER, which comes next)
+        ENDIF

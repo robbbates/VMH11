@@ -210,6 +210,11 @@ FIPL    = $11           ;   and where the program is that called it
 FIPH    = $12
 FML     = $13
 FMH     = $BA
+SDFLD   = $E4           ; the page at the start: banks/shared/start-disk.asm says what these are
+STN     = $E5
+SDT     = $E6
+STW     = $E7
+STP     = IPL           ; (the p-machine has not begun yet)
 NN      = PN            ; long sets (a call's cells, for no call is on its way): a set's words
 NA      = PARL          ;   one set: its words
 AL      = DATL          ;   and where it is
@@ -222,7 +227,7 @@ OSH     = SSH
 FLA     = K2            ;   $FF: the one is turned over first,
 FLB     = K3            ;   $FF: the other too, and the answer
 OSTOP   = $BB           ; not 0: the stop key was pressed
-        RETURNS $D0,$E7
+        RETURNS $D0,$E3
 
 ; ---- page $FE: the UART. Always store to it by naming its cell: docs/instruction-set.md says why
 RBR     = $F8           ; a character in, or out
@@ -4933,7 +4938,8 @@ CONIN:  STC OFLUSH,#0
 CONIN1: LDA LENL
         OR  LENH
         JZ  CONS3
-CONIN2: CALL POLL
+CONIN2: CALL STLOW              ; (the line "how this works", if this is the very first key)
+        CALL POLL
         LDA QIN
         XOR QOUT
         JZ  CONIN2
@@ -5227,6 +5233,10 @@ KEYIN:  LDA QF
         RET KEYIN
         LOOSE
 KEYIN1: LDA RBR
+        STA UU
+        CALL STLOWX             ; (if the line "how this works" stands on the last row, it goes)
+        LDA UU
+        STFIRST                 ; (only the very first key after power-on or reset is looked at)
         STA UU
         XOR #27
         JZ  KEYIN3
@@ -5606,13 +5616,17 @@ COLD:   LDA #$83                ; 115,200 baud, 8 bits, no parity
         STA LCR                 ; (and now it is not 0: see code 0)
         LDA #$22                ; flow control on: with 8 characters waiting, the UART tells
         STA MCR                 ;   the terminal to stop
+        STC EP,#$18             ; the line "how this works" is to be shown: SDFLD, but all cells will be 0 first
+COLD0:
         INCLUDE ../../shared/clean.asm  ; a clean screen
-        STC ZP,#$10             ; the cells are 0,
+        STC ZP,#$10             ; the cells are 0, but for the registers, of which one is EP
 COLD1:  LML ZP
         STI #0
         INC ZP
         XOR #$F0
         JNZ COLD1
+        LDA EP
+        STA SDFLD
         STC XL,#0               ;   and so is all of RAM: a program that forgets to set a variable then does the same each time
         STC XH,#0
 COLD2:  LDA #0
@@ -5838,7 +5852,13 @@ F_ATAN  = HERE
 ; END
         BYTES 157
 FUNSEND = HERE
-COLD3:  STC UNIT,#4             ; the directory of unit 4: blocks 2 to 5
+COLD3:  LDA SDFLD               ; "how this works" comes first, if the card has the text
+        JZ  COLD3A
+        STC R_FAIL,#>NOCARD,#<NOCARD
+        CALL SDINIT
+        STC CARDOK,#1
+        CALL STPAGE
+COLD3A: STC UNIT,#4             ; the directory of unit 4: blocks 2 to 5
         STC BLKL,#2,#0
         STC LENL,#0,#8
         STC XL,#0
@@ -6020,6 +6040,39 @@ COLD6:  LDA FL
         LML #MISC,#>SYSCOM
         STI #0
         JMP CALL8
+
+; ---- The page at the start, with its text, PASCAL.TXT
+        LOOSE
+AGAIN1: STC EP,#1               ; Esc was the first key: start once more, and show the page
+        JMP COLD0
+SDBUF   = DIR
+SDNAME  = DIR+$200
+        MACRO STNAME
+        AT  SDNAME
+        TEXT "PASCAL.TXT\0"
+        ENDM
+        MACRO STREAD            ; (SDRD wants to know where to, how many bytes, below 0, and how many are left over)
+        STC XL,#<SDBUF,#>SDBUF
+        STC CNL,#0,#$FE
+        STC CEL,#0,#0
+        CALL SDRD
+        ENDM
+        MACRO STTYPE            ; into the queue of keys
+        STA STW
+        LDA QIN
+        ADD #<QUEUE
+        STA SDP
+        LDA STW
+        LML SDP,#>QUEUE
+        STA M+
+        INC QIN
+        ENDM
+        INCLUDE ../../shared/start-disk.asm
+
+; ---- The p-System cleans the screen when it starts, and the line with it. So it comes once more on the last row, when the system
+;      waits for its first key
+STROW   = SCR
+        INCLUDE ../../shared/start-low.asm
 
 ; ---- No card, or not one with the system: say so, wait for a key, and try again
         LOOSE
