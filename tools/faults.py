@@ -130,13 +130,15 @@ def look_1a(seen, fault):
             if all(not still(seen.get(d, 'low')) for d in ('D0', 'D2', 'D5', 'D7')):
                 return 'ROM_OE: low, and the data lines move: this is ROM bank 30', ('BANK0',), ()
             if any(s in seen for s in STAGE):
-                return 'ROM_OE: low, and S0 to S5 are wrong too', (), ('U3',)
+                if 'D1' in seen:
+                    return 'ROM_OE: low, S0 to S5 are wrong too, and so is D1', ('D1',), ('U3',)
+                return 'ROM_OE: low, S0 to S5 are wrong too, and D1 is high', ('S2',), ('U3',)
             return 'ROM_OE: low, and S0 to S5 are right', ('ROM_OE',), ('U4',)
         wrong = [d for d in DATA if d in seen and still(seen[d])]
         if len(wrong) == 1:
             return f'ROM_OE: the wrong frequency, and {wrong[0]}: {seen[wrong[0]]}', (wrong[0],), ('U9',)
         if not wrong:
-            return 'ROM_OE: the wrong frequency, and no data line stands still wrongly', tuple(DATA), ('U3', 'U9')
+            return 'ROM_OE: the wrong frequency, and no data line stands still wrongly', (*DATA, 'S5'), ('U3', 'U9')
     if all(still(seen.get(f'PC{i}')) for i in range(6)):
         return 'PC0 to PC5: all still', ('PC_LD', 'CLKD'), ('U1',)
     first = next((line for line in ORDER if line in seen and line not in DATA), None)
@@ -156,12 +158,14 @@ def look_1b(seen, fault):
         return f'{dead[0]}: {seen[dead[0]]}', (dead[0],), ('U9',)
     if wrong:                                                   # (they all move, but not as they should)
         slow = [d for d in wrong if near(seen[d], max(seen[w] for w in wrong))]
+        if slow == ['D1', 'D5']:
+            return 'D1 and D5: slower than the others, and alike', ('PC0',), ('U9',)
         if len(slow) == 2:
             return f'{slow[0]} and {slow[1]}: slower than the others, and alike', tuple(slow), ()
         if len(wrong) == 8 and len(slow) == 8:
-            return 'D0 to D7: all wrong, and all alike', ('S1', 'S4', 'S5'), ('U3', 'U4')
+            return 'D0 to D7: all wrong, and all alike', ('S1', 'S3', 'S4', 'S5'), ('U3', 'U4')
         if len(wrong) == 8:
-            return 'D0 to D7: all wrong, and each another way', ('PC0', 'S0', 'S3', 'S5'), ('U9',)
+            return 'D0 to D7: all wrong, and some like others', ('D3', 'D4', 'D6'), ()
         return f'{len(wrong)} data lines: the wrong frequency', (*DATA, 'S3'), ('U3',)
     first = next((line for line in ORDER if line in seen), None)
     if first in ('F0', 'F1', 'F2'):
@@ -246,6 +250,10 @@ def look(fault):
             return line, (), ('U10',)
         if '4 The machine: LMPD' in line:
             return line, ('INTR', 'IRQ'), ()
+        if '4 The machine: NX' in line:
+            return line, ('MARH_LD',), ()
+        if '4 The machine: DISP' in line:
+            return line, ('D4',), ()
         if re.search(r'4 The (ALU|machine): ', line):
             return line, (), ()
     if page in SIGNS and r['why'] in ('repeats', 'waits', 'steps'):

@@ -967,7 +967,7 @@ const wrong = what => { throw new Error(what); };
     await key('Alt+t', 'Escape'); await until('the menus', s => /^ File +Edit +Search/.test(s) && s.includes('Save as') && s.includes('^A'));
     await key('e'); await until('the menu Edit', s => s.includes('Undo ') && s.includes('Redo '));
     await key('ArrowRight', 'ArrowDown'); await until('the menu Search', s => s.includes('Replace') && s.includes('^R'));
-    await key('Escape'); await until('no menu', s => !s.includes('^R') && s.startsWith('Dear Robb,'));
+    await key('Escape'); await until('no menu', s => !s.includes('^R') && s.startsWith('Dear Robb,') && s.trimEnd().endsWith('Esc menu'));      // (the bottom line is drawn last)
     const before = await screen();
     await key('Control+k', 'ArrowDown', 'ArrowDown', 'ArrowDown'); await shows('letters marked');
     await key('Control+r'); await shows('Replace (capitals count):'); await page.keyboard.type('is'); await key('Enter'); await shows('Put there (or nothing):'); await page.keyboard.type('was'); await key('Enter');

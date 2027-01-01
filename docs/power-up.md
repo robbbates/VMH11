@@ -8,7 +8,7 @@ see it.
 one that isn't right. The chips go in a few at a time for the same reason: what has just gone in is what to look at.
 
 **None of this has been near a board.** The numbers are worked out from the fuses in `gal/*.jed`, and the symptoms are what the
-simulator shows with that one thing broken: 1,468 faults, one at a time. [`faults.md`](faults.md) has every one of them.
+simulator shows with that one thing broken: 1,476 faults, one at a time. [`faults.md`](faults.md) has every one of them.
 
 - [What you need](#what-you-need), [the chips, programmed and checked](#the-chips-programmed-and-checked), and [the two PLCCs](#the-two-plccs)
 - The ladder: [0. No chips](#0-no-chips) · [1. The free runs](#1-the-free-runs) · [2. The first letter](#2-the-first-letter) ·
@@ -215,12 +215,13 @@ no ALU and no UART, and it is the first sign of life.
 | High | `S0` to `S5` all stand still | SEQ is held in its first step: `/RST` at U3 pin 3, `CLKD` at U3 pin 1 |
 | High | Some of them move | `S1`, U3 pin 19 to U4 pin 3. `S3`, pin 17 to pin 5. `S4`, pin 18 to pin 6. `S5`, pin 16 to pin 7. `/ROM_OE` itself, stuck: pull U9 and look again. Then U4 |
 | Low | All six as in the list below | `/ROM_OE` itself, or U4 |
-| Low | They aren't | U3: is it SEQ? |
+| Low | They aren't, and `D1` isn't high as it should be | `D1`: low for ever, or cut at U9 pin 14. Or joined to `D0` or `D2`, its neighbours. Then U3 pin 10 |
+| Low | They aren't, and `D1` is high | `S2`, U3 pin 20 to U4 pin 4. Then U3: is it SEQ? |
 | Low | `D0`, `D2`, `D5` and `D7` move | This is ROM bank 30: the +1 toggle, U9 pin 29 |
 | 2.4576 MHz | All eight data lines high | An empty ROM bank: +16, +8 or +4 doesn't get through, U9 pins 1, 30, 2. Or pin 24 of U9, `/ROM_OE` itself, doesn't touch |
 | 589.8 kHz | `PC13` at 294.9 kHz | This is ROM bank 29: the +2 toggle, U9 pin 3 |
 | Another frequency | One data line stands still at the wrong level | That line |
-| Another frequency | No line does | U3 gets another byte than `$5A`. Its own legs 4 to 11 |
+| Another frequency | No line does | U3 gets another byte than `$5A`. Its own legs 4 to 11. Then `S5`, U3 pin 16 to U4 pin 7 |
 
 **Then go down this list, and stop at the first line that is wrong. That wire, or the chip that drives it, is where to look.**
 
@@ -288,9 +289,9 @@ one needs no scope. **Do it on the data pins of the empty sockets too:** the chi
 |---|---|
 | One data line stands still | That line: stuck, or cut at U9 |
 | One stands still, and another is twice as fast, 3.6864 MHz | `PC1` at U9 pin 11: the ROM doesn't see it |
-| Two are slower than the others, and the same | Those two are joined |
-| All eight stand still, or all but `D3` | A line of the step's number: `S1`, U3 pin 19 to U4 pin 3. `S4`, pin 18 to pin 6. `S5`, pin 16 to pin 7 |
-| All eight are wrong, and each another way | `PC0` at U9 pin 12. If that is good, `S0`, `S3` and `S5` at U4 pins 2, 5 and 7 |
+| Two are slower than the others, and the same | Those two are joined. But if they are `D1` and `D5`, it is `PC0` at U9 pin 12: the ROM doesn't see it |
+| All eight stand still, or all but `D3`, or all have the same wrong frequency | A line of the step's number: `S1`, U3 pin 19 to U4 pin 3. `S3`, pin 17 to pin 5. `S4`, pin 18 to pin 6. `S5`, pin 16 to pin 7 |
+| All eight are wrong, in two groups or more | `D3` and `D4` are joined, somewhere. Then U3's own legs for `D4` and `D6`, pins 7 and 5 |
 | Some are wrong, and some right | `S3`, U3 pin 17 to U4 pin 5. Then a data leg of U3: pins 4 to 8 |
 | `F0` stands still | `PC4` at U9 pin 8. **This is the first time that it matters which byte the ROM gives.** Then U3 pin 14 |
 | `F1` stands still | `PC3` at U9 pin 9. Then U3 pin 15 |
@@ -484,6 +485,8 @@ It stops at the first fault, with a line that says what and where. After a line 
 | `3 RAM: $5A3C holds $41, not $43` | A bad RAM chip, or a RAM or a machine that is [too slow](#a-machine-that-is-only-just-too-slow) |
 | `4 The ALU, U5 or U6: ADD` | Every function was tried with 8,192 pairs of numbers. Step 2 has shown that the wires are good: so the chip, its fuses, or its speed |
 | `4 The machine: LMPD. U3, U4` | First two lines that must be quiet: `INTR`, U3 pin 2, low, and `/IRQ`, U3 pin 13, high. If one of them asks all the time, no `LMPD JNZ` goes. Then U3 and U4 |
+| `4 The machine: NXD. U3, U4`, or `NXA` | First `/MARH_LD` at U7 pin 13: only these two need it there. Then U3 and U4 |
+| `4 The machine: DISP. U3, U4` | First `D4` at U2 pin 7: it goes straight to PCH, and only for this. Then U3 and U4 |
 | `4 The machine: ...`, anything else | The kind of instruction, and the chips that make it. A fuse in one of them, or speed |
 | `5 The serial line: nothing comes back` | U11 pin 17 to pin 10, `/BAUDOUT` to `RCLK`: the UART can't hear without it. This is its own loop inside the chip: neither the cable nor J2 is in it |
 | `5 The serial line: the FIFOs` | It is not a TL16C550C, or it is a bad one. A plain 16450 has none |
@@ -643,16 +646,14 @@ the cheapest instrument on the bench.
 
 ## What nothing here finds
 
-Of the 1,468 ways to break the board, the ladder finds 1,396, and for 1,263 of those the first place that this guide sends you to is the right one.
-For 118 it says only which chips. For 15 it sends you to the wrong place first. That is counted with nothing done in step 0 but the clock, which leaves out its meter: that finds all 353 pairs of joined pins by itself.
+Of the 1,476 ways to break the board, the ladder finds 1,404, and for 1,260 of those the first place that this guide sends you to is the right one.
+For 121 it says only which chips. For 23 it sends you to the wrong place first. That is counted with nothing done in step 0 but the clock, which leaves out its meter: that finds all 355 pairs of joined pins by itself.
 
-**These numbers are from before `NXA` and `NXD`,** and so is [`faults.md`](faults.md). The steps above are measured with the GALs as they are now.
+**The 23:**
 
-**The 15:**
-
-- **Five are one leg that is cut on its way in, at a chip that seemed good in step 1:** `D7` at U3 pin 4, `T` at U4 pin 11, `/RD` at U1 pin 13, `S1` at U2 pin 5, `D1` at U7 pin 10. The
+- **Eleven are one leg that is cut on its way in, at a chip that seemed good in step 1:** `D7` at U3 pin 4, `S3` and `T` at U4 pins 5 and 11, `D1` and `/RD` at U1 pins 10 and 13, `S1`, `/RD` and `D4` at U2 pins 5, 6 and 7, `D1` at U7 pin 10. The
   machine is lost, and something else shows it. **So if a wire is good, and so are the chips that have just gone in, probe the legs of the chips from step 1 next,** U3 and U4 first.
-- Eight are pins joined, and step 0 finds those too. Two are two GALs swapped, where it isn't the chip in the way that shows it.
+- Ten are pins joined, and step 0 finds those too. Two are two GALs swapped, where it isn't the chip in the way that shows it.
 
 **The 72 that nothing finds,** with everything saying `All good`:
 
@@ -694,7 +695,7 @@ One is enough to see that the machine is alive. But it can only show what it use
 | MAR | Only counts | The data pins of U7 and U8, and their load lines |
 | CTL and SEQ | One instruction, two steps | Half of their outputs never move |
 
-Without the other two, those faults come out at step 2, where three new chips have just gone in and most of them look the same: a blank terminal. With them, 254 of the 1,468
+Without the other two, those faults come out at step 2, where three new chips have just gone in and most of them look the same: a blank terminal. With them, 239 of the 1,476
 faults are seen in step 1, by these two. They cost two ROM banks of the 32.
 
 ### The test ROM

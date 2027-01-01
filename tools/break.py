@@ -45,6 +45,7 @@ FREE = ('U1', 'U2', 'U3', 'U4', 'U9')
 GALS = REFS[:8]
 WIRES = [w for w in NODES if w not in ('GND', 'VCC', 'NC')]
 SAID = 'good. \r\nAll good\r\n'
+CLEAN = '\x1bc'                            # every ROM bank begins with a clean screen: banks/shared/clean.asm
 RUNS = [('1a', 31, FREE, 1 << 16), ('1b', 30, FREE, 1 << 15), ('1c', 31, FREE + ('U7', 'U8'), 1 << 17),
         ('1d', 29, FREE + ('U7', 'U8'), 1 << 16)]                       # the free runs: how
                                                                         # many steps are looked at is enough for the slowest line to rise
@@ -149,7 +150,7 @@ def climb(job):
     if out['at'] == 'none' and kind != 'header':                      # all of that had three toggles on: is a line of theirs always high?
         r = run(what, bank=0, steps=3_000_000, quiet=1_000_000, dead=1_000_000, giveup=GIVEUP, most=2500, until=b'>'.hex())
         out['steps']['off'] = text(r)
-        if r['said'] != '>':
+        if r['said'] != CLEAN + '>':
             out['at'] = 'off'
     return out
 

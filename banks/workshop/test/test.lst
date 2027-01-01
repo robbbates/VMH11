@@ -604,7 +604,7 @@
 0330  68 FD              S_RAM:  LDA LSR
 0332  09 01                      AND #$01
 0334  12 30                      JZ  S_RAM
-0336  30 1E 17                   JMP MENU
+0336  30 1E 2E                   JMP MENU
 0339  (7 not used)               ORG $0340
 0340                     S_INC:  GO  S_INC
 0340  1D C8 03 46 03 40            + CALL NO/S_INC
@@ -613,13 +613,13 @@
 0400  68 FD              S_MACH: LDA LSR
 0402  09 01                      AND #$01
 0404  12 00                      JZ  S_MACH
-0406  30 1E 17                   JMP MENU
+0406  30 1E 2E                   JMP MENU
 
 0409  (247 not used)             ORG $0500       ; $050x: part 5
 0500  68 FD              S_SER:  LDA LSR
 0502  09 01                      AND #$01
 0504  12 00                      JZ  S_SER
-0506  30 1E 17                   JMP MENU
+0506  30 1E 2E                   JMP MENU
 
                          ; ---- With RAM: the routines that everything after it uses. Each has two cells for its way back.
                          ; Send A. PUTDG sends it as a digit, 0 to F.
@@ -783,7 +783,7 @@
 0700  68 FD              WAITS:  LDA LSR
 0702  09 01                      AND #$01
 0704  12 00                      JZ  WAITS
-0706  30 1E D7                   JMP PICK
+0706  30 1E EE                   JMP PICK
 
                          ; ============================================================
                          ;  2, the second half. Reading the UART, and a line of words
@@ -992,397 +992,394 @@
 0969  29                 D8:     DISP JCZ
 096A  30 34 9C                   JMP XDISP
 096D  (28 not used)              PLACE
-0989  60                 D9:     LDA M+
-098A  30 2E 94                   JMP DBACK
-098D  (28 not used)              PLACE
-09A9  60                 E1:     LDA M+
-09AA                             IS  @DX,XLMPD
-09AA  0B 68                        + XOR #@DX
+0989  60                 E1:     LDA M+
+098A                             IS  @DX,XLMPD
+098A  0B 68                        + XOR #@DX
+098C  33 34 B5                     + JNZ XLMPD
+098F  08 FF                      LDA #$FF
+0991  0C 03                      ADD #3          ; A = 2, and a carry
+0993  59 14                      LDM W0
+0995  45                         LMPD JNC
+0996  60                         LDA M+
+0997                             IS  @E2,XLMPD
+0997  0B A9                        + XOR #@E2
+0999  33 34 B5                     + JNZ XLMPD
+099C  08 03                      LDA #3
+099E  0C 00                      ADD #0          ; no carry
+09A0  59 14                      LDM W0
+09A2  45                         LMPD JNC
+09A3  30 34 B5                   JMP XLMPD
+09A6  (3 not used)               PLACE
+09A9  60                 E2:     LDA M+
+09AA                             IS  @E3,XLMPD
+09AA  0B C9                        + XOR #@E3
 09AC  33 34 B5                     + JNZ XLMPD
 09AF  08 FF                      LDA #$FF
-09B1  0C 03                      ADD #3          ; A = 2, and a carry
+09B1  0C 05                      ADD #5          ; A = 4, and a carry
 09B3  59 14                      LDM W0
-09B5  45                         LMPD JNC
-09B6  60                         LDA M+
-09B7                             IS  @E2,XLMPD
-09B7  0B C9                        + XOR #@E2
-09B9  33 34 B5                     + JNZ XLMPD
-09BC  08 03                      LDA #3
-09BE  0C 00                      ADD #0          ; no carry
-09C0  59 14                      LDM W0
-09C2  45                         LMPD JNC
-09C3  30 34 B5                   JMP XLMPD
-09C6  (3 not used)               PLACE
-09C9  60                 E2:     LDA M+
-09CA                             IS  @E3,XLMPD
-09CA  0B E9                        + XOR #@E3
-09CC  33 34 B5                     + JNZ XLMPD
-09CF  08 FF                      LDA #$FF
-09D1  0C 05                      ADD #5          ; A = 4, and a carry
-09D3  59 14                      LDM W0
-09D5  5F                         LMPD JMP
-09D6  30 34 B5                   JMP XLMPD
-09D9  (16 not used)              PLACE
-09E9  60                 E3:     LDA M+
-09EA  30 2E C0                   JMP EBACK
-09ED  (29 not used)              PLACE
-0A0A  60                 STEP:   LDA M+          ; NXD's. MAR is behind the byte that brought it here
-0A0B                             IS  $88,XNXD
-0A0B  0B 88                        + XOR #$88
-0A0D  33 34 E6                     + JNZ XNXD
-0A10  1A 15                      RET STEP
+09B5  5F                         LMPD JMP
+09B6  30 34 B5                   JMP XLMPD
+09B9  (16 not used)              PLACE
+09C9  60                 E3:     LDA M+
+09CA  30 2E C0                   JMP EBACK
+09CD  (28 not used)              PLACE
+09E9  60                 STEP:   LDA M+          ; NXD's. MAR is behind the byte that brought it here
+09EA                             IS  $88,XNXD
+09EA  0B 88                        + XOR #$88
+09EC  33 34 E6                     + JNZ XNXD
+09EF  1A 15                      RET STEP
 
                          ; ---- k: every key comes back, with its number. A ! before it: the line status says it came wrong.
-0A12                     KEYS:   SAY "Type. Esc ends\r\n\0"
-0A12  59 60                        + LDM TBUF
-0A14  42 54                        + STI #'T'
-0A16  79                           + STI #'y'
-0A17  70                           + STI #'p'
-0A18  65                           + STI #'e'
-0A19  2E                           + STI #'.'
-0A1A  20                           + STI #32
-0A1B  45                           + STI #'E'
-0A1C  73                           + STI #'s'
-0A1D  63                           + STI #'c'
-0A1E  20                           + STI #32
-0A1F  65                           + STI #'e'
-0A20  6E                           + STI #'n'
-0A21  64                           + STI #'d'
-0A22  73                           + STI #'s'
-0A23  0D                           + STI #13
-0A24  0A                           + STI #10
-0A25  00                           + STI #0
-0A26  1D CC 0A 2C 05 39            + CALL PUTS
-0A2C  1D D0 0A 32 05 4E  KY1:    CALL GETC
-0A32  94                         STA GOT
-0A33  0B 1B                      XOR #27
-0A35  32 1E BE                   JZ  PROMPT
-0A38  68 2C                      LDA ACC
-0A3A  09 0E                      AND #$0E
-0A3C  12 46                      JZ  KY2
-0A3E  08 21                      LDA #'!'
-0A40  1D CA 0A 46 05 11          CALL PUTC
-0A46  84                 KY2:    LDA GOT
-0A47  1D CA 0A 4D 05 11          CALL PUTC
-0A4D  84                         LDA GOT
-0A4E  1D CE 0A 54 05 1F          CALL PUTHX
-0A54  08 20                      LDA #32
-0A56  1D CA 0A 5C 05 11          CALL PUTC
-0A5C  10 2C                      JMP KY1
+09F1                     KEYS:   SAY "Type. Esc ends\r\n\0"
+09F1  59 60                        + LDM TBUF
+09F3  42 54                        + STI #'T'
+09F5  79                           + STI #'y'
+09F6  70                           + STI #'p'
+09F7  65                           + STI #'e'
+09F8  2E                           + STI #'.'
+09F9  20                           + STI #32
+09FA  45                           + STI #'E'
+09FB  73                           + STI #'s'
+09FC  63                           + STI #'c'
+09FD  20                           + STI #32
+09FE  65                           + STI #'e'
+09FF  6E                           + STI #'n'
+0A00  64                           + STI #'d'
+0A01  73                           + STI #'s'
+0A02  0D                           + STI #13
+0A03  0A                           + STI #10
+0A04  00                           + STI #0
+0A05  1D CC 0A 0B 05 39            + CALL PUTS
+0A0B  1D D0 0A 11 05 4E  KY1:    CALL GETC
+0A11  94                         STA GOT
+0A12  0B 1B                      XOR #27
+0A14  32 1E D5                   JZ  PROMPT
+0A17  68 2C                      LDA ACC
+0A19  09 0E                      AND #$0E
+0A1B  12 25                      JZ  KY2
+0A1D  08 21                      LDA #'!'
+0A1F  1D CA 0A 25 05 11          CALL PUTC
+0A25  84                 KY2:    LDA GOT
+0A26  1D CA 0A 2C 05 11          CALL PUTC
+0A2C  84                         LDA GOT
+0A2D  1D CE 0A 33 05 1F          CALL PUTHX
+0A33  08 20                      LDA #32
+0A35  1D CA 0A 3B 05 11          CALL PUTC
+0A3B  10 0B                      JMP KY1
 
                          ; ---- f: the machine is slow on purpose, four letters' time for each, and only flow control can save what is
                          ;      pasted. A # stands where letters were lost.
-0A5E                     FLOW:   SAY "Paste a page of text. # is a lost letter. Esc ends\r\n\0"
-0A5E  59 60                        + LDM TBUF
-0A60  42 50                        + STI #'P'
-0A62  61                           + STI #'a'
-0A63  73                           + STI #'s'
+0A3D                     FLOW:   SAY "Paste a page of text. # is a lost letter. Esc ends\r\n\0"
+0A3D  59 60                        + LDM TBUF
+0A3F  42 50                        + STI #'P'
+0A41  61                           + STI #'a'
+0A42  73                           + STI #'s'
+0A43  74                           + STI #'t'
+0A44  65                           + STI #'e'
+0A45  20                           + STI #32
+0A46  61                           + STI #'a'
+0A47  20                           + STI #32
+0A48  70                           + STI #'p'
+0A49  61                           + STI #'a'
+0A4A  67                           + STI #'g'
+0A4B  65                           + STI #'e'
+0A4C  20                           + STI #32
+0A4D  6F                           + STI #'o'
+0A4E  66                           + STI #'f'
+0A4F  20                           + STI #32
+0A50  74                           + STI #'t'
+0A51  65                           + STI #'e'
+0A52  78                           + STI #'x'
+0A53  74                           + STI #'t'
+0A54  2E                           + STI #'.'
+0A55  20                           + STI #32
+0A56  23                           + STI #'#'
+0A57  20                           + STI #32
+0A58  69                           + STI #'i'
+0A59  73                           + STI #'s'
+0A5A  20                           + STI #32
+0A5B  61                           + STI #'a'
+0A5C  20                           + STI #32
+0A5D  6C                           + STI #'l'
+0A5E  6F                           + STI #'o'
+0A5F  73                           + STI #'s'
+0A60  74                           + STI #'t'
+0A61  20                           + STI #32
+0A62  6C                           + STI #'l'
+0A63  65                           + STI #'e'
 0A64  74                           + STI #'t'
-0A65  65                           + STI #'e'
-0A66  20                           + STI #32
-0A67  61                           + STI #'a'
-0A68  20                           + STI #32
-0A69  70                           + STI #'p'
-0A6A  61                           + STI #'a'
-0A6B  67                           + STI #'g'
-0A6C  65                           + STI #'e'
+0A65  74                           + STI #'t'
+0A66  65                           + STI #'e'
+0A67  72                           + STI #'r'
+0A68  2E                           + STI #'.'
+0A69  20                           + STI #32
+0A6A  45                           + STI #'E'
+0A6B  73                           + STI #'s'
+0A6C  63                           + STI #'c'
 0A6D  20                           + STI #32
-0A6E  6F                           + STI #'o'
-0A6F  66                           + STI #'f'
-0A70  20                           + STI #32
-0A71  74                           + STI #'t'
-0A72  65                           + STI #'e'
-0A73  78                           + STI #'x'
-0A74  74                           + STI #'t'
-0A75  2E                           + STI #'.'
-0A76  20                           + STI #32
-0A77  23                           + STI #'#'
-0A78  20                           + STI #32
-0A79  69                           + STI #'i'
-0A7A  73                           + STI #'s'
-0A7B  20                           + STI #32
-0A7C  61                           + STI #'a'
-0A7D  20                           + STI #32
-0A7E  6C                           + STI #'l'
-0A7F  6F                           + STI #'o'
-0A80  73                           + STI #'s'
-0A81  74                           + STI #'t'
-0A82  20                           + STI #32
-0A83  6C                           + STI #'l'
-0A84  65                           + STI #'e'
-0A85  74                           + STI #'t'
-0A86  74                           + STI #'t'
-0A87  65                           + STI #'e'
-0A88  72                           + STI #'r'
-0A89  2E                           + STI #'.'
-0A8A  20                           + STI #32
-0A8B  45                           + STI #'E'
-0A8C  73                           + STI #'s'
-0A8D  63                           + STI #'c'
-0A8E  20                           + STI #32
-0A8F  65                           + STI #'e'
-0A90  6E                           + STI #'n'
-0A91  64                           + STI #'d'
-0A92  73                           + STI #'s'
-0A93  0D                           + STI #13
-0A94  0A                           + STI #10
-0A95  00                           + STI #0
-0A96  1D CC 0A 9C 05 39            + CALL PUTS
-0A9C  08 83                      LDA #$83        ; "stop" at 8 letters waiting,
-0A9E  50 FA                      STA FCR
-0AA0  08 22                      LDA #$22        ;   and the UART works RTS and minds CTS by itself
-0AA2  50 FC                      STA MCR
-0AA4  1D D0 0A AA 05 4E  FL1:    CALL GETC
-0AAA  94                         STA GOT
-0AAB  0B 1B                      XOR #27
-0AAD  32 1E BE                   JZ  PROMPT
-0AB0  68 2C                      LDA ACC
-0AB2  09 02                      AND #$02
-0AB4  12 BE                      JZ  FL2
-0AB6  08 23                      LDA #'#'
-0AB8  1D CA 0A BE 05 11          CALL PUTC
-0ABE  84                 FL2:    LDA GOT
-0ABF  1D CA 0A C5 05 11          CALL PUTC
-0AC5  08 00                      LDA #0
-0AC7  50 29                      STA N2
-0AC9  20 29              FL3:    INC N2
-0ACB  13 C9                      JNZ FL3
-0ACD  10 A4                      JMP FL1
+0A6E  65                           + STI #'e'
+0A6F  6E                           + STI #'n'
+0A70  64                           + STI #'d'
+0A71  73                           + STI #'s'
+0A72  0D                           + STI #13
+0A73  0A                           + STI #10
+0A74  00                           + STI #0
+0A75  1D CC 0A 7B 05 39            + CALL PUTS
+0A7B  08 83                      LDA #$83        ; "stop" at 8 letters waiting,
+0A7D  50 FA                      STA FCR
+0A7F  08 22                      LDA #$22        ;   and the UART works RTS and minds CTS by itself
+0A81  50 FC                      STA MCR
+0A83  1D D0 0A 89 05 4E  FL1:    CALL GETC
+0A89  94                         STA GOT
+0A8A  0B 1B                      XOR #27
+0A8C  32 1E D5                   JZ  PROMPT
+0A8F  68 2C                      LDA ACC
+0A91  09 02                      AND #$02
+0A93  12 9D                      JZ  FL2
+0A95  08 23                      LDA #'#'
+0A97  1D CA 0A 9D 05 11          CALL PUTC
+0A9D  84                 FL2:    LDA GOT
+0A9E  1D CA 0A A4 05 11          CALL PUTC
+0AA4  08 00                      LDA #0
+0AA6  50 29                      STA N2
+0AA8  20 29              FL3:    INC N2
+0AAA  13 A8                      JNZ FL3
+0AAC  10 83                      JMP FL1
 
                          ; ---- u: U, for ever, for a scope or a counter.
-0ACF  68 FD              SENDU:  LDA LSR
-0AD1  09 20                      AND #$20
-0AD3  12 CF                      JZ  SENDU
-0AD5  08 55                      LDA #'U'
-0AD7  50 F8                      STA RBR
-0AD9  68 FD                      LDA LSR
-0ADB  09 01                      AND #$01
-0ADD  12 CF                      JZ  SENDU
-0ADF  68 F8                      LDA RBR
-0AE1  30 1E BE                   JMP PROMPT
+0AAE  68 FD              SENDU:  LDA LSR
+0AB0  09 20                      AND #$20
+0AB2  12 AE                      JZ  SENDU
+0AB4  08 55                      LDA #'U'
+0AB6  50 F8                      STA RBR
+0AB8  68 FD                      LDA LSR
+0ABA  09 01                      AND #$01
+0ABC  12 AE                      JZ  SENDU
+0ABE  68 F8                      LDA RBR
+0AC0  30 1E D5                   JMP PROMPT
 
                          ; ============================================================
                          ;  6. The card
                          ; ============================================================
                          ; ---- p: J3's pins, one at a time, for a meter. Each stays as it is until a key comes.
-0AE4                     PINS:   SAY "A key: the next. Esc ends\r\n\0"
-0AE4  59 60                        + LDM TBUF
-0AE6  42 41                        + STI #'A'
-0AE8  20                           + STI #32
-0AE9  6B                           + STI #'k'
-0AEA  65                           + STI #'e'
-0AEB  79                           + STI #'y'
-0AEC  3A                           + STI #':'
-0AED  20                           + STI #32
-0AEE  74                           + STI #'t'
-0AEF  68                           + STI #'h'
-0AF0  65                           + STI #'e'
-0AF1  20                           + STI #32
-0AF2  6E                           + STI #'n'
-0AF3  65                           + STI #'e'
-0AF4  78                           + STI #'x'
-0AF5  74                           + STI #'t'
-0AF6  2E                           + STI #'.'
-0AF7  20                           + STI #32
-0AF8  45                           + STI #'E'
-0AF9  73                           + STI #'s'
-0AFA  63                           + STI #'c'
-0AFB  20                           + STI #32
-0AFC  65                           + STI #'e'
-0AFD  6E                           + STI #'n'
-0AFE  64                           + STI #'d'
-0AFF  73                           + STI #'s'
-0B00  0D                           + STI #13
-0B01  0A                           + STI #10
-0B02  00                           + STI #0
-0B03  1D CC 0B 09 05 39            + CALL PUTS
-0B09  08 02              PN1:    LDA #$02        ; (the 2 is /RTS)
-0B0B  50 FC                      STA MCR
-0B0D                             SAY "4 5 6 all high\0"
-0B0D  59 60                        + LDM TBUF
-0B0F  42 34                        + STI #'4'
-0B11  20                           + STI #32
-0B12  35                           + STI #'5'
-0B13  20                           + STI #32
-0B14  36                           + STI #'6'
-0B15  20                           + STI #32
-0B16  61                           + STI #'a'
-0B17  6C                           + STI #'l'
+0AC3                     PINS:   SAY "A key: the next. Esc ends\r\n\0"
+0AC3  59 60                        + LDM TBUF
+0AC5  42 41                        + STI #'A'
+0AC7  20                           + STI #32
+0AC8  6B                           + STI #'k'
+0AC9  65                           + STI #'e'
+0ACA  79                           + STI #'y'
+0ACB  3A                           + STI #':'
+0ACC  20                           + STI #32
+0ACD  74                           + STI #'t'
+0ACE  68                           + STI #'h'
+0ACF  65                           + STI #'e'
+0AD0  20                           + STI #32
+0AD1  6E                           + STI #'n'
+0AD2  65                           + STI #'e'
+0AD3  78                           + STI #'x'
+0AD4  74                           + STI #'t'
+0AD5  2E                           + STI #'.'
+0AD6  20                           + STI #32
+0AD7  45                           + STI #'E'
+0AD8  73                           + STI #'s'
+0AD9  63                           + STI #'c'
+0ADA  20                           + STI #32
+0ADB  65                           + STI #'e'
+0ADC  6E                           + STI #'n'
+0ADD  64                           + STI #'d'
+0ADE  73                           + STI #'s'
+0ADF  0D                           + STI #13
+0AE0  0A                           + STI #10
+0AE1  00                           + STI #0
+0AE2  1D CC 0A E8 05 39            + CALL PUTS
+0AE8  08 02              PN1:    LDA #$02        ; (the 2 is /RTS)
+0AEA  50 FC                      STA MCR
+0AEC                             SAY "4 5 6 all high\0"
+0AEC  59 60                        + LDM TBUF
+0AEE  42 34                        + STI #'4'
+0AF0  20                           + STI #32
+0AF1  35                           + STI #'5'
+0AF2  20                           + STI #32
+0AF3  36                           + STI #'6'
+0AF4  20                           + STI #32
+0AF5  61                           + STI #'a'
+0AF6  6C                           + STI #'l'
+0AF7  6C                           + STI #'l'
+0AF8  20                           + STI #32
+0AF9  68                           + STI #'h'
+0AFA  69                           + STI #'i'
+0AFB  67                           + STI #'g'
+0AFC  68                           + STI #'h'
+0AFD  00                           + STI #0
+0AFE  1D CC 0B 04 05 39            + CALL PUTS
+0B04  1D 54 0B 0A 0B 82          CALL ASK
+0B0A  08 03                      LDA #$03
+0B0C  50 FC                      STA MCR
+0B0E                             SAY "4 MOSI low, 5 6 high\0"
+0B0E  59 60                        + LDM TBUF
+0B10  42 34                        + STI #'4'
+0B12  20                           + STI #32
+0B13  4D                           + STI #'M'
+0B14  4F                           + STI #'O'
+0B15  53                           + STI #'S'
+0B16  49                           + STI #'I'
+0B17  20                           + STI #32
 0B18  6C                           + STI #'l'
-0B19  20                           + STI #32
-0B1A  68                           + STI #'h'
-0B1B  69                           + STI #'i'
-0B1C  67                           + STI #'g'
-0B1D  68                           + STI #'h'
-0B1E  00                           + STI #0
-0B1F  1D CC 0B 25 05 39            + CALL PUTS
-0B25  1D 54 0B 2B 0B A2          CALL ASK
-0B2B  08 03                      LDA #$03
-0B2D  50 FC                      STA MCR
-0B2F                             SAY "4 MOSI low, 5 6 high\0"
-0B2F  59 60                        + LDM TBUF
-0B31  42 34                        + STI #'4'
-0B33  20                           + STI #32
-0B34  4D                           + STI #'M'
-0B35  4F                           + STI #'O'
-0B36  53                           + STI #'S'
-0B37  49                           + STI #'I'
-0B38  20                           + STI #32
-0B39  6C                           + STI #'l'
-0B3A  6F                           + STI #'o'
-0B3B  77                           + STI #'w'
-0B3C  2C                           + STI #','
-0B3D  20                           + STI #32
-0B3E  35                           + STI #'5'
-0B3F  20                           + STI #32
-0B40  36                           + STI #'6'
-0B41  20                           + STI #32
-0B42  68                           + STI #'h'
-0B43  69                           + STI #'i'
-0B44  67                           + STI #'g'
-0B45  68                           + STI #'h'
-0B46  00                           + STI #0
-0B47  1D CC 0B 4D 05 39            + CALL PUTS
-0B4D  1D 54 0B 53 0B A2          CALL ASK
-0B53  08 06                      LDA #$06
-0B55  50 FC                      STA MCR
-0B57                             SAY "5 SCK low, 4 6 high\0"
-0B57  59 60                        + LDM TBUF
-0B59  42 35                        + STI #'5'
-0B5B  20                           + STI #32
-0B5C  53                           + STI #'S'
-0B5D  43                           + STI #'C'
-0B5E  4B                           + STI #'K'
-0B5F  20                           + STI #32
-0B60  6C                           + STI #'l'
-0B61  6F                           + STI #'o'
-0B62  77                           + STI #'w'
-0B63  2C                           + STI #','
+0B19  6F                           + STI #'o'
+0B1A  77                           + STI #'w'
+0B1B  2C                           + STI #','
+0B1C  20                           + STI #32
+0B1D  35                           + STI #'5'
+0B1E  20                           + STI #32
+0B1F  36                           + STI #'6'
+0B20  20                           + STI #32
+0B21  68                           + STI #'h'
+0B22  69                           + STI #'i'
+0B23  67                           + STI #'g'
+0B24  68                           + STI #'h'
+0B25  00                           + STI #0
+0B26  1D CC 0B 2C 05 39            + CALL PUTS
+0B2C  1D 54 0B 32 0B 82          CALL ASK
+0B32  08 06                      LDA #$06
+0B34  50 FC                      STA MCR
+0B36                             SAY "5 SCK low, 4 6 high\0"
+0B36  59 60                        + LDM TBUF
+0B38  42 35                        + STI #'5'
+0B3A  20                           + STI #32
+0B3B  53                           + STI #'S'
+0B3C  43                           + STI #'C'
+0B3D  4B                           + STI #'K'
+0B3E  20                           + STI #32
+0B3F  6C                           + STI #'l'
+0B40  6F                           + STI #'o'
+0B41  77                           + STI #'w'
+0B42  2C                           + STI #','
+0B43  20                           + STI #32
+0B44  34                           + STI #'4'
+0B45  20                           + STI #32
+0B46  36                           + STI #'6'
+0B47  20                           + STI #32
+0B48  68                           + STI #'h'
+0B49  69                           + STI #'i'
+0B4A  67                           + STI #'g'
+0B4B  68                           + STI #'h'
+0B4C  00                           + STI #0
+0B4D  1D CC 0B 53 05 39            + CALL PUTS
+0B53  1D 54 0B 59 0B 82          CALL ASK
+0B59  08 0A                      LDA #$0A
+0B5B  50 FC                      STA MCR
+0B5D                             SAY "6 CS low, 4 5 high\0"
+0B5D  59 60                        + LDM TBUF
+0B5F  42 36                        + STI #'6'
+0B61  20                           + STI #32
+0B62  43                           + STI #'C'
+0B63  53                           + STI #'S'
 0B64  20                           + STI #32
-0B65  34                           + STI #'4'
-0B66  20                           + STI #32
-0B67  36                           + STI #'6'
-0B68  20                           + STI #32
-0B69  68                           + STI #'h'
-0B6A  69                           + STI #'i'
-0B6B  67                           + STI #'g'
-0B6C  68                           + STI #'h'
-0B6D  00                           + STI #0
-0B6E  1D CC 0B 74 05 39            + CALL PUTS
-0B74  1D 54 0B 7A 0B A2          CALL ASK
-0B7A  08 0A                      LDA #$0A
-0B7C  50 FC                      STA MCR
-0B7E                             SAY "6 CS low, 4 5 high\0"
-0B7E  59 60                        + LDM TBUF
-0B80  42 36                        + STI #'6'
-0B82  20                           + STI #32
-0B83  43                           + STI #'C'
-0B84  53                           + STI #'S'
-0B85  20                           + STI #32
-0B86  6C                           + STI #'l'
-0B87  6F                           + STI #'o'
-0B88  77                           + STI #'w'
-0B89  2C                           + STI #','
-0B8A  20                           + STI #32
-0B8B  34                           + STI #'4'
-0B8C  20                           + STI #32
-0B8D  35                           + STI #'5'
-0B8E  20                           + STI #32
-0B8F  68                           + STI #'h'
-0B90  69                           + STI #'i'
-0B91  67                           + STI #'g'
-0B92  68                           + STI #'h'
-0B93  00                           + STI #0
-0B94  1D CC 0B 9A 05 39            + CALL PUTS
-0B9A  1D 54 0B A0 0B A2          CALL ASK
-0BA0  10 09                      JMP PN1
+0B65  6C                           + STI #'l'
+0B66  6F                           + STI #'o'
+0B67  77                           + STI #'w'
+0B68  2C                           + STI #','
+0B69  20                           + STI #32
+0B6A  34                           + STI #'4'
+0B6B  20                           + STI #32
+0B6C  35                           + STI #'5'
+0B6D  20                           + STI #32
+0B6E  68                           + STI #'h'
+0B6F  69                           + STI #'i'
+0B70  67                           + STI #'g'
+0B71  68                           + STI #'h'
+0B72  00                           + STI #0
+0B73  1D CC 0B 79 05 39            + CALL PUTS
+0B79  1D 54 0B 7F 0B 82          CALL ASK
+0B7F  30 0A E8                   JMP PN1
                          ; Say how pin 3 reads, and wait for a key. Esc goes back to the menu.
-0BA2  68 FE              ASK:    LDA MSR
-0BA4  09 80                      AND #$80        ; (upside down)
-0BA6  13 C9                      JNZ AS1
-0BA8                             SAY ". 3 MISO reads high\r\n\0"
-0BA8  59 60                        + LDM TBUF
-0BAA  42 2E                        + STI #'.'
-0BAC  20                           + STI #32
-0BAD  33                           + STI #'3'
-0BAE  20                           + STI #32
-0BAF  4D                           + STI #'M'
-0BB0  49                           + STI #'I'
-0BB1  53                           + STI #'S'
-0BB2  4F                           + STI #'O'
-0BB3  20                           + STI #32
-0BB4  72                           + STI #'r'
-0BB5  65                           + STI #'e'
-0BB6  61                           + STI #'a'
-0BB7  64                           + STI #'d'
-0BB8  73                           + STI #'s'
-0BB9  20                           + STI #32
-0BBA  68                           + STI #'h'
-0BBB  69                           + STI #'i'
-0BBC  67                           + STI #'g'
-0BBD  68                           + STI #'h'
+0B82  68 FE              ASK:    LDA MSR
+0B84  09 80                      AND #$80        ; (upside down)
+0B86  13 A9                      JNZ AS1
+0B88                             SAY ". 3 MISO reads high\r\n\0"
+0B88  59 60                        + LDM TBUF
+0B8A  42 2E                        + STI #'.'
+0B8C  20                           + STI #32
+0B8D  33                           + STI #'3'
+0B8E  20                           + STI #32
+0B8F  4D                           + STI #'M'
+0B90  49                           + STI #'I'
+0B91  53                           + STI #'S'
+0B92  4F                           + STI #'O'
+0B93  20                           + STI #32
+0B94  72                           + STI #'r'
+0B95  65                           + STI #'e'
+0B96  61                           + STI #'a'
+0B97  64                           + STI #'d'
+0B98  73                           + STI #'s'
+0B99  20                           + STI #32
+0B9A  68                           + STI #'h'
+0B9B  69                           + STI #'i'
+0B9C  67                           + STI #'g'
+0B9D  68                           + STI #'h'
+0B9E  0D                           + STI #13
+0B9F  0A                           + STI #10
+0BA0  00                           + STI #0
+0BA1  1D CC 0B A7 05 39            + CALL PUTS
+0BA7  10 C7                      JMP AS2
+0BA9                     AS1:    SAY ". 3 MISO reads low\r\n\0"
+0BA9  59 60                        + LDM TBUF
+0BAB  42 2E                        + STI #'.'
+0BAD  20                           + STI #32
+0BAE  33                           + STI #'3'
+0BAF  20                           + STI #32
+0BB0  4D                           + STI #'M'
+0BB1  49                           + STI #'I'
+0BB2  53                           + STI #'S'
+0BB3  4F                           + STI #'O'
+0BB4  20                           + STI #32
+0BB5  72                           + STI #'r'
+0BB6  65                           + STI #'e'
+0BB7  61                           + STI #'a'
+0BB8  64                           + STI #'d'
+0BB9  73                           + STI #'s'
+0BBA  20                           + STI #32
+0BBB  6C                           + STI #'l'
+0BBC  6F                           + STI #'o'
+0BBD  77                           + STI #'w'
 0BBE  0D                           + STI #13
 0BBF  0A                           + STI #10
 0BC0  00                           + STI #0
 0BC1  1D CC 0B C7 05 39            + CALL PUTS
-0BC7  10 E7                      JMP AS2
-0BC9                     AS1:    SAY ". 3 MISO reads low\r\n\0"
-0BC9  59 60                        + LDM TBUF
-0BCB  42 2E                        + STI #'.'
-0BCD  20                           + STI #32
-0BCE  33                           + STI #'3'
-0BCF  20                           + STI #32
-0BD0  4D                           + STI #'M'
-0BD1  49                           + STI #'I'
-0BD2  53                           + STI #'S'
-0BD3  4F                           + STI #'O'
-0BD4  20                           + STI #32
-0BD5  72                           + STI #'r'
-0BD6  65                           + STI #'e'
-0BD7  61                           + STI #'a'
-0BD8  64                           + STI #'d'
-0BD9  73                           + STI #'s'
-0BDA  20                           + STI #32
-0BDB  6C                           + STI #'l'
-0BDC  6F                           + STI #'o'
-0BDD  77                           + STI #'w'
-0BDE  0D                           + STI #13
-0BDF  0A                           + STI #10
-0BE0  00                           + STI #0
-0BE1  1D CC 0B E7 05 39            + CALL PUTS
-0BE7  1D D0 0B ED 05 4E  AS2:    CALL GETC
-0BED  0B 1B                      XOR #27
-0BEF  32 1E BE                   JZ  PROMPT
-0BF2  1A 54                      RET ASK
+0BC7  1D D0 0B CD 05 4E  AS2:    CALL GETC
+0BCD  0B 1B                      XOR #27
+0BCF  32 1E D5                   JZ  PROMPT
+0BD2  1A 54                      RET ASK
 
                          ; ---- A = an answer as SDCMD gives it, upside down. Show it. SHOW1 shows A as it is. A is still there
                          ;      afterwards. SHOW4 fetches four bytes more and shows them.
-0BF4  0B FF              SHOW:   XOR #$FF
-0BF6  50 14              SHOW1:  STA W0
-0BF8  1D CE 0B FE 05 1F          CALL PUTHX
-0BFE  08 20                      LDA #32
-0C00  1D CA 0C 06 05 11          CALL PUTC
-0C06  68 14                      LDA W0
-0C08  0B FF                      XOR #$FF
-0C0A  1A EC                      RET SHOW
-0C0C  54 29 FC           SHOW4:  STC N2,#-4
-0C0F  1D 56 0C 15 0F 28  SH1:    CALL SDX/SDRCV
-0C15  1D EC 0C 1B 0B F6          CALL SHOW/SHOW1
-0C1B  20 29                      INC N2
-0C1D  13 0F                      JNZ SH1
-0C1F  1A EE                      RET SHOW4
+0BD4  0B FF              SHOW:   XOR #$FF
+0BD6  50 14              SHOW1:  STA W0
+0BD8  1D CE 0B DE 05 1F          CALL PUTHX
+0BDE  08 20                      LDA #32
+0BE0  1D CA 0B E6 05 11          CALL PUTC
+0BE6  68 14                      LDA W0
+0BE8  0B FF                      XOR #$FF
+0BEA  1A EC                      RET SHOW
+0BEC  54 29 FC           SHOW4:  STC N2,#-4
+0BEF  1D 56 0B F5 0F 09  SH1:    CALL SDX/SDRCV
+0BF5  1D EC 0B FB 0B D6          CALL SHOW/SHOW1
+0BFB  20 29                      INC N2
+0BFD  13 EF                      JNZ SH1
+0BFF  1A EE                      RET SHOW4
                          ; ---- Sector SEC: A = 7 to write it and 0 to read it. A = 0 afterwards.
-0C21  50 14              WSEC:   STA W0
-0C23  55 4C                      LDM C1
-0C25  00                         STI #0
-0C26  00                         STI #0
-0C27  44 00                      STI #0
-0C29  68 18                      LDA SEC
-0C2B  50 4F                      STA C4
-0C2D  68 14                      LDA W0
-0C2F  1D 5A 0C 35 0F 8F          CALL SDIO
-0C35  08 00                      LDA #0
-0C37  1A 52                      RET WSEC
+0C01  50 14              WSEC:   STA W0
+0C03  55 4C                      LDM C1
+0C05  00                         STI #0
+0C06  00                         STI #0
+0C07  44 00                      STI #0
+0C09  68 18                      LDA SEC
+0C0B  50 4F                      STA C4
+0C0D  68 14                      LDA W0
+0C0F  1D 5A 0C 15 0F 70          CALL SDIO
+0C15  08 00                      LDA #0
+0C17  1A 52                      RET WSEC
 
                          ; ---- c: start a card, as sd.asm does it, and show every answer. Then the first sector.
                                  MACRO CMD       ; its first byte, and its last. C1 to C4 are set before
@@ -1391,455 +1388,455 @@
                                  CALL SDCMD
                                  CALL SHOW
                                  ENDM
-0C39  08 00              CARD:   LDA #0
-0C3B  50 19                      STA KIND
-0C3D  54 3C                      LDM SDSEL
-0C3F  27                         STI #$27
-0C40  55 4C                      LDM C1
-0C42  00                         STI #0
-0C43  00                         STI #0
-0C44  44 00                      STI #0
-0C46  44 00                      STI #0
+0C19  08 00              CARD:   LDA #0
+0C1B  50 19                      STA KIND
+0C1D  54 3C                      LDM SDSEL
+0C1F  27                         STI #$27
+0C20  55 4C                      LDM C1
+0C22  00                         STI #0
+0C23  00                         STI #0
+0C24  44 00                      STI #0
+0C26  44 00                      STI #0
                                  SAY "0: \0"
-0C48  59 60                        + LDM TBUF
-0C4A  42 30                        + STI #'0'
-0C4C  3A                           + STI #':'
-0C4D  20                           + STI #32
-0C4E  00                           + STI #0
-0C4F  1D CC 0C 55 05 39            + CALL PUTS
-0C55                             CMD $40,$95
-0C55  54 50 95                     + STC C5,#$95
-0C58  08 40                        + LDA #$40
-0C5A  1D 58 0C 60 0F 52            + CALL SDCMD
-0C60  1D EC 0C 66 0B F4            + CALL SHOW
-0C66  32 0D 9F                   JZ  SDNC
-0C69  55 4E 01 AA                STC C3,#1,#$AA  ; ("say this back")
-0C6D                             SAY "\r\n8: \0"
-0C6D  59 60                        + LDM TBUF
-0C6F  42 0D                        + STI #13
-0C71  0A                           + STI #10
-0C72  38                           + STI #'8'
-0C73  3A                           + STI #':'
-0C74  20                           + STI #32
-0C75  00                           + STI #0
-0C76  1D CC 0C 7C 05 39            + CALL PUTS
-0C7C                             CMD $48,$87
-0C7C  54 50 87                     + STC C5,#$87
-0C7F  08 48                        + LDA #$48
-0C81  1D 58 0C 87 0F 52            + CALL SDCMD
-0C87  1D EC 0C 8D 0B F4            + CALL SHOW
-0C8D  1D EE 0C 93 0C 0C          CALL SHOW4
-0C93  55 4E 00 00                STC C3,#0,#0
-0C97  08 00                      LDA #0
-0C99  50 28                      STA N
-0C9B                             SAY "\r\n41: \0"
-0C9B  59 60                        + LDM TBUF
-0C9D  42 0D                        + STI #13
-0C9F  0A                           + STI #10
-0CA0  34                           + STI #'4'
-0CA1  31                           + STI #'1'
-0CA2  3A                           + STI #':'
-0CA3  20                           + STI #32
-0CA4  00                           + STI #0
-0CA5  1D CC 0C AB 05 39            + CALL PUTS
-0CAB  20 28              CD1:    INC N
-0CAD  32 0D E0                   JZ  SDFAIL
-0CB0  08 77                      LDA #$77        ; 55, "the next is of the other set"
-0CB2  1D 58 0C B8 0F 52          CALL SDCMD
-0CB8  54 4C 40                   STC C1,#$40
-0CBB  08 69                      LDA #$69        ; 41, "start"
-0CBD  1D 58 0C C3 0F 52          CALL SDCMD
-0CC3  94                         STA GOT
-0CC4  54 4C 00                   STC C1,#0
-0CC7  84                         LDA GOT
-0CC8  32 0D E0                   JZ  SDFAIL      ; (no answer)
-0CCB  0B FF                      XOR #$FF
-0CCD  13 AB                      JNZ CD1
-0CCF  1D EC 0C D5 0B F6          CALL SHOW/SHOW1
-0CD5                             SAY "after $\0"
-0CD5  59 60                        + LDM TBUF
-0CD7  42 61                        + STI #'a'
-0CD9  66                           + STI #'f'
-0CDA  74                           + STI #'t'
-0CDB  65                           + STI #'e'
-0CDC  72                           + STI #'r'
-0CDD  20                           + STI #32
-0CDE  24                           + STI #'$'
-0CDF  00                           + STI #0
-0CE0  1D CC 0C E6 05 39            + CALL PUTS
-0CE6  68 28                      LDA N
-0CE8  1D CE 0C EE 05 1F          CALL PUTHX
-0CEE                             SAY " tries\r\n58: \0"
-0CEE  59 60                        + LDM TBUF
-0CF0  42 20                        + STI #32
-0CF2  74                           + STI #'t'
-0CF3  72                           + STI #'r'
-0CF4  69                           + STI #'i'
-0CF5  65                           + STI #'e'
-0CF6  73                           + STI #'s'
-0CF7  0D                           + STI #13
-0CF8  0A                           + STI #10
-0CF9  35                           + STI #'5'
-0CFA  38                           + STI #'8'
-0CFB  3A                           + STI #':'
-0CFC  20                           + STI #32
-0CFD  00                           + STI #0
-0CFE  1D CC 0D 04 05 39            + CALL PUTS
-0D04                             CMD $7A,$D5
-0D04  54 50 D5                     + STC C5,#$D5
-0D07  08 7A                        + LDA #$7A
-0D09  1D 58 0D 0F 0F 52            + CALL SDCMD
-0D0F  1D EC 0D 15 0B F4            + CALL SHOW
-0D15  1D EE 0D 1B 0C 0C          CALL SHOW4
-0D1B                             SAY "\r\nSector 0: \0"
-0D1B  59 60                        + LDM TBUF
-0D1D  42 0D                        + STI #13
-0D1F  0A                           + STI #10
-0D20  53                           + STI #'S'
-0D21  65                           + STI #'e'
-0D22  63                           + STI #'c'
-0D23  74                           + STI #'t'
-0D24  6F                           + STI #'o'
-0D25  72                           + STI #'r'
-0D26  20                           + STI #32
-0D27  30                           + STI #'0'
-0D28  3A                           + STI #':'
-0D29  20                           + STI #32
-0D2A  00                           + STI #0
-0D2B  1D CC 0D 31 05 39            + CALL PUTS
-0D31  08 00                      LDA #0
-0D33  1D 5A 0D 39 0F 8F          CALL SDIO
-0D39  54 38 00                   STC BL,#0
-0D3C  57 38              CD2:    LML BL          ; its first 16 bytes
-0D3E  58 30                      LMH #>SDBUF
-0D40  60                         LDA M+
-0D41  1D EC 0D 47 0B F6          CALL SHOW/SHOW1
-0D47  20 38                      INC BL
-0D49                             IS  16,CD2
-0D49  0B 10                        + XOR #16
-0D4B  13 3C                        + JNZ CD2
-0D4D                             SAY "\r\nAs the other ROMs do it: \0"
-0D4D  59 60                        + LDM TBUF
-0D4F  42 0D                        + STI #13
-0D51  0A                           + STI #10
-0D52  41                           + STI #'A'
-0D53  73                           + STI #'s'
-0D54  20                           + STI #32
-0D55  74                           + STI #'t'
-0D56  68                           + STI #'h'
-0D57  65                           + STI #'e'
-0D58  20                           + STI #32
-0D59  6F                           + STI #'o'
-0D5A  74                           + STI #'t'
-0D5B  68                           + STI #'h'
-0D5C  65                           + STI #'e'
-0D5D  72                           + STI #'r'
-0D5E  20                           + STI #32
-0D5F  52                           + STI #'R'
-0D60  4F                           + STI #'O'
-0D61  4D                           + STI #'M'
-0D62  73                           + STI #'s'
-0D63  20                           + STI #32
-0D64  64                           + STI #'d'
-0D65  6F                           + STI #'o'
-0D66  20                           + STI #32
-0D67  69                           + STI #'i'
-0D68  74                           + STI #'t'
-0D69  3A                           + STI #':'
-0D6A  20                           + STI #32
-0D6B  00                           + STI #0
-0D6C  1D CC 0D 72 05 39            + CALL PUTS
-0D72  1D 30 0D 78 10 73          CALL SDMNT
-0D78  08 01                      LDA #1
-0D7A  50 19                      STA KIND
-0D7C                             SAY "good, and it is ours\r\n\0"
-0D7C  59 60                        + LDM TBUF
-0D7E  42 67                        + STI #'g'
-0D80  6F                           + STI #'o'
-0D81  6F                           + STI #'o'
-0D82  64                           + STI #'d'
-0D83  2C                           + STI #','
-0D84  20                           + STI #32
-0D85  61                           + STI #'a'
-0D86  6E                           + STI #'n'
-0D87  64                           + STI #'d'
-0D88  20                           + STI #32
-0D89  69                           + STI #'i'
-0D8A  74                           + STI #'t'
-0D8B  20                           + STI #32
-0D8C  69                           + STI #'i'
-0D8D  73                           + STI #'s'
-0D8E  20                           + STI #32
-0D8F  6F                           + STI #'o'
-0D90  75                           + STI #'u'
-0D91  72                           + STI #'r'
-0D92  73                           + STI #'s'
-0D93  0D                           + STI #13
-0D94  0A                           + STI #10
-0D95  00                           + STI #0
-0D96  1D CC 0D 9C 05 39            + CALL PUTS
-0D9C  30 1E BE                   JMP PROMPT
+0C28  59 60                        + LDM TBUF
+0C2A  42 30                        + STI #'0'
+0C2C  3A                           + STI #':'
+0C2D  20                           + STI #32
+0C2E  00                           + STI #0
+0C2F  1D CC 0C 35 05 39            + CALL PUTS
+0C35                             CMD $40,$95
+0C35  54 50 95                     + STC C5,#$95
+0C38  08 40                        + LDA #$40
+0C3A  1D 58 0C 40 0F 33            + CALL SDCMD
+0C40  1D EC 0C 46 0B D4            + CALL SHOW
+0C46  32 0D 7F                   JZ  SDNC
+0C49  55 4E 01 AA                STC C3,#1,#$AA  ; ("say this back")
+0C4D                             SAY "\r\n8: \0"
+0C4D  59 60                        + LDM TBUF
+0C4F  42 0D                        + STI #13
+0C51  0A                           + STI #10
+0C52  38                           + STI #'8'
+0C53  3A                           + STI #':'
+0C54  20                           + STI #32
+0C55  00                           + STI #0
+0C56  1D CC 0C 5C 05 39            + CALL PUTS
+0C5C                             CMD $48,$87
+0C5C  54 50 87                     + STC C5,#$87
+0C5F  08 48                        + LDA #$48
+0C61  1D 58 0C 67 0F 33            + CALL SDCMD
+0C67  1D EC 0C 6D 0B D4            + CALL SHOW
+0C6D  1D EE 0C 73 0B EC          CALL SHOW4
+0C73  55 4E 00 00                STC C3,#0,#0
+0C77  08 00                      LDA #0
+0C79  50 28                      STA N
+0C7B                             SAY "\r\n41: \0"
+0C7B  59 60                        + LDM TBUF
+0C7D  42 0D                        + STI #13
+0C7F  0A                           + STI #10
+0C80  34                           + STI #'4'
+0C81  31                           + STI #'1'
+0C82  3A                           + STI #':'
+0C83  20                           + STI #32
+0C84  00                           + STI #0
+0C85  1D CC 0C 8B 05 39            + CALL PUTS
+0C8B  20 28              CD1:    INC N
+0C8D  32 0D C0                   JZ  SDFAIL
+0C90  08 77                      LDA #$77        ; 55, "the next is of the other set"
+0C92  1D 58 0C 98 0F 33          CALL SDCMD
+0C98  54 4C 40                   STC C1,#$40
+0C9B  08 69                      LDA #$69        ; 41, "start"
+0C9D  1D 58 0C A3 0F 33          CALL SDCMD
+0CA3  94                         STA GOT
+0CA4  54 4C 00                   STC C1,#0
+0CA7  84                         LDA GOT
+0CA8  32 0D C0                   JZ  SDFAIL      ; (no answer)
+0CAB  0B FF                      XOR #$FF
+0CAD  13 8B                      JNZ CD1
+0CAF  1D EC 0C B5 0B D6          CALL SHOW/SHOW1
+0CB5                             SAY "after $\0"
+0CB5  59 60                        + LDM TBUF
+0CB7  42 61                        + STI #'a'
+0CB9  66                           + STI #'f'
+0CBA  74                           + STI #'t'
+0CBB  65                           + STI #'e'
+0CBC  72                           + STI #'r'
+0CBD  20                           + STI #32
+0CBE  24                           + STI #'$'
+0CBF  00                           + STI #0
+0CC0  1D CC 0C C6 05 39            + CALL PUTS
+0CC6  68 28                      LDA N
+0CC8  1D CE 0C CE 05 1F          CALL PUTHX
+0CCE                             SAY " tries\r\n58: \0"
+0CCE  59 60                        + LDM TBUF
+0CD0  42 20                        + STI #32
+0CD2  74                           + STI #'t'
+0CD3  72                           + STI #'r'
+0CD4  69                           + STI #'i'
+0CD5  65                           + STI #'e'
+0CD6  73                           + STI #'s'
+0CD7  0D                           + STI #13
+0CD8  0A                           + STI #10
+0CD9  35                           + STI #'5'
+0CDA  38                           + STI #'8'
+0CDB  3A                           + STI #':'
+0CDC  20                           + STI #32
+0CDD  00                           + STI #0
+0CDE  1D CC 0C E4 05 39            + CALL PUTS
+0CE4                             CMD $7A,$D5
+0CE4  54 50 D5                     + STC C5,#$D5
+0CE7  08 7A                        + LDA #$7A
+0CE9  1D 58 0C EF 0F 33            + CALL SDCMD
+0CEF  1D EC 0C F5 0B D4            + CALL SHOW
+0CF5  1D EE 0C FB 0B EC          CALL SHOW4
+0CFB                             SAY "\r\nSector 0: \0"
+0CFB  59 60                        + LDM TBUF
+0CFD  42 0D                        + STI #13
+0CFF  0A                           + STI #10
+0D00  53                           + STI #'S'
+0D01  65                           + STI #'e'
+0D02  63                           + STI #'c'
+0D03  74                           + STI #'t'
+0D04  6F                           + STI #'o'
+0D05  72                           + STI #'r'
+0D06  20                           + STI #32
+0D07  30                           + STI #'0'
+0D08  3A                           + STI #':'
+0D09  20                           + STI #32
+0D0A  00                           + STI #0
+0D0B  1D CC 0D 11 05 39            + CALL PUTS
+0D11  08 00                      LDA #0
+0D13  1D 5A 0D 19 0F 70          CALL SDIO
+0D19  54 38 00                   STC BL,#0
+0D1C  57 38              CD2:    LML BL          ; its first 16 bytes
+0D1E  58 30                      LMH #>SDBUF
+0D20  60                         LDA M+
+0D21  1D EC 0D 27 0B D6          CALL SHOW/SHOW1
+0D27  20 38                      INC BL
+0D29                             IS  16,CD2
+0D29  0B 10                        + XOR #16
+0D2B  13 1C                        + JNZ CD2
+0D2D                             SAY "\r\nAs the other ROMs do it: \0"
+0D2D  59 60                        + LDM TBUF
+0D2F  42 0D                        + STI #13
+0D31  0A                           + STI #10
+0D32  41                           + STI #'A'
+0D33  73                           + STI #'s'
+0D34  20                           + STI #32
+0D35  74                           + STI #'t'
+0D36  68                           + STI #'h'
+0D37  65                           + STI #'e'
+0D38  20                           + STI #32
+0D39  6F                           + STI #'o'
+0D3A  74                           + STI #'t'
+0D3B  68                           + STI #'h'
+0D3C  65                           + STI #'e'
+0D3D  72                           + STI #'r'
+0D3E  20                           + STI #32
+0D3F  52                           + STI #'R'
+0D40  4F                           + STI #'O'
+0D41  4D                           + STI #'M'
+0D42  73                           + STI #'s'
+0D43  20                           + STI #32
+0D44  64                           + STI #'d'
+0D45  6F                           + STI #'o'
+0D46  20                           + STI #32
+0D47  69                           + STI #'i'
+0D48  74                           + STI #'t'
+0D49  3A                           + STI #':'
+0D4A  20                           + STI #32
+0D4B  00                           + STI #0
+0D4C  1D CC 0D 52 05 39            + CALL PUTS
+0D52  1D 30 0D 58 10 53          CALL SDMNT
+0D58  08 01                      LDA #1
+0D5A  50 19                      STA KIND
+0D5C                             SAY "good, and it is ours\r\n\0"
+0D5C  59 60                        + LDM TBUF
+0D5E  42 67                        + STI #'g'
+0D60  6F                           + STI #'o'
+0D61  6F                           + STI #'o'
+0D62  64                           + STI #'d'
+0D63  2C                           + STI #','
+0D64  20                           + STI #32
+0D65  61                           + STI #'a'
+0D66  6E                           + STI #'n'
+0D67  64                           + STI #'d'
+0D68  20                           + STI #32
+0D69  69                           + STI #'i'
+0D6A  74                           + STI #'t'
+0D6B  20                           + STI #32
+0D6C  69                           + STI #'i'
+0D6D  73                           + STI #'s'
+0D6E  20                           + STI #32
+0D6F  6F                           + STI #'o'
+0D70  75                           + STI #'u'
+0D71  72                           + STI #'r'
+0D72  73                           + STI #'s'
+0D73  0D                           + STI #13
+0D74  0A                           + STI #10
+0D75  00                           + STI #0
+0D76  1D CC 0D 7C 05 39            + CALL PUTS
+0D7C  30 1E D5                   JMP PROMPT
 
-0D9F                     SDNC:   SAY "No card\r\n\0"
-0D9F  59 60                        + LDM TBUF
-0DA1  42 4E                        + STI #'N'
-0DA3  6F                           + STI #'o'
+0D7F                     SDNC:   SAY "No card\r\n\0"
+0D7F  59 60                        + LDM TBUF
+0D81  42 4E                        + STI #'N'
+0D83  6F                           + STI #'o'
+0D84  20                           + STI #32
+0D85  63                           + STI #'c'
+0D86  61                           + STI #'a'
+0D87  72                           + STI #'r'
+0D88  64                           + STI #'d'
+0D89  0D                           + STI #13
+0D8A  0A                           + STI #10
+0D8B  00                           + STI #0
+0D8C  1D CC 0D 92 05 39            + CALL PUTS
+0D92  30 1E D5                   JMP PROMPT
+0D95                     SDOLD:  SAY "Old card: it counts in bytes\r\n\0"
+0D95  59 60                        + LDM TBUF
+0D97  42 4F                        + STI #'O'
+0D99  6C                           + STI #'l'
+0D9A  64                           + STI #'d'
+0D9B  20                           + STI #32
+0D9C  63                           + STI #'c'
+0D9D  61                           + STI #'a'
+0D9E  72                           + STI #'r'
+0D9F  64                           + STI #'d'
+0DA0  3A                           + STI #':'
+0DA1  20                           + STI #32
+0DA2  69                           + STI #'i'
+0DA3  74                           + STI #'t'
 0DA4  20                           + STI #32
 0DA5  63                           + STI #'c'
-0DA6  61                           + STI #'a'
-0DA7  72                           + STI #'r'
-0DA8  64                           + STI #'d'
-0DA9  0D                           + STI #13
-0DAA  0A                           + STI #10
-0DAB  00                           + STI #0
-0DAC  1D CC 0D B2 05 39            + CALL PUTS
-0DB2  30 1E BE                   JMP PROMPT
-0DB5                     SDOLD:  SAY "Old card: it counts in bytes\r\n\0"
-0DB5  59 60                        + LDM TBUF
-0DB7  42 4F                        + STI #'O'
-0DB9  6C                           + STI #'l'
-0DBA  64                           + STI #'d'
-0DBB  20                           + STI #32
-0DBC  63                           + STI #'c'
-0DBD  61                           + STI #'a'
-0DBE  72                           + STI #'r'
-0DBF  64                           + STI #'d'
-0DC0  3A                           + STI #':'
-0DC1  20                           + STI #32
-0DC2  69                           + STI #'i'
-0DC3  74                           + STI #'t'
-0DC4  20                           + STI #32
-0DC5  63                           + STI #'c'
-0DC6  6F                           + STI #'o'
-0DC7  75                           + STI #'u'
-0DC8  6E                           + STI #'n'
-0DC9  74                           + STI #'t'
-0DCA  73                           + STI #'s'
-0DCB  20                           + STI #32
-0DCC  69                           + STI #'i'
-0DCD  6E                           + STI #'n'
-0DCE  20                           + STI #32
-0DCF  62                           + STI #'b'
-0DD0  79                           + STI #'y'
-0DD1  74                           + STI #'t'
-0DD2  65                           + STI #'e'
-0DD3  73                           + STI #'s'
-0DD4  0D                           + STI #13
-0DD5  0A                           + STI #10
-0DD6  00                           + STI #0
-0DD7  1D CC 0D DD 05 39            + CALL PUTS
-0DDD  30 1E BE                   JMP PROMPT
-0DE0                     SDFAIL: SAY "Card failed\r\n\0"
-0DE0  59 60                        + LDM TBUF
-0DE2  42 43                        + STI #'C'
-0DE4  61                           + STI #'a'
-0DE5  72                           + STI #'r'
-0DE6  64                           + STI #'d'
-0DE7  20                           + STI #32
-0DE8  66                           + STI #'f'
-0DE9  61                           + STI #'a'
-0DEA  69                           + STI #'i'
-0DEB  6C                           + STI #'l'
-0DEC  65                           + STI #'e'
-0DED  64                           + STI #'d'
-0DEE  0D                           + STI #13
-0DEF  0A                           + STI #10
-0DF0  00                           + STI #0
-0DF1  1D CC 0D F7 05 39            + CALL PUTS
-0DF7  30 1E BE                   JMP PROMPT
-0DFA                     SDNOT:  SAY "not ours: format it\r\n\0"
-0DFA  59 60                        + LDM TBUF
-0DFC  42 6E                        + STI #'n'
-0DFE  6F                           + STI #'o'
-0DFF  74                           + STI #'t'
-0E00  20                           + STI #32
-0E01  6F                           + STI #'o'
-0E02  75                           + STI #'u'
-0E03  72                           + STI #'r'
-0E04  73                           + STI #'s'
-0E05  3A                           + STI #':'
-0E06  20                           + STI #32
-0E07  66                           + STI #'f'
-0E08  6F                           + STI #'o'
-0E09  72                           + STI #'r'
-0E0A  6D                           + STI #'m'
-0E0B  61                           + STI #'a'
-0E0C  74                           + STI #'t'
-0E0D  20                           + STI #32
-0E0E  69                           + STI #'i'
-0E0F  74                           + STI #'t'
-0E10  0D                           + STI #13
-0E11  0A                           + STI #10
-0E12  00                           + STI #0
-0E13  1D CC 0E 19 05 39            + CALL PUTS
-0E19  30 1E BE                   JMP PROMPT
+0DA6  6F                           + STI #'o'
+0DA7  75                           + STI #'u'
+0DA8  6E                           + STI #'n'
+0DA9  74                           + STI #'t'
+0DAA  73                           + STI #'s'
+0DAB  20                           + STI #32
+0DAC  69                           + STI #'i'
+0DAD  6E                           + STI #'n'
+0DAE  20                           + STI #32
+0DAF  62                           + STI #'b'
+0DB0  79                           + STI #'y'
+0DB1  74                           + STI #'t'
+0DB2  65                           + STI #'e'
+0DB3  73                           + STI #'s'
+0DB4  0D                           + STI #13
+0DB5  0A                           + STI #10
+0DB6  00                           + STI #0
+0DB7  1D CC 0D BD 05 39            + CALL PUTS
+0DBD  30 1E D5                   JMP PROMPT
+0DC0                     SDFAIL: SAY "Card failed\r\n\0"
+0DC0  59 60                        + LDM TBUF
+0DC2  42 43                        + STI #'C'
+0DC4  61                           + STI #'a'
+0DC5  72                           + STI #'r'
+0DC6  64                           + STI #'d'
+0DC7  20                           + STI #32
+0DC8  66                           + STI #'f'
+0DC9  61                           + STI #'a'
+0DCA  69                           + STI #'i'
+0DCB  6C                           + STI #'l'
+0DCC  65                           + STI #'e'
+0DCD  64                           + STI #'d'
+0DCE  0D                           + STI #13
+0DCF  0A                           + STI #10
+0DD0  00                           + STI #0
+0DD1  1D CC 0D D7 05 39            + CALL PUTS
+0DD7  30 1E D5                   JMP PROMPT
+0DDA                     SDNOT:  SAY "not ours: format it\r\n\0"
+0DDA  59 60                        + LDM TBUF
+0DDC  42 6E                        + STI #'n'
+0DDE  6F                           + STI #'o'
+0DDF  74                           + STI #'t'
+0DE0  20                           + STI #32
+0DE1  6F                           + STI #'o'
+0DE2  75                           + STI #'u'
+0DE3  72                           + STI #'r'
+0DE4  73                           + STI #'s'
+0DE5  3A                           + STI #':'
+0DE6  20                           + STI #32
+0DE7  66                           + STI #'f'
+0DE8  6F                           + STI #'o'
+0DE9  72                           + STI #'r'
+0DEA  6D                           + STI #'m'
+0DEB  61                           + STI #'a'
+0DEC  74                           + STI #'t'
+0DED  20                           + STI #32
+0DEE  69                           + STI #'i'
+0DEF  74                           + STI #'t'
+0DF0  0D                           + STI #13
+0DF1  0A                           + STI #10
+0DF2  00                           + STI #0
+0DF3  1D CC 0D F9 05 39            + CALL PUTS
+0DF9  30 1E D5                   JMP PROMPT
 
                          ; ---- w: write a sector and read it back. Only on a card that is ours, which is looked at again each time, only after a
                          ;      y, and only one of sectors 16 to 255: they are between the directory and the first file, and nothing uses them.
-0E1C  68 19              WRITE:  LDA KIND
-0E1E  13 36                      JNZ WR0
-0E20                             SAY "c first\r\n\0"
-0E20  59 60                        + LDM TBUF
-0E22  42 63                        + STI #'c'
-0E24  20                           + STI #32
-0E25  66                           + STI #'f'
-0E26  69                           + STI #'i'
-0E27  72                           + STI #'r'
-0E28  73                           + STI #'s'
-0E29  74                           + STI #'t'
-0E2A  0D                           + STI #13
-0E2B  0A                           + STI #10
-0E2C  00                           + STI #0
-0E2D  1D CC 0E 33 05 39            + CALL PUTS
-0E33  30 1E BE                   JMP PROMPT
-0E36  1D 30 0E 3C 10 73  WR0:    CALL SDMNT
-0E3C                             SAY "Write to sector $\0"
-0E3C  59 60                        + LDM TBUF
-0E3E  42 57                        + STI #'W'
-0E40  72                           + STI #'r'
-0E41  69                           + STI #'i'
-0E42  74                           + STI #'t'
-0E43  65                           + STI #'e'
+0DFC  68 19              WRITE:  LDA KIND
+0DFE  33 0E 17                   JNZ WR0
+0E01                             SAY "c first\r\n\0"
+0E01  59 60                        + LDM TBUF
+0E03  42 63                        + STI #'c'
+0E05  20                           + STI #32
+0E06  66                           + STI #'f'
+0E07  69                           + STI #'i'
+0E08  72                           + STI #'r'
+0E09  73                           + STI #'s'
+0E0A  74                           + STI #'t'
+0E0B  0D                           + STI #13
+0E0C  0A                           + STI #10
+0E0D  00                           + STI #0
+0E0E  1D CC 0E 14 05 39            + CALL PUTS
+0E14  30 1E D5                   JMP PROMPT
+0E17  1D 30 0E 1D 10 53  WR0:    CALL SDMNT
+0E1D                             SAY "Write to sector $\0"
+0E1D  59 60                        + LDM TBUF
+0E1F  42 57                        + STI #'W'
+0E21  72                           + STI #'r'
+0E22  69                           + STI #'i'
+0E23  74                           + STI #'t'
+0E24  65                           + STI #'e'
+0E25  20                           + STI #32
+0E26  74                           + STI #'t'
+0E27  6F                           + STI #'o'
+0E28  20                           + STI #32
+0E29  73                           + STI #'s'
+0E2A  65                           + STI #'e'
+0E2B  63                           + STI #'c'
+0E2C  74                           + STI #'t'
+0E2D  6F                           + STI #'o'
+0E2E  72                           + STI #'r'
+0E2F  20                           + STI #32
+0E30  24                           + STI #'$'
+0E31  00                           + STI #0
+0E32  1D CC 0E 38 05 39            + CALL PUTS
+0E38  68 18                      LDA SEC
+0E3A  1D CE 0E 40 05 1F          CALL PUTHX
+0E40                             SAY "? y \0"
+0E40  59 60                        + LDM TBUF
+0E42  42 3F                        + STI #'?'
 0E44  20                           + STI #32
-0E45  74                           + STI #'t'
-0E46  6F                           + STI #'o'
-0E47  20                           + STI #32
-0E48  73                           + STI #'s'
-0E49  65                           + STI #'e'
-0E4A  63                           + STI #'c'
-0E4B  74                           + STI #'t'
-0E4C  6F                           + STI #'o'
-0E4D  72                           + STI #'r'
-0E4E  20                           + STI #32
-0E4F  24                           + STI #'$'
-0E50  00                           + STI #0
-0E51  1D CC 0E 57 05 39            + CALL PUTS
-0E57  68 18                      LDA SEC
-0E59  1D CE 0E 5F 05 1F          CALL PUTHX
-0E5F                             SAY "? y \0"
-0E5F  59 60                        + LDM TBUF
-0E61  42 3F                        + STI #'?'
-0E63  20                           + STI #32
-0E64  79                           + STI #'y'
-0E65  20                           + STI #32
-0E66  00                           + STI #0
-0E67  1D CC 0E 6D 05 39            + CALL PUTS
-0E6D  1D D0 0E 73 05 4E          CALL GETC
-0E73                             IS  'y',PROMPT
-0E73  0B 79                        + XOR #'y'
-0E75  33 1E BE                     + JNZ PROMPT
-0E78  50 38                      STA BL          ; each byte is its own low address, XOR the sector. The second half is upside down
-0E7A  68 38              WR1:    LDA BL
-0E7C  6B 18                      XOR SEC
-0E7E  57 38                      LML BL
-0E80  58 30                      LMH #>SDBUF
-0E82  41                         STA M+
-0E83  0B FF                      XOR #$FF
-0E85  57 38                      LML BL
-0E87  58 31                      LMH #>SDBUF+256
-0E89  41                         STA M+
-0E8A  20 38                      INC BL
-0E8C  13 7A                      JNZ WR1
-0E8E  08 07                      LDA #7
-0E90  1D 52 0E 96 0C 21          CALL WSEC
-0E96  58 30                      LMH #>SDBUF     ; spoil two bytes, so that what is read is seen to be read
-0E98  49 00                      LML #0
-0E9A  44 00                      STI #0
-0E9C  44 00                      STI #0
-0E9E  08 00                      LDA #0
-0EA0  1D 52 0E A6 0C 21          CALL WSEC
-0EA6  50 38                      STA BL
-0EA8  68 38              WR2:    LDA BL
-0EAA  6B 18                      XOR SEC
-0EAC  57 38                      LML BL
-0EAE  58 30                      LMH #>SDBUF
-0EB0  63                         XOR M+
-0EB1  13 FE                      JNZ WRBAD
-0EB3  68 38                      LDA BL
-0EB5  6B 18                      XOR SEC
-0EB7  0B FF                      XOR #$FF
-0EB9  57 38                      LML BL
-0EBB  58 31                      LMH #>SDBUF+256
-0EBD  63                         XOR M+
-0EBE  13 FE                      JNZ WRBAD
-0EC0  20 38                      INC BL
-0EC2  13 A8                      JNZ WR2
-0EC4                             SAY "\r\nWritten, read back, and the same\r\n\0"
-0EC4  59 60                        + LDM TBUF
-0EC6  42 0D                        + STI #13
-0EC8  0A                           + STI #10
-0EC9  57                           + STI #'W'
-0ECA  72                           + STI #'r'
-0ECB  69                           + STI #'i'
-0ECC  74                           + STI #'t'
-0ECD  74                           + STI #'t'
-0ECE  65                           + STI #'e'
-0ECF  6E                           + STI #'n'
-0ED0  2C                           + STI #','
-0ED1  20                           + STI #32
-0ED2  72                           + STI #'r'
-0ED3  65                           + STI #'e'
-0ED4  61                           + STI #'a'
-0ED5  64                           + STI #'d'
-0ED6  20                           + STI #32
-0ED7  62                           + STI #'b'
-0ED8  61                           + STI #'a'
-0ED9  63                           + STI #'c'
-0EDA  6B                           + STI #'k'
-0EDB  2C                           + STI #','
-0EDC  20                           + STI #32
-0EDD  61                           + STI #'a'
-0EDE  6E                           + STI #'n'
-0EDF  64                           + STI #'d'
-0EE0  20                           + STI #32
-0EE1  74                           + STI #'t'
-0EE2  68                           + STI #'h'
-0EE3  65                           + STI #'e'
-0EE4  20                           + STI #32
-0EE5  73                           + STI #'s'
-0EE6  61                           + STI #'a'
-0EE7  6D                           + STI #'m'
-0EE8  65                           + STI #'e'
-0EE9  0D                           + STI #13
-0EEA  0A                           + STI #10
-0EEB  00                           + STI #0
-0EEC  1D CC 0E F2 05 39            + CALL PUTS
-0EF2  20 18                      INC SEC        ; the next time, the next one
-0EF4  33 1E BE                   JNZ PROMPT
-0EF7  08 10                      LDA #16
-0EF9  50 18                      STA SEC
-0EFB  30 1E BE                   JMP PROMPT
-0EFE                     WRBAD:  SAY "\r\nIt came back different\r\n\0"
-0EFE  59 60                        + LDM TBUF
-0F00  42 0D                        + STI #13
-0F02  0A                           + STI #10
-0F03  49                           + STI #'I'
-0F04  74                           + STI #'t'
-0F05  20                           + STI #32
-0F06  63                           + STI #'c'
-0F07  61                           + STI #'a'
-0F08  6D                           + STI #'m'
-0F09  65                           + STI #'e'
-0F0A  20                           + STI #32
-0F0B  62                           + STI #'b'
-0F0C  61                           + STI #'a'
-0F0D  63                           + STI #'c'
-0F0E  6B                           + STI #'k'
-0F0F  20                           + STI #32
-0F10  64                           + STI #'d'
-0F11  69                           + STI #'i'
-0F12  66                           + STI #'f'
-0F13  66                           + STI #'f'
-0F14  65                           + STI #'e'
-0F15  72                           + STI #'r'
-0F16  65                           + STI #'e'
-0F17  6E                           + STI #'n'
-0F18  74                           + STI #'t'
-0F19  0D                           + STI #13
-0F1A  0A                           + STI #10
-0F1B  00                           + STI #0
-0F1C  1D CC 0F 22 05 39            + CALL PUTS
-0F22  30 1E BE                   JMP PROMPT
+0E45  79                           + STI #'y'
+0E46  20                           + STI #32
+0E47  00                           + STI #0
+0E48  1D CC 0E 4E 05 39            + CALL PUTS
+0E4E  1D D0 0E 54 05 4E          CALL GETC
+0E54                             IS  'y',PROMPT
+0E54  0B 79                        + XOR #'y'
+0E56  33 1E D5                     + JNZ PROMPT
+0E59  50 38                      STA BL          ; each byte is its own low address, XOR the sector. The second half is upside down
+0E5B  68 38              WR1:    LDA BL
+0E5D  6B 18                      XOR SEC
+0E5F  57 38                      LML BL
+0E61  58 30                      LMH #>SDBUF
+0E63  41                         STA M+
+0E64  0B FF                      XOR #$FF
+0E66  57 38                      LML BL
+0E68  58 31                      LMH #>SDBUF+256
+0E6A  41                         STA M+
+0E6B  20 38                      INC BL
+0E6D  13 5B                      JNZ WR1
+0E6F  08 07                      LDA #7
+0E71  1D 52 0E 77 0C 01          CALL WSEC
+0E77  58 30                      LMH #>SDBUF     ; spoil two bytes, so that what is read is seen to be read
+0E79  49 00                      LML #0
+0E7B  44 00                      STI #0
+0E7D  44 00                      STI #0
+0E7F  08 00                      LDA #0
+0E81  1D 52 0E 87 0C 01          CALL WSEC
+0E87  50 38                      STA BL
+0E89  68 38              WR2:    LDA BL
+0E8B  6B 18                      XOR SEC
+0E8D  57 38                      LML BL
+0E8F  58 30                      LMH #>SDBUF
+0E91  63                         XOR M+
+0E92  13 DF                      JNZ WRBAD
+0E94  68 38                      LDA BL
+0E96  6B 18                      XOR SEC
+0E98  0B FF                      XOR #$FF
+0E9A  57 38                      LML BL
+0E9C  58 31                      LMH #>SDBUF+256
+0E9E  63                         XOR M+
+0E9F  13 DF                      JNZ WRBAD
+0EA1  20 38                      INC BL
+0EA3  13 89                      JNZ WR2
+0EA5                             SAY "\r\nWritten, read back, and the same\r\n\0"
+0EA5  59 60                        + LDM TBUF
+0EA7  42 0D                        + STI #13
+0EA9  0A                           + STI #10
+0EAA  57                           + STI #'W'
+0EAB  72                           + STI #'r'
+0EAC  69                           + STI #'i'
+0EAD  74                           + STI #'t'
+0EAE  74                           + STI #'t'
+0EAF  65                           + STI #'e'
+0EB0  6E                           + STI #'n'
+0EB1  2C                           + STI #','
+0EB2  20                           + STI #32
+0EB3  72                           + STI #'r'
+0EB4  65                           + STI #'e'
+0EB5  61                           + STI #'a'
+0EB6  64                           + STI #'d'
+0EB7  20                           + STI #32
+0EB8  62                           + STI #'b'
+0EB9  61                           + STI #'a'
+0EBA  63                           + STI #'c'
+0EBB  6B                           + STI #'k'
+0EBC  2C                           + STI #','
+0EBD  20                           + STI #32
+0EBE  61                           + STI #'a'
+0EBF  6E                           + STI #'n'
+0EC0  64                           + STI #'d'
+0EC1  20                           + STI #32
+0EC2  74                           + STI #'t'
+0EC3  68                           + STI #'h'
+0EC4  65                           + STI #'e'
+0EC5  20                           + STI #32
+0EC6  73                           + STI #'s'
+0EC7  61                           + STI #'a'
+0EC8  6D                           + STI #'m'
+0EC9  65                           + STI #'e'
+0ECA  0D                           + STI #13
+0ECB  0A                           + STI #10
+0ECC  00                           + STI #0
+0ECD  1D CC 0E D3 05 39            + CALL PUTS
+0ED3  20 18                      INC SEC        ; the next time, the next one
+0ED5  33 1E D5                   JNZ PROMPT
+0ED8  08 10                      LDA #16
+0EDA  50 18                      STA SEC
+0EDC  30 1E D5                   JMP PROMPT
+0EDF                     WRBAD:  SAY "\r\nIt came back different\r\n\0"
+0EDF  59 60                        + LDM TBUF
+0EE1  42 0D                        + STI #13
+0EE3  0A                           + STI #10
+0EE4  49                           + STI #'I'
+0EE5  74                           + STI #'t'
+0EE6  20                           + STI #32
+0EE7  63                           + STI #'c'
+0EE8  61                           + STI #'a'
+0EE9  6D                           + STI #'m'
+0EEA  65                           + STI #'e'
+0EEB  20                           + STI #32
+0EEC  62                           + STI #'b'
+0EED  61                           + STI #'a'
+0EEE  63                           + STI #'c'
+0EEF  6B                           + STI #'k'
+0EF0  20                           + STI #32
+0EF1  64                           + STI #'d'
+0EF2  69                           + STI #'i'
+0EF3  66                           + STI #'f'
+0EF4  66                           + STI #'f'
+0EF5  65                           + STI #'e'
+0EF6  72                           + STI #'r'
+0EF7  65                           + STI #'e'
+0EF8  6E                           + STI #'n'
+0EF9  74                           + STI #'t'
+0EFA  0D                           + STI #13
+0EFB  0A                           + STI #10
+0EFC  00                           + STI #0
+0EFD  1D CC 0F 03 05 39            + CALL PUTS
+0F03  30 1E D5                   JMP PROMPT
                          ; ---- What sd.asm asks for: how to fetch and store the bytes of a sector. They are always in SDBUF.
                                  MACRO SDGET
                                  LDA BH
@@ -1930,32 +1927,32 @@
                          ;
                          ;      The card takes our bit as the clock rises. It changes its own as the clock falls,
                          ;      and we look just before the next fall: it has had the whole bit to settle.
-0F25  54 3C              SDOFF:  LDM SDSEL
-0F27  27                         STI #$27        ; (select high, clock low: the clock is put high in the loop)
-0F28  08 FF              SDRCV:  LDA #$FF
-0F2A  50 3A              SDX:    STA SDS
-0F2C  54 3B                      LDM SDB         ; SDB counts the bits: a 1 that moves left until it falls out
-0F2E  01                         STI #1
-0F2F  68 FE              SDX1:   LDA MSR         ; bit 7 is the card's line, upside down,
-0F31  04                         ADD A           ;   and now it is in the carry
-0F32  68 3A                      LDA SDS
-0F34  05                         ADC A           ; in at the bottom, and the top bit out to the carry
-0F35  50 3A                      STA SDS
-0F37  68 3C                      LDA SDSEL       ; $2F: flow control, select low, clock low, data low.
-0F39  0F 00                      SBB #0          ;   A 1 to send takes one off: data high
-0F3B  50 FC                      STA MCR         ; the clock falls, and our bit is on the line
-0F3D  09 FB                      AND #$FB
-0F3F  50 FC                      STA MCR         ; the clock rises: the card takes the bit
-0F41  68 3B                      LDA SDB
-0F43  04                         ADD A
-0F44  50 3B                      STA SDB
-0F46  15 2F                      JNC SDX1
-0F48  68 FE                      LDA MSR         ; the eighth bit of the card's
-0F4A  04                         ADD A
-0F4B  68 3A                      LDA SDS
-0F4D  05                         ADC A
-0F4E  0B FF                      XOR #$FF        ; (its line is upside down)
-0F50  1A 56                      RET SDX
+0F06  54 3C              SDOFF:  LDM SDSEL
+0F08  27                         STI #$27        ; (select high, clock low: the clock is put high in the loop)
+0F09  08 FF              SDRCV:  LDA #$FF
+0F0B  50 3A              SDX:    STA SDS
+0F0D  54 3B                      LDM SDB         ; SDB counts the bits: a 1 that moves left until it falls out
+0F0F  01                         STI #1
+0F10  68 FE              SDX1:   LDA MSR         ; bit 7 is the card's line, upside down,
+0F12  04                         ADD A           ;   and now it is in the carry
+0F13  68 3A                      LDA SDS
+0F15  05                         ADC A           ; in at the bottom, and the top bit out to the carry
+0F16  50 3A                      STA SDS
+0F18  68 3C                      LDA SDSEL       ; $2F: flow control, select low, clock low, data low.
+0F1A  0F 00                      SBB #0          ;   A 1 to send takes one off: data high
+0F1C  50 FC                      STA MCR         ; the clock falls, and our bit is on the line
+0F1E  09 FB                      AND #$FB
+0F20  50 FC                      STA MCR         ; the clock rises: the card takes the bit
+0F22  68 3B                      LDA SDB
+0F24  04                         ADD A
+0F25  50 3B                      STA SDB
+0F27  15 10                      JNC SDX1
+0F29  68 FE                      LDA MSR         ; the eighth bit of the card's
+0F2B  04                         ADD A
+0F2C  68 3A                      LDA SDS
+0F2E  05                         ADC A
+0F2F  0B FF                      XOR #$FF        ; (its line is upside down)
+0F31  1A 56                      RET SDX
 
                          ; ---- Send a command. A = its first byte, and C1 to C5 are the rest: four of argument
                          ;      and one of checksum. A = the card's answer XOR $FF, or 0 if none came.
@@ -1968,211 +1965,211 @@
                          ;      before its first command. It fetches what is left of the last command's answer, when
                          ;      that was longer than a byte. It is the pause between two tries at starting a card.
                          ;      And SDP, which counts them, ends on C0.
-0F52  50 4B              SDCMD:  STA C0
-0F54  54 3D                      LDM SDP
-0F56  23                         STI #SDPRE
-0F57  1D 56 0F 5D 0F 28  SDCMD0: CALL SDX/SDRCV
-0F5D  20 3D                      INC SDP
-0F5F  0B 4B                      XOR #C0
-0F61  13 57                      JNZ SDCMD0
-0F63  54 3C                      LDM SDSEL       ; the card is taken hold of: its select goes low with the
-0F65  2F                         STI #$2F        ;   command's first clock, and stays low until SDIO lets go
-0F66  57 3D              SDCMD1: LML SDP         ; (MAR = the cell SDP points at)
-0F68  60                         LDA M+
-0F69  1D 56 0F 6F 0F 2A          CALL SDX
-0F6F  20 3D                      INC SDP
-0F71  0B 51                      XOR #C0+6
-0F73  13 66                      JNZ SDCMD1
-0F75  54 40              SDWAIT: LDM SDIDLE
-0F77  FF                         STI #$FF
-0F78                     SDWAIT0:
-0F78  54 3F                      LDM SDTO+1      ; (the low half starts as it happens to be: that is 255 bytes
-0F7A  C0                         STI #$C0        ;   of the 16,384 at the most)
-0F7B  1D 56 0F 81 0F 28  SDW1:   CALL SDX/SDRCV
-0F81  6B 40                      XOR SDIDLE
-0F83  13 8D                      JNZ SDW2
-0F85  20 3E                      INC SDTO
-0F87  13 7B                      JNZ SDW1
-0F89  20 3F                      INC SDTO+1
-0F8B  13 7B                      JNZ SDW1
-0F8D  1A 58              SDW2:   RET SDCMD
+0F33  50 4B              SDCMD:  STA C0
+0F35  54 3D                      LDM SDP
+0F37  23                         STI #SDPRE
+0F38  1D 56 0F 3E 0F 09  SDCMD0: CALL SDX/SDRCV
+0F3E  20 3D                      INC SDP
+0F40  0B 4B                      XOR #C0
+0F42  13 38                      JNZ SDCMD0
+0F44  54 3C                      LDM SDSEL       ; the card is taken hold of: its select goes low with the
+0F46  2F                         STI #$2F        ;   command's first clock, and stays low until SDIO lets go
+0F47  57 3D              SDCMD1: LML SDP         ; (MAR = the cell SDP points at)
+0F49  60                         LDA M+
+0F4A  1D 56 0F 50 0F 0B          CALL SDX
+0F50  20 3D                      INC SDP
+0F52  0B 51                      XOR #C0+6
+0F54  13 47                      JNZ SDCMD1
+0F56  54 40              SDWAIT: LDM SDIDLE
+0F58  FF                         STI #$FF
+0F59                     SDWAIT0:
+0F59  54 3F                      LDM SDTO+1      ; (the low half starts as it happens to be: that is 255 bytes
+0F5B  C0                         STI #$C0        ;   of the 16,384 at the most)
+0F5C  1D 56 0F 62 0F 09  SDW1:   CALL SDX/SDRCV
+0F62  6B 40                      XOR SDIDLE
+0F64  13 6E                      JNZ SDW2
+0F66  20 3E                      INC SDTO
+0F68  13 5C                      JNZ SDW1
+0F6A  20 3F                      INC SDTO+1
+0F6C  13 5C                      JNZ SDW1
+0F6E  1A 58              SDW2:   RET SDCMD
 
                          ; ---- Read or write one sector of this ROM's folder. A = 0 to read and 7 to write. C3 and C4 are its number,
                          ;      and the bytes go where SDPTR aimed them.
-0F8F  50 43              SDIO:   STA SDW
-0F91                             SDPTR
-0F91  55 38 00 30                  + STC BL,#0,#>SDBUF
-0F95  0C 51                      ADD #$51        ; the command: 17 to read one sector, 24 to write one
-0F97  1D 58 0F 9D 0F 52          CALL SDCMD
-0F9D  0B FF                      XOR #$FF
-0F9F  33 0D E0                   JNZ SDFAIL      ; its answer must be 0
-0FA2  68 43                      LDA SDW
-0FA4  12 B4                      JZ  SDIO1
-0FA6  1D 56 0F AC 0F 28          CALL SDX/SDRCV  ; to write: a byte's gap, and then $FE says that the sector follows
-0FAC  08 FE                      LDA #$FE
-0FAE  1D 56 0F BF 0F 2A          CALL SDX,SDIO2
-0FB4  1D 58 0F BA 0F 75  SDIO1:  CALL SDCMD/SDWAIT       ; to read: the card says $FE when it has found the sector
-0FBA  0B 01                      XOR #$01
-0FBC  33 0D E0                   JNZ SDFAIL
-0FBF  55 41              SDIO2:  LDM SDN         ; 514 bytes: the sector, and two of checksum. Nothing looks at the
-0FC1  FE                         STI #$FE        ;   checksum, either way: it is stored after the sector, or the two
-0FC2  FD                         STI #$FD        ;   bytes after the sector are sent for it
-0FC3  68 43              SDIO3:  LDA SDW
-0FC5  12 CF                      JZ  SDIO4
-0FC7                             SDGET SDIO5
-0FC7  68 39                        + LDA BH
-0FC9  57 38                        + LML BL
-0FCB  4D                           + LMH A
-0FCC  60                           + LDA M+
-0FCD  10 D1                        + JMP SDIO5
-0FCF  08 FF              SDIO4:  LDA #$FF
-0FD1  1D 56 0F D7 0F 2A  SDIO5:  CALL SDX
-0FD7  50 44                      STA SDT
-0FD9  68 43                      LDA SDW
-0FDB  13 EC                      JNZ SDIO6
-0FDD                             SDPUT
-0FDD  68 39                        + LDA BH
-0FDF  57 38                        + LML BL
-0FE1  58 33                        + LMH #SDPG
-0FE3  41                           + STA M+
-0FE4  68 44                        + LDA SDT
-0FE6  57 38                        + LML BL
-0FE8  58 33                        + LMH #SDPG
-0FEA  4A                           + LMH M+
-0FEB  41                           + STA M+
-0FEC                     SDIO6:  SDSTEP
-0FEC  08 01                        + LDA #1
-0FEE  24 38                        + ADDS BL
-0FF0  08 00                        + LDA #0
-0FF2  25 39                        + ADCS BH
-0FF4  20 41                      INC SDN
-0FF6  13 C3                      JNZ SDIO3
-0FF8  20 42                      INC SDN+1
-0FFA  13 C3                      JNZ SDIO3
-0FFC  68 43                      LDA SDW
-0FFE  32 10 1A                   JZ  SDIO7
-1001  1D 58 10 07 0F 75          CALL SDCMD/SDWAIT       ; written: the card says whether it took the sector. Of its
-1007  09 1F                      AND #$1F                ;   byte, 00101 is yes. (It comes here XOR $FF)
-1009  0B 1A                      XOR #$1A
-100B  33 0D E0                   JNZ SDFAIL
-100E  54 40                      LDM SDIDLE              ; then it holds its line low until the sector is in its
-1010  00                         STI #0                  ;   flash: wait for a byte that is not 0
-1011  1D 58 10 17 0F 78          CALL SDCMD/SDWAIT0
-1017  32 0D E0                   JZ  SDFAIL
-101A  1D 56 10 20 0F 25  SDIO7:  CALL SDX/SDOFF
-1020  1A 5A                      RET SDIO
+0F70  50 43              SDIO:   STA SDW
+0F72                             SDPTR
+0F72  55 38 00 30                  + STC BL,#0,#>SDBUF
+0F76  0C 51                      ADD #$51        ; the command: 17 to read one sector, 24 to write one
+0F78  1D 58 0F 7E 0F 33          CALL SDCMD
+0F7E  0B FF                      XOR #$FF
+0F80  33 0D C0                   JNZ SDFAIL      ; its answer must be 0
+0F83  68 43                      LDA SDW
+0F85  12 95                      JZ  SDIO1
+0F87  1D 56 0F 8D 0F 09          CALL SDX/SDRCV  ; to write: a byte's gap, and then $FE says that the sector follows
+0F8D  08 FE                      LDA #$FE
+0F8F  1D 56 0F A0 0F 0B          CALL SDX,SDIO2
+0F95  1D 58 0F 9B 0F 56  SDIO1:  CALL SDCMD/SDWAIT       ; to read: the card says $FE when it has found the sector
+0F9B  0B 01                      XOR #$01
+0F9D  33 0D C0                   JNZ SDFAIL
+0FA0  55 41              SDIO2:  LDM SDN         ; 514 bytes: the sector, and two of checksum. Nothing looks at the
+0FA2  FE                         STI #$FE        ;   checksum, either way: it is stored after the sector, or the two
+0FA3  FD                         STI #$FD        ;   bytes after the sector are sent for it
+0FA4  68 43              SDIO3:  LDA SDW
+0FA6  12 B0                      JZ  SDIO4
+0FA8                             SDGET SDIO5
+0FA8  68 39                        + LDA BH
+0FAA  57 38                        + LML BL
+0FAC  4D                           + LMH A
+0FAD  60                           + LDA M+
+0FAE  10 B2                        + JMP SDIO5
+0FB0  08 FF              SDIO4:  LDA #$FF
+0FB2  1D 56 0F B8 0F 0B  SDIO5:  CALL SDX
+0FB8  50 44                      STA SDT
+0FBA  68 43                      LDA SDW
+0FBC  13 CD                      JNZ SDIO6
+0FBE                             SDPUT
+0FBE  68 39                        + LDA BH
+0FC0  57 38                        + LML BL
+0FC2  58 33                        + LMH #SDPG
+0FC4  41                           + STA M+
+0FC5  68 44                        + LDA SDT
+0FC7  57 38                        + LML BL
+0FC9  58 33                        + LMH #SDPG
+0FCB  4A                           + LMH M+
+0FCC  41                           + STA M+
+0FCD                     SDIO6:  SDSTEP
+0FCD  08 01                        + LDA #1
+0FCF  24 38                        + ADDS BL
+0FD1  08 00                        + LDA #0
+0FD3  25 39                        + ADCS BH
+0FD5  20 41                      INC SDN
+0FD7  13 A4                      JNZ SDIO3
+0FD9  20 42                      INC SDN+1
+0FDB  13 A4                      JNZ SDIO3
+0FDD  68 43                      LDA SDW
+0FDF  12 FA                      JZ  SDIO7
+0FE1  1D 58 0F E7 0F 56          CALL SDCMD/SDWAIT       ; written: the card says whether it took the sector. Of its
+0FE7  09 1F                      AND #$1F                ;   byte, 00101 is yes. (It comes here XOR $FF)
+0FE9  0B 1A                      XOR #$1A
+0FEB  33 0D C0                   JNZ SDFAIL
+0FEE  54 40                      LDM SDIDLE              ; then it holds its line low until the sector is in its
+0FF0  00                         STI #0                  ;   flash: wait for a byte that is not 0
+0FF1  1D 58 0F F7 0F 59          CALL SDCMD/SDWAIT0
+0FF7  32 0D C0                   JZ  SDFAIL
+0FFA  1D 56 10 00 0F 06  SDIO7:  CALL SDX/SDOFF
+1000  1A 5A                      RET SDIO
 
                          ; ---- Read sector DSEC of the directory into SDBUF. CALL SDDIO with A = 7 writes it.
-1022  08 00              SDDRD:  LDA #0          ; (CALL SDDIO/SDDRD)
-1024  50 43              SDDIO:  STA SDW
-1026  54 4E                      LDM C3
-1028  00                         STI #0
-1029  68 4A                      LDA DSEC
-102B  50 4F                      STA C4
-102D                             SDDPTR
-102D  68 43                      LDA SDW
-102F  1D 5A 10 35 0F 8F          CALL SDIO
-1035  1A 5C                      RET SDDIO
+1002  08 00              SDDRD:  LDA #0          ; (CALL SDDIO/SDDRD)
+1004  50 43              SDDIO:  STA SDW
+1006  54 4E                      LDM C3
+1008  00                         STI #0
+1009  68 4A                      LDA DSEC
+100B  50 4F                      STA C4
+100D                             SDDPTR
+100D  68 43                      LDA SDW
+100F  1D 5A 10 15 0F 70          CALL SDIO
+1015  1A 5C                      RET SDDIO
 
                          ; ---- On to the next entry of the directory. A = its number, which is 0 when there are
                          ;      no more. DSEC is the sector it is in, which is in SDBUF, and DOFF is where.
-1037  08 10              SDNXT:  LDA #16         ; 16 entries of 16 bytes in a sector: its second half is not used
-1039  24 49                      ADDS DOFF
-103B  15 45                      JNC SDNXT1
-103D  20 4A                      INC DSEC
-103F  1D 5C 10 45 10 22          CALL SDDIO/SDDRD
-1045  20 48              SDNXT1: INC SLOT
-1047  1A 5E                      RET SDNXT
+1017  08 10              SDNXT:  LDA #16         ; 16 entries of 16 bytes in a sector: its second half is not used
+1019  24 49                      ADDS DOFF
+101B  15 25                      JNC SDNXT1
+101D  20 4A                      INC DSEC
+101F  1D 5C 10 25 10 02          CALL SDDIO/SDDRD
+1025  20 48              SDNXT1: INC SLOT
+1027  1A 5E                      RET SDNXT
 
                          ; ---- Look through the directory, from the entry that SLOT, DSEC and DOFF are at, for the
                          ;      name at SDNAME + SDNB. A = 0: found, and those three say where. A = 1: it is not there.
                          ;      SDNAME has a 0 at its 13th byte, so with SDNB = 12 the name is no name at all, and what
                          ;      is found is the first entry that is free.
-1049  68 49              SDFND:  LDA DOFF
-104B  50 46                      STA SDQ         ; SDQ walks the entry, and SDJ the name
-104D  68 45                      LDA SDNB
-104F  50 47                      STA SDJ
-1051  1E 46 30           SDFND1: LML SDQ,#>SDBUF
-1054  60                         LDA M+
-1055  50 44                      STA SDT
-1057  1E 47 34                   LML SDJ,#>SDNAME
-105A  63                         XOR M+
-105B  13 67                      JNZ SDFND2      ; not this one
-105D  68 44                      LDA SDT
-105F  12 71                      JZ  SDFND3      ; both ended, and at the same place
-1061  20 46                      INC SDQ
-1063  20 47                      INC SDJ
-1065  10 51                      JMP SDFND1
-1067  1D 5E 10 6D 10 37  SDFND2: CALL SDNXT
-106D  13 49                      JNZ SDFND
-106F  08 01                      LDA #1
-1071  1A 2E              SDFND3: RET SDFND
+1029  68 49              SDFND:  LDA DOFF
+102B  50 46                      STA SDQ         ; SDQ walks the entry, and SDJ the name
+102D  68 45                      LDA SDNB
+102F  50 47                      STA SDJ
+1031  1E 46 30           SDFND1: LML SDQ,#>SDBUF
+1034  60                         LDA M+
+1035  50 44                      STA SDT
+1037  1E 47 34                   LML SDJ,#>SDNAME
+103A  63                         XOR M+
+103B  13 47                      JNZ SDFND2      ; not this one
+103D  68 44                      LDA SDT
+103F  12 51                      JZ  SDFND3      ; both ended, and at the same place
+1041  20 46                      INC SDQ
+1043  20 47                      INC SDJ
+1045  10 31                      JMP SDFND1
+1047  1D 5E 10 4D 10 17  SDFND2: CALL SDNXT
+104D  13 29                      JNZ SDFND
+104F  08 01                      LDA #1
+1051  1A 2E              SDFND3: RET SDFND
 
                          ; ---- Start the card, and see that it is ours. Afterwards the first sector of the
                          ;      folder's directory is in SDBUF, and SLOT, DSEC and DOFF are at its first entry.
                          ;      CALL SDMNT/SDDIR goes back to that first entry, on a card that is started.
-1073  54 3C              SDMNT:  LDM SDSEL       ; the card is let go: the 40 bytes before the first command are
-1075  27                         STI #$27        ;   its 74 clocks and more, with our line high
-1076  55 4C                      LDM C1          ; 1. Command 0, "go idle". With select low it also means "talk in
-1078  00                         STI #0          ;    this simple way". Its checksum, $95, is looked at: the card
-1079  00                         STI #0          ;    does not know yet that no others will be
-107A  44 00                      STI #0
-107C  44 00                      STI #0
-107E  44 95                      STI #$95
-1080  08 40                      LDA #$40
-1082  1D 58 10 88 0F 52          CALL SDCMD
-1088  0B FE                      XOR #$FE
-108A  33 0D 9F                   JNZ SDNC        ; the answer must be 1, "idle". Nothing at all is no answer, and no card
-108D  55 4E                      LDM C3          ; 2. Command 8: "3.3 volts". A card of the first kind does not know
-108F  01                         STI #1          ;    it, and one that does sends four more bytes, which the next
-1090  00                         STI #0          ;    command's 40 fetch. Its checksum, $D5, is looked at too.
-1091  44 D5                      STI #$D5        ;    What the card made of it shows in step 4
-1093  08 48                      LDA #$48
-1095  1D 58 10 9B 0F 52          CALL SDCMD
-109B  55 4C                      LDM C1          ; 3. Command 55 and then 41, "start, and I can count in sectors",
-109D  40                         STI #$40        ;    again and again until the answer is 0: ready. A card may take
-109E  00                         STI #0          ;    a second: 255 tries are that long
-109F  44 00                      STI #0
-10A1  54 41                      LDM SDN
-10A3  00                         STI #0
-10A4  20 41              SDMNT1: INC SDN
-10A6  32 0D E0                   JZ  SDFAIL
-10A9  08 77                      LDA #$77
-10AB  1D 58 10 B1 0F 52          CALL SDCMD
-10B1  08 69                      LDA #$69
-10B3  1D 58 10 B9 0F 52          CALL SDCMD
-10B9  32 0D E0                   JZ  SDFAIL      ; (no answer at all: the card has gone)
-10BC  0B FF                      XOR #$FF
-10BE  13 A4                      JNZ SDMNT1
-10C0  54 4C                      LDM C1          ; (the high byte of a sector's number is 0 on every card)
-10C2  00                         STI #0
+1053  54 3C              SDMNT:  LDM SDSEL       ; the card is let go: the 40 bytes before the first command are
+1055  27                         STI #$27        ;   its 74 clocks and more, with our line high
+1056  55 4C                      LDM C1          ; 1. Command 0, "go idle". With select low it also means "talk in
+1058  00                         STI #0          ;    this simple way". Its checksum, $95, is looked at: the card
+1059  00                         STI #0          ;    does not know yet that no others will be
+105A  44 00                      STI #0
+105C  44 00                      STI #0
+105E  44 95                      STI #$95
+1060  08 40                      LDA #$40
+1062  1D 58 10 68 0F 33          CALL SDCMD
+1068  0B FE                      XOR #$FE
+106A  33 0D 7F                   JNZ SDNC        ; the answer must be 1, "idle". Nothing at all is no answer, and no card
+106D  55 4E                      LDM C3          ; 2. Command 8: "3.3 volts". A card of the first kind does not know
+106F  01                         STI #1          ;    it, and one that does sends four more bytes, which the next
+1070  00                         STI #0          ;    command's 40 fetch. Its checksum, $D5, is looked at too.
+1071  44 D5                      STI #$D5        ;    What the card made of it shows in step 4
+1073  08 48                      LDA #$48
+1075  1D 58 10 7B 0F 33          CALL SDCMD
+107B  55 4C                      LDM C1          ; 3. Command 55 and then 41, "start, and I can count in sectors",
+107D  40                         STI #$40        ;    again and again until the answer is 0: ready. A card may take
+107E  00                         STI #0          ;    a second: 255 tries are that long
+107F  44 00                      STI #0
+1081  54 41                      LDM SDN
+1083  00                         STI #0
+1084  20 41              SDMNT1: INC SDN
+1086  32 0D C0                   JZ  SDFAIL
+1089  08 77                      LDA #$77
+108B  1D 58 10 91 0F 33          CALL SDCMD
+1091  08 69                      LDA #$69
+1093  1D 58 10 99 0F 33          CALL SDCMD
+1099  32 0D C0                   JZ  SDFAIL      ; (no answer at all: the card has gone)
+109C  0B FF                      XOR #$FF
+109E  13 84                      JNZ SDMNT1
+10A0  54 4C                      LDM C1          ; (the high byte of a sector's number is 0 on every card)
+10A2  00                         STI #0
                                  SDFOLDER        ;    and the next one says which folder, from here on. (Command 58 looks at neither)
-10C3  08 7A                      LDA #$7A        ; 4. Command 58: what kind of card? Bit 6 of the next byte says
-10C5  1D 58 10 CB 0F 52          CALL SDCMD      ;    that it counts in sectors: SDHC or SDXC, 4 GB and up
-10CB  1D 56 10 D1 0F 28          CALL SDX/SDRCV
-10D1  09 40                      AND #$40
-10D3  32 0D B5                   JZ  SDOLD
-10D6  59 48              SDDIR:  LDM SLOT        ; entry 1 is the first: entry 0 is where the mark is
-10D8  42 01                      STI #1
-10DA  10                         STI #16
-10DB  00                         STI #0          ; (DSEC)
-10DC  1D 5C 10 E2 10 22          CALL SDDIO/SDDRD
-10E2  1C 00 30                   LML #0,#>SDBUF  ; Is it ours? The folder's first two bytes say so, and which layout
+10A3  08 7A                      LDA #$7A        ; 4. Command 58: what kind of card? Bit 6 of the next byte says
+10A5  1D 58 10 AB 0F 33          CALL SDCMD      ;    that it counts in sectors: SDHC or SDXC, 4 GB and up
+10AB  1D 56 10 B1 0F 09          CALL SDX/SDRCV
+10B1  09 40                      AND #$40
+10B3  32 0D 95                   JZ  SDOLD
+10B6  59 48              SDDIR:  LDM SLOT        ; entry 1 is the first: entry 0 is where the mark is
+10B8  42 01                      STI #1
+10BA  10                         STI #16
+10BB  00                         STI #0          ; (DSEC)
+10BC  1D 5C 10 C2 10 02          CALL SDDIO/SDDRD
+10C2  1C 00 30                   LML #0,#>SDBUF  ; Is it ours? The folder's first two bytes say so, and which layout
                                                  ;   it has: "B" and "1"
-10E5  60                         LDA M+
-10E6  0B 42                      XOR #'B'
-10E8  33 0D FA                   JNZ SDNOT
-10EB  60                         LDA M+
-10EC  0B 31                      XOR #'1'
-10EE  33 0D FA                   JNZ SDNOT
-10F1  1A 30                      RET SDMNT
+10C5  60                         LDA M+
+10C6  0B 42                      XOR #'B'
+10C8  33 0D DA                   JNZ SDNOT
+10CB  60                         LDA M+
+10CC  0B 31                      XOR #'1'
+10CE  33 0D DA                   JNZ SDNOT
+10D1  1A 30                      RET SDMNT
 
 
                          ; ---- Where the second half of part 2 stops: page $12. As in page $02: one letter, for ever.
                          ;      A data line that is bad at the UART changes the letters on their way out too. So each of the
                          ;      eight letters is still one that nothing else sends when its own bit is the other way:
                          ;      b c, d f, h l, e m, g w, i I, 8 x, and k or a letter that is not in ASCII.
-10F3  (269 not used)             ORG $1200
+10D3  (301 not used)             ORG $1200
 1200  08 52              S_NONE: LDA #'R'        ; $120x: nothing comes back from the UART: its /RD
 1202  50 F8                      STA RBR
 1204                             GO  S_NONE
@@ -3486,27 +3483,27 @@
 1C22  20 14                      INC W0
 1C24                             IS  $10,INBAD
 1C24  0B 10                        + XOR #$10
-1C26  13 C9                        + JNZ INBAD
+1C26  13 E0                        + JNZ INBAD
 1C28  68 14                      LDA W0
 1C2A                             IS  $10,INBAD
 1C2A  0B 10                        + XOR #$10
-1C2C  13 C9                        + JNZ INBAD
+1C2C  13 E0                        + JNZ INBAD
 1C2E  21 14                      DEC W0
 1C30                             IS  $0F,INBAD
 1C30  0B 0F                        + XOR #$0F
-1C32  13 C9                        + JNZ INBAD
+1C32  13 E0                        + JNZ INBAD
 1C34  68 14                      LDA W0
 1C36                             IS  $0F,INBAD
 1C36  0B 0F                        + XOR #$0F
-1C38  13 C9                        + JNZ INBAD
+1C38  13 E0                        + JNZ INBAD
 1C3A  08 FF                      LDA #$FF
 1C3C  50 14                      STA W0
 1C3E  20 14                      INC W0
-1C40  13 C9                      JNZ INBAD
+1C40  13 E0                      JNZ INBAD
 1C42  21 14                      DEC W0
 1C44                             IS  $FF,INBAD
 1C44  0B FF                        + XOR #$FF
-1C46  13 C9                        + JNZ INBAD
+1C46  13 E0                        + JNZ INBAD
 1C48                             SEND "3 RAM: lines and cells good\r\n"
 1C48  68 FD                        + LDA LSR
 1C4A  09 20                        + AND #$20
@@ -3570,496 +3567,502 @@
 1CC0  50 F8                        + STA RBR
 1CC2  08 0A                        + LDA #10
 1CC4  50 F8                        + STA RBR
-1CC6  30 1D AF                   JMP START
-1CC9                     INBAD:  SEND "3 INC or DEC is wrong. S0: U5 pin 14, U6 pin 10\r\n"
-1CC9  68 FD                        + LDA LSR
-1CCB  09 20                        + AND #$20
-1CCD  32 1C C9                     + JZ 7369=
-1CD0  08 33                        + LDA #'3'
-1CD2  50 F8                        + STA RBR
-1CD4  08 20                        + LDA #32
-1CD6  50 F8                        + STA RBR
-1CD8  08 49                        + LDA #'I'
-1CDA  50 F8                        + STA RBR
-1CDC  08 4E                        + LDA #'N'
-1CDE  50 F8                        + STA RBR
-1CE0  08 43                        + LDA #'C'
-1CE2  50 F8                        + STA RBR
-1CE4  08 20                        + LDA #32
-1CE6  50 F8                        + STA RBR
-1CE8  08 6F                        + LDA #'o'
-1CEA  50 F8                        + STA RBR
-1CEC  08 72                        + LDA #'r'
-1CEE  50 F8                        + STA RBR
-1CF0  08 20                        + LDA #32
-1CF2  50 F8                        + STA RBR
-1CF4  08 44                        + LDA #'D'
-1CF6  50 F8                        + STA RBR
-1CF8  08 45                        + LDA #'E'
-1CFA  50 F8                        + STA RBR
-1CFC  08 43                        + LDA #'C'
-1CFE  50 F8                        + STA RBR
-1D00  08 20                        + LDA #32
-1D02  50 F8                        + STA RBR
-1D04  08 69                        + LDA #'i'
-1D06  50 F8                        + STA RBR
-1D08  08 73                        + LDA #'s'
-1D0A  50 F8                        + STA RBR
-1D0C  08 20                        + LDA #32
-1D0E  50 F8                        + STA RBR
-1D10  68 FD                        + LDA LSR
-1D12  09 20                        + AND #$20
-1D14  32 1D 10                     + JZ 7440=
-1D17  08 77                        + LDA #'w'
+1CC6  30 1D C6                   JMP START
+                         ; ---- The last of DISP's places, for part 4. It is here because this is between $1000 and $1FFF. PC12 is 1 there, and that comes from D4, which goes straight to
+                         ;      PCH for a DISP. All the others are below $1000.
+1CC9  (19 not used)              PLACE
+1CDC  60                 D9:     LDA M+
+1CDD  30 2E 94                   JMP DBACK
+
+1CE0                     INBAD:  SEND "3 INC or DEC is wrong. S0: U5 pin 14, U6 pin 10\r\n"
+1CE0  68 FD                        + LDA LSR
+1CE2  09 20                        + AND #$20
+1CE4  32 1C E0                     + JZ 7392=
+1CE7  08 33                        + LDA #'3'
+1CE9  50 F8                        + STA RBR
+1CEB  08 20                        + LDA #32
+1CED  50 F8                        + STA RBR
+1CEF  08 49                        + LDA #'I'
+1CF1  50 F8                        + STA RBR
+1CF3  08 4E                        + LDA #'N'
+1CF5  50 F8                        + STA RBR
+1CF7  08 43                        + LDA #'C'
+1CF9  50 F8                        + STA RBR
+1CFB  08 20                        + LDA #32
+1CFD  50 F8                        + STA RBR
+1CFF  08 6F                        + LDA #'o'
+1D01  50 F8                        + STA RBR
+1D03  08 72                        + LDA #'r'
+1D05  50 F8                        + STA RBR
+1D07  08 20                        + LDA #32
+1D09  50 F8                        + STA RBR
+1D0B  08 44                        + LDA #'D'
+1D0D  50 F8                        + STA RBR
+1D0F  08 45                        + LDA #'E'
+1D11  50 F8                        + STA RBR
+1D13  08 43                        + LDA #'C'
+1D15  50 F8                        + STA RBR
+1D17  08 20                        + LDA #32
 1D19  50 F8                        + STA RBR
-1D1B  08 72                        + LDA #'r'
+1D1B  08 69                        + LDA #'i'
 1D1D  50 F8                        + STA RBR
-1D1F  08 6F                        + LDA #'o'
+1D1F  08 73                        + LDA #'s'
 1D21  50 F8                        + STA RBR
-1D23  08 6E                        + LDA #'n'
+1D23  08 20                        + LDA #32
 1D25  50 F8                        + STA RBR
-1D27  08 67                        + LDA #'g'
-1D29  50 F8                        + STA RBR
-1D2B  08 2E                        + LDA #'.'
-1D2D  50 F8                        + STA RBR
-1D2F  08 20                        + LDA #32
-1D31  50 F8                        + STA RBR
-1D33  08 53                        + LDA #'S'
-1D35  50 F8                        + STA RBR
-1D37  08 30                        + LDA #'0'
-1D39  50 F8                        + STA RBR
-1D3B  08 3A                        + LDA #':'
-1D3D  50 F8                        + STA RBR
-1D3F  08 20                        + LDA #32
-1D41  50 F8                        + STA RBR
-1D43  08 55                        + LDA #'U'
-1D45  50 F8                        + STA RBR
-1D47  08 35                        + LDA #'5'
-1D49  50 F8                        + STA RBR
-1D4B  08 20                        + LDA #32
-1D4D  50 F8                        + STA RBR
-1D4F  08 70                        + LDA #'p'
-1D51  50 F8                        + STA RBR
-1D53  08 69                        + LDA #'i'
-1D55  50 F8                        + STA RBR
-1D57  68 FD                        + LDA LSR
-1D59  09 20                        + AND #$20
-1D5B  32 1D 57                     + JZ 7511=
-1D5E  08 6E                        + LDA #'n'
+1D27  68 FD                        + LDA LSR
+1D29  09 20                        + AND #$20
+1D2B  32 1D 27                     + JZ 7463=
+1D2E  08 77                        + LDA #'w'
+1D30  50 F8                        + STA RBR
+1D32  08 72                        + LDA #'r'
+1D34  50 F8                        + STA RBR
+1D36  08 6F                        + LDA #'o'
+1D38  50 F8                        + STA RBR
+1D3A  08 6E                        + LDA #'n'
+1D3C  50 F8                        + STA RBR
+1D3E  08 67                        + LDA #'g'
+1D40  50 F8                        + STA RBR
+1D42  08 2E                        + LDA #'.'
+1D44  50 F8                        + STA RBR
+1D46  08 20                        + LDA #32
+1D48  50 F8                        + STA RBR
+1D4A  08 53                        + LDA #'S'
+1D4C  50 F8                        + STA RBR
+1D4E  08 30                        + LDA #'0'
+1D50  50 F8                        + STA RBR
+1D52  08 3A                        + LDA #':'
+1D54  50 F8                        + STA RBR
+1D56  08 20                        + LDA #32
+1D58  50 F8                        + STA RBR
+1D5A  08 55                        + LDA #'U'
+1D5C  50 F8                        + STA RBR
+1D5E  08 35                        + LDA #'5'
 1D60  50 F8                        + STA RBR
 1D62  08 20                        + LDA #32
 1D64  50 F8                        + STA RBR
-1D66  08 31                        + LDA #'1'
+1D66  08 70                        + LDA #'p'
 1D68  50 F8                        + STA RBR
-1D6A  08 34                        + LDA #'4'
+1D6A  08 69                        + LDA #'i'
 1D6C  50 F8                        + STA RBR
-1D6E  08 2C                        + LDA #','
-1D70  50 F8                        + STA RBR
-1D72  08 20                        + LDA #32
-1D74  50 F8                        + STA RBR
-1D76  08 55                        + LDA #'U'
-1D78  50 F8                        + STA RBR
-1D7A  08 36                        + LDA #'6'
-1D7C  50 F8                        + STA RBR
-1D7E  08 20                        + LDA #32
-1D80  50 F8                        + STA RBR
-1D82  08 70                        + LDA #'p'
-1D84  50 F8                        + STA RBR
-1D86  08 69                        + LDA #'i'
-1D88  50 F8                        + STA RBR
-1D8A  08 6E                        + LDA #'n'
-1D8C  50 F8                        + STA RBR
-1D8E  08 20                        + LDA #32
-1D90  50 F8                        + STA RBR
-1D92  08 31                        + LDA #'1'
-1D94  50 F8                        + STA RBR
-1D96  08 30                        + LDA #'0'
-1D98  50 F8                        + STA RBR
-1D9A  08 0D                        + LDA #13
-1D9C  50 F8                        + STA RBR
-1D9E  68 FD                        + LDA LSR
-1DA0  09 20                        + AND #$20
-1DA2  32 1D 9E                     + JZ 7582=
-1DA5  08 0A                        + LDA #10
+1D6E  68 FD                        + LDA LSR
+1D70  09 20                        + AND #$20
+1D72  32 1D 6E                     + JZ 7534=
+1D75  08 6E                        + LDA #'n'
+1D77  50 F8                        + STA RBR
+1D79  08 20                        + LDA #32
+1D7B  50 F8                        + STA RBR
+1D7D  08 31                        + LDA #'1'
+1D7F  50 F8                        + STA RBR
+1D81  08 34                        + LDA #'4'
+1D83  50 F8                        + STA RBR
+1D85  08 2C                        + LDA #','
+1D87  50 F8                        + STA RBR
+1D89  08 20                        + LDA #32
+1D8B  50 F8                        + STA RBR
+1D8D  08 55                        + LDA #'U'
+1D8F  50 F8                        + STA RBR
+1D91  08 36                        + LDA #'6'
+1D93  50 F8                        + STA RBR
+1D95  08 20                        + LDA #32
+1D97  50 F8                        + STA RBR
+1D99  08 70                        + LDA #'p'
+1D9B  50 F8                        + STA RBR
+1D9D  08 69                        + LDA #'i'
+1D9F  50 F8                        + STA RBR
+1DA1  08 6E                        + LDA #'n'
+1DA3  50 F8                        + STA RBR
+1DA5  08 20                        + LDA #32
 1DA7  50 F8                        + STA RBR
-1DA9                             GO  S_INC
-1DA9  1D C8 1D AF 03 40            + CALL NO/S_INC
+1DA9  08 31                        + LDA #'1'
+1DAB  50 F8                        + STA RBR
+1DAD  08 30                        + LDA #'0'
+1DAF  50 F8                        + STA RBR
+1DB1  08 0D                        + LDA #13
+1DB3  50 F8                        + STA RBR
+1DB5  68 FD                        + LDA LSR
+1DB7  09 20                        + AND #$20
+1DB9  32 1D B5                     + JZ 7605=
+1DBC  08 0A                        + LDA #10
+1DBE  50 F8                        + STA RBR
+1DC0                             GO  S_INC
+1DC0  1D C8 1D C6 03 40            + CALL NO/S_INC
 
                          ; ============================================================
                          ;  RAM works, as far as the cells go. From here on this is an ordinary program.
                          ; ============================================================
-1DAF  08 02              START:  LDA #$02        ; /RTS low: the terminal may send. (Until now it was told to wait. Not $22: with
-1DB1  50 FC                      STA MCR         ;   that a high /CTS would stop the machine from saying anything)
-1DB3  08 00                      LDA #0
-1DB5  50 19                      STA KIND
-1DB7  08 10                      LDA #16
-1DB9  50 18                      STA SEC
-1DBB  1D E6 1D C1 20 31          CALL TRAM
-1DC1  68 12                      LDA ERR
-1DC3  33 03 30                   JNZ S_RAM
-1DC6                             SAY "\r\n\0"
-1DC6  59 60                        + LDM TBUF
-1DC8  42 0D                        + STI #13
-1DCA  0A                           + STI #10
-1DCB  00                           + STI #0
-1DCC  1D CC 1D D2 05 39            + CALL PUTS
-1DD2  1D E8 1D D8 22 C6          CALL TMACH
+1DC6  08 02              START:  LDA #$02        ; /RTS low: the terminal may send. (Until now it was told to wait. Not $22: with
+1DC8  50 FC                      STA MCR         ;   that a high /CTS would stop the machine from saying anything)
+1DCA  08 00                      LDA #0
+1DCC  50 19                      STA KIND
+1DCE  08 10                      LDA #16
+1DD0  50 18                      STA SEC
+1DD2  1D E6 1D D8 20 4C          CALL TRAM
 1DD8  68 12                      LDA ERR
-1DDA  33 04 00                   JNZ S_MACH
+1DDA  33 03 30                   JNZ S_RAM
 1DDD                             SAY "\r\n\0"
 1DDD  59 60                        + LDM TBUF
 1DDF  42 0D                        + STI #13
 1DE1  0A                           + STI #10
 1DE2  00                           + STI #0
 1DE3  1D CC 1D E9 05 39            + CALL PUTS
-1DE9  1D EA 1D EF 35 5C          CALL TSER
+1DE9  1D E8 1D EF 22 C6          CALL TMACH
 1DEF  68 12                      LDA ERR
-1DF1  33 05 00                   JNZ S_SER
+1DF1  33 04 00                   JNZ S_MACH
 1DF4                             SAY "\r\n\0"
 1DF4  59 60                        + LDM TBUF
 1DF6  42 0D                        + STI #13
 1DF8  0A                           + STI #10
 1DF9  00                           + STI #0
 1DFA  1D CC 1E 00 05 39            + CALL PUTS
-1E00  30 39 00                   JMP NOTES
-1E03                     ST2:    SAY "All good\r\n\0"
-1E03  59 60                        + LDM TBUF
-1E05  42 41                        + STI #'A'
-1E07  6C                           + STI #'l'
-1E08  6C                           + STI #'l'
-1E09  20                           + STI #32
-1E0A  67                           + STI #'g'
-1E0B  6F                           + STI #'o'
-1E0C  6F                           + STI #'o'
-1E0D  64                           + STI #'d'
-1E0E  0D                           + STI #13
+1E00  1D EA 1E 06 35 5C          CALL TSER
+1E06  68 12                      LDA ERR
+1E08  33 05 00                   JNZ S_SER
+1E0B                             SAY "\r\n\0"
+1E0B  59 60                        + LDM TBUF
+1E0D  42 0D                        + STI #13
 1E0F  0A                           + STI #10
 1E10  00                           + STI #0
 1E11  1D CC 1E 17 05 39            + CALL PUTS
+1E17  30 39 00                   JMP NOTES
+1E1A                     ST2:    SAY "All good\r\n\0"
+1E1A  59 60                        + LDM TBUF
+1E1C  42 41                        + STI #'A'
+1E1E  6C                           + STI #'l'
+1E1F  6C                           + STI #'l'
+1E20  20                           + STI #32
+1E21  67                           + STI #'g'
+1E22  6F                           + STI #'o'
+1E23  6F                           + STI #'o'
+1E24  64                           + STI #'d'
+1E25  0D                           + STI #13
+1E26  0A                           + STI #10
+1E27  00                           + STI #0
+1E28  1D CC 1E 2E 05 39            + CALL PUTS
 
-1E17                     MENU:   SAY "\r\nr RAM  m machine  s serial  a all, for ever\r\n\0"
-1E17  59 60                        + LDM TBUF
-1E19  42 0D                        + STI #13
-1E1B  0A                           + STI #10
-1E1C  72                           + STI #'r'
-1E1D  20                           + STI #32
-1E1E  52                           + STI #'R'
-1E1F  41                           + STI #'A'
-1E20  4D                           + STI #'M'
-1E21  20                           + STI #32
-1E22  20                           + STI #32
-1E23  6D                           + STI #'m'
-1E24  20                           + STI #32
-1E25  6D                           + STI #'m'
-1E26  61                           + STI #'a'
-1E27  63                           + STI #'c'
-1E28  68                           + STI #'h'
-1E29  69                           + STI #'i'
-1E2A  6E                           + STI #'n'
-1E2B  65                           + STI #'e'
-1E2C  20                           + STI #32
-1E2D  20                           + STI #32
-1E2E  73                           + STI #'s'
-1E2F  20                           + STI #32
-1E30  73                           + STI #'s'
-1E31  65                           + STI #'e'
-1E32  72                           + STI #'r'
-1E33  69                           + STI #'i'
-1E34  61                           + STI #'a'
-1E35  6C                           + STI #'l'
-1E36  20                           + STI #32
-1E37  20                           + STI #32
-1E38  61                           + STI #'a'
+1E2E                     MENU:   SAY "\r\nr RAM  m machine  s serial  a all, for ever\r\n\0"
+1E2E  59 60                        + LDM TBUF
+1E30  42 0D                        + STI #13
+1E32  0A                           + STI #10
+1E33  72                           + STI #'r'
+1E34  20                           + STI #32
+1E35  52                           + STI #'R'
+1E36  41                           + STI #'A'
+1E37  4D                           + STI #'M'
+1E38  20                           + STI #32
 1E39  20                           + STI #32
-1E3A  61                           + STI #'a'
-1E3B  6C                           + STI #'l'
-1E3C  6C                           + STI #'l'
-1E3D  2C                           + STI #','
-1E3E  20                           + STI #32
-1E3F  66                           + STI #'f'
-1E40  6F                           + STI #'o'
-1E41  72                           + STI #'r'
-1E42  20                           + STI #32
-1E43  65                           + STI #'e'
-1E44  76                           + STI #'v'
-1E45  65                           + STI #'e'
-1E46  72                           + STI #'r'
-1E47  0D                           + STI #13
-1E48  0A                           + STI #10
-1E49  00                           + STI #0
-1E4A  1D CC 1E 50 05 39            + CALL PUTS
-1E50                             SAY "k keys  f flow control  u U for ever  h header\r\n\0"
-1E50  59 60                        + LDM TBUF
-1E52  42 6B                        + STI #'k'
-1E54  20                           + STI #32
-1E55  6B                           + STI #'k'
-1E56  65                           + STI #'e'
-1E57  79                           + STI #'y'
-1E58  73                           + STI #'s'
+1E3A  6D                           + STI #'m'
+1E3B  20                           + STI #32
+1E3C  6D                           + STI #'m'
+1E3D  61                           + STI #'a'
+1E3E  63                           + STI #'c'
+1E3F  68                           + STI #'h'
+1E40  69                           + STI #'i'
+1E41  6E                           + STI #'n'
+1E42  65                           + STI #'e'
+1E43  20                           + STI #32
+1E44  20                           + STI #32
+1E45  73                           + STI #'s'
+1E46  20                           + STI #32
+1E47  73                           + STI #'s'
+1E48  65                           + STI #'e'
+1E49  72                           + STI #'r'
+1E4A  69                           + STI #'i'
+1E4B  61                           + STI #'a'
+1E4C  6C                           + STI #'l'
+1E4D  20                           + STI #32
+1E4E  20                           + STI #32
+1E4F  61                           + STI #'a'
+1E50  20                           + STI #32
+1E51  61                           + STI #'a'
+1E52  6C                           + STI #'l'
+1E53  6C                           + STI #'l'
+1E54  2C                           + STI #','
+1E55  20                           + STI #32
+1E56  66                           + STI #'f'
+1E57  6F                           + STI #'o'
+1E58  72                           + STI #'r'
 1E59  20                           + STI #32
-1E5A  20                           + STI #32
-1E5B  66                           + STI #'f'
-1E5C  20                           + STI #32
-1E5D  66                           + STI #'f'
-1E5E  6C                           + STI #'l'
-1E5F  6F                           + STI #'o'
-1E60  77                           + STI #'w'
-1E61  20                           + STI #32
-1E62  63                           + STI #'c'
-1E63  6F                           + STI #'o'
-1E64  6E                           + STI #'n'
-1E65  74                           + STI #'t'
-1E66  72                           + STI #'r'
-1E67  6F                           + STI #'o'
-1E68  6C                           + STI #'l'
-1E69  20                           + STI #32
-1E6A  20                           + STI #32
-1E6B  75                           + STI #'u'
-1E6C  20                           + STI #32
-1E6D  55                           + STI #'U'
-1E6E  20                           + STI #32
-1E6F  66                           + STI #'f'
-1E70  6F                           + STI #'o'
-1E71  72                           + STI #'r'
-1E72  20                           + STI #32
-1E73  65                           + STI #'e'
-1E74  76                           + STI #'v'
-1E75  65                           + STI #'e'
-1E76  72                           + STI #'r'
-1E77  20                           + STI #32
+1E5A  65                           + STI #'e'
+1E5B  76                           + STI #'v'
+1E5C  65                           + STI #'e'
+1E5D  72                           + STI #'r'
+1E5E  0D                           + STI #13
+1E5F  0A                           + STI #10
+1E60  00                           + STI #0
+1E61  1D CC 1E 67 05 39            + CALL PUTS
+1E67                             SAY "k keys  f flow control  u U for ever  h header\r\n\0"
+1E67  59 60                        + LDM TBUF
+1E69  42 6B                        + STI #'k'
+1E6B  20                           + STI #32
+1E6C  6B                           + STI #'k'
+1E6D  65                           + STI #'e'
+1E6E  79                           + STI #'y'
+1E6F  73                           + STI #'s'
+1E70  20                           + STI #32
+1E71  20                           + STI #32
+1E72  66                           + STI #'f'
+1E73  20                           + STI #32
+1E74  66                           + STI #'f'
+1E75  6C                           + STI #'l'
+1E76  6F                           + STI #'o'
+1E77  77                           + STI #'w'
 1E78  20                           + STI #32
-1E79  68                           + STI #'h'
-1E7A  20                           + STI #32
-1E7B  68                           + STI #'h'
-1E7C  65                           + STI #'e'
-1E7D  61                           + STI #'a'
-1E7E  64                           + STI #'d'
-1E7F  65                           + STI #'e'
-1E80  72                           + STI #'r'
-1E81  0D                           + STI #13
-1E82  0A                           + STI #10
-1E83  00                           + STI #0
-1E84  1D CC 1E 8A 05 39            + CALL PUTS
-1E8A                             SAY "p the card's pins  c card  w write to it\r\n\0"
-1E8A  59 60                        + LDM TBUF
-1E8C  42 70                        + STI #'p'
+1E79  63                           + STI #'c'
+1E7A  6F                           + STI #'o'
+1E7B  6E                           + STI #'n'
+1E7C  74                           + STI #'t'
+1E7D  72                           + STI #'r'
+1E7E  6F                           + STI #'o'
+1E7F  6C                           + STI #'l'
+1E80  20                           + STI #32
+1E81  20                           + STI #32
+1E82  75                           + STI #'u'
+1E83  20                           + STI #32
+1E84  55                           + STI #'U'
+1E85  20                           + STI #32
+1E86  66                           + STI #'f'
+1E87  6F                           + STI #'o'
+1E88  72                           + STI #'r'
+1E89  20                           + STI #32
+1E8A  65                           + STI #'e'
+1E8B  76                           + STI #'v'
+1E8C  65                           + STI #'e'
+1E8D  72                           + STI #'r'
 1E8E  20                           + STI #32
-1E8F  74                           + STI #'t'
+1E8F  20                           + STI #32
 1E90  68                           + STI #'h'
-1E91  65                           + STI #'e'
-1E92  20                           + STI #32
-1E93  63                           + STI #'c'
+1E91  20                           + STI #32
+1E92  68                           + STI #'h'
+1E93  65                           + STI #'e'
 1E94  61                           + STI #'a'
-1E95  72                           + STI #'r'
-1E96  64                           + STI #'d'
-1E97  27                           + STI #39
-1E98  73                           + STI #'s'
-1E99  20                           + STI #32
-1E9A  70                           + STI #'p'
-1E9B  69                           + STI #'i'
-1E9C  6E                           + STI #'n'
-1E9D  73                           + STI #'s'
-1E9E  20                           + STI #32
-1E9F  20                           + STI #32
-1EA0  63                           + STI #'c'
-1EA1  20                           + STI #32
-1EA2  63                           + STI #'c'
-1EA3  61                           + STI #'a'
-1EA4  72                           + STI #'r'
-1EA5  64                           + STI #'d'
-1EA6  20                           + STI #32
-1EA7  20                           + STI #32
-1EA8  77                           + STI #'w'
+1E95  64                           + STI #'d'
+1E96  65                           + STI #'e'
+1E97  72                           + STI #'r'
+1E98  0D                           + STI #13
+1E99  0A                           + STI #10
+1E9A  00                           + STI #0
+1E9B  1D CC 1E A1 05 39            + CALL PUTS
+1EA1                             SAY "p the card's pins  c card  w write to it\r\n\0"
+1EA1  59 60                        + LDM TBUF
+1EA3  42 70                        + STI #'p'
+1EA5  20                           + STI #32
+1EA6  74                           + STI #'t'
+1EA7  68                           + STI #'h'
+1EA8  65                           + STI #'e'
 1EA9  20                           + STI #32
-1EAA  77                           + STI #'w'
-1EAB  72                           + STI #'r'
-1EAC  69                           + STI #'i'
-1EAD  74                           + STI #'t'
-1EAE  65                           + STI #'e'
-1EAF  20                           + STI #32
-1EB0  74                           + STI #'t'
-1EB1  6F                           + STI #'o'
-1EB2  20                           + STI #32
-1EB3  69                           + STI #'i'
-1EB4  74                           + STI #'t'
-1EB5  0D                           + STI #13
-1EB6  0A                           + STI #10
-1EB7  00                           + STI #0
-1EB8  1D CC 1E BE 05 39            + CALL PUTS
-1EBE  08 02              PROMPT: LDA #$02
-1EC0  50 FC                      STA MCR
-1EC2  08 01                      LDA #$01        ; (only the FIFOs on: a letter may still be on its way out)
-1EC4  50 FA                      STA FCR
-1EC6                             SAY "\r\n> \0"
-1EC6  59 60                        + LDM TBUF
-1EC8  42 0D                        + STI #13
-1ECA  0A                           + STI #10
-1ECB  3E                           + STI #'>'
-1ECC  20                           + STI #32
-1ECD  00                           + STI #0
-1ECE  1D CC 1E D4 05 39            + CALL PUTS
-1ED4  30 07 00                   JMP WAITS
-1ED7  68 F8              PICK:   LDA RBR
-1ED9  50 25                      STA KEY
-1EDB  1D CA 1E E1 05 11          CALL PUTC
-1EE1                             SAY "\r\n\0"
-1EE1  59 60                        + LDM TBUF
-1EE3  42 0D                        + STI #13
-1EE5  0A                           + STI #10
-1EE6  00                           + STI #0
-1EE7  1D CC 1E ED 05 39            + CALL PUTS
-1EED  68 25                      LDA KEY
-1EEF                             IS  'r',PK1
-1EEF  0B 72                        + XOR #'r'
-1EF1  13 FB                        + JNZ PK1
-1EF3  1D E6 1E F9 20 31          CALL TRAM
-1EF9  10 BE                      JMP PROMPT
-1EFB  68 25              PK1:    LDA KEY
-1EFD                             IS  'm',PK2
-1EFD  0B 6D                        + XOR #'m'
-1EFF  13 0A                        + JNZ PK2
-1F01  1D E8 1F 07 22 C6          CALL TMACH
-1F07  30 1E BE                   JMP PROMPT
-1F0A  68 25              PK2:    LDA KEY
-1F0C                             IS  's',PK3
-1F0C  0B 73                        + XOR #'s'
-1F0E  13 19                        + JNZ PK3
-1F10  1D EA 1F 16 35 5C          CALL TSER
-1F16  30 1E BE                   JMP PROMPT
-1F19  68 25              PK3:    LDA KEY
-1F1B  0B 61                      XOR #'a'
-1F1D  12 52                      JZ  ALL
-1F1F  68 25                      LDA KEY
-1F21  0B 6B                      XOR #'k'
-1F23  32 0A 12                   JZ  KEYS
-1F26  68 25                      LDA KEY
-1F28  0B 66                      XOR #'f'
-1F2A  32 0A 5E                   JZ  FLOW
-1F2D  68 25                      LDA KEY
-1F2F  0B 75                      XOR #'u'
-1F31  32 0A CF                   JZ  SENDU
-1F34  68 25                      LDA KEY
-1F36  0B 68                      XOR #'h'
-1F38  12 FA                      JZ  HEADER
-1F3A  68 25                      LDA KEY
-1F3C  0B 70                      XOR #'p'
-1F3E  32 0A E4                   JZ  PINS
-1F41  68 25                      LDA KEY
-1F43  0B 63                      XOR #'c'
-1F45  32 0C 39                   JZ  CARD
-1F48  68 25                      LDA KEY
-1F4A  0B 77                      XOR #'w'
-1F4C  32 0E 1C                   JZ  WRITE
-1F4F  30 1E 17                   JMP MENU
+1EAA  63                           + STI #'c'
+1EAB  61                           + STI #'a'
+1EAC  72                           + STI #'r'
+1EAD  64                           + STI #'d'
+1EAE  27                           + STI #39
+1EAF  73                           + STI #'s'
+1EB0  20                           + STI #32
+1EB1  70                           + STI #'p'
+1EB2  69                           + STI #'i'
+1EB3  6E                           + STI #'n'
+1EB4  73                           + STI #'s'
+1EB5  20                           + STI #32
+1EB6  20                           + STI #32
+1EB7  63                           + STI #'c'
+1EB8  20                           + STI #32
+1EB9  63                           + STI #'c'
+1EBA  61                           + STI #'a'
+1EBB  72                           + STI #'r'
+1EBC  64                           + STI #'d'
+1EBD  20                           + STI #32
+1EBE  20                           + STI #32
+1EBF  77                           + STI #'w'
+1EC0  20                           + STI #32
+1EC1  77                           + STI #'w'
+1EC2  72                           + STI #'r'
+1EC3  69                           + STI #'i'
+1EC4  74                           + STI #'t'
+1EC5  65                           + STI #'e'
+1EC6  20                           + STI #32
+1EC7  74                           + STI #'t'
+1EC8  6F                           + STI #'o'
+1EC9  20                           + STI #32
+1ECA  69                           + STI #'i'
+1ECB  74                           + STI #'t'
+1ECC  0D                           + STI #13
+1ECD  0A                           + STI #10
+1ECE  00                           + STI #0
+1ECF  1D CC 1E D5 05 39            + CALL PUTS
+1ED5  08 02              PROMPT: LDA #$02
+1ED7  50 FC                      STA MCR
+1ED9  08 01                      LDA #$01        ; (only the FIFOs on: a letter may still be on its way out)
+1EDB  50 FA                      STA FCR
+1EDD                             SAY "\r\n> \0"
+1EDD  59 60                        + LDM TBUF
+1EDF  42 0D                        + STI #13
+1EE1  0A                           + STI #10
+1EE2  3E                           + STI #'>'
+1EE3  20                           + STI #32
+1EE4  00                           + STI #0
+1EE5  1D CC 1E EB 05 39            + CALL PUTS
+1EEB  30 07 00                   JMP WAITS
+1EEE  68 F8              PICK:   LDA RBR
+1EF0  50 25                      STA KEY
+1EF2  1D CA 1E F8 05 11          CALL PUTC
+1EF8                             SAY "\r\n\0"
+1EF8  59 60                        + LDM TBUF
+1EFA  42 0D                        + STI #13
+1EFC  0A                           + STI #10
+1EFD  00                           + STI #0
+1EFE  1D CC 1F 04 05 39            + CALL PUTS
+1F04  68 25                      LDA KEY
+1F06                             IS  'r',PK1
+1F06  0B 72                        + XOR #'r'
+1F08  13 13                        + JNZ PK1
+1F0A  1D E6 1F 10 20 4C          CALL TRAM
+1F10  30 1E D5                   JMP PROMPT
+1F13  68 25              PK1:    LDA KEY
+1F15                             IS  'm',PK2
+1F15  0B 6D                        + XOR #'m'
+1F17  13 22                        + JNZ PK2
+1F19  1D E8 1F 1F 22 C6          CALL TMACH
+1F1F  30 1E D5                   JMP PROMPT
+1F22  68 25              PK2:    LDA KEY
+1F24                             IS  's',PK3
+1F24  0B 73                        + XOR #'s'
+1F26  13 31                        + JNZ PK3
+1F28  1D EA 1F 2E 35 5C          CALL TSER
+1F2E  30 1E D5                   JMP PROMPT
+1F31  68 25              PK3:    LDA KEY
+1F33  0B 61                      XOR #'a'
+1F35  12 6B                      JZ  ALL
+1F37  68 25                      LDA KEY
+1F39  0B 6B                      XOR #'k'
+1F3B  32 09 F1                   JZ  KEYS
+1F3E  68 25                      LDA KEY
+1F40  0B 66                      XOR #'f'
+1F42  32 0A 3D                   JZ  FLOW
+1F45  68 25                      LDA KEY
+1F47  0B 75                      XOR #'u'
+1F49  32 0A AE                   JZ  SENDU
+1F4C  68 25                      LDA KEY
+1F4E  0B 68                      XOR #'h'
+1F50  32 20 15                   JZ  HEADER
+1F53  68 25                      LDA KEY
+1F55  0B 70                      XOR #'p'
+1F57  32 0A C3                   JZ  PINS
+1F5A  68 25                      LDA KEY
+1F5C  0B 63                      XOR #'c'
+1F5E  32 0C 19                   JZ  CARD
+1F61  68 25                      LDA KEY
+1F63  0B 77                      XOR #'w'
+1F65  32 0D FC                   JZ  WRITE
+1F68  30 1E 2E                   JMP MENU
 
                          ; ---- All of them, for ever, until a key comes. Each pass writes over the line of the one before,
                          ;      but a fault has lines of its own, which stay.
-1F52  59 1A              ALL:    LDM PASS
-1F54  42 30                      STI #'0'
-1F56  30                         STI #'0'
-1F57  30                         STI #'0'
-1F58  30                         STI #'0'
-1F59  30                         STI #'0'
-1F5A  30                         STI #'0'        ; (FLT)
-1F5B  30                         STI #'0'
-1F5C  30                         STI #'0'
-1F5D  30                         STI #'0'
-1F5E  30                         STI #'0'
-1F5F  00                         STI #0
-1F60  08 1A              AL1:    LDA #PASS
-1F62  1D D4 1F 68 05 65          CALL COUNT
-1F68                             SAY "\rPass \0"
-1F68  59 60                        + LDM TBUF
-1F6A  42 0D                        + STI #13
-1F6C  50                           + STI #'P'
-1F6D  61                           + STI #'a'
-1F6E  73                           + STI #'s'
-1F6F  73                           + STI #'s'
-1F70  20                           + STI #32
-1F71  00                           + STI #0
-1F72  1D CC 1F 78 05 39            + CALL PUTS
-1F78  68 1F                      LDA FLT         ; (a text ends at a 0: so put one after the passes, for a moment)
-1F7A  50 17                      STA W3
-1F7C  08 00                      LDA #0
-1F7E  50 1F                      STA FLT
-1F80  08 1A                      LDA #PASS
-1F82  1D CC 1F 88 05 3B          CALL PUTS/PUTSA
-1F88  68 17                      LDA W3
-1F8A  50 1F                      STA FLT
-1F8C                             SAY ", faults \0"
-1F8C  59 60                        + LDM TBUF
-1F8E  42 2C                        + STI #','
-1F90  20                           + STI #32
-1F91  66                           + STI #'f'
-1F92  61                           + STI #'a'
-1F93  75                           + STI #'u'
-1F94  6C                           + STI #'l'
-1F95  74                           + STI #'t'
-1F96  73                           + STI #'s'
-1F97  20                           + STI #32
-1F98  00                           + STI #0
-1F99  1D CC 1F 9F 05 39            + CALL PUTS
-1F9F  08 1F                      LDA #FLT
-1FA1  1D CC 1F A7 05 3B          CALL PUTS/PUTSA
-1FA7                             SAY ": \0"
-1FA7  59 60                        + LDM TBUF
-1FA9  42 3A                        + STI #':'
-1FAB  20                           + STI #32
-1FAC  00                           + STI #0
-1FAD  1D CC 1F B3 05 39            + CALL PUTS
-1FB3  1D E6 1F B9 20 31          CALL TRAM
-1FB9  68 12                      LDA ERR
-1FBB  12 C5                      JZ  AL2
-1FBD  08 1F                      LDA #FLT
-1FBF  1D D4 1F C5 05 65          CALL COUNT
-1FC5  1D E8 1F CB 22 C6  AL2:    CALL TMACH
-1FCB  68 12                      LDA ERR
-1FCD  12 D7                      JZ  AL3
-1FCF  08 1F                      LDA #FLT
-1FD1  1D D4 1F D7 05 65          CALL COUNT
-1FD7  68 FD              AL3:    LDA LSR         ; (now, for the next test empties the FIFOs)
-1FD9  09 01                      AND #$01
-1FDB  13 F5                      JNZ AL5
-1FDD  1D EA 1F E3 35 5C          CALL TSER
-1FE3  68 12                      LDA ERR
-1FE5  12 EF                      JZ  AL4
-1FE7  08 1F                      LDA #FLT
-1FE9  1D D4 1F EF 05 65          CALL COUNT
-1FEF  68 FD              AL4:    LDA LSR
-1FF1  09 01                      AND #$01
-1FF3  12 60                      JZ  AL1
-1FF5  68 F8              AL5:    LDA RBR
-1FF7  30 1E BE                   JMP PROMPT
+1F6B  59 1A              ALL:    LDM PASS
+1F6D  42 30                      STI #'0'
+1F6F  30                         STI #'0'
+1F70  30                         STI #'0'
+1F71  30                         STI #'0'
+1F72  30                         STI #'0'
+1F73  30                         STI #'0'        ; (FLT)
+1F74  30                         STI #'0'
+1F75  30                         STI #'0'
+1F76  30                         STI #'0'
+1F77  30                         STI #'0'
+1F78  00                         STI #0
+1F79  08 1A              AL1:    LDA #PASS
+1F7B  1D D4 1F 81 05 65          CALL COUNT
+1F81                             SAY "\rPass \0"
+1F81  59 60                        + LDM TBUF
+1F83  42 0D                        + STI #13
+1F85  50                           + STI #'P'
+1F86  61                           + STI #'a'
+1F87  73                           + STI #'s'
+1F88  73                           + STI #'s'
+1F89  20                           + STI #32
+1F8A  00                           + STI #0
+1F8B  1D CC 1F 91 05 39            + CALL PUTS
+1F91  68 1F                      LDA FLT         ; (a text ends at a 0: so put one after the passes, for a moment)
+1F93  50 17                      STA W3
+1F95  08 00                      LDA #0
+1F97  50 1F                      STA FLT
+1F99  08 1A                      LDA #PASS
+1F9B  1D CC 1F A1 05 3B          CALL PUTS/PUTSA
+1FA1  68 17                      LDA W3
+1FA3  50 1F                      STA FLT
+1FA5                             SAY ", faults \0"
+1FA5  59 60                        + LDM TBUF
+1FA7  42 2C                        + STI #','
+1FA9  20                           + STI #32
+1FAA  66                           + STI #'f'
+1FAB  61                           + STI #'a'
+1FAC  75                           + STI #'u'
+1FAD  6C                           + STI #'l'
+1FAE  74                           + STI #'t'
+1FAF  73                           + STI #'s'
+1FB0  20                           + STI #32
+1FB1  00                           + STI #0
+1FB2  1D CC 1F B8 05 39            + CALL PUTS
+1FB8  08 1F                      LDA #FLT
+1FBA  1D CC 1F C0 05 3B          CALL PUTS/PUTSA
+1FC0                             SAY ": \0"
+1FC0  59 60                        + LDM TBUF
+1FC2  42 3A                        + STI #':'
+1FC4  20                           + STI #32
+1FC5  00                           + STI #0
+1FC6  1D CC 1F CC 05 39            + CALL PUTS
+1FCC  1D E6 1F D2 20 4C          CALL TRAM
+1FD2  68 12                      LDA ERR
+1FD4  12 DE                      JZ  AL2
+1FD6  08 1F                      LDA #FLT
+1FD8  1D D4 1F DE 05 65          CALL COUNT
+1FDE  1D E8 1F E4 22 C6  AL2:    CALL TMACH
+1FE4  68 12                      LDA ERR
+1FE6  12 F0                      JZ  AL3
+1FE8  08 1F                      LDA #FLT
+1FEA  1D D4 1F F0 05 65          CALL COUNT
+1FF0  68 FD              AL3:    LDA LSR         ; (now, for the next test empties the FIFOs)
+1FF2  09 01                      AND #$01
+1FF4  33 20 10                   JNZ AL5
+1FF7  1D EA 1F FD 35 5C          CALL TSER
+1FFD  68 12                      LDA ERR
+1FFF  12 09                      JZ  AL4
+2001  08 1F                      LDA #FLT
+2003  1D D4 20 09 05 65          CALL COUNT
+2009  68 FD              AL4:    LDA LSR
+200B  09 01                      AND #$01
+200D  32 1F 79                   JZ  AL1
+2010  68 F8              AL5:    LDA RBR
+2012  30 1E D5                   JMP PROMPT
 
                          ; ---- h: what the chip on the expansion header answers at each of its eight addresses. With no chip there nobody answers, and
                          ;      the numbers mean nothing.
-1FFA  08 F0              HEADER: LDA #HDR
-1FFC  98                         STA Y
-1FFD                             SAY "FEF0: \0"
-1FFD  59 60                        + LDM TBUF
-1FFF  42 46                        + STI #'F'
-2001  45                           + STI #'E'
-2002  46                           + STI #'F'
-2003  30                           + STI #'0'
-2004  3A                           + STI #':'
-2005  20                           + STI #32
-2006  00                           + STI #0
-2007  1D CC 20 0D 05 39            + CALL PUTS
-200D  D8                 HD1:    LML Y
-200E  60                         LDA M+
-200F  1D CE 20 15 05 1F          CALL PUTHX
-2015  08 20                      LDA #32
-2017  1D CA 20 1D 05 11          CALL PUTC
-201D  A8                         INC Y
-201E  0B F8                      XOR #RBR
-2020  13 0D                      JNZ HD1
-2022                             SAY "\r\n\0"
-2022  59 60                        + LDM TBUF
-2024  42 0D                        + STI #13
-2026  0A                           + STI #10
-2027  00                           + STI #0
-2028  1D CC 20 2E 05 39            + CALL PUTS
-202E  30 1E BE                   JMP PROMPT
+2015  08 F0              HEADER: LDA #HDR
+2017  98                         STA Y
+2018                             SAY "FEF0: \0"
+2018  59 60                        + LDM TBUF
+201A  42 46                        + STI #'F'
+201C  45                           + STI #'E'
+201D  46                           + STI #'F'
+201E  30                           + STI #'0'
+201F  3A                           + STI #':'
+2020  20                           + STI #32
+2021  00                           + STI #0
+2022  1D CC 20 28 05 39            + CALL PUTS
+2028  D8                 HD1:    LML Y
+2029  60                         LDA M+
+202A  1D CE 20 30 05 1F          CALL PUTHX
+2030  08 20                      LDA #32
+2032  1D CA 20 38 05 11          CALL PUTC
+2038  A8                         INC Y
+2039  0B F8                      XOR #RBR
+203B  13 28                      JNZ HD1
+203D                             SAY "\r\n\0"
+203D  59 60                        + LDM TBUF
+203F  42 0D                        + STI #13
+2041  0A                           + STI #10
+2042  00                           + STI #0
+2043  1D CC 20 49 05 39            + CALL PUTS
+2049  30 1E D5                   JMP PROMPT
 
                          ; ============================================================
                          ;  3 again: all of RAM, but for page $FE
@@ -4069,183 +4072,183 @@
                          ;  that finds the wrong cell finds the wrong byte. Everything is stored before anything is looked at.
                          ;  It takes 1.2 seconds.
                          ; ============================================================
-2031  08 00              TRAM:   LDA #0
-2033  50 12                      STA ERR
-2035  92                         STA INV
-2036                             SAY "3 RAM \0"
-2036  59 60                        + LDM TBUF
-2038  42 33                        + STI #'3'
-203A  20                           + STI #32
-203B  52                           + STI #'R'
-203C  41                           + STI #'A'
-203D  4D                           + STI #'M'
-203E  20                           + STI #32
-203F  00                           + STI #0
-2040  1D CC 20 46 05 39            + CALL PUTS
-2046  08 00              TR0:    LDA #0          ; ---- the low half
-2048  90                         STA PL
-2049  91                         STA PH
-204A  82                 TR1:    LDA INV
-204B  13 5A                      JNZ TR3
-204D  81                         LDA PH
-204E  4D                         LMH A
-204F  49 00                      LML #0
-2051  08 00                      LDA #0
-2053  41                 TR2:    STA M+
-2054  0C 01                      ADD #1
-2056  13 53                      JNZ TR2
-2058  10 65                      JMP TR5
-205A  81                 TR3:    LDA PH
-205B  4D                         LMH A
-205C  49 00                      LML #0
-205E  08 FF                      LDA #$FF
-2060  41                 TR4:    STA M+
-2061  0E 01                      SUB #1
-2063  15 60                      JNC TR4
-2065  1D D2 20 6B 05 5A  TR5:    CALL NEXTP
-206B  13 4A                      JNZ TR1
-206D  81                 TR6:    LDA PH          ; look: MAR = P, by hand, so nothing leans on MAR counting
-206E  57 00                      LML PL
-2070  4D                         LMH A
-2071  60                         LDA M+
-2072  E0                         XOR PL
-2073  E2                         XOR INV
-2074  13 E5                      JNZ RBADL
-2076  A0                         INC PL
-2077  13 6D                      JNZ TR6
-2079  1D D2 20 7F 05 5A          CALL NEXTP
-207F  13 6D                      JNZ TR6
-2081  08 2E                      LDA #'.'
-2083  1D CA 20 89 05 11          CALL PUTC
-2089  82                 TR7:    LDA INV         ; ---- the page. (The carry says whether it is upside down: LMH leaves it alone)
-208A  00                         SHR A
-208B  81                         LDA PH
-208C  57 00                      LML PL
-208E  4D                         LMH A
-208F  15 93                      JNC TR8
-2091  0B FF                      XOR #$FF
-2093  41                 TR8:    STA M+          ; 16 at a time
-2094  41                         STA M+
-2095  41                         STA M+
-2096  41                         STA M+
-2097  41                         STA M+
-2098  41                         STA M+
-2099  41                         STA M+
-209A  41                         STA M+
-209B  41                         STA M+
-209C  41                         STA M+
-209D  41                         STA M+
-209E  41                         STA M+
-209F  41                         STA M+
-20A0  41                         STA M+
-20A1  41                         STA M+
-20A2  41                         STA M+
-20A3  08 10                      LDA #16
-20A5  B0                         ADDS PL
-20A6  13 89                      JNZ TR7
-20A8  1D D2 20 AE 05 5A          CALL NEXTP
-20AE  13 89                      JNZ TR7
-20B0  81                 TR9:    LDA PH
-20B1  57 00                      LML PL
-20B3  4D                         LMH A
-20B4  60                         LDA M+
-20B5  E1                         XOR PH
-20B6  E2                         XOR INV
-20B7  13 E9                      JNZ RBADH
-20B9  A0                         INC PL
-20BA  13 B0                      JNZ TR9
-20BC  1D D2 20 C2 05 5A          CALL NEXTP
-20C2  13 B0                      JNZ TR9
-20C4  08 2E                      LDA #'.'
-20C6  1D CA 20 CC 05 11          CALL PUTC
-20CC  82                         LDA INV
-20CD  0B FF                      XOR #$FF
-20CF  92                         STA INV
-20D0  13 46                      JNZ TR0
-20D2                             SAY " good. \0"
-20D2  59 60                        + LDM TBUF
-20D4  42 20                        + STI #32
-20D6  67                           + STI #'g'
-20D7  6F                           + STI #'o'
-20D8  6F                           + STI #'o'
-20D9  64                           + STI #'d'
-20DA  2E                           + STI #'.'
-20DB  20                           + STI #32
-20DC  00                           + STI #0
-20DD  1D CC 20 E3 05 39            + CALL PUTS
-20E3  1A E6                      RET TRAM
-
-20E5  94                 RBADL:  STA GOT         ; the bits that are wrong
-20E6  80                         LDA PL
-20E7  10 EB                      JMP RB1
-20E9  94                 RBADH:  STA GOT
-20EA  81                         LDA PH
-20EB  E2                 RB1:    XOR INV
-20EC  93                         STA WANT
-20ED  E4                         XOR GOT
-20EE  94                         STA GOT
-20EF                             SAY "\r\n3 RAM: $\0"
+204C  08 00              TRAM:   LDA #0
+204E  50 12                      STA ERR
+2050  92                         STA INV
+2051                             SAY "3 RAM \0"
+2051  59 60                        + LDM TBUF
+2053  42 33                        + STI #'3'
+2055  20                           + STI #32
+2056  52                           + STI #'R'
+2057  41                           + STI #'A'
+2058  4D                           + STI #'M'
+2059  20                           + STI #32
+205A  00                           + STI #0
+205B  1D CC 20 61 05 39            + CALL PUTS
+2061  08 00              TR0:    LDA #0          ; ---- the low half
+2063  90                         STA PL
+2064  91                         STA PH
+2065  82                 TR1:    LDA INV
+2066  13 75                      JNZ TR3
+2068  81                         LDA PH
+2069  4D                         LMH A
+206A  49 00                      LML #0
+206C  08 00                      LDA #0
+206E  41                 TR2:    STA M+
+206F  0C 01                      ADD #1
+2071  13 6E                      JNZ TR2
+2073  10 80                      JMP TR5
+2075  81                 TR3:    LDA PH
+2076  4D                         LMH A
+2077  49 00                      LML #0
+2079  08 FF                      LDA #$FF
+207B  41                 TR4:    STA M+
+207C  0E 01                      SUB #1
+207E  15 7B                      JNC TR4
+2080  1D D2 20 86 05 5A  TR5:    CALL NEXTP
+2086  13 65                      JNZ TR1
+2088  81                 TR6:    LDA PH          ; look: MAR = P, by hand, so nothing leans on MAR counting
+2089  57 00                      LML PL
+208B  4D                         LMH A
+208C  60                         LDA M+
+208D  E0                         XOR PL
+208E  E2                         XOR INV
+208F  33 21 02                   JNZ RBADL
+2092  A0                         INC PL
+2093  13 88                      JNZ TR6
+2095  1D D2 20 9B 05 5A          CALL NEXTP
+209B  13 88                      JNZ TR6
+209D  08 2E                      LDA #'.'
+209F  1D CA 20 A5 05 11          CALL PUTC
+20A5  82                 TR7:    LDA INV         ; ---- the page. (The carry says whether it is upside down: LMH leaves it alone)
+20A6  00                         SHR A
+20A7  81                         LDA PH
+20A8  57 00                      LML PL
+20AA  4D                         LMH A
+20AB  15 AF                      JNC TR8
+20AD  0B FF                      XOR #$FF
+20AF  41                 TR8:    STA M+          ; 16 at a time
+20B0  41                         STA M+
+20B1  41                         STA M+
+20B2  41                         STA M+
+20B3  41                         STA M+
+20B4  41                         STA M+
+20B5  41                         STA M+
+20B6  41                         STA M+
+20B7  41                         STA M+
+20B8  41                         STA M+
+20B9  41                         STA M+
+20BA  41                         STA M+
+20BB  41                         STA M+
+20BC  41                         STA M+
+20BD  41                         STA M+
+20BE  41                         STA M+
+20BF  08 10                      LDA #16
+20C1  B0                         ADDS PL
+20C2  13 A5                      JNZ TR7
+20C4  1D D2 20 CA 05 5A          CALL NEXTP
+20CA  13 A5                      JNZ TR7
+20CC  81                 TR9:    LDA PH
+20CD  57 00                      LML PL
+20CF  4D                         LMH A
+20D0  60                         LDA M+
+20D1  E1                         XOR PH
+20D2  E2                         XOR INV
+20D3  33 21 06                   JNZ RBADH
+20D6  A0                         INC PL
+20D7  13 CC                      JNZ TR9
+20D9  1D D2 20 DF 05 5A          CALL NEXTP
+20DF  13 CC                      JNZ TR9
+20E1  08 2E                      LDA #'.'
+20E3  1D CA 20 E9 05 11          CALL PUTC
+20E9  82                         LDA INV
+20EA  0B FF                      XOR #$FF
+20EC  92                         STA INV
+20ED  13 61                      JNZ TR0
+20EF                             SAY " good. \0"
 20EF  59 60                        + LDM TBUF
-20F1  42 0D                        + STI #13
-20F3  0A                           + STI #10
-20F4  33                           + STI #'3'
-20F5  20                           + STI #32
-20F6  52                           + STI #'R'
-20F7  41                           + STI #'A'
-20F8  4D                           + STI #'M'
-20F9  3A                           + STI #':'
-20FA  20                           + STI #32
-20FB  24                           + STI #'$'
-20FC  00                           + STI #0
-20FD  1D CC 21 03 05 39            + CALL PUTS
-2103  81                         LDA PH
-2104  1D CE 21 0A 05 1F          CALL PUTHX
-210A  80                         LDA PL
-210B  1D CE 21 11 05 1F          CALL PUTHX
-2111                             SAY " holds $\0"
-2111  59 60                        + LDM TBUF
-2113  42 20                        + STI #32
-2115  68                           + STI #'h'
-2116  6F                           + STI #'o'
-2117  6C                           + STI #'l'
-2118  64                           + STI #'d'
-2119  73                           + STI #'s'
-211A  20                           + STI #32
-211B  24                           + STI #'$'
-211C  00                           + STI #0
-211D  1D CC 21 23 05 39            + CALL PUTS
-2123  84                         LDA GOT
-2124  1D CE 21 2A 05 1F          CALL PUTHX
-212A                             SAY ", not $\0"
-212A  59 60                        + LDM TBUF
-212C  42 2C                        + STI #','
-212E  20                           + STI #32
-212F  6E                           + STI #'n'
-2130  6F                           + STI #'o'
-2131  74                           + STI #'t'
-2132  20                           + STI #32
-2133  24                           + STI #'$'
-2134  00                           + STI #0
-2135  1D CC 21 3B 05 39            + CALL PUTS
-213B  83                         LDA WANT
-213C  1D CE 21 42 05 1F          CALL PUTHX
-2142                             SAY ". U10\r\n\0"
-2142  59 60                        + LDM TBUF
-2144  42 2E                        + STI #'.'
-2146  20                           + STI #32
-2147  55                           + STI #'U'
-2148  31                           + STI #'1'
-2149  30                           + STI #'0'
-214A  0D                           + STI #13
-214B  0A                           + STI #10
-214C  00                           + STI #0
-214D  1D CC 21 53 05 39            + CALL PUTS
-2153  08 01                      LDA #1
-2155  50 12                      STA ERR
-2157  1A E6                      RET TRAM
+20F1  42 20                        + STI #32
+20F3  67                           + STI #'g'
+20F4  6F                           + STI #'o'
+20F5  6F                           + STI #'o'
+20F6  64                           + STI #'d'
+20F7  2E                           + STI #'.'
+20F8  20                           + STI #32
+20F9  00                           + STI #0
+20FA  1D CC 21 00 05 39            + CALL PUTS
+2100  1A E6                      RET TRAM
+
+2102  94                 RBADL:  STA GOT         ; the bits that are wrong
+2103  80                         LDA PL
+2104  10 08                      JMP RB1
+2106  94                 RBADH:  STA GOT
+2107  81                         LDA PH
+2108  E2                 RB1:    XOR INV
+2109  93                         STA WANT
+210A  E4                         XOR GOT
+210B  94                         STA GOT
+210C                             SAY "\r\n3 RAM: $\0"
+210C  59 60                        + LDM TBUF
+210E  42 0D                        + STI #13
+2110  0A                           + STI #10
+2111  33                           + STI #'3'
+2112  20                           + STI #32
+2113  52                           + STI #'R'
+2114  41                           + STI #'A'
+2115  4D                           + STI #'M'
+2116  3A                           + STI #':'
+2117  20                           + STI #32
+2118  24                           + STI #'$'
+2119  00                           + STI #0
+211A  1D CC 21 20 05 39            + CALL PUTS
+2120  81                         LDA PH
+2121  1D CE 21 27 05 1F          CALL PUTHX
+2127  80                         LDA PL
+2128  1D CE 21 2E 05 1F          CALL PUTHX
+212E                             SAY " holds $\0"
+212E  59 60                        + LDM TBUF
+2130  42 20                        + STI #32
+2132  68                           + STI #'h'
+2133  6F                           + STI #'o'
+2134  6C                           + STI #'l'
+2135  64                           + STI #'d'
+2136  73                           + STI #'s'
+2137  20                           + STI #32
+2138  24                           + STI #'$'
+2139  00                           + STI #0
+213A  1D CC 21 40 05 39            + CALL PUTS
+2140  84                         LDA GOT
+2141  1D CE 21 47 05 1F          CALL PUTHX
+2147                             SAY ", not $\0"
+2147  59 60                        + LDM TBUF
+2149  42 2C                        + STI #','
+214B  20                           + STI #32
+214C  6E                           + STI #'n'
+214D  6F                           + STI #'o'
+214E  74                           + STI #'t'
+214F  20                           + STI #32
+2150  24                           + STI #'$'
+2151  00                           + STI #0
+2152  1D CC 21 58 05 39            + CALL PUTS
+2158  83                         LDA WANT
+2159  1D CE 21 5F 05 1F          CALL PUTHX
+215F                             SAY ". U10\r\n\0"
+215F  59 60                        + LDM TBUF
+2161  42 2E                        + STI #'.'
+2163  20                           + STI #32
+2164  55                           + STI #'U'
+2165  31                           + STI #'1'
+2166  30                           + STI #'0'
+2167  0D                           + STI #13
+2168  0A                           + STI #10
+2169  00                           + STI #0
+216A  1D CC 21 70 05 39            + CALL PUTS
+2170  08 01                      LDA #1
+2172  50 12                      STA ERR
+2174  1A E6                      RET TRAM
 
                          ; ---- And three more that part 2 can stop at: page $22, because page $02 is full.
-2159  (167 not used)             ORG $2200
+2176  (138 not used)             ORG $2200
 2200  08 48              S_SHORT: LDA #'H'       ; $220x: a short jump: S1 at PCH
 2202  50 F8                      STA RBR
 2204                             GO  S_SHORT
@@ -6095,7 +6098,7 @@
 2E7D  44 29                      STI #@D6
 2E7F  44 49                      STI #@D7
 2E81  44 69                      STI #@D8
-2E83  44 89                      STI #@D9
+2E83  44 DC                      STI #@D9
 2E85  44 99                      STI #$99
 2E87  49 A0                      LML #$A0
 2E89  08 00                      LDA #0
@@ -6113,10 +6116,10 @@
                          ;      does. After each, the byte that MAR is on shows that LMP was done, and that MAR moved on by one. The codes go on at E1, E2 and E3.
 2E99  1C 00 42                   LML #$00,#$42
 2E9C  44 68                      STI #@DX        ; $4200: LMPD JNZ with A = 0. (No carry: JNC would go)
-2E9E  44 A9                      STI #@E1        ; $4201: LMPD JNZ with A = 1
+2E9E  44 89                      STI #@E1        ; $4201: LMPD JNZ with A = 1
 2EA0  44 68                      STI #@DX        ; $4202: LMPD JNC with a carry. (A is not 0: JNZ would go)
-2EA2  44 C9                      STI #@E2        ; $4203: LMPD JNC with none
-2EA4  44 E9                      STI #@E3        ; $4204: LMPD, with A not 0 and a carry
+2EA2  44 A9                      STI #@E2        ; $4203: LMPD JNC with none
+2EA4  44 C9                      STI #@E3        ; $4204: LMPD, with A not 0 and a carry
 2EA6  44 77                      STI #$77        ; $4205
 2EA8  54 14 42                   STC W0,#$42
 2EAB  08 00                      LDA #0
@@ -6125,7 +6128,7 @@
 2EB1  47                         LMPD JNZ
 2EB2  60                         LDA M+
 2EB3                             IS  @E1,XLMPD
-2EB3  0B A9                        + XOR #@E1
+2EB3  0B 89                        + XOR #@E1
 2EB5  33 34 B5                     + JNZ XLMPD
 2EB8  08 01                      LDA #1
 2EBA  59 14                      LDM W0
@@ -7573,7 +7576,7 @@
 39A9  50 FC                      STA MCR
 39AB  68 2C                      LDA ACC
 39AD  09 60                      AND #$60
-39AF  32 1E 03                   JZ  ST2
+39AF  32 1E 1A                   JZ  ST2
 39B2                             SAY "Note: /DSR or /RI is low. RN1, U11 pins 41 43 38\r\n\0"
 39B2  59 60                        + LDM TBUF
 39B4  42 4E                        + STI #'N'
@@ -7628,7 +7631,7 @@
 39E6  0A                           + STI #10
 39E7  00                           + STI #0
 39E8  1D CC 39 EE 05 39            + CALL PUTS
-39EE  30 1E 03                   JMP ST2
+39EE  30 1E 1A                   JMP ST2
 
                          ; ---- And what part 4 says if one of the ALU's functions is wrong. (There was room here for this too)
 39F1                     XUAND:  ALUBAD "AND\0"
@@ -7718,7 +7721,7 @@
                          ;      that MAR is on shows that it moved on. The pointer itself is looked at in the registers.
 3A92  1C FE 41           WALKS:  LML #$FE,#$41
 3A95  44 77                      STI #$77        ; $41FE
-3A97  44 0A                      STI #@STEP
+3A97  44 E9                      STI #@STEP
 3A99  44 88                      STI #$88        ; $4200
 3A9B  44 99                      STI #$99
 3A9D  55 08 FD 41                STC 8,#$FD,#$41
@@ -7728,7 +7731,7 @@
 3AA4  33 34 CE                     + JNZ XNXA
 3AA7  60                         LDA M+
 3AA8                             IS  @STEP,XNXA
-3AA8  0B 0A                        + XOR #@STEP
+3AA8  0B E9                        + XOR #@STEP
 3AAA  33 34 CE                     + JNZ XNXA
 3AAD  55 15 3A B5                STC R_STEP,#>WA8,#<WA8
 3AB1  78                         NXD 8          ; $41FF: to STEP, and from there to WA
@@ -7769,7 +7772,7 @@
 3AEC  33 34 CE                     + JNZ XNXA
 3AEF  60                         LDA M+
 3AF0                             IS  @STEP,XNXA
-3AF0  0B 0A                        + XOR #@STEP
+3AF0  0B E9                        + XOR #@STEP
 3AF2  33 34 CE                     + JNZ XNXA
 3AF5  55 15 3A FD                STC R_STEP,#>WA9,#<WA9
 3AF9  79                         NXD 9          ; $41FF: to STEP, and from there to WA
@@ -7810,7 +7813,7 @@
 3B34  33 34 CE                     + JNZ XNXA
 3B37  60                         LDA M+
 3B38                             IS  @STEP,XNXA
-3B38  0B 0A                        + XOR #@STEP
+3B38  0B E9                        + XOR #@STEP
 3B3A  33 34 CE                     + JNZ XNXA
 3B3D  55 15 3B 45                STC R_STEP,#>WA10,#<WA10
 3B41  7A                         NXD 10          ; $41FF: to STEP, and from there to WA
@@ -7851,7 +7854,7 @@
 3B7C  33 34 CE                     + JNZ XNXA
 3B7F  60                         LDA M+
 3B80                             IS  @STEP,XNXA
-3B80  0B 0A                        + XOR #@STEP
+3B80  0B E9                        + XOR #@STEP
 3B82  33 34 CE                     + JNZ XNXA
 3B85  55 15 3B 8D                STC R_STEP,#>WA11,#<WA11
 3B89  7B                         NXD 11          ; $41FF: to STEP, and from there to WA
@@ -7892,7 +7895,7 @@
 3BC4  33 34 CE                     + JNZ XNXA
 3BC7  60                         LDA M+
 3BC8                             IS  @STEP,XNXA
-3BC8  0B 0A                        + XOR #@STEP
+3BC8  0B E9                        + XOR #@STEP
 3BCA  33 34 CE                     + JNZ XNXA
 3BCD  55 15 3B D5                STC R_STEP,#>WA12,#<WA12
 3BD1  7C                         NXD 12          ; $41FF: to STEP, and from there to WA
@@ -7933,7 +7936,7 @@
 3C0C  33 34 CE                     + JNZ XNXA
 3C0F  60                         LDA M+
 3C10                             IS  @STEP,XNXA
-3C10  0B 0A                        + XOR #@STEP
+3C10  0B E9                        + XOR #@STEP
 3C12  33 34 CE                     + JNZ XNXA
 3C15  55 15 3C 1D                STC R_STEP,#>WA13,#<WA13
 3C19  7D                         NXD 13          ; $41FF: to STEP, and from there to WA
@@ -7974,7 +7977,7 @@
 3C54  33 34 CE                     + JNZ XNXA
 3C57  60                         LDA M+
 3C58                             IS  @STEP,XNXA
-3C58  0B 0A                        + XOR #@STEP
+3C58  0B E9                        + XOR #@STEP
 3C5A  33 34 CE                     + JNZ XNXA
 3C5D  55 15 3C 65                STC R_STEP,#>WA14,#<WA14
 3C61  7E                         NXD 14          ; $41FF: to STEP, and from there to WA
@@ -8015,7 +8018,7 @@
 3C9C  33 34 CE                     + JNZ XNXA
 3C9F  60                         LDA M+
 3CA0                             IS  @STEP,XNXA
-3CA0  0B 0A                        + XOR #@STEP
+3CA0  0B E9                        + XOR #@STEP
 3CA2  33 34 CE                     + JNZ XNXA
 3CA5  55 15 3C AD                STC R_STEP,#>WA15,#<WA15
 3CA9  7F                         NXD 15          ; $41FF: to STEP, and from there to WA

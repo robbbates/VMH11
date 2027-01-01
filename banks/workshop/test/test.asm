@@ -693,9 +693,6 @@ D7:     DISP JN
 D8:     DISP JCZ
         JMP XDISP
         PLACE
-D9:     LDA M+
-        JMP DBACK
-        PLACE
 E1:     LDA M+
         IS  @DX,XLMPD
         LDA #$FF
@@ -1390,6 +1387,12 @@ INCS:   LDA #$0F
         IS  $FF,INBAD
         SEND "3 RAM: lines and cells good\r\n"
         JMP START
+; ---- The last of DISP's places, for part 4. It is here because this is between $1000 and $1FFF. PC12 is 1 there, and that comes from D4, which goes straight to
+;      PCH for a DISP. All the others are below $1000.
+        PLACE
+D9:     LDA M+
+        JMP DBACK
+
 INBAD:  SEND "3 INC or DEC is wrong. S0: U5 pin 14, U6 pin 10\r\n"
         GO  S_INC
 

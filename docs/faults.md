@@ -10,12 +10,12 @@ step that isn't right.
 | | Tried | Found | Named | Narrowed | Misled | Not found |
 |---|---|---|---|---|---|---|
 | A wire stuck low or high | 200 | 186 | 174 | 12 | 0 | 14 |
-| A leg cut, and what floats reads 0, or 1 | 516 | 485 | 414 | 66 | 5 | 31 |
-| Two pins side by side joined, and low wins, or high | 706 | 679 | 634 | 37 | 8 | 27 |
+| A leg cut, and what floats reads 0, or 1 | 520 | 489 | 412 | 66 | 11 | 31 |
+| Two pins side by side joined, and low wins, or high | 710 | 683 | 633 | 40 | 10 | 27 |
 | A chip left out | 11 | 11 | 9 | 2 | 0 | 0 |
 | Two GALs in each other's sockets | 28 | 28 | 25 | 1 | 2 | 0 |
 | Something wrong on the header | 7 | 7 | 7 | 0 | 0 | 0 |
-| **All** | **1,468** | **1,396** | **1,263** | **118** | **15** | **72** |
+| **All** | **1,476** | **1,404** | **1,260** | **121** | **23** | **72** |
 
 - **Named:** what the guide says to look at for that sign holds the fault: the wire that is broken, or the chip whose leg it is.
 - **Narrowed,** marked (?): nothing says which, but it is right to look at the chips that went in at that step.
@@ -28,12 +28,12 @@ step that isn't right.
 
 | Step | First seen there |
 |---|---|
-| 1a | 564 |
-| 1b | 149 |
-| 1c | 230 |
-| 1d | 105 |
-| 2 | 210 |
-| 3-5 | 103 |
+| 1a | 576 |
+| 1b | 142 |
+| 1c | 236 |
+| 1d | 97 |
+| 2 | 211 |
+| 3-5 | 107 |
 | k, f | 12 |
 | Every toggle off | 16 |
 | 7, the header | 7 |
@@ -80,20 +80,20 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | `CLKD` | **1a** CLKD: does not move, or not as it should | the same |
 | `CY` | **2** Y again and again; stops on page $02, PC7-4 = 6 | the same |
 | `D0` | **1b** D0: low | **1a** ROM_OE: the wrong frequency, and D0: high |
-| `D1` | **1a** D1: low | **1b** D1: high |
+| `D1` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1b** D1: high |
 | `D2` | **1b** D2: low | **1a** ROM_OE: the wrong frequency, and D2: high |
 | `D3` | **1a** D3: low | **1b** D3: high |
 | `D4` | **1a** D4: low | **1b** D4: high |
 | `D5` | **1b** D5: low | **1a** ROM_OE: the wrong frequency, and D5: high |
 | `D6` | **1a** ROM_OE: the wrong frequency, and D6: low | **1b** D6: high |
 | `D7` | **1b** D7: low | **1a** D7: high |
-| `F0` | **1a** F0: low | **1b** F0: high |
-| `F1` | **1a** F1: low | **1b** F1: high |
+| `F0` | **1a** F0: low | **1a** F0: high |
+| `F1` | **1b** F1: low | **1a** F1: high |
 | `F2` | **1b** F2: low | **1a** F2: high |
 | `H5X` | **1c** H5X: low | **1c** H5X: high |
-| `INTR` | not found | **3-5** 4 The machine: DISP. U3, U4 |
+| `INTR` | not found | **3-5** 4 The machine: LMPD. U3, U4 |
 | `IO` | **1c** IO: low | **1c** IO: high |
-| `IRQ` | **3-5** 4 The machine: DISP. U3, U4 | not found |
+| `IRQ` | **3-5** 4 The machine: LMPD. U3, U4 | not found |
 | `MARH_LD` | **1d** MARH_LD: low | **1a** MARH_LD: high |
 | `MARL_LD` | **1a** MARL_LD: low | **1a** MARL_LD: high |
 | `MAR_CNT` | **1a** MAR_CNT: low | **1b** MAR_CNT: high |
@@ -102,7 +102,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | `P2` | **1b** P2: low | **1a** P2: high |
 | `P3` | **1a** P3: low | **1b** P3: high |
 | `P4` | **1a** P4: low | **1b** P4: high |
-| `P5` | **1d** PC13: still. Page $0B | **1a** P5: high |
+| `P5` | **1b** P5: low | **1a** P5: high |
 | `PC0` | **1a** PC0: low | **1a** PC0: high |
 | `PC1` | **1a** PC1: low | **1a** PC1: high |
 | `PC10` | **1a** PC10: low | **1a** PC10: high |
@@ -117,16 +117,16 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | `PC7` | **1a** PC7: low | **1a** PC7: high |
 | `PC8` | **1a** PC8: low | **1a** PC8: high |
 | `PC9` | **1a** PC9: low | **1a** PC9: high |
-| `PCC` | **1a** PC7 to PC13: all still | **1a** PCC: high |
+| `PCC` | **1a** PCC: low | **1a** PCC: high |
 | `PC_LD` | **1d** PC13: under 1 kHz: it never jumps | **1a** PC0 to PC5: all still |
 | `RD` | **1a** RD: low | **1a** RD: high |
 | `ROM_OE` | **1a** ROM_OE: low, and S0 to S5 are right | **1a** ROM_OE: high, and some of S0 to S5 move |
 | `RST` | **1a** RST: low | **1a** RST: the reset button changes nothing |
 | `S0` | **1a** S0: low | **1a** S0: high |
-| `S1` | **1d** PC13: still. Page $06 | **1a** S1: high |
-| `S2` | **1a** S2: low | **1a** S2: high |
-| `S3` | **1a** ROM_OE: high, and some of S0 to S5 move | **1a** S3: high |
-| `S4` | **1a** S4: low | **1b** D0 to D7: all wrong, and all alike |
+| `S1` | **1a** S1: low | **1a** ROM_OE: high, and some of S0 to S5 move |
+| `S2` | **1a** S2: low | **1a** ROM_OE: low, S0 to S5 are wrong too, and D1 is high |
+| `S3` | **1a** ROM_OE: high, and some of S0 to S5 move | **1b** D0 to D7: all wrong, and all alike |
+| `S4` | **1a** ROM_OE: high, and some of S0 to S5 move | **1d** PC13: under 1 kHz: it never jumps |
 | `S5` | **1a** S5: low | **1a** ROM_OE: high, and some of S0 to S5 move |
 | `T` | **2** J again and again; stops on page $02, PC7-4 = 0 | **2** U, and then a mess, round and round (?) |
 | `WR` | **1a** WR: low | **1d** WR: high |
@@ -156,38 +156,39 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | Leg | It reads 0 | It reads 1 |
 |---|---|---|
 | U3 1, `CLKD` | **1a** ROM_OE: high, and S0 to S5 all still | the same |
-| U3 2, `INTR` | not found | **3-5** 4 The machine: DISP. U3, U4 |
+| U3 2, `INTR` | not found | **3-5** 4 The machine: LMPD. U3, U4 |
 | U3 3, `RST` | **1a** ROM_OE: high, and S0 to S5 all still | **1a** RST: the reset button changes nothing |
-| U3 4, `D7` | **3-5** words, and then a mess, round and round (**wrong place**) | **1a** S0: low |
-| U3 5, `D6` | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly | **1b** 7 data lines: the wrong frequency |
-| U3 6, `D5` | **1d** PC13: under 1 kHz: it never jumps | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly |
-| U3 7, `D4` | **1a** S0: low | **1b** 5 data lines: the wrong frequency |
-| U3 8, `D3` | **1a** S3: high | **1d** PC13: under 1 kHz: it never jumps |
+| U3 4, `D7` | **3-5** H again and again; stops on page $22, PC7-4 = 0 (**wrong place**) | **1a** S1: low |
+| U3 5, `D6` | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly | **1b** D0 to D7: all wrong, and some like others |
+| U3 6, `D5` | **1b** P5: low | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly |
+| U3 7, `D4` | **1a** S0: low | **1b** D0 to D7: all wrong, and some like others |
+| U3 8, `D3` | **1a** S0: low | **1d** S0: the wrong frequency |
 | U3 9, `D2` | **1b** F2: low | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly |
-| U3 10, `D1` | **1a** S0: low | **1b** F1: high |
+| U3 10, `D1` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1b** F1: high |
 | U3 11, `D0` | **1b** F0: low | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly |
-| U3 13, `IRQ` | **3-5** 4 The machine: DISP. U3, U4 | not found |
-| U3 14, `F0` | **1a** F0: low | **1b** F0: high |
-| U3 15, `F1` | **1a** F1: low | **1b** F1: high |
-| U3 16, `S5` | **1a** S5: low | **1a** ROM_OE: high, and some of S0 to S5 move |
-| U3 17, `S4` | **1a** S4: low | **1b** 7 data lines: the wrong frequency |
-| U3 18, `S3` | **1a** ROM_OE: high, and some of S0 to S5 move | **1a** S3: high |
-| U3 19, `S2` | **1a** S2: low | **1a** S2: high |
-| U3 20, `S1` | **1d** PC13: still. Page $26 | **1a** S1: high |
+| U3 13, `IRQ` | **3-5** 4 The machine: LMPD. U3, U4 | not found |
+| U3 14, `F0` | **1a** F0: low | **1a** F0: high |
+| U3 15, `F1` | **1b** F1: low | **1a** F1: high |
+| U3 16, `S5` | **1a** S5: low | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly |
+| U3 17, `S3` | **1a** S0: low | **1b** 6 data lines: the wrong frequency |
+| U3 18, `S4` | **1a** ROM_OE: high, and some of S0 to S5 move | **1d** PC13: under 1 kHz: it never jumps |
+| U3 19, `S1` | **1a** S1: low | **1a** ROM_OE: high, and some of S0 to S5 move |
+| U3 20, `S2` | **1a** S2: low | **1a** ROM_OE: low, S0 to S5 are wrong too, and D1 is high |
 | U3 21, `S0` | **1a** S0: low | **1a** S0: high |
 | U3 22, `F2` | **1b** F2: low | **1a** F2: high |
-| U3 23, `P5` | **1d** PC13: still. Page $0B | **1a** P5: high |
+| U3 23, `P5` | **1b** P5: low | **1a** P5: high |
 | U1 1, `CLKD` | **1a** PC0 to PC5: all still | the same |
 | U1 2, `PC_LD` | **1d** PC13: 14.7 kHz | **1a** PC0: the wrong frequency |
-| U1 3, `RD` | not found | **3-5** words, and then a mess, round and round (**wrong place**) |
-| U1 4, `ROM_OE` | **1a** PC0: the wrong frequency | **1a** PC0 to PC5: all still |
+| U1 3, `ROM_OE` | **1a** PC0: the wrong frequency | **1a** PC0 to PC5: all still |
+| U1 4, `D7` | **1d** PC13: still. Page $07 | the same |
 | U1 5, `D6` | **1d** PC13: still. Page $06 | the same |
 | U1 6, `D5` | **1d** PC13: still. Page $05 | the same |
-| U1 7, `D4` | **1d** PC13: still. Page $04 | the same |
+| U1 7, `D4` | **1a** P4: low | **1b** P4: high |
 | U1 8, `D3` | **1d** PC13: still. Page $03 | the same |
 | U1 9, `D2` | **1d** PC13: 223.4 kHz | **1d** PC13: 368.6 kHz |
-| U1 10, `D1` | **1a** P1: low | **1b** P1: high |
-| U1 11, `D0` | **1b** P0: low | **1a** P0: high |
+| U1 10, `D1` | **1d** PC13: 254.2 kHz | **1d** S0: the wrong frequency (**wrong place**) |
+| U1 11, `D0` | **1d** PC13: 273.1 kHz | the same |
+| U1 13, `RD` | not found | **3-5** words, and then a mess, round and round (**wrong place**) |
 | U1 14, `PC0` | **1a** PC0: low | **1a** PC0: high |
 | U1 15, `PC1` | **1a** PC1: low | **1a** PC1: high |
 | U1 16, `PC2` | **1a** PC2: low | **1a** PC2: high |
@@ -195,50 +196,51 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U1 18, `PC4` | **1a** PC4: low | **1a** PC4: high |
 | U1 19, `PC5` | **1a** PC5: low | **1a** PC5: high |
 | U1 20, `PC6` | **1a** PC6: low | **1a** PC6: high |
-| U1 21, `PCC` | **1a** PC7 to PC13: all still | **1a** PCC: high |
-| U1 22, `P0` | **1b** P0: low | **1a** P0: high |
-| U1 23, `P1` | **1a** P1: low | **1b** P1: high |
-| U2 1, `CLKD` | **1a** PC7 to PC13: all still | the same |
-| U2 2, `P1` | **1d** PC13: still. Page $20 | **1d** PC13: still. Page $22 |
-| U2 3, `P0` | **1d** PC13: still. Page $10 | **1d** PC13: still. Page $11 |
-| U2 4, `PCC` | **1a** PC7 to PC13: all still | **1a** PC7: the wrong frequency |
-| U2 5, `PC6` | **1a** PC7 to PC13: all still | **1a** PC7: the wrong frequency |
-| U2 6, `D7` | **1d** PC13: still. Page $07 | the same |
-| U2 7, `D4` | **1a** P4: low | **1b** P4: high |
+| U1 21, `PC7` | **1a** PC7: low | **1a** PC7: high |
+| U1 22, `PCC` | **1a** PCC: low | **1a** PCC: high |
+| U1 23, `P4` | **1a** P4: low | **1b** P4: high |
+| U2 1, `CLKD` | **1a** PC8: low | the same |
+| U2 2, `P4` | **1d** PC13: still. Page $26 | **1d** PC13: still. Page $36 |
+| U2 3, `PCC` | **1a** PC8: low | **1a** PC8: the wrong frequency |
+| U2 4, `PC_LD` | **1d** PC13: still. Page $0A | **1a** PC8: the wrong frequency |
+| U2 5, `S1` | **2** U, and then a mess, round and round (**wrong place**) | **1d** PC13: still. Page $00 |
+| U2 6, `RD` | **2** U, and then a mess (**wrong place**) | **3-5** 4 The machine: ADDS r. U3, U7 (**wrong place**) |
+| U2 7, `D4` | **3-5** words, and then a mess (**wrong place**) | **3-5** 3 RAM: A1 to A15, all of them (**wrong place**) |
 | U2 8, `D3` | **1a** P3: low | **1b** P3: high |
 | U2 9, `D2` | **1b** P2: low | **1a** P2: high |
-| U2 10, `PC_LD` | **1d** PC13: still. Page $22 | **1a** PC7: the wrong frequency |
-| U2 11, `P5` | **1d** PC13: still. Page $0B | **1d** PC13: still. Page $2B |
-| U2 13, `S1` | **2** U, and then a mess; stops at $032x (**wrong place**) | **1d** PC13: still. Page $00 |
-| U2 14, `P2` | **1b** P2: low | **1a** P2: high |
-| U2 15, `P3` | **1a** P3: low | **1b** P3: high |
-| U2 16, `P4` | **1a** P4: low | **1b** P4: high |
+| U2 10, `D1` | **1a** P1: low | **1b** P1: high |
+| U2 11, `D0` | **1b** P0: low | **1a** P0: high |
+| U2 13, `P5` | **1d** PC13: still. Page $0B | **1d** PC13: still. Page $2B |
+| U2 14, `P3` | **1a** P3: low | **1b** P3: high |
+| U2 15, `P2` | **1b** P2: low | **1a** P2: high |
+| U2 16, `P1` | **1a** P1: low | **1b** P1: high |
 | U2 17, `PC13` | **1a** PC13: low | **1a** PC13: high |
 | U2 18, `PC12` | **1a** PC12: low | **1a** PC12: high |
 | U2 19, `PC11` | **1a** PC11: low | **1a** PC11: high |
 | U2 20, `PC10` | **1a** PC10: low | **1a** PC10: high |
 | U2 21, `PC9` | **1a** PC9: low | **1a** PC9: high |
 | U2 22, `PC8` | **1a** PC8: low | **1a** PC8: high |
-| U2 23, `PC7` | **1a** PC7: low | **1a** PC7: high |
+| U2 23, `P0` | **1b** P0: low | **1a** P0: high |
 | U7 1, `CLKD` | **1c** A0: high | the same |
 | U7 2, `MARL_LD` | **1c** A0: the wrong frequency | **1c** A0: high |
 | U7 3, `MAR_CNT` | **1c** A0: low | **1d** A0: the wrong frequency |
 | U7 4, `D7` | **1d** A7: low | **1c** A0: the wrong frequency |
 | U7 5, `D6` | **1d** A6: low | **1d** A6: high |
-| U7 6, `D5` | **1d** A5: low | **1d** A5: high |
+| U7 6, `D5` | **1d** A5: low | **1c** A0: the wrong frequency |
 | U7 7, `D4` | **1d** A4: low | **1d** A4: high |
 | U7 8, `D3` | **1d** A3: low | **1d** A3: high |
 | U7 9, `D2` | **1d** A2: low | **1d** A2: high |
 | U7 10, `D1` | **2** nothing on the terminal (**wrong place**) | **1d** A2: the wrong frequency |
 | U7 11, `D0` | **1d** A0: the wrong frequency | the same |
+| U7 13, `MARH_LD` | **3-5** 4 The machine: NXD. U3, U4 | **1c** A0: low |
 | U7 14, `A0` | **1c** A0: low | **1c** A0: high |
 | U7 15, `A1` | **1c** A1: low | **1c** A1: high |
 | U7 16, `A2` | **1c** A2: low | **1c** A2: high |
 | U7 17, `A3` | **1c** A3: low | **1c** A3: high |
 | U7 18, `A4` | **1c** A4: low | **1c** A4: high |
 | U7 19, `A5` | **1c** A5: low | **1c** A5: high |
-| U7 20, `A6` | **1c** A6: low | **1c** A6: high |
-| U7 21, `A7` | **1c** A7: low | **1c** A7: high |
+| U7 20, `A7` | **1c** A7: low | **1c** A7: high |
+| U7 21, `A6` | **1c** A6: low | **1c** A6: high |
 | U7 22, `H5X` | **1c** H5X: low | **1c** H5X: high |
 | U7 23, `CARRY` | **1c** CARRY: low | **1c** CARRY: high |
 | U8 1, `CLKD` | **1c** A8: low | the same |
@@ -308,12 +310,12 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U6 22, `C5` | not found | the same |
 | U6 23, `A_OE` | **2** nothing on the terminal (?) | **2** nothing; stops on page $02, PC7-4 = 8 |
 | U4 1, `CLK` | **1a** CLKD: does not move, or not as it should | the same |
-| U4 2, `S0` | **1a** MARL_LD: high | **1a** WR: moves, and should not |
-| U4 3, `S1` | **1d** PC13: still. Page $07 | **1a** MARL_LD: low |
-| U4 4, `S2` | **1a** WR: moves, and should not | **1a** RD: high |
-| U4 5, `S3` | **1a** ROM_OE: high, and some of S0 to S5 move | **1a** MARH_LD: moves, and should not |
-| U4 6, `S4` | **1a** MARH_LD: moves, and should not | **1b** 7 data lines: the wrong frequency |
-| U4 7, `S5` | **1b** 7 data lines: the wrong frequency | **1a** ROM_OE: high, and some of S0 to S5 move |
+| U4 2, `S0` | **1a** RD: high | **1a** MARL_LD: low |
+| U4 3, `S1` | **1a** PC_LD: moves, and should not | **1a** ROM_OE: high, and some of S0 to S5 move |
+| U4 4, `S2` | **1a** WR: moves, and should not | **1a** ROM_OE: low, and S0 to S5 are right |
+| U4 5, `S3` | **1a** S0: low (**wrong place**) | **1b** 6 data lines: the wrong frequency |
+| U4 6, `S4` | **1a** ROM_OE: high, and some of S0 to S5 move | **1d** PC13: under 1 kHz: it never jumps |
+| U4 7, `S5` | **1a** MARH_LD: moves, and should not | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly |
 | U4 8, `RST` | **1d** WR: high | not found |
 | U4 11, `T` | **2** J again and again; stops on page $02, PC7-4 = 0 | **2** U, and then a mess, round and round (**wrong place**) |
 | U4 14, `WR` | **1a** WR: low | **1d** WR: high |
@@ -337,9 +339,9 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U9 9, `PC3` | **1b** F1: low | **1b** F1: high |
 | U9 10, `PC2` | **1b** F2: low | **1b** F2: high |
 | U9 11, `PC1` | **1b** one data line is still, and another twice as fast | the same |
-| U9 12, `PC0` | **1b** D3: high | **1b** D0 to D7: all wrong, and each another way |
+| U9 12, `PC0` | **1b** D3: high | **1b** D1 and D5: slower than the others, and alike |
 | U9 13, `D0` | **1b** D0: low | **1a** ROM_OE: the wrong frequency, and D0: high |
-| U9 14, `D1` | **1a** D1: low | **1b** D1: high |
+| U9 14, `D1` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1b** D1: high |
 | U9 15, `D2` | **1b** D2: low | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U9 17, `D3` | **1a** D3: low | **1b** D3: high |
 | U9 18, `D4` | **1a** D4: low | **1b** D4: high |
@@ -403,7 +405,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U11 29, `A2` | **2** one letter, wrong, for ever; stops on page $12, PC7-4 = 1 | **2** nothing; stops on page $12, PC7-4 = 1 |
 | U11 30, `A1` | **2** nothing on the terminal (?) | **2** nothing on the terminal; stops at $078x (?) |
 | U11 31, `A0` | **2** nothing on the terminal (?) | **2** nothing; stops on page $12, PC7-4 = 1 |
-| U11 33, `INTR` | not found | **3-5** 4 The machine: DISP. U3, U4 |
+| U11 33, `INTR` | not found | **3-5** 4 The machine: LMPD. U3, U4 |
 | U11 35, `OUT2` | not found | the same |
 | U11 36, `RTS` | **k, f** letters are lost, typed or pasted fast | **k, f** the menu does not hear a key |
 | U11 37, `DTR` | not found | the same |
@@ -418,90 +420,92 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 
 | Pins | Low wins | High wins |
 |---|---|---|
-| U3 1-2, `CLKD` and `INTR` | **2** nothing on the terminal; stops at $206x (?) | **3-5** words, and then a mess; stops at $156x (**wrong place**) |
+| U3 1-2, `CLKD` and `INTR` | **2** nothing on the terminal; stops at $20Ex (?) | **3-5** words, and then a mess; stops at $156x (**wrong place**) |
 | U3 2-3, `INTR` and `RST` | **1a** RST: the reset button changes nothing | the same |
 | U3 3-4, `RST` and `D7` | **1a** ROM_OE: high, and some of S0 to S5 move (**wrong place**) | **1a** D7: high |
 | U3 4-5, `D7` and `D6` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** D7: high |
 | U3 5-6, `D6` and `D5` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** ROM_OE: the wrong frequency, and D5: high |
 | U3 6-7, `D5` and `D4` | **1a** D4: low | **1a** ROM_OE: the wrong frequency, and D5: high |
-| U3 7-8, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U3 7-8, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | **1b** D0 to D7: all wrong, and some like others |
 | U3 8-9, `D3` and `D2` | **1a** D3: low | **1a** ROM_OE: the wrong frequency, and D2: high |
-| U3 9-10, `D2` and `D1` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D2: high |
-| U3 10-11, `D1` and `D0` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D0: high |
+| U3 9-10, `D2` and `D1` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D2: high |
+| U3 10-11, `D1` and `D0` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D0: high |
 | U3 11-12, `D0` and `GND` | **1b** D0: low | the same |
 | U3 13-14, `IRQ` and `F0` | not found | the same |
-| U3 14-15, `F0` and `F1` | **1b** F1: the wrong frequency | the same |
-| U3 15-16, `F1` and `S5` | **1a** F1: moves, and should not | **1a** ROM_OE: high, and some of S0 to S5 move |
-| U3 16-17, `S5` and `S4` | **1a** S4: moves, and should not | **1a** ROM_OE: high, and some of S0 to S5 move |
-| U3 17-18, `S4` and `S3` | **1a** S4: moves, and should not | **1a** S3: high |
-| U3 18-19, `S3` and `S2` | **1b** D0 to D7: all wrong, and all alike | **1b** S2: high |
-| U3 19-20, `S2` and `S1` | **1a** S2: low | **1a** S1: moves, and should not |
-| U3 20-21, `S1` and `S0` | **1a** S0: low | **1a** S1: moves, and should not |
+| U3 14-15, `F0` and `F1` | **1a** F0: low | **1a** F1: moves, and should not |
+| U3 15-16, `F1` and `S5` | **1a** S5: low | **1a** F1: moves, and should not |
+| U3 16-17, `S5` and `S3` | **1a** ROM_OE: high, and some of S0 to S5 move | the same |
+| U3 17-18, `S3` and `S4` | **1b** S4: moves, and should not | **1b** D0 to D7: all wrong, and all alike |
+| U3 18-19, `S4` and `S1` | **1a** ROM_OE: high, and some of S0 to S5 move | the same |
+| U3 19-20, `S1` and `S2` | **1a** S1: low | **1a** S1: high |
+| U3 20-21, `S2` and `S0` | **1a** S0: low | **1a** ROM_OE: low, S0 to S5 are wrong too, and D1 is high |
 | U3 21-22, `S0` and `F2` | **1a** S0: low | **1a** F2: moves, and should not |
-| U3 22-23, `F2` and `P5` | **1b** F2: low | **1b** P5: moves, and should not |
+| U3 22-23, `F2` and `P5` | **1b** P5: the wrong frequency | **1b** F2: the wrong frequency (**wrong place**) |
 | U3 23-24, `P5` and `VCC` | **1a** P5: high | the same |
 | U1 1-2, `CLKD` and `PC_LD` | **1a** CLKD: does not move, or not as it should | **1a** CLKD: high |
-| U1 2-3, `PC_LD` and `RD` | **1a** RD: low | **1a** PC0 to PC5: all still |
-| U1 3-4, `RD` and `ROM_OE` | **1a** ROM_OE: low, and S0 to S5 are right | **1a** ROM_OE: high, and some of S0 to S5 move |
-| U1 4-5, `ROM_OE` and `D6` | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly | **1a** ROM_OE: high, and some of S0 to S5 move |
+| U1 2-3, `PC_LD` and `ROM_OE` | **1a** ROM_OE: low, and S0 to S5 are right | **1a** PC_LD: moves, and should not |
+| U1 3-4, `ROM_OE` and `D7` | **1a** ROM_OE: low, and S0 to S5 are right | **1a** D7: moves, and should not |
+| U1 4-5, `D7` and `D6` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** D7: high |
 | U1 5-6, `D6` and `D5` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** ROM_OE: the wrong frequency, and D5: high |
 | U1 6-7, `D5` and `D4` | **1a** D4: low | **1a** ROM_OE: the wrong frequency, and D5: high |
-| U1 7-8, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U1 7-8, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | **1b** D0 to D7: all wrong, and some like others |
 | U1 8-9, `D3` and `D2` | **1a** D3: low | **1a** ROM_OE: the wrong frequency, and D2: high |
-| U1 9-10, `D2` and `D1` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D2: high |
-| U1 10-11, `D1` and `D0` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D0: high |
+| U1 9-10, `D2` and `D1` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D2: high |
+| U1 10-11, `D1` and `D0` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D0: high |
 | U1 11-12, `D0` and `GND` | **1b** D0: low | the same |
+| U1 13-14, `RD` and `PC0` | **1a** RD: the wrong frequency | the same |
 | U1 14-15, `PC0` and `PC1` | **1a** PC0: the wrong frequency | the same |
 | U1 15-16, `PC1` and `PC2` | **1a** PC1: the wrong frequency | the same |
 | U1 16-17, `PC2` and `PC3` | **1a** PC2: the wrong frequency | the same |
 | U1 17-18, `PC3` and `PC4` | **1a** PC3: the wrong frequency | the same |
 | U1 18-19, `PC4` and `PC5` | **1a** PC4: the wrong frequency | the same |
 | U1 19-20, `PC5` and `PC6` | **1a** PC5: the wrong frequency | the same |
-| U1 20-21, `PC6` and `PCC` | **1a** PCC: the wrong frequency | **1a** PC6: the wrong frequency |
-| U1 21-22, `PCC` and `P0` | **1a** PC7 to PC13: all still | **1a** P0: moves, and should not |
-| U1 22-23, `P0` and `P1` | **1a** P1: low | **1a** P0: high |
-| U1 23-24, `P1` and `VCC` | **1b** P1: high | the same |
-| U2 1-2, `CLKD` and `P1` | **1a** CLKD: does not move, or not as it should | **1a** CLKD: high |
-| U2 2-3, `P1` and `P0` | **1a** P1: low | **1a** P0: high |
-| U2 3-4, `P0` and `PCC` | **1a** PC7 to PC13: all still | **1a** P0: moves, and should not |
-| U2 4-5, `PCC` and `PC6` | **1a** PCC: the wrong frequency | **1a** PC6: the wrong frequency |
-| U2 5-6, `PC6` and `D7` | **1a** D7: moves, and should not | the same |
-| U2 6-7, `D7` and `D4` | **1a** D4: low | **1a** D7: high |
-| U2 7-8, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U1 20-21, `PC6` and `PC7` | **1a** PC6: the wrong frequency | the same |
+| U1 21-22, `PC7` and `PCC` | **1a** RST: the reset button changes nothing (**wrong place**) | **1a** PC8: the wrong frequency (**wrong place**) |
+| U1 22-23, `PCC` and `P4` | **1a** P4: moves, and should not | **1a** PCC: high |
+| U1 23-24, `P4` and `VCC` | **1b** P4: high | the same |
+| U2 1-2, `CLKD` and `P4` | **1a** CLKD: does not move, or not as it should | **1a** CLKD: high |
+| U2 2-3, `P4` and `PCC` | **1a** P4: moves, and should not | **1a** PCC: high |
+| U2 3-4, `PCC` and `PC_LD` | **1a** PCC: low | the same |
+| U2 4-5, `PC_LD` and `S1` | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly (**wrong place**) | **1a** PC_LD: moves, and should not |
+| U2 5-6, `S1` and `RD` | **1a** S1: low | **1a** ROM_OE: high, and some of S0 to S5 move |
+| U2 6-7, `RD` and `D4` | **1a** D4: moves, and should not | the same |
+| U2 7-8, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | **1b** D0 to D7: all wrong, and some like others |
 | U2 8-9, `D3` and `D2` | **1a** D3: low | **1a** ROM_OE: the wrong frequency, and D2: high |
-| U2 9-10, `D2` and `PC_LD` | **1b** D2: low | **1b** D0: low (**wrong place**) |
-| U2 10-11, `PC_LD` and `P5` | **1d** PC13: still. Page $20 | **1d** PC13: still. Page $22 |
-| U2 11-12, `P5` and `GND` | **1d** PC13: still. Page $0B | the same |
-| U2 13-14, `S1` and `P2` | **1b** P2: low | **1b** D0 to D7: all wrong, and all alike |
-| U2 14-15, `P2` and `P3` | **1a** P3: low | **1a** P2: high |
-| U2 15-16, `P3` and `P4` | **1b** P3: the wrong frequency | the same |
-| U2 16-17, `P4` and `PC13` | **1a** P4: moves, and should not | **1a** PC13: high |
+| U2 9-10, `D2` and `D1` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D2: high |
+| U2 10-11, `D1` and `D0` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D0: high |
+| U2 11-12, `D0` and `GND` | **1b** D0: low | the same |
+| U2 13-14, `P5` and `P3` | **1a** P3: low | **1a** P5: high |
+| U2 14-15, `P3` and `P2` | **1a** P3: low | **1a** P2: high |
+| U2 15-16, `P2` and `P1` | **1a** P1: low | **1a** P2: high |
+| U2 16-17, `P1` and `PC13` | **1a** P1: moves, and should not | **1a** PC13: high |
 | U2 17-18, `PC13` and `PC12` | **1a** PC12: the wrong frequency | the same |
 | U2 18-19, `PC12` and `PC11` | **1a** PC11: the wrong frequency | the same |
 | U2 19-20, `PC11` and `PC10` | **1a** PC10: the wrong frequency | the same |
 | U2 20-21, `PC10` and `PC9` | **1a** PC9: the wrong frequency | the same |
 | U2 21-22, `PC9` and `PC8` | **1a** PC8: the wrong frequency | the same |
-| U2 22-23, `PC8` and `PC7` | **1a** PC7: the wrong frequency | the same |
-| U2 23-24, `PC7` and `VCC` | **1a** PC7: high | the same |
+| U2 22-23, `PC8` and `P0` | **1a** PC8: low | **1a** P0: moves, and should not |
+| U2 23-24, `P0` and `VCC` | **1a** P0: high | the same |
 | U7 1-2, `CLKD` and `MARL_LD` | **1a** CLKD: does not move, or not as it should | **1a** CLKD: high |
 | U7 2-3, `MARL_LD` and `MAR_CNT` | **1a** MAR_CNT: moves, and should not | **1a** MARL_LD: high |
 | U7 3-4, `MAR_CNT` and `D7` | **1a** D7: moves, and should not | the same |
 | U7 4-5, `D7` and `D6` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** D7: high |
 | U7 5-6, `D6` and `D5` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** ROM_OE: the wrong frequency, and D5: high |
 | U7 6-7, `D5` and `D4` | **1a** D4: low | **1a** ROM_OE: the wrong frequency, and D5: high |
-| U7 7-8, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U7 7-8, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | **1b** D0 to D7: all wrong, and some like others |
 | U7 8-9, `D3` and `D2` | **1a** D3: low | **1a** ROM_OE: the wrong frequency, and D2: high |
-| U7 9-10, `D2` and `D1` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D2: high |
-| U7 10-11, `D1` and `D0` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D0: high |
+| U7 9-10, `D2` and `D1` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D2: high |
+| U7 10-11, `D1` and `D0` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D0: high |
 | U7 11-12, `D0` and `GND` | **1b** D0: low | the same |
+| U7 13-14, `MARH_LD` and `A0` | **1c** A0: low | **1c** MARH_LD: was right in 1a, and is not now |
 | U7 14-15, `A0` and `A1` | **1c** A0: the wrong frequency | the same |
 | U7 15-16, `A1` and `A2` | **1c** A1: the wrong frequency | the same |
 | U7 16-17, `A2` and `A3` | **1c** A2: the wrong frequency | the same |
 | U7 17-18, `A3` and `A4` | **1c** A3: the wrong frequency | the same |
 | U7 18-19, `A4` and `A5` | **1c** A4: the wrong frequency | the same |
-| U7 19-20, `A5` and `A6` | **1c** A5: the wrong frequency | the same |
-| U7 20-21, `A6` and `A7` | **1c** A6: the wrong frequency | the same |
-| U7 21-22, `A7` and `H5X` | **1d** A7: low | **1d** H5X: moves, and should not |
+| U7 19-20, `A5` and `A7` | **1c** A5: the wrong frequency | the same |
+| U7 20-21, `A7` and `A6` | **1c** A6: the wrong frequency | the same |
+| U7 21-22, `A6` and `H5X` | **1c** A6: the wrong frequency | **1c** H5X: the wrong frequency |
 | U7 22-23, `H5X` and `CARRY` | **1c** CARRY: low | **1c** A8: the wrong frequency |
 | U7 23-24, `CARRY` and `VCC` | **1c** CARRY: high | the same |
 | U8 1-2, `CLKD` and `H5X` | **1c** CLKD: does not move, or not as it should | **1c** CLKD: was right in 1a, and is not now |
@@ -509,10 +513,10 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U8 3-4, `D7` and `D6` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** D7: high |
 | U8 4-5, `D6` and `D5` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** ROM_OE: the wrong frequency, and D5: high |
 | U8 5-6, `D5` and `D4` | **1a** D4: low | **1a** ROM_OE: the wrong frequency, and D5: high |
-| U8 6-7, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U8 6-7, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | **1b** D0 to D7: all wrong, and some like others |
 | U8 7-8, `D3` and `D2` | **1a** D3: low | **1a** ROM_OE: the wrong frequency, and D2: high |
-| U8 8-9, `D2` and `D1` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D2: high |
-| U8 9-10, `D1` and `D0` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D0: high |
+| U8 8-9, `D2` and `D1` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D2: high |
+| U8 9-10, `D1` and `D0` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D0: high |
 | U8 10-11, `D0` and `CARRY` | **1c** D0: was right in 1a, and is not now | the same |
 | U8 11-12, `CARRY` and `GND` | **1c** CARRY: low | the same |
 | U8 13-14, `MARH_LD` and `IO` | **1c** IO: low | **1c** MARH_LD: was right in 1a, and is not now |
@@ -527,55 +531,55 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U8 22-23, `A12` and `MARL_LD` | **1c** MARL_LD: was right in 1a, and is not now | the same |
 | U8 23-24, `MARL_LD` and `VCC` | **1a** MARL_LD: high | the same |
 | U5 1-2, `CLKD` and `A_OE` | **1a** CLKD: does not move, or not as it should | **1a** CLKD: high |
-| U5 2-3, `A_OE` and `D4` | **1b** A_OE: moves, and should not | **1b** D4: high |
-| U5 3-4, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U5 2-3, `A_OE` and `D4` | **1b** A_OE: moves, and should not | **1b** D0 to D7: all wrong, and some like others |
+| U5 3-4, `D4` and `D3` | **1b** D3 and D4: slower than the others, and alike | **1b** D0 to D7: all wrong, and some like others |
 | U5 4-5, `D3` and `F2` | **1a** D3: low | **1a** D3: moves, and should not |
 | U5 5-6, `F2` and `D2` | **1b** D2: low | **1b** D2: high |
-| U5 6-7, `D2` and `F1` | **1a** D2: moves, and should not | **1a** ROM_OE: the wrong frequency, and D2: high |
-| U5 7-8, `F1` and `D0` | **1a** D0: moves, and should not | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly |
-| U5 8-9, `D0` and `D1` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D0: high |
-| U5 9-10, `D1` and `F0` | **1a** D1: low | **1b** 1 data lines: the wrong frequency |
-| U5 10-11, `F0` and `A_LD` | **1a** F0: low | **1a** A_LD: high |
+| U5 6-7, `D2` and `F1` | **1b** 1 data lines: the wrong frequency | the same |
+| U5 7-8, `F1` and `D0` | **1b** 1 data lines: the wrong frequency | the same |
+| U5 8-9, `D0` and `D1` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D0: high |
+| U5 9-10, `D1` and `F0` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** F0: high |
+| U5 10-11, `F0` and `A_LD` | **1a** F0: low | **1a** A_LD: moves, and should not |
 | U5 11-12, `A_LD` and `GND` | **1b** A_LD: low | the same |
-| U5 13-14, `CY` and `S0` | **2** S again and again; stops on page $02, PC7-4 = 7 | **2** U, and then a mess; stops at $032x (?) |
-| U5 14-15, `S0` and `C3` | **2** U, and then a mess, round and round (?) | **2** U, and then a mess (?) |
-| U5 15-16, `C3` and `D1` | **2** nothing on the terminal (?) | **2** one letter, wrong, for ever; stops on page $02, PC7-4 = C |
-| U5 16-17, `D1` and `D0` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D0: high |
-| U5 17-18, `D0` and `C2` | **2** nothing on the terminal; stops at $050x (?) | **2** H again and again; stops on page $22, PC7-4 = 0 (**wrong place**) |
+| U5 13-14, `CY` and `S0` | **2** nothing on the terminal (?) | **2** one letter, wrong, for ever; stops on page $02, PC7-4 = 0 |
+| U5 14-15, `S0` and `C3` | **2** U, and then a mess, round and round (?) | **2** nothing on the terminal; stops at $132x (?) |
+| U5 15-16, `C3` and `D1` | **2** nothing on the terminal (?) | **2** U, and then a mess, round and round (?) |
+| U5 16-17, `D1` and `D0` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D0: high |
+| U5 17-18, `D0` and `C2` | **2** nothing on the terminal (?) | **2** H again and again; stops on page $22, PC7-4 = 0 (**wrong place**) |
 | U5 18-19, `C2` and `C4` | **2** A again and again; stops on page $02, PC7-4 = 5 | **2** U, and then a mess, round and round (?) |
 | U5 19-20, `C4` and `D2` | **2** nothing on the terminal (?) | **2** U, and then a mess, round and round (?) |
 | U5 20-21, `D2` and `D3` | **1a** D3: low | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U5 21-22, `D3` and `C1` | **2** nothing on the terminal (?) | **2** U, and then a mess, round and round (?) |
 | U5 22-23, `C1` and `ZL` | **2** U, and then a mess, round and round (?) | **2** one letter, wrong, for ever; stops on page $02, PC7-4 = 3 |
 | U5 23-24, `ZL` and `VCC` | **2** J again and again; stops on page $02, PC7-4 = 0 | the same |
-| U6 1-2, `CLKD` and `ZL` | **2** nothing on the terminal; stops at $206x (?) | **2** nothing on the terminal; stops at $000x (?) |
+| U6 1-2, `CLKD` and `ZL` | **2** nothing on the terminal; stops at $20Ex (?) | **2** nothing on the terminal; stops at $000x (?) |
 | U6 2-3, `ZL` and `F2` | **2** U, and then a mess, round and round (?) | **2** J again and again; stops on page $02, PC7-4 = 0 |
-| U6 3-4, `F2` and `D7` | **1b** 1 data lines: the wrong frequency | **1b** D0 to D7: all wrong, and each another way (**wrong place**) |
+| U6 3-4, `F2` and `D7` | **1b** 1 data lines: the wrong frequency | **1b** 7 data lines: the wrong frequency |
 | U6 4-5, `D7` and `D6` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** D7: high |
-| U6 5-6, `D6` and `F1` | **1b** 1 data lines: the wrong frequency | **1b** D0 to D7: all wrong, and each another way (**wrong place**) |
-| U6 6-7, `F1` and `F0` | **1b** F1: the wrong frequency | the same |
-| U6 7-8, `F0` and `D5` | **1a** D5: moves, and should not | **1a** ROM_OE: the wrong frequency, and D5: high |
+| U6 5-6, `D6` and `F1` | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly | **1a** D6: moves, and should not |
+| U6 6-7, `F1` and `F0` | **1a** F0: low | **1a** F1: moves, and should not |
+| U6 7-8, `F0` and `D5` | **1a** D5: moves, and should not | the same |
 | U6 8-9, `D5` and `D4` | **1a** D4: low | **1a** ROM_OE: the wrong frequency, and D5: high |
 | U6 9-10, `D4` and `S0` | **1a** D4: low | **1a** S0: high |
-| U6 10-11, `S0` and `C4` | **2** U, and then a mess, round and round (?) | **2** nothing on the terminal (?) |
+| U6 10-11, `S0` and `C4` | **2** U, and then a mess (?) | **2** U, and then a mess, round and round (?) |
 | U6 11-12, `C4` and `GND` | **2** A again and again; stops on page $02, PC7-4 = 5 | the same |
-| U6 13-14, `A_LD` and `C7` | **2** nothing on the terminal (?) | **2** nothing; stops on page $22, PC7-4 = 1 |
+| U6 13-14, `A_LD` and `C7` | **2** nothing on the terminal (?) | the same |
 | U6 14-15, `C7` and `CY` | **2** A again and again; stops on page $02, PC7-4 = 5 | **2** I again and again; stops on page $22, PC7-4 = 1 |
-| U6 15-16, `CY` and `D7` | **2** nothing on the terminal (?) | **2** C again and again; stops on page $02, PC7-4 = 3 |
+| U6 15-16, `CY` and `D7` | **2** nothing on the terminal (?) | **2** U, and then a mess, round and round (?) |
 | U6 16-17, `D7` and `D5` | **1b** D5 and D7: slower than the others, and alike | the same |
 | U6 17-18, `D5` and `C6` | **2** nothing on the terminal (?) | **2** U, and then a mess, round and round (?) |
 | U6 18-19, `C6` and `T` | **2** J again and again; stops on page $02, PC7-4 = 0 | **2** nothing; stops on page $22, PC7-4 = 1 |
-| U6 19-20, `T` and `D4` | **2** J again and again; stops on page $02, PC7-4 = 0 | **2** U, and then a mess; stops at $143x (?) |
+| U6 19-20, `T` and `D4` | **2** nothing on the terminal (?) | the same |
 | U6 20-21, `D4` and `D6` | **1b** D4 and D6: slower than the others, and alike | the same |
-| U6 21-22, `D6` and `C5` | **2** nothing on the terminal (?) | **2** U, and then a mess, round and round (?) |
-| U6 22-23, `C5` and `A_OE` | **2** nothing on the terminal (?) | **2** U, and then a mess (?) |
+| U6 21-22, `D6` and `C5` | **2** nothing; stops on page $02, PC7-4 = B | **2** U, and then a mess, round and round (?) |
+| U6 22-23, `C5` and `A_OE` | **2** nothing on the terminal (?) | the same |
 | U6 23-24, `A_OE` and `VCC` | **1d** A_OE: high | the same |
 | U4 1-2, `CLK` and `S0` | **1a** ROM_OE: high, and S0 to S5 all still (**wrong place**) | **1a** CLKD: high |
-| U4 2-3, `S0` and `S1` | **1a** S0: low | **1a** S1: moves, and should not |
-| U4 3-4, `S1` and `S2` | **1a** S2: low | **1a** S1: moves, and should not |
-| U4 4-5, `S2` and `S3` | **1b** D0 to D7: all wrong, and all alike | **1b** S2: high |
-| U4 5-6, `S3` and `S4` | **1a** S4: moves, and should not | **1a** S3: high |
-| U4 6-7, `S4` and `S5` | **1a** S4: moves, and should not | **1a** ROM_OE: high, and some of S0 to S5 move |
+| U4 2-3, `S0` and `S1` | **1d** PC8: the wrong frequency (**wrong place**) | **1d** PC13: under 1 kHz: it never jumps |
+| U4 3-4, `S1` and `S2` | **1a** S1: low | **1a** S1: high |
+| U4 4-5, `S2` and `S3` | **1a** S3: moves, and should not | **1a** ROM_OE: low, S0 to S5 are wrong too, and D1 is high |
+| U4 5-6, `S3` and `S4` | **1b** S4: moves, and should not | **1b** D0 to D7: all wrong, and all alike |
+| U4 6-7, `S4` and `S5` | **1a** ROM_OE: high, and some of S0 to S5 move | the same |
 | U4 7-8, `S5` and `RST` | **1a** RST: low | the same |
 | U4 11-12, `T` and `GND` | **2** J again and again; stops on page $02, PC7-4 = 0 | the same |
 | U4 14-15, `WR` and `RD` | **1a** WR: moves, and should not | **1a** RD: high |
@@ -597,8 +601,8 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U9 2-32, `BANK2` and `VCC` | **Every toggle off** all of that is good, but with every toggle off there is no `>` | the same |
 | U9 3-4, `BANK1` and `PC12` | **1a** BANK1: moves, and should not | **1a** PC12: high |
 | U9 3-6, `BANK1` and `PC6` | **1a** BANK1: moves, and should not | **1a** PC6: high |
-| U9 4-6, `PC12` and `PC6` | **1a** PC6: low | **1a** PC6: the wrong frequency |
-| U9 5-6, `PC7` and `PC6` | **1a** PC6: low | **1a** PC6: the wrong frequency |
+| U9 4-6, `PC12` and `PC6` | **1a** PC6: the wrong frequency | the same |
+| U9 5-6, `PC7` and `PC6` | **1a** PC6: the wrong frequency | the same |
 | U9 5-7, `PC7` and `PC5` | **1a** PC5: the wrong frequency | the same |
 | U9 6-7, `PC6` and `PC5` | **1a** PC5: the wrong frequency | the same |
 | U9 6-8, `PC6` and `PC4` | **1a** PC4: the wrong frequency | the same |
@@ -615,13 +619,13 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U9 12-13, `PC0` and `D0` | **1a** D0: moves, and should not | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly |
 | U9 12-15, `PC0` and `D2` | **1a** D2: moves, and should not | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly |
 | U9 13-15, `D0` and `D2` | **1b** D0 and D2: slower than the others, and alike | the same |
-| U9 14-15, `D1` and `D2` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D2: high |
-| U9 14-16, `D1` and `GND` | **1a** D1: low | the same |
+| U9 14-15, `D1` and `D2` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D2: high |
+| U9 14-16, `D1` and `GND` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | the same |
 | U9 15-16, `D2` and `GND` | **1b** D2: low | the same |
 | U9 15-17, `D2` and `D3` | **1a** D3: low | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U9 16-17, `GND` and `D3` | **1a** D3: low | the same |
 | U9 16-18, `GND` and `D4` | **1a** D4: low | the same |
-| U9 17-18, `D3` and `D4` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U9 17-18, `D3` and `D4` | **1b** D3 and D4: slower than the others, and alike | **1b** D0 to D7: all wrong, and some like others |
 | U9 17-19, `D3` and `D5` | **1a** D3: low | **1a** ROM_OE: the wrong frequency, and D5: high |
 | U9 18-19, `D4` and `D5` | **1a** D4: low | **1a** ROM_OE: the wrong frequency, and D5: high |
 | U9 18-20, `D4` and `D6` | **1b** D4 and D6: slower than the others, and alike | the same |
@@ -659,10 +663,10 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U10 10-11, `A2` and `A1` | **1c** A1: the wrong frequency | the same |
 | U10 11-12, `A1` and `A0` | **1c** A0: the wrong frequency | the same |
 | U10 12-13, `A0` and `D0` | **1c** D0: was right in 1a, and is not now | the same |
-| U10 13-14, `D0` and `D1` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D0: high |
-| U10 14-15, `D1` and `D2` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D2: high |
+| U10 13-14, `D0` and `D1` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D0: high |
+| U10 14-15, `D1` and `D2` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U10 15-16, `D2` and `GND` | **1b** D2: low | the same |
-| U10 17-18, `D3` and `D4` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U10 17-18, `D3` and `D4` | **1b** D3 and D4: slower than the others, and alike | **1b** D0 to D7: all wrong, and some like others |
 | U10 18-19, `D4` and `D5` | **1a** D4: low | **1a** ROM_OE: the wrong frequency, and D5: high |
 | U10 19-20, `D5` and `D6` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** ROM_OE: the wrong frequency, and D5: high |
 | U10 20-21, `D6` and `D7` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** D7: high |
@@ -677,14 +681,14 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U10 29-30, `WR` and `VCC` | **1d** WR: high | the same |
 | U10 30-31, `VCC` and `A15` | **1c** A15: high | the same |
 | U10 31-32, `A15` and `VCC` | **1c** A15: high | the same |
-| U11 2-3, `D0` and `D1` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D0: high |
+| U11 2-3, `D0` and `D1` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D0: high |
 | U11 2-4, `D0` and `D2` | **1b** D0 and D2: slower than the others, and alike | the same |
 | U11 2-44, `D0` and `VCC` | **1a** ROM_OE: the wrong frequency, and D0: high | the same |
-| U11 3-4, `D1` and `D2` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D2: high |
+| U11 3-4, `D1` and `D2` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U11 3-5, `D1` and `D3` | **1b** D0 to D7: all wrong, and all alike (**wrong place**) | **1b** D1 and D3: slower than the others, and alike |
 | U11 4-5, `D2` and `D3` | **1a** D3: low | **1a** ROM_OE: the wrong frequency, and D2: high |
 | U11 4-6, `D2` and `D4` | **1a** D4: low | **1a** ROM_OE: the wrong frequency, and D2: high |
-| U11 5-6, `D3` and `D4` | **1b** D3 and D4: slower than the others, and alike | the same |
+| U11 5-6, `D3` and `D4` | **1b** D3 and D4: slower than the others, and alike | **1b** D0 to D7: all wrong, and some like others |
 | U11 5-8, `D3` and `D6` | **1b** D3: low | **1b** D3: high |
 | U11 6-8, `D4` and `D6` | **1b** D4 and D6: slower than the others, and alike | the same |
 | U11 7-8, `D5` and `D6` | **1a** ROM_OE: the wrong frequency, and D6: low | **1a** ROM_OE: the wrong frequency, and D5: high |
@@ -712,7 +716,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U11 29-31, `A2` and `A0` | **1c** A0: the wrong frequency | the same |
 | U11 30-31, `A1` and `A0` | **1c** A0: the wrong frequency | the same |
 | U11 31-33, `A0` and `INTR` | **2** nothing on the terminal (?) | **3-5** 3 RAM: A0 stuck. U10 pin 12, U7 pin 14 |
-| U11 33-35, `INTR` and `OUT2` | not found | **3-5** 4 The machine: DISP. U3, U4 |
+| U11 33-35, `INTR` and `OUT2` | not found | **3-5** 4 The machine: LMPD. U3, U4 |
 | U11 35-36, `OUT2` and `RTS` | **k, f** letters are lost, typed or pasted fast | the same |
 | U11 35-37, `OUT2` and `DTR` | not found | the same |
 | U11 36-37, `RTS` and `DTR` | not found | **k, f** the menu does not hear a key |
@@ -733,11 +737,11 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | J4 2-3, `GND` and `D0` | **1b** D0: low | the same |
 | J4 2-4, `GND` and `A0` | **1c** A0: low | the same |
 | J4 3-4, `D0` and `A0` | **1c** D0: was right in 1a, and is not now | the same |
-| J4 3-5, `D0` and `D1` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D0: high |
+| J4 3-5, `D0` and `D1` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D0: high |
 | J4 4-5, `A0` and `D1` | **1c** D1: was right in 1a, and is not now | the same |
 | J4 4-6, `A0` and `A1` | **1c** A0: the wrong frequency | the same |
 | J4 5-6, `D1` and `A1` | **1c** D1: was right in 1a, and is not now | the same |
-| J4 5-7, `D1` and `D2` | **1a** D1: low | **1a** ROM_OE: the wrong frequency, and D2: high |
+| J4 5-7, `D1` and `D2` | **1a** ROM_OE: low, S0 to S5 are wrong too, and so is D1 | **1a** ROM_OE: the wrong frequency, and D2: high |
 | J4 6-7, `A1` and `D2` | **1c** D2: was right in 1a, and is not now | the same |
 | J4 6-8, `A1` and `A2` | **1c** A1: the wrong frequency | the same |
 | J4 7-8, `D2` and `A2` | **1c** D2: was right in 1a, and is not now | the same |
@@ -745,7 +749,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | J4 8-9, `A2` and `D3` | **1c** D3: was right in 1a, and is not now | the same |
 | J4 8-10, `A2` and `A3` | **1c** A2: the wrong frequency | the same |
 | J4 9-10, `D3` and `A3` | **1c** D3: was right in 1a, and is not now | the same |
-| J4 9-11, `D3` and `D4` | **1b** D3 and D4: slower than the others, and alike | the same |
+| J4 9-11, `D3` and `D4` | **1b** D3 and D4: slower than the others, and alike | **1b** D0 to D7: all wrong, and some like others |
 | J4 10-11, `A3` and `D4` | **1c** D4: was right in 1a, and is not now | the same |
 | J4 10-12, `A3` and `A4` | **1c** A3: the wrong frequency | the same |
 | J4 11-12, `D4` and `A4` | **1c** D4: was right in 1a, and is not now | the same |
@@ -768,9 +772,9 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | J4 20-21, `RESET` and `CLKD` | **1a** CLKD: does not move, or not as it should | **2** nothing on the terminal (?) |
 | J4 20-22, `RESET` and `GND` | not found | the same |
 | J4 21-22, `CLKD` and `GND` | **1a** CLKD: does not move, or not as it should | **1a** ROM_OE: high, and S0 to S5 all still |
-| J4 21-23, `CLKD` and `IRQ` | **3-5** 4 The machine: DISP. U3, U4 | the same |
-| J4 22-23, `GND` and `IRQ` | **3-5** 4 The machine: DISP. U3, U4 | the same |
-| J4 23-24, `IRQ` and `GND` | **3-5** 4 The machine: DISP. U3, U4 | the same |
+| J4 21-23, `CLKD` and `IRQ` | **3-5** 4 The machine: LMPD. U3, U4 | the same |
+| J4 22-23, `GND` and `IRQ` | **3-5** 4 The machine: LMPD. U3, U4 | the same |
+| J4 23-24, `IRQ` and `GND` | **3-5** 4 The machine: LMPD. U3, U4 | the same |
 
 ## A chip left out
 
@@ -778,7 +782,7 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 |---|---|
 | U3 SEQ | **1a** ROM_OE: high, and S0 to S5 all still |
 | U1 PCL | **1a** PC0 to PC5: all still |
-| U2 PCH | **1a** PC7 to PC13: all still |
+| U2 PCH | **1a** PC8: high |
 | U7 MARL | **1c** A0: low |
 | U8 MARH | **1c** A8: low |
 | U5 ALUL | **2** U, and then a mess, round and round (?) |
@@ -793,25 +797,25 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | Swapped | What he sees |
 |---|---|
 | SEQ and PCL | **1a** ROM_OE: high, and S0 to S5 all still |
-| SEQ and PCH | **1a** ROM_OE: high, and S0 to S5 all still |
+| SEQ and PCH | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly |
 | SEQ and MARL | **1a** ROM_OE: high, and S0 to S5 all still |
 | SEQ and MARH | **1a** ROM_OE: high, and S0 to S5 all still |
 | SEQ and ALUL | **1a** ROM_OE: high, and S0 to S5 all still |
 | SEQ and ALUH | **1a** ROM_OE: high, and S0 to S5 all still |
 | SEQ and CTL | **1a** CLKD: does not move, or not as it should |
-| PCL and PCH | **1a** PC0 to PC5: all still |
+| PCL and PCH | **1a** PC0: high |
 | PCL and MARL | **1a** PC0 to PC5: all still |
 | PCL and MARH | **1a** PC0 to PC5: all still |
 | PCL and ALUL | **1a** PC0 to PC5: all still |
 | PCL and ALUH | **1a** PC0 to PC5: all still |
 | PCL and CTL | **1a** CLKD: does not move, or not as it should |
-| PCH and MARL | **1a** PC7 to PC13: all still |
-| PCH and MARH | **1a** MARL_LD: low (**wrong place**) |
-| PCH and ALUL | **1a** PC7 to PC13: all still |
+| PCH and MARL | **1a** PC8: high |
+| PCH and MARH | **1a** PC8: high |
+| PCH and ALUL | **1a** D1: moves, and should not (**wrong place**) |
 | PCH and ALUH | **1a** D4: moves, and should not (**wrong place**) |
 | PCH and CTL | **1a** CLKD: does not move, or not as it should |
 | MARL and MARH | **1c** MARL_LD: was right in 1a, and is not now |
-| MARL and ALUL | **1c** D3: was right in 1a, and is not now |
+| MARL and ALUL | **1c** D1: was right in 1a, and is not now |
 | MARL and ALUH | **1c** D4: was right in 1a, and is not now |
 | MARL and CTL | **1a** CLKD: does not move, or not as it should |
 | MARH and ALUL | **1c** D0: was right in 1a, and is not now |
