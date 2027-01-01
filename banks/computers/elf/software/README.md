@@ -12,7 +12,7 @@ ROM bank 8 is an RCA 1802, and [`docs/elf.md`](../../../../docs/elf.md) says how
 
 ## The Studio II's games
 
-From [studio2-games](https://github.com/paulscottrobson/studio2-games) at `615c8c6`, and not changed: `.ST2` is the game, and `.txt` what its author says about it. **Four of them have names of ours here:** Dot Eater, Fuel Run, Robot Rooms and Space Rocks. What Paul Robson called them is in his texts. His words are in [`LICENSE.txt`](studio2/LICENSE.txt), which has to stay beside them:
+From [studio2-games](https://github.com/paulscottrobson/studio2-games) at `615c8c6`, and not changed: `.ST2` is the game, and `.txt` what its author says about it. **Five of them have names of ours here:** Bucket Brigade, Dot Eater, Fuel Run, Robot Rooms and Space Rocks. What Paul Robson called them is in his texts. His words are in [`LICENSE.txt`](studio2/LICENSE.txt), which has to stay beside them:
 
 > MIT License. Copyright (c) 2016 paulscottrobson. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction [...]
 

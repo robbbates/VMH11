@@ -592,7 +592,7 @@ const wrong = what => { throw new Error(what); };
     await goes('ArrowRight', d => d >= 4); await goes('ArrowLeft', d => d <= -2); await page.waitForTimeout(150);
     const still = await gun(); await page.waitForTimeout(400); if (await gun() !== still) wrong(`the gun goes on by itself, from ${still} to ${await gun()}`);
     // a game and a program from the PC
-    const st2 = path.join(TMP, 'MINE.ST2'); fs.copyFileSync(path.resolve(__dirname, '..', 'banks/computers/elf/software/studio2/KABOOM.ST2'), st2);
+    const st2 = path.join(TMP, 'MINE.ST2'); fs.copyFileSync(path.resolve(__dirname, '..', 'banks/computers/elf/software/studio2/BUCKETS.ST2'), st2);
     await page.setInputFiles('#file', st2); await begun(); await until('MINE.ST2', s => /STUDIO II   MINE/.test(s), 15000); await seen('MINE.ST2', any);
     const phone = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
     phone.on('pageerror', e => errors.push(e.message));

@@ -389,14 +389,14 @@ ELF = [('JUPITER.ELF', 'Jupiter — a picture', 'A picture of 64 by 32 dots, whi
        ('COUNT.ELF', 'Count — 00 to 99 on the two digits', 'The two digits count.'),
        ('ADD.ELF', 'Add — it adds up what you type', 'Type two keys and Enter, <code>12</code> and then <code>34</code>. The digits show the sum so far, in hex.'),
        ('CATCH.ELF', 'Catch — a game on two digits', 'The left digit stands still, and the right one runs. Press Enter when they are the same: then the lamp lights, and it runs faster. When you miss, the digits say how many you caught. Enter begins again.')]
-# What the author calls them. His .txt beside each one says how it is played
-STUDIO = [('COMBAT.ST2', 'Combat — for two', "<code>G?</code> asks for a number: try <code>000</code>, <code>020</code> or <code>128</code>, and <code>V</code> starts. The left player turns with 4 and 6, drives with 2 and 8, and fires with 0; the right one does it with "
+# Five of the names are ours. His .txt beside each one says how it is played
+STUDIO = [('BUCKETS.ST2', 'Bucket Brigade', '<code>0</code> starts, and the arrows left and right move the buckets under the bombs.'),
+          ('COMBAT.ST2', 'Combat — for two', "<code>G?</code> asks for a number: try <code>000</code>, <code>020</code> or <code>128</code>, and <code>V</code> starts. The left player turns with 4 and 6, drives with 2 and 8, and fires with 0; the right one does it with "
            "<code>A D W X</code> and <code>V</code>. Nine hits win."),
           ('DOTEATER.ST2', 'Dot Eater', '<code>0</code> starts, and the arrows choose where he turns next.'),
           ('FUELRUN.ST2', 'Fuel Run', '<code>G?</code>: 2 is easy, 4 medium, 6 hard. Then <code>6</code> starts each level. Up and down, left is the brake, and the space bar fires; with the brake on it drops a bomb. Shoot the fuel dumps to refuel.'),
           ('HOCKEY.ST2', 'Hockey — for two', 'Pick <code>1</code> to <code>4</code>: hockey, soccer, pong or squash, and then <code>8</code> easy or <code>9</code> hard. The left player has 2 and 8, the right one <code>W</code> and <code>X</code>. The space bar serves.'),
           ('INVADERS.ST2', 'Invaders', 'The arrows, and the space bar fires. <code>0</code> starts again.'),
-          ('KABOOM.ST2', 'Kaboom!', '<code>0</code> starts, and the arrows left and right move the buckets under the bombs.'),
           ('ROBOTS.ST2', 'Robot Rooms', '<code>5</code> starts each level. The digits around 5 walk, in eight directions, and <code>V</code> fires.'),
           ('ROCKS.ST2', 'Space Rocks', '<code>5</code> starts each level. The arrows left and right turn, up moves, and the space bar fires.')]
 STUDIO_HOW = ' By Paul Robson. The digits are the left pad, and <code>Q W E A S D Z X C V</code> the right. <code>G</code> starts again, <code>L</code> is the list.'

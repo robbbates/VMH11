@@ -160,12 +160,12 @@ On the panel the right pad is for a second player, and it is a squeeze: `V` is 2
 
 | Game | Keys |
 |---|---|
+| Bucket Brigade | `0` starts, and left and right move the buckets under the bombs |
 | Combat, for two | `G?` asks for a number: try `000`, `020` or `128`, and `V` starts. 4 and 6 turn, 2 and 8 drive, 0 fires. Nine hits win |
 | Dot Eater | `0` starts, and the arrows choose where he turns next |
 | Fuel Run | `G?`: 2 is easy, 4 medium, 6 hard. Then `6` starts each level. Up and down, left is the brake, and space fires; with the brake on it drops a bomb. Shoot the fuel dumps to refuel |
 | Hockey, for two | `1` to `4`: hockey, soccer, pong, squash. Then `8` easy or `9` hard. 2 and 8 move, and 0 serves |
 | Invaders | Left and right, and space fires. `0` starts again |
-| Kaboom! | `0` starts, and left and right move the buckets under the bombs |
 | Robot Rooms | The picture stays black until you press `5`, which starts each level. The digits around 5 walk in eight directions, and `V` fires |
 | Space Rocks | `5` starts each level. Left and right turn, up moves, space fires |
 

@@ -172,7 +172,7 @@ GAMES = {
     'COMBAT': 'key 1|wait 20|key 6|wait 20|key v|wait 60|hold 6 20|hold \\x20 20|screen a|times|hold d 30|hold 2 60|hold 0 20|screen b',
     'HOCKEY': 'key 1|wait 30|key 8|wait 60|key \\x20|hold 2 20|screen a|times|wait 100|hold w 20|hold 8 30|wait 30|screen b',
     'INVADERS': 'hold 6 60|key \\x20|wait 30|screen a|times|key 0|wait 20|hold 4 60|screen b',
-    'KABOOM': 'key 0|wait 60|hold 6 60|screen a|times|hold 4 60|wait 30|screen b',
+    'BUCKETS': 'key 0|wait 60|hold 6 60|screen a|times|hold 4 60|wait 30|screen b',
     'DOTEATER': 'key 0|wait 60|hold 4 60|screen a|times|hold \\x1b[A 60|hold 6 60|screen b',
     'FUELRUN': 'key 2|wait 60|key 6|hold 6 10|wait 60|hold \\x20 60|screen a|times|hold 2 60|hold 8 60|screen b',
 }
