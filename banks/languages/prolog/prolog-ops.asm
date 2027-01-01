@@ -360,7 +360,7 @@ C_MOV:  LDA M+
         INC K2
         LML K2
         LDA M+
-        LML K1
+MOV1:   LML K1
         STA M+
         JMP STEP3
         MACRO ADDW              ; ADDW c,n: the pair c = c + n. n is -128 to 127
@@ -477,9 +477,7 @@ FETCH1: STA K3
         INM
         STA M+
         LDA K3
-        LML K1
-        STA M+
-        JMP STEP3
+        JMP MOV1
         LOOSE
 POINT:  LML K2                  ; A = the byte at the address in the pair K2, and K3. Afterwards K2 is that pair's high half
         LDA M+
@@ -621,8 +619,7 @@ C_ROWW: LDA M+
         CALL PUTR
         INC K2
         LML K2
-        LDA M+
-        CALL PUTR,STEP2
+        JMP C_ROWI              ; (that puts the byte at MAR into the row, and steps on by two)
         LOOSE
 PUTR:   STA K1
         LDA PASS
@@ -802,7 +799,7 @@ C_FUNCT:
         ENDM
         PLACE
 C_GETS: CALL GETS
-        CALL DEREF,STEP1
+        JMP C_DEREF
         MACRO TOPW              ; W = what will be at the top of the heap, as something with parts
         STI #@C_TOPW
         ENDM

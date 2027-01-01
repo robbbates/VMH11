@@ -55,6 +55,16 @@
        program can talk to the machine, a real XMODEM program for one. SPEED is how many times as fast as the
        real machine it may go (1). tools/test_files.py does it.
 
+   model talk ROM [EXTRA]
+       The same UART, for a conversation: what is to be done comes on standard input, a line each, and for each one there is a line on
+       standard output. So a program can look at what has come before it says what to do next.
+           type HEX            the terminal sends these characters, with no gaps. It is done when the last has come in
+           wait STEPS HEX      until these characters have been sent back, STEPS at the most
+           quiet N STEPS       until nothing has come or gone for N steps, STEPS at the most
+           reset               the reset button. What was still coming in is lost
+       The answer is `yes` or `no` (the STEPS were over), the steps since power-on, how many characters were lost so far, and
+       in hex all that the ROM has sent since the last answer, or - if that is nothing. tools/harness_talk.py does it.
+
    An SD card on J3, in any of these: set MODEL_CARD to an image file to put a card in (an
    empty name is a card with nothing on it), MODEL_CARD_OUT to have the card written back
    to a file at the end, and MODEL_CARD_OPTS to change how the card behaves (see card_start).
@@ -127,12 +137,30 @@ static int deep;                        /* the FIFO for what goes out holds 16 h
 static int nout;                        /*   a ROM that takes its time from the line (tools/zx81_bench.c). nout wait behind the one going out */
 static unsigned long long gap;          /* steps in which the line had nothing to do */
 
+/* Bit 4 of the modem control register: the UART hears itself. What it sends comes back, and the terminal sees none of it. Its outputs are all
+   high then, whatever the register says: so the card is let go, and the terminal has to wait (if it minds RTS) */
+static int loop;
+static uint8_t round_[16];              /* what was sent in the loop and has not come back yet, */
+static unsigned long long back_at[16];  /*   and when each one will have */
+static int nround;
+static uint8_t heard[16];               /* and for model run, where nothing takes time: what came back and is not read yet */
+static int nheard;
+static void fault(const char *what);
+
 static void slow_uart_catch_up(void) {
+    while (nround && steps >= back_at[0]) {
+        if (ncame < room) came[ncame++] = round_[0];
+        else { lost++; fault("more came back in the UART's loop than its FIFO holds"); }
+        nround--;
+        memmove(round_, round_ + 1, nround);
+        memmove(back_at, back_at + 1, nround * sizeof *back_at);
+    }
     if (deep) for (; nout && steps >= sent_at; nout--) sent_at += char_steps;
     while (line_at < line_len && steps >= next_in) {
         if (stop && minds >= 0 && extra-- <= 0) { extra = 0; next_in = steps + char_steps; break; }
         uint8_t c = line[line_at++];
-        if (ncame < room) came[ncame++] = c;
+        if (loop) lost++;               /* (the line in is not joined to anything) */
+        else if (ncame < room) came[ncame++] = c;
         else { lost++; if (room == 1) came[0] = c; }    /* without FIFOs the new one replaces the old */
         if (flow && !stop && ncame >= trigger) { stop = 1; extra = minds; }
         next_in += char_steps;
@@ -543,6 +571,7 @@ static void prof_end(const char *path) {                        /* add them to w
 }
 
 static int key(void);
+static unsigned uart_scratch;
 static int lsr_looks;                   /* BASIC: every read of the line status register is a look at the keyboard, */
 static unsigned emit_at = 0xFFFF, at;   /*   but for the one at EMIT. at = the instruction being done */
 static long idle;                       /* looks in a row with nothing to give */
@@ -566,7 +595,8 @@ static unsigned uart_read(unsigned reg) {
     }
     if (slow_uart) {
         slow_uart_catch_up();
-        if (reg == 5) return ((deep ? nout : to_send) ? 0 : deep && steps >= sent_at ? 0x60 : 0x20) | (ncame > 0);
+        if (reg == 5 && loop) return (nround > 1 ? 0 : nround ? 0x20 : 0x60) | (ncame > 0);
+        if (reg == 5) return ((deep ? nout : to_send) ? 0 : steps >= sent_at ? 0x60 : 0x20) | (ncame > 0);
         if (reg == 0 && !speed_mode && ncame) {
             uint8_t c = came[0];
             memmove(came, came + 1, --ncame);
@@ -574,7 +604,12 @@ static unsigned uart_read(unsigned reg) {
             return c;
         }
     }
-    if (reg == 5) return 0x60 | rx_ready;           /* ready to send, always */
+    if (reg == 5) return 0x60 | rx_ready | (nheard > 0);    /* ready to send, always */
+    if (reg == 0 && !speed_mode && nheard) {
+        uint8_t c = heard[0];
+        memmove(heard, heard + 1, --nheard);
+        return c;
+    }
     if (reg == 0 && !speed_mode) { rx_ready = 0; return rx_byte; }
     return 0;
 }
@@ -582,10 +617,24 @@ static unsigned uart_read(unsigned reg) {
 static void uart_write(unsigned reg, unsigned v) {
     static const int triggers[4] = {1, 4, 8, 14};
     if (reg == 1 && !speed_mode && v & 15 && !sim_uart) fault("the UART's interrupts turned on: then INTR keeps DISP JNZ and DISP JNC from going");
+    if (reg == 7) uart_scratch = v;     /* (SCR: programs keep a byte of their own in it) */
     if (reg == 2) { room = v & 1 ? 16 : 1; trigger = triggers[v >> 6]; }
-    if (reg == 4) { card_pins(v); flow = (v & 0x22) == 0x22; }
+    if (reg == 4) {
+        if (slow_uart && (loop ? nround : to_send || steps < sent_at) && !(v & 16) == loop) fault("the UART's loop switched while a character was on its way");
+        loop = v >> 4 & 1;
+        card_pins(loop ? 0x22 : v);
+        flow = (v & 0x32) == 0x22;
+    }
     if (reg == 3) { lcr = v; speed_mode = v & 0x80; if (speed_mode) fresh = 1; }
-    else if (reg == 0 && !speed_mode) {
+    else if (reg == 0 && !speed_mode && loop) {
+        if (slow_uart) {
+            slow_uart_catch_up();
+            if (nround == 16) { fault("a character sent with no room in the FIFO"); return; }
+            back_at[nround] = (nround ? back_at[nround - 1] : steps) + char_steps;
+            round_[nround++] = v;
+        } else if (nheard < 16) heard[nheard++] = v;
+        else fault("more came back in the UART's loop than its FIFO holds");
+    } else if (reg == 0 && !speed_mode) {
         emit(v);
         if (deep) {
             slow_uart_catch_up();
@@ -608,6 +657,13 @@ static int jump_taken(void) {
     }
 }
 
+/* A card on the expansion header that has all eight addresses, $FEF0 to $FEF7. Only tools/term_bench.c has one: a second UART, with a modem */
+#ifndef SLOT_CARD
+enum { slot_there = 0 };
+static unsigned slot_read(unsigned reg) { (void)reg; return 0xFF; }
+static void slot_write(unsigned reg, unsigned v) { (void)reg; (void)v; }
+#endif
+
 /* One step that is not FETCH: who talks, who listens, and what comes next. lines, next and if_0 (what comes next if the
    byte that went by was 0) are the step's row of the table. They are known when this is compiled, so of all these ifs only those that
    the step needs are left in each copy (see step). */
@@ -616,12 +672,15 @@ static inline __attribute__((always_inline)) void do_step(unsigned lines, unsign
     int io = mar >= 0xFEF0 && mar <= 0xFEFF;        /* the expansion header, with the panel on it or nothing, and the UART */
     if (lines & IS_ROM_OE) bus = rom[pc];
     else if (lines & IS_A_OE) bus = a;
-    else if (lines & IS_RD) bus = !io ? ram[mar] : mar & 8 ? uart_read(mar & 7) : tm.there && mar == 0xFEF0 ? tm_read() : 0xFF;
+    else if (lines & IS_RD) bus = !io ? ram[mar] : mar & 8 ? uart_read(mar & 7) : slot_there ? slot_read(mar & 7) : tm.there && mar == 0xFEF0 ? tm_read() : 0xFF;
     if (lines & IS_WR) {
         if (!io) ram[mar] = (uint8_t)bus;
         else if (mar & 8) {
             if (lines & (IS_MAR_CNT | IS_MARL_LD)) fault("a store to the UART while MAR moves");
             uart_write(mar & 7, bus);
+        } else if (slot_there) {
+            if (lines & (IS_MAR_CNT | IS_MARL_LD)) fault("a store to the card while MAR moves");
+            slot_write(mar & 7, bus);
         } else if (tm.there && mar == 0xFEF0) {
             if (lines & (IS_MAR_CNT | IS_MARL_LD)) fault("a store to the panel while MAR moves");
             tm_wires(bus);
@@ -840,7 +899,7 @@ static int run(int argc, char **argv) {
                     ended = "needkey";
                     break;
                 }
-            } else if (pc == key_at) {
+            } else if (pc == key_at && !nheard) {       /* (what the ROM typed itself comes first) */
                 int k = key();
                 rx_ready = k != 0;
                 rx_byte = k;
@@ -926,6 +985,56 @@ static int bursts(int argc, char **argv) {
     return 0;
 }
 
+static int talk(int argc, char **argv) {
+    if (argc < 3) { fprintf(stderr, "talk ROM [EXTRA]\n"); return 2; }
+    static char order[200000];
+    static uint8_t text[65536];
+    load_rom(argv[2]);
+    card_start();
+    minds = argc > 3 ? atol(argv[3]) : 4;
+    char_steps = 640;                                               /* 115,200 baud */
+    slow_uart = 1;
+    srand(getenv("MODEL_SEED") ? atoi(getenv("MODEL_SEED")) : 1);
+    for (unsigned i = 0; i < sizeof ram; i++) ram[i] = rand();
+    if (getenv("MODEL_WATCH")) watch_load(getenv("MODEL_WATCH"));
+    size_t told = 0;                                                /* how much of what was sent is in an answer already */
+    while (fgets(order, sizeof order, stdin)) {
+        char what[16] = "", *hex = strrchr(order, ' ');
+        unsigned long long n = 0, most = ~0ULL;
+        size_t len = 0, sent = out_len;
+        sscanf(order, "%15s %llu %llu", what, &n, &most);
+        int ok = 0;
+        if (hex) for (unsigned b; sscanf(hex + 1 + 2 * len, "%2x", &b) == 1; len++) text[len] = b;
+        if (!strcmp(what, "reset")) {
+            pc = speed_mode = lcr = ncame = nround = to_send = flow = stop = loop = 0;
+            s = FETCH; room = 1; line_len = line_at = 0; sent_at = steps;
+            card_pins(0);                                           /* the UART's pins all go high */
+            ok = 1;
+        } else if (!strcmp(what, "type")) {
+            line = text; line_len = len; line_at = 0; next_in = steps + char_steps; most = 400000000;
+        } else if (!strcmp(what, "wait")) most = n;
+        unsigned long long from = steps, quiet = steps;
+        size_t looked = told;                                       /* how far the text was looked for */
+        while (!ok && steps - from < most) {
+            if (watch) watch_step();
+            if (s == FETCH) at = pc;
+            step();
+            if (*what == 't') { if (line_at == line_len) ok = 1; if (!(steps & 255)) slow_uart_catch_up(); }
+            else if (out_len != sent) {
+                sent = out_len; quiet = steps;
+                if (*what == 'w') for (; !ok && looked + len <= out_len; looked++) ok = !memcmp(out + looked, text, len);
+            } else if (*what == 'q' && steps - quiet >= n) ok = 1;
+        }
+        printf("%s %llu %ld ", ok ? "yes" : "no", steps, lost);
+        if (told == out_len) putchar('-');
+        for (; told < out_len; told++) printf("%02x", out[told]);
+        putchar('\n');
+        fflush(stdout);
+    }
+    card_end();
+    return 0;
+}
+
 static int serve(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "serve ROM [SPEED] [EXTRA]\n"); return 2; }
     load_rom(argv[2]);
@@ -997,6 +1106,7 @@ int main(int argc, char **argv) {
     if (argc >= 2 && !strcmp(argv[1], "paste")) return paste(argc, argv);
     if (argc >= 2 && !strcmp(argv[1], "bursts")) return bursts(argc, argv);
     if (argc >= 2 && !strcmp(argv[1], "serve")) return serve(argc, argv);
-    fprintf(stderr, "model trace ROM RAM STEPS TYPED MAR A CARRY\nmodel run ROM KEY EXIT PROG LOADER START < job\nmodel paste ROM PROG STEPS [EXTRA] < text\nmodel bursts ROM STEPS [EXTRA] < bursts\nmodel serve ROM [SPEED] [EXTRA]\n");
+    if (argc >= 2 && !strcmp(argv[1], "talk")) return talk(argc, argv);
+    fprintf(stderr, "model trace ROM RAM STEPS TYPED MAR A CARRY\nmodel run ROM KEY EXIT PROG LOADER START < job\nmodel paste ROM PROG STEPS [EXTRA] < text\nmodel bursts ROM STEPS [EXTRA] < bursts\nmodel serve ROM [SPEED] [EXTRA]\nmodel talk ROM [EXTRA] < orders\n");
     return 2;
 }

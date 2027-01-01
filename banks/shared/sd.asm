@@ -39,6 +39,10 @@
 ;  holds only 16 keys. The editor is the one ROM that asks for it. In all others not a byte is
 ;  different.
 ;
+;  HOWTO, given in the same way, is for the ROMs that look for their page on the card when they start: start.asm. An empty
+;  slot must not cost them 0.7 seconds, so the wait for the answer to command 0 is a short one, 1,024 bytes long or 0.045
+;  seconds: a card answers that one within 8 bytes, or never. See SDWAIT0.
+;
 ;  The steps of one bit, from the listing: 36, or 37 where the jump back is a long one. So the
 ;  clock is 7,372,800 / 36 = 205 kHz at the most, and a card may be started with anything up to
 ;  400 kHz. One speed does for everything.
@@ -115,8 +119,15 @@ SDCMD1: LML SDP         ; (MAR = the cell SDP points at)
 SDWAIT: LDM SDIDLE
         STI #$FF
 SDWAIT0:
+        IF HOWTO
+        LDA C0          ; How long, from the command: $40 + $BC is $FC, and that is the short wait for command 0. All
+        ADD #$BC        ;   others are $48 and up. With them the sum goes round, to $04 and up, and bit 7 makes $84 of
+        OR  #$80        ;   that and up: a wait of 1.4 seconds at the most, and for a sector 1.3
+        STA SDTO+1
+        ELSE
         LDM SDTO+1      ; (the low half starts as it happens to be: that is 255 bytes
         STI #$C0        ;   of the 16,384 at the most)
+        ENDIF
 SDW1:   CALL SDX/SDRCV
         XOR SDIDLE
         JNZ SDW2
@@ -221,7 +232,8 @@ SDFND3: RET SDFND
 ; ---- Start the card, and see that it is ours. Afterwards the first sector of the
 ;      folder's directory is in SDBUF, and SLOT, DSEC and DOFF are at its first entry.
 ;      CALL SDMNT/SDDIR goes back to that first entry, on a card that is started.
-SDMNT:  LDM SDSEL       ; the card is let go: the 40 bytes before the first command are
+SDMNT:
+        LDM SDSEL       ; the card is let go: the 40 bytes before the first command are
         STI #$27        ;   its 74 clocks and more, with our line high
         LDM C1          ; 1. Command 0, "go idle". With select low it also means "talk in
         STI #0          ;    this simple way". Its checksum, $95, is looked at: the card

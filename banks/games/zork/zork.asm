@@ -4857,6 +4857,8 @@ LD7:    OR  #1
         JC  TOOBIG
         SUB #DYNPG+2*MINSLOT+1
         JC  TOOBIG
+        LML #<UNDV,#>UNDV       ; this is not UNDO.UND. DYNIO asks that first, and RAM still holds what was there before:
+        STI #0                  ;   another ROM's bytes would make it leave out sectors
         LDA #0
         CALL DYNIO              ; all of it (C4 is 0)
         LDM DC                  ; bytes $06 to $1B of the header go into cells

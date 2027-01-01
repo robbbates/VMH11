@@ -1,0 +1,31 @@
+VMH11 B8Script         Esc: how this works
+>~
+B8Script is a small language by Robb Bates. Every instruction is one character,
+and numbers wait on a stack: first you write the numbers, and then what is to
+be done with them. Games fit in a few thousand characters, and some in 140.
+
+Try it. Enter ends a line, and Backspace takes back a letter:
+   "HELLO"$               it prints HELLO
+   1 2 3+#                starts with a number: so it is kept, as line 1
+   Ctrl-G                 runs what is kept: 2, and 3, add, print. That is 5.
+                          Ctrl-C stops any program
+   Ctrl-L                 lists it. Ctrl-N throws it away
+RESET does not lose your program. Another ROM bank does.
+
+On the card:  type a name, and then Ctrl-S saves, or Ctrl-O loads. Ctrl-D lists
+To leave:     set the toggles to another ROM bank, and press RESET
+
+Some programs. Press a number, and it is loaded and started for you:
+   1  TETRIS     a d w s and Space      5  INVADERS   shoot them
+   2  NIBBLE     eat the dots           6  MINES      find the mines
+   3  SUPERTRK   Star Trek              7  CHESS      against the machine
+   4  WUMPUS     hunt it in its cave    8  MANDEL     a picture of numbers
+
+A number, or Esc for the prompt: ~1 TETRIS^O^G
+~2 NIBBLE^O^G
+~3 SUPERTRK^O^G
+~4 WUMPUS^O^G
+~5 INVADERS^O^G
+~6 MINES^O^G
+~7 CHESS^O^G
+~8 MANDEL^O^G

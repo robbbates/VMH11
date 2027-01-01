@@ -232,7 +232,7 @@ $item :- $read(1, T, _), $add(T).
 $add(end_of_file) :- !.
 $add((:- G)) :- !, $run(G).
 $add((?- G)) :- !, $run(G).
-$add((A --> B)) :- $more(A, S, R, H), $body(B, S, R, C), !, assertz((H :- C)), fail.
+$add((A --> B)) :- $more(A, S, R, H), $body(B, S, R, C), !, $add((H :- C)).
 $add(C) :- assertz(C), fail.
 $run(G) :- \+ G, $say(failed(G)), fail.
 see(F) :- $see(F) -> true ; $err(19, F, see, 1).

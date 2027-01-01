@@ -11,6 +11,71 @@ const CLOCK = 7372800;                  // steps a second
 const FIFO = 16;
 const BANK = 16384, BANKS = 32;          // a ROM bank, and how many the flash has
 
+// A card on the expansion header with a second UART, at $FEF0 to $FEF7, and on its other side a modem: simulator/modem.js. Only the terminal, ROM bank 29, has one here.
+// It is the same chip as the first one, and goes by the same clock. What is left out is what that ROM does not use: the loop and the interrupts
+class Second {
+  constructor() { this.there = false; this.modem = null; this.power(); }
+  power() {
+    this.scr = Math.random() * 256 & 255;
+    this.queue = []; this.at = 0;       // what the modem has still to say, and how far into that it is
+    this.call = false;                  // /DCD: there is a call
+    this.reset();
+    if (this.modem) this.modem.power();
+  }
+  reset() {                             // (the modem keeps its call: RESET is not for it)
+    this.divisor = 1; this.lcr = this.mcr = 0;
+    this.came = []; this.room = 1; this.trigger = 1; this.stop = false; this.lost = 0;
+    this.nextIn = this.lineFree = 0; this.waiting = 0;
+  }
+  charSteps() { return 160 * this.divisor; }
+  says(bytes) {                         // the modem says something
+    if (this.at === this.queue.length) { this.queue = []; this.at = 0; this.nextIn = Math.max(this.nextIn, this.steps + this.charSteps()); }
+    for (const b of bytes) this.queue.push(b);
+  }
+  unsaid() { return this.queue.length - this.at; }
+  catchUp(steps) {
+    this.steps = steps;
+    while (this.at < this.queue.length && steps >= this.nextIn) {
+      if (this.stop || !(this.mcr & 2)) { this.nextIn = steps + this.charSteps(); break; }       // /RTS says wait
+      if (this.came.length < this.room) this.came.push(this.queue[this.at]); else this.lost++;
+      this.at++;
+      if ((this.mcr & 0x20) && this.came.length >= this.trigger) this.stop = true;
+      this.nextIn += this.charSteps();
+    }
+    while (this.waiting && steps >= this.lineFree) { this.waiting--; this.lineFree += this.charSteps(); }
+  }
+  read(reg, steps) {
+    if (reg === 7) return this.scr;
+    if (reg === 3) return this.lcr;
+    if (reg === 4) return this.mcr;
+    if (reg === 6) return 0x10 | (this.call ? 0x80 : 0);
+    if (this.lcr & 0x80 && reg < 2) return reg ? this.divisor >> 8 : this.divisor & 255;
+    this.catchUp(steps);
+    if (reg === 5) return (this.waiting ? 0 : steps < this.lineFree ? 0x20 : 0x60) | (this.came.length ? 1 : 0);
+    if (reg === 0 && this.came.length) {
+      const c = this.came.shift();
+      if (!this.came.length) this.stop = false;
+      return c;
+    }
+    return 0;
+  }
+  write(reg, v, steps) {
+    this.catchUp(steps);
+    if (reg === 7) this.scr = v;
+    else if (reg === 3) this.lcr = v;
+    else if (reg === 4) this.mcr = v;
+    else if (reg < 2 && this.lcr & 0x80) this.divisor = (reg ? this.divisor & 255 | v << 8 : this.divisor & 0xFF00 | v) || 1;
+    else if (reg === 2) {
+      this.room = v & 1 ? FIFO : 1; this.trigger = [1, 4, 8, 14][v >> 6];
+      if (v & 2) { this.came = []; this.stop = false; }
+      if (v & 4) this.waiting = 0;
+    } else if (reg === 0) {
+      if (steps >= this.lineFree && !this.waiting) this.lineFree = steps + this.charSteps(); else this.waiting++;
+      if (this.modem) this.modem.hear(v, steps);
+    }
+  }
+}
+
 class Machine {
   constructor() {
     this.rom = new Uint8Array(BANK * BANKS);
@@ -25,6 +90,7 @@ class Machine {
     this.feed = [];                     // keys to type one at a time, each when the machine waits for one
     this.card = new Card();             // the SD card on J3
     this.panel = new Panel();           // the keys and digits on J4. It is there only if this.panel.there says so
+    this.second = new Second();         // the card with a second UART, there too. It is there only if this.second.there says so
     this.reset();
   }
 
@@ -33,6 +99,7 @@ class Machine {
     for (let i = 0; i < 65536; i++) this.ram[i] = Math.random() * 256;
     this.card.power();                  // the card loses its power too, and so does the panel
     this.panel.power();
+    this.second.power();
     this.reset();
   }
 
@@ -59,6 +126,7 @@ class Machine {
     this.askedAt = 0;
     this.card.pins(0, this.steps);      // the UART's spare pins all go high,
     this.panel.reset();                 //   and so do the panel's three wires
+    this.second.reset();
   }                                     // (this.scr, its spare register, keeps what it had)
 
   // A start bit, 8 bits and a stop bit, each of 16 x the divisor steps
@@ -169,11 +237,12 @@ class Machine {
     const load = () => {                // the byte at MAR
       if (!io()) return ram[mar];
       this.steps = steps;               // (the UART goes by the clock)
-      return mar & 8 ? this.uartRead(mar & 7) : panel() ? this.panel.read(steps) : 0xFF;
+      return mar & 8 ? this.uartRead(mar & 7) : this.second.there ? this.second.read(mar & 7, steps) : panel() ? this.panel.read(steps) : 0xFF;
     };
     const store = v => {
       if (!io()) ram[mar] = v;
       else if (mar & 8) { this.steps = steps; this.uartWrite(mar & 7, v); }
+      else if (this.second.there) this.second.write(mar & 7, v, steps);
       else if (panel()) this.panel.wires(v, steps);
     };
     const on = () => { mar = mar + 1 & 0xFFFF; };
@@ -1153,5 +1222,6 @@ const UNITS = [4, 5, 9, 10, 11, 12], VOL_FIRST = 131072, VOL_SECTORS = 32768;   
 const FLEX_FIRST = 327680, FLEX_SECTORS = 32768;      // and from 160 MB on FLEX's four drives, 16 MB for each
 const RK_FIRST = 458752, RK_SECTORS = 4872;     // and from 224 MB on the PDP-11's four, 4 MB apart
 const OS8_FIRST = 491520, OS8_SECTORS = 6496;   // and from 240 MB on the PDP-8's two
+const ELF_FIRST = 786432, ELF_SECTORS = 65536;  // and from 384 MB on Elf/OS's disk, for the 1802
 
-if (typeof module !== 'undefined') module.exports = { Machine, Card, Panel, FlexDisk, FAULTS, CLOCK, BANK, BANKS, ALL, CPM_FIRST, DRIVE_SECTORS, UNITS, VOL_SECTORS, FLEX_FIRST, FLEX_SECTORS, RK_FIRST, RK_SECTORS, OS8_FIRST, OS8_SECTORS, inflate };
+if (typeof module !== 'undefined') module.exports = { Machine, Second, Card, Panel, FlexDisk, FAULTS, CLOCK, BANK, BANKS, ALL, CPM_FIRST, DRIVE_SECTORS, UNITS, VOL_SECTORS, FLEX_FIRST, FLEX_SECTORS, RK_FIRST, RK_SECTORS, OS8_FIRST, OS8_SECTORS, ELF_FIRST, ELF_SECTORS, inflate };

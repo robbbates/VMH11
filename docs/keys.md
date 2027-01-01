@@ -49,6 +49,8 @@ Beside a line stands the key that does the same without the menu. `^Z` is Ctrl-Z
 
 **[The file manager](files.md) has no text, so it has none of the keys above but those that move, Delete and Ctrl-L.** Its menus are File, with `R` receive, `S` send, `D` delete and `L` look at the card again, and Go to folder. There each letter does the same without the menu, and Tab goes to the next folder.
 
+**[The terminal](terminal.md) is the exception: during a call Esc goes to the other side, as every key does, and Ctrl-] opens the menus.** vi and many BBSs need Esc, and Telnet has always had Ctrl-] for this. Ctrl-] twice sends one. In its phone book Esc opens them as everywhere, and in the menus Esc closes them. They are Call, File, Screen and Modem.
+
 **[Smalltalk's editor for methods](smalltalk.md#the-editor) has these keys and places too, but not all.** Its File has only `S`, which saves and leaves, and `L`, which leaves the method as it was. Its Edit is as above, and its Search has Top and Bottom. A method is 2,000 characters at the most, so there is no Find.
 
 - **On the simulator page** the browser keeps some keys for itself. Alt with a letter is Ctrl there too, so Alt-V pastes and Alt-T goes to the top.

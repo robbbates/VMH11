@@ -71,7 +71,7 @@ How long things take, in B8Script, from the model:
 
 | | Seconds |
 |---|---|
-| Any command, on a slot with no card | 0.7 |
+| Any command, on a slot with no card | 0.05 |
 | List the files | 0.5 |
 | Load a small program, if it is among the first 15 files | 0.1 |
 | Save a small program under a name that is there | 0.1 |
@@ -150,7 +150,8 @@ A sector's number has three bytes that count (the fourth, the highest, is always
 | `$05` `$06` | 160 MB | FLEX's four drives, with room for 16 MB each: [`6809.md`](6809.md) |
 | `$07` | 224 MB | The PDP-11's four drives, 2.4 MB each, and the PDP-8's two, 3.2 MB each: [`unix.md`](unix.md), [`pdp8.md`](pdp8.md) |
 | `$08` to `$0B` | 256 MB | CP/M's sixteen drives of 8 MB: [`cpm.md`](cpm.md#the-drives) |
-| `$0C` to `$0F` | 384 MB | Not used |
+| `$0C` | 384 MB | Elf/OS's disk, up to 32 MB, for the 1802: [`elf.md`](elf.md) |
+| `$0D` to `$0F` | 416 MB | Not used |
 | `$10` to `$1A` | 512 MB | [The other eleven folders](#the-folders) |
 
 ### The folders
@@ -168,7 +169,7 @@ Each kind of file has a folder of its own, with room for 255:
 | `$15` | `CH8` | `.CH8`, and the list, `CHIP8.TXT` | CHIP-8 |
 | `$16` | `PTP` | `.PTP` | The KIM-1 |
 | `$17` | `A1` | `.A1` | The Apple 1 |
-| `$18` | `TXT` | Everything else: `.CSV`, `SHEET.SYS` and `FUNCTION.TXT` for the spreadsheet | [The spreadsheet](sheet.md). The editor and the file manager start here |
+| `$18` | `TXT` | Everything else: `.ELF` and `.ST2` for [the 1802](elf.md), `.CSV`, `SHEET.SYS` and `FUNCTION.TXT` for the spreadsheet, and [the pages that Esc shows](start-pages.md) | [The spreadsheet](sheet.md). The editor and the file manager start here |
 | `$19` | `P` | `.P`, and `ZX81.ROM` | The ZX81 |
 | `$1A` | `ST` | `.ST` is a program, and `CHANGES.ST` the text of what is made at the prompt. `.IM` is all of the memory, saved: `LIBRARY.IM` is the library, and `IMAGE.TXT` names the one that it goes on with | Smalltalk |
 
@@ -415,6 +416,10 @@ That does four jobs with one loop:
 **Every wait has an end.** A wait for an answer is 16,384 bytes long, which is 0.7 seconds.
 With no card, the data line is pulled high and reads as `$FF` for ever, so the first
 command's wait runs out: `No card`.
+
+The ROMs that look for [their page](start-pages.md) at every power-on must not take so long over an empty slot. In them,
+built with `HOWTO`, the wait for command 0 is 1,024 bytes at the most, 0.05 seconds. The standard gives a card 8 bytes for
+that answer. For what may truly take long, a sector, the same few instructions make it 1.4 seconds.
 
 ### Starting a card
 

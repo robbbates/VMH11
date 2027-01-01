@@ -1,0 +1,31 @@
+; COUNT: the two digits count from 00 to 99, and begin again
+        ORG  0
+        GHI  0                  ; register 0 is the program counter, in page 0: so this is a 0
+        PHI  4                  ; register 4 is the address of NUMBER
+        LDI  <NUMBER
+        PLO  4
+        SEX  4                  ; and OUT takes its byte from there
+AGAIN:  LDI  0
+NEW:    STR  4                  ; the new number
+        OUT  4                  ; show it. OUT moves register 4 on,
+        DEC  4                  ;   and here it goes back
+        LDI  28                 ; wait a little, as in BLINK
+        PHI  3
+WAIT:   DEC  3
+        GHI  3
+        BNZ  WAIT
+        LDN  4                  ; one more
+        ADI  1
+        STR  4
+        ANI  0F                 ; is the right digit an A now?
+        XRI  0A
+        BNZ  SAME
+        LDN  4                  ; yes: 6 more makes 10 of 0A, and 20 of 1A
+        ADI  6
+        BR   CHECK
+SAME:   LDN  4
+CHECK:  XRI  0A0                ; was that the 99? Then from the start
+        BZ   AGAIN
+        XRI  0A0                ; (the same XOR once more, and the number is back)
+        BR   NEW
+NUMBER: DB   0

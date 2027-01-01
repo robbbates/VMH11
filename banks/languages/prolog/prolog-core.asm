@@ -286,9 +286,8 @@ K_TOP   = HERE
 ; ============================================================
         AT   CORE+$200
 PG = HERE
-; ---- ERR: the error T, about W, while F was called. $err(Code,What,Name,N) in the library makes the term that ISO wants of it, and throws that
-K_ERR   = HERE
-        PUT  D
+; ---- K_ERR: the error T, about W, while F was called. $err(Code,What,Name,N) in the library makes the term that ISO wants of it, and throws that
+ERR0    = HERE                  ; (K_ERR is where there was room: on page 20)
         MOV  R0,W
         GET  TRSAVE+1           ; was a term being made a row? Then its variables are marks still: see WALK
         IFZ  ERR1
@@ -2527,6 +2526,7 @@ CARDN4  = HERE
         SETB D,13
         TO   D,TBUF
         DO   CARDM
+FINDF   = HERE
         SETB SDNB,1
         NATIVE SDFND,SDFND
         BACK
@@ -2687,17 +2687,27 @@ CARDM1  = HERE
 P_SEE   = HERE                  ; $see(Name): what is read comes from that file from now on
         DO   CARDN
         IFNZ CARDF
-        MOV  C3,SLOT            ; a file's sector: the entry's number, and then which of its own
-        SETB C4,$FF             ; (the one after this is the first)
-        SETB SRC,<SDEND         ; (nothing of a sector is left to take)
-        SETB SRC+1,>SDEND
+        DO   OPENF
         MOV  LINE,ZERO
-        MOV  UNG,ZERO           ; (what was given back was from the line with the question)
         INCB LINE
         INCB SMODE
         OK
 CARDF   = HERE
         FAILS
+K_ERR   = HERE                  ; an error: see ERR0
+        PUT  D
+        GET  SYSF               ; still at power-on? Then only K_HELP was at the card. Nobody has asked for it, so nothing is wrong
+        IFNZ HELP9A
+        GOFAR ERR0
+HELP9A  = HERE
+        GOFAR HELP9
+OPENF   = HERE                  ; GETCH gives the characters of the file that was found, from now on
+        MOV  C3,SLOT            ; a file's sector: the entry's number, and then which of its own
+        SETB C4,$FF             ; (the one after this is the first)
+        SETB SRC,<SDEND         ; (nothing of a sector is left to take)
+        SETB SRC+1,>SDEND
+        MOV  UNG,ZERO           ; (what was given back was from the line with the question)
+        BACK
 P_TELL  = HERE                  ; $tell(Name): what is written goes to that file
         DO   CARDN
         IFZ  TELL1
@@ -3173,6 +3183,14 @@ DIGIT   = HERE
 PG = HERE
 ; ---- BOOT. First the text has the names. After each there is a digit: how many arguments it has, and 5 more if BOOTTAB says where its code is
 K_BOOT  = HERE
+        MOV  KHEAD,ZERO         ; (and KTAIL)
+        MOV  LINE,ZERO
+        INCB LINE
+        MOV  DBAT,ZERO
+        SETB DBPAGE,DBTOP-1
+        MOV  GONE,DBAT          ; (and DBLOW is DBPAGE)
+        MOV  SYMEND,ZERO        ; = SYMS
+        INCB SYMEND+1
         DO   K_CLEAN
         SETB TRACE,0
         SETB SMODE,2
@@ -3244,9 +3262,7 @@ BOOT9   = HERE
         SETB D,'$'
         SETB T,CK_SYM
         TO   D,CLASS
-        SETB T,<M_HELLO
-        NATIVE PSTR,PSTR
-        GOFAR K_TOP
+        GOFAR K_HELP
 BOOTN   = HERE                  ; a name goes into TBUF, up to the digit after it, which is CH. T = 0: there is no name
         SETB D,1
 BOOTN1  = HERE
@@ -3261,3 +3277,77 @@ BOOTN2  = HERE
         SETB N,0
         TO   N,TBUF
         BACK
+; ============================================================
+;  Power-on, its last part: the page that says how this works, if the card has its text and Esc is the first key. This does what
+;  banks/shared/start.asm does, and the text is of the same kind: that file tells what ~ and | mean. Written in the core it is half as long,
+;  for GETCH reads files already. And it lies where the heap will be, so nothing of it is left when Prolog runs
+; ============================================================
+        AT   BOOTPG-256
+PG = HERE
+K_HELP  = HERE
+        DO   HELLO
+        SETB SMODE,0            ; the library is read: so POLL takes keys
+        SETB Y,1                ; the text's name goes to where a file's name is looked for
+        SETB Y+1,>TBUF
+        SETB S,<HNAME
+        SETB S+1,>HNAME
+        SETB N,11
+        COPYB
+        NATIVE SDMNT,SDMNT
+        SETB C2,F_TXT           ; the card has started, and its folder PL was there. Now the folder TXT. (When Prolog starts the card, it is PL again)
+        NATIVE SDMNT,SDDIR
+        DO   FINDF
+        IFNZ HELP9              ; no text
+        DO   OPENF
+        DO   HSHOW              ; the line with "Esc"
+        IFEQ 27,HNEXT
+        DECB KHEAD              ; it was another key: that is given back, and nobody can tell that there was anything here
+        GO   HOUT
+HNEXT   = HERE                  ; the next screen begins on a new line. If not, that was the last one
+        GETCH
+        IFNE 13,HOUT
+        DO   HSHOW
+        IFEQ 27,HOUT
+        IFLT '0',HNEXT          ; Space or Enter
+        GO   HTRY
+HFIND   = HERE                  ; any other key, M: look for ~ and this key
+        GETCH
+        IFZ  HOUT               ; the text's end: there is no such number
+        IFNE '~',HFIND
+HTRY    = HERE
+        GETCH
+        SUBC M
+        IFNZ HFIND
+        GETCH                   ; (the space behind the number)
+HTYPE   = HERE                  ; what stands there goes to where the typed keys wait
+        GETCH
+        IFEQ 13,HOUT
+        IFNE '|',HTYPE1
+        SETB T,13
+HTYPE1  = HERE
+        TO   KTAIL,KBUF
+        INCB KTAIL
+        GO   HTYPE
+HOUT    = HERE
+        DO   HELLO
+HELP9   = HERE
+        GOFAR K_TOP
+HELLO   = HERE
+        SETB COL,0
+        SETB T,<M_HELLO
+        NATIVE PSTR,PSTR
+        BACK
+HSHOW   = HERE                  ; the text up to the next ~ goes to the screen. Then T = M = the next key, and the screen is clean
+        GETCH
+        IFEQ '~',HSHOW1
+        NATIVE EMIT,EMIT
+        GO   HSHOW
+HSHOW1  = HERE
+        NATIVE GETKEY,GETKEY
+        PUT  M
+        SAY  27
+        SAY  'c'
+        GET  M
+        BACK
+HNAME   = HERE
+        TEXT "PROLOG.TXT\0"

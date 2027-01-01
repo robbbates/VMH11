@@ -41,6 +41,9 @@ UCSD p-System's volumes.
     python3 tools/card.py take CARD.IMG OS8-0: DISK     and off it. del CARD.IMG OS8-0: clears the drive.
                                                     tools/os8.py and docs/pdp8.md
 
+    python3 tools/card.py add CARD.IMG ELFOS: DISK      a disk of Elf/OS, or a packed one, .gz, for ROM bank 8
+    python3 tools/card.py take CARD.IMG ELFOS: DISK     and off it. del CARD.IMG ELFOS: clears it. tools/elfos.py and docs/elf.md
+
 An image is the card's sectors from the first one on, up to the last that holds something. It is some 864 MB long, and nearly
 all of that is zeros. So give it a name that ends in .gz or .xz, CARD.IMG.gz, and it is packed: all of these commands take one,
 and so do Raspberry Pi Imager and balenaEtcher, which put it on a real card. A plain one takes no room for its zeros either, where
@@ -66,6 +69,7 @@ docs/sd-card.md has the layout. In short:
     sector 327,680 + 32,768 d   FLEX's drive d, 0 to 3: a disk's image, two of its sectors in each of the card's
     sector 458,752 + 8,192 d    the PDP-11's RK05 drive d, 0 to 3: its 4,872 sectors as they are
     sector 491,520 + 8,192 d    the PDP-8's RK05 drive d, 0 and 1: its 6,496 sectors as they are
+    sector 786,432              Elf/OS's disk, up to 32 MB, as it is
 
 A CP/M drive is an ordinary CP/M 2.2 disk, so anything that reads CP/M disks can read it, given
 its numbers: 256 records a track, 16K blocks, 510 blocks, 512 directory entries, 1 track
@@ -98,6 +102,7 @@ import os
 import re
 import sys
 
+import elfos
 import flexdisk
 import places
 import psystem
@@ -539,6 +544,7 @@ def listing(card):
     out += flexdisk.card_listing(card)
     out += rk05.card_listing(card)
     out += os8.card_listing(card)
+    out += elfos.card_listing(card)
     for unit in psystem.UNITS:
         volume = psystem.Volume(card, unit)
         if volume.there():
@@ -582,7 +588,7 @@ def main(args):
         if changed:
             save(path, card)
         return
-    disks = next((module for module in (rk05, os8) if rest and module.drive_of(rest[0]) is not None), None)
+    disks = next((module for module in (rk05, os8, elfos) if rest and module.drive_of(rest[0]) is not None), None)
     if disks and path and (os.path.exists(path) or verb == 'add'):
         card = Card.load(path) if os.path.exists(path) else Card()
         try:

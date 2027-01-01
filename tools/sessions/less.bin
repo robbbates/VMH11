@@ -1,0 +1,167 @@
+[?1h=Line 1: one with a tab  here
+Line 2: größer, naïve, “quoted” – and a box ┌─┐
+Line 3: one that is a good deal longer than the window is wide, so that an edito r has to break it somewhere, and has to count it as two
+Line 4: int main(void) { return 0; }
+Line 5: 
+Line 6: a short one
+Line 7: one with a tab  here
+Line 8: größer, naïve, “quoted” – and a box ┌─┐
+Line 9: one that is a good deal longer than the window is wide, so that an edito r has to break it somewhere, and has to count it as two
+Line 10: int main(void) { return 0; }
+Line 11: 
+Line 12: a short one
+Line 13: one with a tab here
+Line 14: größer, naïve, “quoted” – and a box ┌─┐
+Line 15: one that is a good deal longer than the window is wide, so that an edit or has to break it somewhere, and has to count it as two
+Line 16: int main(void) { return 0; }
+Line 17: 
+Line 18: a short one
+Line 19: one with a tab here
+Line 20: größer, naïve, “quoted” – and a box ┌─┐
+[7m/tmp/tmpsvw90e5r/words.txt[m[K[KLine 21: one that is a good deal longer than the window is wide, so that an edit or has to break it somewhere, and has to count it as two
+Line 22: int main(void) { return 0; }
+Line 23: 
+Line 24: a short one
+Line 25: one with a tab here
+Line 26: größer, naïve, “quoted” – and a box ┌─┐
+Line 27: one that is a good deal longer than the window is wide, so that an edit or has to break it somewhere, and has to count it as two
+Line 28: int main(void) { return 0; }
+Line 29: 
+Line 30: a short one
+Line 31: one with a tab here
+Line 32: größer, naïve, “quoted” – and a box ┌─┐
+Line 33: one that is a good deal longer than the window is wide, so that an edit or has to break it somewhere, and has to count it as two
+Line 34: int main(void) { return 0; }
+Line 35: 
+Line 36: a short one
+Line 37: one with a tab here
+Line 38: größer, naïve, “quoted” – and a box ┌─┐
+Line 39: one that is a good deal longer than the window is wide, so that an edit or has to break it somewhere, and has to count it as two
+:[K[KLine 40: int main(void) { return 0; }
+Line 41: 
+Line 42: a short one
+Line 43: one with a tab here
+Line 44: größer, naïve, “quoted” – and a box ┌─┐
+Line 45: one that is a good deal longer than the window is wide, so that an edit or has to break it somewhere, and has to count it as two
+Line 46: int main(void) { return 0; }
+Line 47: 
+Line 48: a short one
+Line 49: one with a tab here
+Line 50: größer, naïve, “quoted” – and a box ┌─┐
+Line 51: one that is a good deal longer than the window is wide, so that an edit or has to break it somewhere, and has to count it as two
+Line 52: int main(void) { return 0; }
+Line 53: 
+Line 54: a short one
+Line 55: one with a tab here
+Line 56: größer, naïve, “quoted” – and a box ┌─┐
+Line 57: one that is a good deal longer than the window is wide, so that an edit or has to break it somewhere, and has to count it as two
+Line 58: int main(void) { return 0; }
+Line 59: 
+:[K[K[HMor has to break it somewhere, and has to count it as two
+[HMLine 39: one that is a good deal longer than the window is wide, so that an edit[HMLine 38: größer, naïve, “quoted” – and a box ┌─┐
+[HMLine 37: one with a tab here
+[HMLine 36: a short one
+[HMLine 35: 
+[HMLine 34: int main(void) { return 0; }
+[HMor has to break it somewhere, and has to count it as two
+[HMLine 33: one that is a good deal longer than the window is wide, so that an edit[HMLine 32: größer, naïve, “quoted” – and a box ┌─┐
+[HMLine 31: one with a tab here
+[HMLine 30: a short one
+[HMLine 29: 
+[HMLine 28: int main(void) { return 0; }
+[HMor has to break it somewhere, and has to count it as two
+[HMLine 27: one that is a good deal longer than the window is wide, so that an edit[HMLine 26: größer, naïve, “quoted” – and a box ┌─┐
+[HMLine 25: one with a tab here
+[HMLine 24: a short one
+[HMLine 23: 
+[HMLine 22: int main(void) { return 0; }
+[HMor has to break it somewhere, and has to count it as two
+[HMLine 21: one that is a good deal longer than the window is wide, so that an edit[24;1H[K:[K[KLine 40: int main(void) { return 0; }
+:[K[KLine 41: 
+:[K[K[HMor has to break it somewhere, and has to count it as two
+[24;1H[K:[K[K[HMLine 21: one that is a good deal longer than the window is wide, so that an edit[24;1H[K:[K[K/[Kll[Koo[Knn[Kgg[Kee[Krr[K[1;1HLine 21: one that is a good deal longer than the window is wide, so that an edit [2;1Hor has to break it somewhere, and has to count it as two
+[3;1HLine 22: int main(void) { return 0; }
+[4;1HLine 23: 
+[5;1HLine 24: a short one
+[6;1HLine 25: one with a tab here
+[7;1HLine 26: größer, naïve, “quoted” – and a box ┌─┐
+[8;1HLine 27: one that is a good deal longer than the window is wide, so that an edit [9;1Hor has to break it somewhere, and has to count it as two
+[10;1HLine 28: int main(void) { return 0; }
+[11;1HLine 29: 
+[12;1HLine 30: a short one
+[13;1HLine 31: one with a tab here
+[14;1HLine 32: größer, naïve, “quoted” – and a box ┌─┐
+[15;1HLine 33: one that is a good deal longer than the window is wide, so that an edit [16;1Hor has to break it somewhere, and has to count it as two
+[17;1HLine 34: int main(void) { return 0; }
+[18;1HLine 35: 
+[19;1HLine 36: a short one
+[20;1HLine 37: one with a tab here
+[21;1HLine 38: größer, naïve, “quoted” – and a box ┌─┐
+[22;1HLine 39: one that is a good deal longer than the window is wide, so that an edit [23;1Hor has to break it somewhere, and has to count it as two
+[24;1H[1;1HLine 21: one that is a good deal [7mlonger[m than the window is wide, so that an edit [2;1Hor has to break it somewhere, and has to count it as two
+[3;1HLine 22: int main(void) { return 0; }
+[4;1HLine 23: 
+[5;1HLine 24: a short one
+[6;1HLine 25: one with a tab here
+[7;1HLine 26: größer, naïve, “quoted” – and a box ┌─┐
+[8;1HLine 27: one that is a good deal [7mlonger[m than the window is wide, so that an edit [9;1Hor has to break it somewhere, and has to count it as two
+[10;1HLine 28: int main(void) { return 0; }
+[11;1HLine 29: 
+[12;1HLine 30: a short one
+[13;1HLine 31: one with a tab here
+[14;1HLine 32: größer, naïve, “quoted” – and a box ┌─┐
+[15;1HLine 33: one that is a good deal [7mlonger[m than the window is wide, so that an edit [16;1Hor has to break it somewhere, and has to count it as two
+[17;1HLine 34: int main(void) { return 0; }
+[18;1HLine 35: 
+[19;1HLine 36: a short one
+[20;1HLine 37: one with a tab here
+[21;1HLine 38: größer, naïve, “quoted” – and a box ┌─┐
+[22;1HLine 39: one that is a good deal [7mlonger[m than the window is wide, so that an edit [23;1Hor has to break it somewhere, and has to count it as two
+[24;1H[K:[K[K/[KLine 40: int main(void) { return 0; }
+Line 41: 
+Line 42: a short one
+Line 43: one with a tab here
+Line 44: größer, naïve, “quoted” – and a box ┌─┐
+Line 45: one that is a good deal [7mlonger[m than the window is wide, so that an edit or has to break it somewhere, and has to count it as two
+:[K[K...skipping...
+Line 101: 
+Line 102: a short one
+Line 103: one with a tab        here
+Line 104: größer, naïve, “quoted” – and a box ┌─┐
+Line 105: one that is a good deal [7mlonger[m than the window is wide, so that an edi tor has to break it somewhere, and has to count it as two
+Line 106: int main(void) { return 0; }
+Line 107: 
+Line 108: a short one
+Line 109: one with a tab        here
+Line 110: größer, naïve, “quoted” – and a box ┌─┐
+Line 111: one that is a good deal [7mlonger[m than the window is wide, so that an edi tor has to break it somewhere, and has to count it as two
+Line 112: int main(void) { return 0; }
+Line 113: 
+Line 114: a short one
+Line 115: one with a tab        here
+Line 116: größer, naïve, “quoted” – and a box ┌─┐
+Line 117: one that is a good deal [7mlonger[m than the window is wide, so that an edi tor has to break it somewhere, and has to count it as two
+Line 118: int main(void) { return 0; }
+Line 119: 
+Line 120: a short one
+[7m(END)[m[K[K[H[J[HMLine 20: größer, naïve, “quoted” – and a box ┌─┐
+[HMLine 19: one with a tab here
+[HMLine 18: a short one
+[HMLine 17: 
+[HMLine 16: int main(void) { return 0; }
+[HMor has to break it somewhere, and has to count it as two
+[HMLine 15: one that is a good deal [7mlonger[m than the window is wide, so that an edit[HMLine 14: größer, naïve, “quoted” – and a box ┌─┐
+[HMLine 13: one with a tab here
+[HMLine 12: a short one
+[HMLine 11: 
+[HMLine 10: int main(void) { return 0; }
+[HMr has to break it somewhere, and has to count it as two
+[HMLine 9: one that is a good deal [7mlonger[m than the window is wide, so that an edito[HMLine 8: größer, naïve, “quoted” – and a box ┌─┐
+[HMLine 7: one with a tab  here
+[HMLine 6: a short one
+[HMLine 5: 
+[HMLine 4: int main(void) { return 0; }
+[HMr has to break it somewhere, and has to count it as two
+[HMLine 3: one that is a good deal [7mlonger[m than the window is wide, so that an edito[HMLine 2: größer, naïve, “quoted” – and a box ┌─┐
+[HMLine 1: one with a tab  here
+[24;1H[K:[K[K[?1l>

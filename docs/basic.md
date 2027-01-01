@@ -11,6 +11,8 @@ ROM bank 1 holds a BASIC. It follows Microsoft's BASICs of the 1970s wherever th
 
 At power-on it prints `VMH11 BASIC` and `OK`. Then it waits for a line.
 
+**New here?** [Esc](start-pages.md), as the very first key, shows a page that says how to begin, and starts programs by a digit. The card needs the text `BASIC.TXT` for that.
+
 - What you type is shown. **Backspace** (or Delete) takes back the last character: the
   terminal is sent backspace, space, backspace. **Enter** ends the line, and CR LF is sent.
   A line feed ends the line as Enter does, unless nothing has been typed yet: so text can be
@@ -369,7 +371,7 @@ line number if a program line was running. After either, `OK` is printed.
 
 ## What is not in the ROM
 
-17 bytes were free when this list was made, and 357 are now, and so these are not in. Their words are not keywords, so their letters are read as names.
+17 bytes were free when this list was made, and 130 are now, and so these are not in. Their words are not keywords, so their letters are read as names.
 
 | | About how many bytes |
 |---|---|
@@ -764,7 +766,7 @@ Each is explained again in the source where it is used.
 
 ## Sizes
 
-BASIC is 16,027 of the 16,384 bytes in its ROM bank, and 357 are free. What the larger parts took when they went in:
+BASIC is 16,254 of the 16,384 bytes in its ROM bank, and 130 are free. What the larger parts took when they went in:
 
 | What | Bytes, about |
 |---|---|
@@ -777,6 +779,7 @@ BASIC is 16,027 of the 16,384 bytes in its ROM bank, and 357 are free. What the 
 | `WHILE` and `WEND` | 200 |
 | `DATA` anywhere in a line, and its end at a colon | 180 |
 | What old listings have, and longer names | 70 |
+| The page at the start | 227 |
 
 Then what was written out twice was shared, and that is how it all fits.
 

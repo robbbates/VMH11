@@ -33,7 +33,7 @@ say so: `R NAME` takes every Ctrl-Z off the end. That is right for a text, and r
 
 ## How it works
 
-[`files.asm`](../banks/workshop/files/files.asm) begins with XMODEM in a few lines. A block is taken in whole, 128 or 1,024 bytes, before anything is done with it: is its number right, and is its CRC? If so its bytes go
+[`files.asm`](../banks/workshop/files/files.asm) begins with XMODEM in a few lines. What receives is in [`xmodem.asm`](../banks/shared/xmodem.asm), for [the terminal](terminal.md) takes that in too. A block is taken in whole, 128 or 1,024 bytes, before anything is done with it: is its number right, and is its CRC? If so its bytes go
 on into a sector's buffer, which goes to the card whenever it is full. Only then does the PC get its ACK, so the card can take as long as it likes.
 
 The CRC is worked out bit by bit, some 200 steps for a byte. A byte takes 640 to come.

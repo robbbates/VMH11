@@ -13,6 +13,7 @@ tells [how it works inside](#how-it-works-inside), down to the bytes. The
 |---|---|
 | Set the toggles | +4 on, the rest off, and reset |
 | It says | `VMH11 Lisp`, and then `> ` |
+| New here? | [Esc](start-pages.md), as the very first key, shows a page that says how to begin, and starts programs by a digit |
 | You type | An expression, and Enter. It says what the expression comes to |
 | Numbers | Whole, -32768 to 32767, as in [B8Script](https://github.com/robbbates/B8Script) and BASIC. Sums wrap round |
 | Memory | 9,216 cells. A program never frees any: the collector finds the ones that are free |
@@ -923,33 +924,34 @@ At the prompt after power-on 8,877 cells have not been used, with the 64. Readin
 | Calls: what is seldom, and what goes wrong | 178 |
 | A call in full: any function, with any number of arguments | 405 |
 | The special forms. Each starts with E = the whole form | 1,326 |
-| The functions that are built in. One argument is in V, and two are in T and V | 1,054 |
-| The list machine: its inner loop | 34 |
+| The functions that are built in. One argument is in V, and two are in T and V | 1,052 |
+| The list machine: its inner loop | 35 |
 | Its registers: any pair of cells, by the number of the first | 190 |
 | The instructions: moving things | 330 |
-| The instructions: going somewhere else | 227 |
-| Cells: handing them out, and finding the ones that are no longer used | 450 |
+| The instructions: going somewhere else | 230 |
+| Cells: handing them out, and finding the ones that are no longer used | 448 |
 | The instructions: symbols | 108 |
-| The instructions: reading | 755 |
-| The instructions: printing | 261 |
+| The instructions: reading | 758 |
+| The instructions: printing | 258 |
 | The instructions: the pretty printer | 75 |
-| Files on the SD card | 455 |
-| The keyboard and the screen | 306 |
-| The card: sd.asm, which BASIC and B8Script use too | 460 |
+| Files on the SD card | 454 |
+| The keyboard and the screen | 307 |
+| The page that says how this works, if the card has its text and Esc is the first key. EOF comes here when the library has | 248 |
+| The card: sd.asm, which BASIC and B8Script use too | 467 |
 | Power on, and the jump to it | 3 |
-| Not used, before the places that DISP jumps to | 632 |
+| Not used, before the places that DISP jumps to | 670 |
 | Not used, at the ends of the ten busy pages | 399 |
-| Power on: the UART, the cells, the heap, and making symbols of the names | 435 |
-| The messages | 320 |
+| Power on: the UART, the cells, the heap, and making symbols of the names | 445 |
+| The messages | 318 |
 | The core, page 1 | 103 |
 | The core, page 2 | 225 |
 | The core, page 3 | 250 |
 | The ROM's own names: 46 of them, each with where its code is | 262 |
 | The library: PRELUDE.MIN | 811 |
-| **All of it** | **12,265** |
-| After it, free | 4,119 |
+| **All of it** | **12,566** |
+| After it, free | 3,818 |
 
-`tools/asm.py` calls that 11,866 bytes: it does not count the ends of the ten pages, where there is room for more.
+`tools/asm.py` calls that 12,167 bytes: it does not count the ends of the ten pages, where there is room for more.
 
 ## Speed
 

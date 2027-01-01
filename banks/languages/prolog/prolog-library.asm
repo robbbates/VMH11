@@ -8780,13 +8780,10 @@
         STI  #44
         STI  #33
         STI  #44
+        STI  #36
         STI  #97
-        STI  #115
-        STI  #115
-        STI  #101
-        STI  #114
-        STI  #116
-        STI  #122
+        STI  #100
+        STI  #100
         STI  #40
         STI  #40
         STI  #69
@@ -8795,11 +8792,6 @@
         STI  #70
         STI  #41
         STI  #41
-        STI  #44
-        STI  #102
-        STI  #97
-        STI  #105
-        STI  #108
         STI  #46
         STI  #32
         STI  #36

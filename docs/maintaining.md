@@ -9,6 +9,7 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 - **`LMP` with `LDA M+` or `DISP` behind it is one instruction, `LMPA` or `LMPD`,** unless something jumps to the second of the two. `tools/asm.py FILE.asm --pairs` lists where the two still stand, and where an `NXA` or `NXD` could. The assembler never puts one in place of the other by itself.
 - **Only `LMPD JNZ` and `LMPD JNC` listen to `/IRQ` and the UART's interrupt.** What stands behind them is for a page that was crossed. If a ROM is ever to use an interrupt, it is reached for that too, and has to find out which of the two it was: see [the instruction set](instruction-set.md#jumps). Until then, turn on no interrupt in the UART.
 - **Every ROM clears the screen first,** with `INCLUDE banks/shared/clean.asm` behind the lines that set up the UART, and before it looks for the card. So nothing behind it begins with an empty line. It sends `ESC c`, which every VT100 knows. The test ROM and the three free runs don't have it. `node tools/test_clean.js` looks at every ROM bank. `tools/model.c` leaves those two characters out of what the tests read, right after the UART's speed was set and nowhere else.
+- **RAM holds what the ROM bank before left there.** Clear a cell before anything looks at it, also in a routine that is called from two places. Zork didn't, and left out parts of its story now and then. `tools/test_junk.js` looks for it.
 - **Bold is only ever a convenience,** for a terminal may not have it. Nothing may depend on it: whoever can't see it still has to be able to tell what is marked, by reverse video, a sign or its place. The same goes for color, underlined and italic letters. What both terminals surely know is in [the editor's list](editor.md#it-only-says-what-both-terminals-know).
 - **`INC r` leaves the new value in A.** What A held is gone.
 - **A routine has one pair of cells for its way back.** It can't call itself. The assembler lets routines share a pair if they are never under way together. It works that out from the source, so a jump that it can't see has to be told to it (`RETURNS`, `WAYS`).
@@ -63,7 +64,7 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 
 ## Prolog
 
-- **112 bytes are free, and the size of the ROM is a matter of luck:** it depends on the order in which the assembler lays the pieces, by up to 100 bytes. `--dice 3` in `build_roms.sh` is the order that fits now. After a change, `--tries 8` lays them eight times, takes the smallest and says which dice that were. If it says "cannot jump to ... at $40xx", it is too big. `--size 32768` tells by how much.
+- **5 bytes are free, and the size of the ROM is a matter of luck:** it depends on the order in which the assembler lays the pieces, by up to 100 bytes. `--dice 7` in `build_roms.sh` is the order that fits now. After a change, `--tries 8` lays them eight times, takes the smallest and says which dice that were. If it says "cannot jump to ... at $40xx", it is too big. `--size 32768` tells by how much.
 - **Most of what is packed costs less than it looks.** A letter of the library is 0.37 bytes, a byte of the core 0.8, a byte of machine code 1. So a new predicate goes into `LIBRARY.PL`.
 - **In `LIBRARY.PL`, call only names that a program will not define,** or the ones with a `$`. A program may have its own `write`: the dialogue uses `$p`.
 - **A cut in every loop of the library,** or a first argument that tells the clauses apart. What is left open keeps memory.
@@ -152,6 +153,21 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 5. `tools/ref_menus.py` is a second menu in Python for the tests. It types at each line by its letters and by the arrows.
 
 **Smalltalk's editor for methods has the same menus, but not this code:** it is written in Smalltalk, in the class `Editor` of `LIBRARY.ST`, from `menus` on. If the look or a rule changes here, change it there too. Its test uses the same `ref_menus.py`.
+
+## The page at the start
+
+`banks/shared/start.asm` shows the text that Esc brings: [how such a text is written](start-pages.md). It takes 200 to 350 bytes of a ROM, with all that the ROM itself has to do for it, and no RAM but a few cells and the card's sector. How a ROM gets it:
+
+1. **Give it what the top of `start.asm` lists:** the flag `--set HOWTO` in `tools/build_roms.sh`, some cells, five short macros, and two labels. BASIC's are the shortest to read.
+2. **`INCLUDE` it where the greeting's first line has been sent, and its end has not.** The rest of that line comes from the text, or else from the ROM.
+3. **Where a card's error ends up, ask first whose it was** (`SDFLD`, and `STNONE`). Otherwise an empty slot says `No card` at power-on.
+4. **Look for the cells twice.** A cell that looks free may be the second of a pair, or in the middle of a block that is cleared. A test with somebody typing finds it, and the assembler does not.
+5. **The key has to go to the same place as any other key.** So `STBACK` puts it where the ROM keeps what came too early, and `STTYPE` does the same with what a digit types. If that place has room for fewer characters than the longest line types, it is lost without a word.
+6. Write the text into `banks/shared/start`, with a name of 8 letters at the most and `.TXT`. Describe the ROM in `ROMS` in `tools/test_start.py`: what it greets with, what the page says to try, and the first words of each program. `python3 tools/test_start.py NAME` then does what a person would. `tools/build_simulator.py` puts every text there on the simulator's card by itself.
+
+- **Two ROMs do it their own way.** Forth's is the word `_HELP` in `forth.asm`, which takes in the same file. Prolog's is `K_HELP` in `prolog-core.asm`, in the core's short instructions, because 200 bytes of machine code did not fit: it reads the same texts. If the form of a text changes, change both `start.asm` and `K_HELP`.
+- **With `HOWTO`, `sd.asm` waits a shorter time for the answer to a card's first command.** An empty slot is asked at every power-on now, and that took 0.7 seconds.
+- **The line and the page come before anything in RAM is touched** that has to live through a RESET. Forth's words and B8Script's program are still there after all of the page has been read.
 
 ## CHIP-8
 

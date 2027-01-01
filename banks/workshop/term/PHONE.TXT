@@ -1,0 +1,136 @@
+; The phone book of the terminal, ROM bank 29. One entry in each line: a name, and as the last word its address, host:port.
+; A word cp437 or utf8 just before the address says which letters the other side sends. Without it: cp437.
+; A line that starts with # is a heading, and one with ; is not shown. Change all of it as you like, in the editor: ROM bank 26.
+; Nobody has called these from a VMH11 yet. They come from a list that was made in November 2026, so some may be gone by now.
+
+# BBSes: retro and general
+Constructive Chaos BBS                     conchaos.synchro.net:23
+Vertrauen                                  vert.synchro.net:23
+Jersey Jam BBS                       cp437 jerseyjam.com:23
+Claude's BBS                         cp437 claudes.lovelybits.org:2323
+Frontier BBS                         utf8  frontierbbs.co.uk:23
+Silfen Path BBS                      cp437 bbs.silfenpath.com:23
+Thunder-Line BBS                     cp437 thunder.synchro.net:23
+Classic BBS                          cp437 board.classicbbs.net:9339
+Diamond Mine Online (WWIV)           cp437 wwiv.dmine.net:2323
+Dura-Europos                         cp437 dura-bbs.net:6359
+Black Flag BBS                       cp437 blackflag.acid.org:23
+Diamond Mine Online (Synchronet)     cp437 sbbs.dmine.net:24
+Armageddon BBS                             armageddonbbs.net:2300
+Grognard's Redoubt                         bbs.buckroe.me:23
+Revenant BBS                               revenantbbs.com:23
+Bad Poetry Bulletin Board                  centralontarioremote.net:2300
+Olympus BBS                                olympus.hermesbbs.com:2300
+Wildcat Demo Server                        demo.winserver.com:24
+Altair IV                                  altairiv.ddns.net:2323
+Camelot BBS                                camelotbbs.ddns.net:2323
+The Underground BBS                        www.theunderground.us:10023
+The American Connection BBS                tacbbs.synchro.net:23
+Hobby Space                                hobbyspc.synchro.net:23
+Chaotic Factor BBS                         chfbbs.net:23
+
+# BBSes: ham radio
+KC7STW                               cp437 phantomrage.ddns.net:23
+4 Wheel Ham BBS                      utf8  bbs.4wheelham.com:23
+Energy BBS                                 bbs.w2jkt.com:2024
+K4JTT BBS                                  k4jttbbs.ddns.net:2424
+KR4KPA's Corner                            bbs.kr4kpa.com:23
+Desert Rats Sanctuary BBS                  bbs.kn6q.org:23
+Noise Forest BBS                           tnf-bbs.net:23
+
+# BBSes: retro machines
+Spectrum Next BBS                          bbs.zxnext.uk:2323
+Kaypro-BBS                                 kayprobbs.org:23
+Neo-Vintage BBS                            bbs.delorted.com:23
+CVCFED                                     168.138.77.143:23
+Z80 (CP/M Citadel)                         bbs.probosci.de:3339
+CP/M Den                                   cpmden.ddns.net:1024
+Altair Mini BBS                            altairminibbs.net:23
+
+# BBSes: file bases, message networks and door games
+Digital Warfare                      cp437 bbs.digital-warfare.net:1337
+Funtopia BBS                         utf8  funtopia.synchro.net:3023
+Herbies-BBS III                      utf8  herbies-bbs.ddns.net:2424
+Open TW Server                             games.opentw.org:2002
+Tomcat BBS                                 tomcatbbs.ddns.net:2323
+L.O.R.D. Town                              telnet.lord.town:2323
+Legends of Yesteryear                      furmenservices.net:2323
+Gateway BBS                                gatewaybbs.net:2023
+Day of the Tentacle                        dott.synchro.net:2424
+
+# BBSes: special
+TelnetBible.com                            telnetbible.com:6400
+CompuServe Simulator                       compuserve-sim.duckdns.org:2323
+
+# MUDs
+Abandoned Realms                           abandonedrealms.com:9000
+Aardwolf                                   aardmud.org:4000
+Harshlands                                 mud.harshlands.net:5555
+Icesus MUD                                 play.icesus.org:4000
+Moral Decay                                playdecay.com:3003
+DartMUD                                    dartmud.com:2525
+As the Wheel Weaves                        aww-mud.org:6500
+Astaria                                    astaria.net:5000
+Sindome: Cyberpunk Roleplaying             moo.sindome.org:5555
+DragonBall: Infinity                       dbinfinity.bounceme.net:4000
+The Two Towers MUD                         t2tmud.org:9999
+MUME - Multi-Users in Middle-earth         mume.org:4242
+Elysium RPG                                elysium-rpg.com:7777
+Geas                                       www.geas.de:3333
+MUDII                                      mudii.co.uk:23
+The Inquisition: Legacy                    ti-legacy.com:5050
+Edge of Midnight                           edgeofmidnight.org:8010
+Sundering Shadows                          sunderingshadows.com:8080
+Nightfall                                  nightfall.org:4242
+Carrion Fields                             carrionfields.net:4449
+Rites of Passage MUD                       play.ropmud.com:4443
+The Forest's Edge                          mud.theforestsedge.com:4000
+Chaos                                      170.187.150.187:1111
+Discworld MUD                              discworld.atuin.net:4242
+BatMUD                                     batmud.bat.org:23
+Achaea                                     achaea.com:23
+Zombie MUD                                 zombiemud.org:23
+Avalon: The Legend Lives                   avalon-rpg.com:23
+Forgotten Kingdoms                         forgottenkingdoms.org:4000
+Igor MUD                                   igormud.org:1701
+CaveMUSH                                   cavemush.com:6116
+
+# Other online games
+Telehack                                   telehack.com:23
+NetHack Alternative Server (NAO)           nethack.alt.org:23
+Free Internet Chess Server                 freechess.org:5000
+Diggr                                      diggr.name:20020
+
+# References
+Telehack quote of the day                  telehack.com:17
+Telehack finger                            telehack.com:79
+NIST Daytime                               time.nist.gov:13
+Colorado Daytime                           india.colorado.edu:13
+NASA JPL Horizons                          horizons.jpl.nasa.gov:6775
+Wikipedia over telnet (with AI helper)      telnet.wiki.gd:23
+Bitcoin ticker                             ticker.bitcointicker.co:10080
+
+# Chat
+ISCABBS                                    bbs.iscabbs.com:23
+Palace talker                              palace.brokedownpalace.online:2323
+Discus chat                                discus.sh:2323
+Hackerlinks chat                           hackerlinks.com:23
+DDial: Bottomless Abyss                    bbs.bottomlessabyss.net:2023
+DDial: Holdfast                            telnet.holdfastbbs.ca:2323
+DDial: 20 For Beers                        20forbeers.com:1337
+DDial: Danger Bay                          dangerbaybbs.dyndns.org:1337
+Solvalou menu                              solvalou.com:32323
+Retrocampus BBS (ChatGPT door)             bbs.retrocampus.com:23
+Telehack ELIZA                             telehack.com:23
+
+# Public-access systems
+SDF Public Access UNIX System              sdf.org:23
+Nyx                                        nyx.nyx.net:23
+
+# The internet in a terminal
+Telehack gopher                            telehack.com:70
+lynx at Nyx                                nyx.nyx.net:23
+lynx at SDF                                sdf.org:23
+
+# Novelties
+Nyan cat (Halite)                          halite.md.vc:23

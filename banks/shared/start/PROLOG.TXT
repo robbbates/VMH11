@@ -1,0 +1,29 @@
+Esc: how this works
+?- ~
+Prolog is from Marseille, 1972. In other languages you say how a thing is to
+be done. Here you say what is true, and then you ask. The machine searches for
+the answer, and for the next one if you want it.
+
+Try it. Each line ends with a full stop, and Enter:
+   X is 2 + 3.                       it says X = 5.
+   [user].                           now tell it something:
+   likes(ada, tea).  likes(ben, tea).  end_of_file.
+   likes(Who, tea).                  a capital begins what it is to find.
+                                     It says Who = ada. Now ; brings the next
+Ctrl-C stops any question. RESET forgets all that you told it.
+
+On the card:  save(mine). writes what you told it, [mine]. reads a program,
+              and files. lists all
+To leave:     set the toggles to another ROM bank, and press RESET
+
+Some programs. Press a number, and it is loaded and started for you:
+   1  TICTAC   You are x. Say 5.        4  ADVENT   A small adventure
+   2  GUESS    It learns your animals   5  QUEENS   Eight on a chess board
+   3  ELIZA    She listens. Say bye     6  ZEBRA    Who has the zebra?
+
+A number, or Esc for the prompt: ~1 [tictac].|play.|
+~2 [guess].|play.|
+~3 [eliza].|eliza.|
+~4 [advent].|start.|
+~5 [queens].|show(8).|
+~6 [zebra].|zebra(Who).|

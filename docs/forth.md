@@ -7,7 +7,8 @@ This page teaches it [from nothing](#forth-from-nothing), says what to do [when 
 | | |
 |---|---|
 | Set the toggles | +4 and +1 on, the rest off, and reset |
-| It says | `VMH11 Forth  48690 bytes free` |
+| It says | `VMH11 Forth  48672 bytes free` |
+| New here? | [Esc](start-pages.md), as the very first key, shows a page that says how to begin, and starts programs by a digit |
 | You type | Words with blanks between them, and Enter. It does them, and says ` ok` |
 | Numbers | Whole, -32768 to 32767, or 0 to 65535. Sums wrap round. A number with a point at its end has 32 bits: `100000.` |
 | Large and small letters | Are the same in a name: `dup` is `DUP` |
@@ -188,9 +189,9 @@ Then the stack is empty, and all your words are still there. Only a word that wa
 ```
 : MEAN + 2/ ;  ok
 SEE MEAN
-33B5 +
-33B6 2/
-33B7 EXIT
+33D8 +
+33D9 2/
+33DA EXIT
 ```
 
 | It says | Its number for `CATCH` | |
@@ -549,15 +550,15 @@ The machine can run code only from the ROM, and a Forth makes words all the time
 This is `MEAN`, as `DUMP` shows it, and a word that uses it:
 
 ```
-: MEAN + 2/ ;          33C6:  4B CC 60
-: T MEAN . ;           33CE:  20 C6 33  20 4D 15  60
+: MEAN + 2/ ;          33D8:  2B AC 60
+: T MEAN . ;           33E0:  20 D8 33  20 4D 15  60
 ```
 
-`4B` is `+`, `CC` is `2/`, and `60` is `EXIT`, the byte that `;` puts at the end. In `T`, `20` is the call. `C6 33` is `$33C6`, where `MEAN` begins. `.` is in the ROM's own Forth, so it is a call too. (The bytes of the basic words are those of this ROM. Another build may have others, and that is why `RESTORE` asks which ROM made a file.)
+`2B` is `+`, `AC` is `2/`, and `60` is `EXIT`, the byte that `;` puts at the end. In `T`, `20` is the call. `D8 33` is `$33D8`, where `MEAN` begins. `.` is in the ROM's own Forth, so it is a call too. (The bytes of the basic words are those of this ROM. Another build may have others, and that is why `RESTORE` asks which ROM made a file.)
 
 ### From one word to the next
 
-The machine has an instruction made for this: `DISP`. It takes the byte in RAM that MAR points at, and jumps to the place in the ROM that the byte names: the byte is the low half of the address, and its low five bits are the high half. `4B` is `0100 1011`, the low five bits are `0B`, so the code of `+` is at `$0B4B`. That gives 256 places, 32 bytes apart. The assembler puts each basic word's code on one of them and fills the gaps with pieces that can stand anywhere.
+The machine has an instruction made for this: `DISP`. It takes the byte in RAM that MAR points at, and jumps to the place in the ROM that the byte names: the byte is the low half of the address, and its low five bits are the high half. `2B` is `0010 1011`, the low five bits are `0B`, so the code of `+` is at `$0B2B`. That gives 256 places, 32 bytes apart. The assembler puts each basic word's code on one of them and fills the gaps with pieces that can stand anywhere.
 
 A register pair, **IP**, holds where in RAM we are: at the byte that was read last. So every basic word ends the same way. In the source it is the macro `NEXT`:
 
@@ -577,7 +578,7 @@ Six steps, less than a microsecond. That is all that lies between one word and t
 
 **The top of the stack is not in the stack.** It is in two registers, `TL` and `TH`, together called T. The others are in page `$FE`, growing up from `$20`. `DSP` is the next free byte there. So now T is 20, and at `$FE20` are the two bytes of what T was before, and then 0 and 10: the high byte first.
 
-`NXD` has read `4B` at `$33C6` and jumped to `$0B4B`:
+`NXD` has read `2B` at `$33D8` and jumped to `$0B2B`:
 
 | | | Steps |
 |---|---|---|
@@ -588,15 +589,15 @@ Six steps, less than a microsecond. That is all that lies between one word and t
 | `ADDS TL` | A and TL = 10 + 20 = 30, and the carry is kept | 3 |
 | `POP DSP` | the high half: 0. `POP` leaves the carry alone, and this is why the high byte was stored first | 4 |
 | `ADCS TH` | A and TH = 0 + 0 + the carry | 3 |
-| `NXD IPL` | IP is `$33C7`, and so is MAR. The byte there is `CC`: `1100 1100`. Its low five bits are `0C`, and on it goes at `$0CCC` | 6 |
+| `NXD IPL` | IP is `$33D9`, and so is MAR. The byte there is `AC`: `1010 1100`. Its low five bits are `0C`, and on it goes at `$0CAC` | 6 |
 
 27 steps, 3.7 microseconds. T is 30, and the 10 is gone from the stack because DSP has moved.
 
-At `$0CCC`, `2/` looks for its one number, and shifts T a bit to the right. To keep the sign, it first doubles TH in A: that pushes the sign into the carry, and `SHR A` takes the carry in at the top. TH, then TL. T is 15. `NEXT`: 29 steps.
+At `$0CAC`, `2/` looks for its one number, and shifts T a bit to the right. To keep the sign, it first doubles TH in A: that pushes the sign into the carry, and `SHR A` takes the carry in at the top. TH, then TL. T is 15. `NEXT`: 29 steps.
 
-At `$33C8` is `60`, so on to `$0060`: `EXIT`. The *return stack* is in pages 1 and 2, the low halves in the one and the high halves in the other, so that one register, `RSP`, points at both. `EXIT` takes RSP down by one, takes the two halves into IP, and goes on there. 21 steps. If `T` had called, IP is now `$33D1`, at the `20` that calls `.`.
+At `$33DA` is `60`, so on to `$0060`: `EXIT`. The *return stack* is in pages 1 and 2, the low halves in the one and the high halves in the other, so that one register, `RSP`, points at both. `EXIT` takes RSP down by one, takes the two halves into IP, and goes on there. 21 steps. If `T` had called, IP is now `$33E3`, at the `20` that calls `.`.
 
-And the call before all this, in `T`: it takes the address of the row from the two bytes behind it, puts IP + 3 on the return stack, and sets IP to `$33C6`. That is about 52 steps, the dearest thing here. It is why the short words are basic words.
+And the call before all this, in `T`: it takes the address of the row from the two bytes behind it, puts IP + 3 on the return stack, and sets IP to `$33D8`. That is about 52 steps, the dearest thing here. It is why the short words are basic words.
 
 ### What else a row can hold
 

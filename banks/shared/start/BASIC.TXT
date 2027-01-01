@@ -1,0 +1,33 @@
+            Esc: how this works
+OK
+~
+BASIC is a language for beginners, from 1964. Around 1980 most home computers
+started up with it. You type a line, and the computer does it at once. Or you
+put a number in front: then the line is kept, and all the numbered lines
+together are a program.
+
+Try it. Enter ends a line, and Backspace takes back a letter:
+   PRINT 2+3              it prints 5
+   10 PRINT "HELLO"       a line with a number: it is kept
+   20 GOTO 10
+   RUN                    HELLO, again and again. Ctrl-C stops any program
+   LIST                   shows the program. NEW throws it away
+
+On the card:  SAVE "NAME"   LOAD "NAME"   FILES lists them   KILL "NAME"
+To leave:     set the toggles to another ROM bank, and press RESET
+
+Some programs. Press a number, and it is loaded and started for you. Answer in
+capitals. If one asks for a SEED, any number will do: each makes another game.
+   1  MAZE       makes a maze                  5  HAMURABI   rule a hungry city
+   2  MANDEL     a picture out of numbers      6  ROCKET     land on the moon
+   3  GUESS      guess its number              7  HANGMAN    guess its word
+   4  CARAVAN    buy, sell, cross the desert   8  STARTREK   find the Klingons
+
+A number, or Esc for the prompt: ~1 LOAD "MAZE"|RUN|
+~2 LOAD "MANDEL"|RUN|
+~3 LOAD "GUESS"|RUN|
+~4 LOAD "CARAVAN"|RUN|
+~5 LOAD "HAMURABI"|RUN|
+~6 LOAD "ROCKET"|RUN|
+~7 LOAD "HANGMAN"|RUN|
+~8 LOAD "STARTREK"|RUN|

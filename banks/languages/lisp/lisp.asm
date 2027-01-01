@@ -152,6 +152,9 @@ C4      = $95
 C5      = $96
 SDY     = $97           ; where a sector's next byte comes from or goes to (two cells)
 SDPRE   = C0-40
+SDFLD   = $9A           ; the folder of the card that sd.asm looks in: TXT at the start, and then LSP (see start.asm)
+STN     = CNT           ; start.asm: the key,
+STP     = N             ;   and a pointer into its text (two cells)
         RETURNS $A0,$DF ; the ways back from this file's routines and the card's: the assembler gives them out
 RBR     = $F8           ; UART: character in, or out. With the speed switch on: the divisor,
 DLM     = $F9           ;   low half here and high half here
@@ -3186,8 +3189,11 @@ SECTOR: INC C4                  ; the next sector of the file
         STI #>SDBUF
         RET SECTOR
         LOOSE
-EOF:    LDM MODE
+EOF:    LDA MODE
+        XOR #2
+        LDM MODE                ; (A is left alone)
         STI #0
+        JZ  START7              ; that was the library: the start is nearly over
         JMP QUIET
 ; ---- an error. A = which message. ERRV: V is the thing that was wrong, and is shown first.
 ;      Everything on the stack is forgotten, and so is the rest of the line or the file.
@@ -3212,6 +3218,9 @@ E_NAMES:
         LOOSE
 E_LONG: LDA #<M_LONG
 ERR0:   STA EMSG
+        LDA SDFLD               ; at the start the card is only looked for: nobody has asked, so nothing is wrong (see start.asm)
+        XOR #F_TXT
+        JZ  STNONE
         LDM FLAG
         STI #1
         NILTO V                 ; (V lets go too: it may be all that holds on to a mountain of cells)
@@ -4129,10 +4138,45 @@ RDLCR:  LML LI,#>LBUF
 ;  The card itself. It asks for no places, so it is behind them, with all that comes after
 ; ============================================================
         INCLUDE ../../shared/folders.asm
-        MACRO SDFOLDER
-        STI #F_LSP
+        MACRO SDFOLDER          ; (LSP, but at the start it is TXT: see start.asm)
+        LDA SDFLD
+        STA C2
         ENDM
         INCLUDE ../../shared/sd.asm
+
+; ============================================================
+;  The page that says how this works, if the card has its text and Esc is the first key. EOF comes here when the library has
+;  been read, which takes 0.05 seconds: "VMH11 Lisp" stands there already, and its line is not ended yet.
+;  Below is what start.asm asks of this ROM
+; ============================================================
+F_OWN   = F_LSP
+        MACRO STNAME
+        LML #0,#>SDNAME
+        TEXT "LISP.TXT\0"
+        STC SDNB,#0
+        ENDM
+        MACRO STSEND
+        CALL EMIT
+        ENDM
+        MACRO STKEY
+STKEY1: CALL GETKEY
+        JZ  STKEY1
+        ENDM
+        MACRO STTYPE            ; a key that is typed for him goes where the keys wait that came too early
+        LML KTAIL,#>KBUF
+        STA M+
+        INC KTAIL
+        ENDM
+        MACRO STBACK            ; and the first key goes back in the same way: no other has been put there yet, for nothing has called POLL
+        LDA STN
+        STTYPE
+        ENDM
+STAGAIN:
+        LDA #<M_HELLO
+        CALL PSTR
+START7:
+        INCLUDE ../../shared/start.asm
+STOVER: CALL CRLF,QUIET
 
 ; ============================================================
 ;  Power on
@@ -4154,7 +4198,7 @@ RESET:  LDA #$83        ; UART: 115,200 baud, 8 bits, no parity. (Always store t
 ; messages, the core, the ROM's own names and its library.
         AT   MSGS+2
 M_HELLO = HERE
-        TEXT "VMH11 Lisp\r\n\0"
+        TEXT "VMH11 Lisp\0"      ; (the line is ended at STOVER)
 M_PROMPT = HERE
         TEXT "> \0"
 M_BS    = HERE
@@ -4357,6 +4401,8 @@ BOOT1:  STI #<NIL
         STI #0                  ; COL
         STI #0                  ; OUTM
         STI #0                  ; IND
+        LDM SDFLD               ; the card's folder is TXT for now: see start.asm
+        STI #F_TXT
         LDM PROMPT
         STI #0
         LML #255,#>LBUF         ; the 0 that an emptied line is read from

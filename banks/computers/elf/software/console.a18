@@ -1,0 +1,87 @@
+; ============================================================
+;  The little of a Studio II's own ROM that Paul Robson's games lean on. VMH11's ROM puts it into RAM before a game starts.
+;
+;  The Studio II had 2K of RCA's in it, and that is RCA's: it is not here, and nobody looked into it for this. What a game wants from it can be read in the
+;  games themselves, for they come with their sources, and in the data sheets of the 1802 and the CDP1861. It is four things:
+;       The interrupt, 60 times a second: it sends the picture, which is the 256 bytes from $0900 on, 8 to a row, and each row four lines high.
+;       Register 9 goes up by one each time.
+;       Three bytes that count down to 0 by themselves, $08CD, $08CE and $08CF. While the first is not 0, the beeper sounds: that is the lamp Q.
+;       The shapes of the digits. The byte at $0210 + n is the low half of the address, in page 2, where digit n's five rows of dots stand.
+;  How a game is started is in the ROM: studio.asm.
+; ============================================================
+
+; ---- The end of the interrupt. It stands in front of the beginning, so that register 1 points at the beginning again when RET is done.
+;      What was put on the stack comes back: DF, which is the lowest bit of a byte, and D. RET takes X and P
+        ORG  0
+DONE:   LDXA
+        SHR
+        LDXA
+        RET
+
+; ---- The interrupt. The 1802 has put X and P into T, and now P is 1 and X is 2. The first line is taken 29 cycles after the chip asked. Taking the
+;      interrupt was one of them, and each instruction is two: so 14 instructions fit before it, and exactly 14 are here
+INTR:   DEC  2                  ; 1
+        SAV
+        DEC  2
+        STR  2
+        SHLC                    ; (DF is its lowest bit now)
+        DEC  2
+        STR  2
+        LDI  9                  ; R0 = $0900: that is where the chip takes its bytes from
+        PHI  0
+        LDI  0
+        PLO  0                  ; 11
+; A line takes 8 bytes, and R0 moves on by 8. Then there are 6 cycles, three instructions, until the next. Each row has to be sent four times: so D keeps where
+; it began, and R0 goes back to that. DEC first: if the row was the last of the page, R0's high half is one too many, and DEC puts that right
+ROW:    GLO  0                  ; 12
+        SEX  2                  ; 13   (X is 2 already. It is there for its two cycles, for NOP has three)
+        SEX  2                  ; 14
+;                                 the first time
+        DEC  0
+        PLO  0
+        SEX  2
+;                                 the second
+        DEC  0
+        PLO  0
+        SEX  2
+;                                 the third
+        DEC  0
+        PLO  0
+        BN1  ROW                ; (the chip pulls EF1 during the last four lines)
+;                                 the fourth
+
+; ---- The picture is sent, and there is time now
+        INC  9
+        LDI  8                  ; the three that count down
+        PHI  0
+        LDI  0CD
+        PLO  0
+        SEX  0
+        REQ
+        LDX
+        BZ   COUNT
+        SEQ                     ; the first is not 0: the beeper sounds
+COUNT:  LDX
+        BZ   COUNT1
+        SMI  1
+        STR  0
+COUNT1: INC  0
+        GLO  0
+        XRI  0D0
+        BNZ  COUNT
+        SEX  2
+        BR   DONE
+
+; ---- The digits. Three dots wide, and the games want them at the left: 0E0 is three dots, 0A0 is dot, gap, dot
+        ORG  0210
+        DB   <SH0, <SH1, <SH2, <SH3, <SH4, <SH5, <SH6, <SH7, <SH8, <SH9
+SH0:    DB   0E0, 0A0, 0A0, 0A0, 0E0
+SH1:    DB   40, 0C0, 40, 40, 0E0
+SH2:    DB   0E0, 20, 0E0, 80, 0E0
+SH3:    DB   0E0, 20, 60, 20, 0E0
+SH4:    DB   0A0, 0A0, 0E0, 20, 20
+SH5:    DB   0E0, 80, 0E0, 20, 0E0
+SH6:    DB   0E0, 80, 0E0, 0A0, 0E0
+SH7:    DB   0E0, 20, 20, 40, 40
+SH8:    DB   0E0, 0A0, 0E0, 0A0, 0E0
+SH9:    DB   0E0, 0A0, 0E0, 20, 0E0

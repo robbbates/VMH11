@@ -215,7 +215,8 @@ IMAGE stores a file that is not text, at an address, for a source that names its
 
 A row of STI can't be cut, and a place has 32 bytes. So the file goes in rows of 21 bytes at the most, each
 with MAR pointed anew before it, and there can be a cut between any two. A row that has no 0 to end
-its block gets one, which the next row's first byte then takes the place of.
+its block gets one, which the next row's first byte then takes the place of. In place of a file there can be
+a text in quotes, IMAGE $FD00,"Too long for a place\\0", in rows of 18: that many go behind a short piece too.
 
 BYTES stores numbers in the same way:
 
@@ -296,6 +297,7 @@ import steps
 ROM_SIZE = 16384                    # what PC can reach: 14 bits
 PLACES_END = 8192                   # what DISP can reach
 IMAGE_ROW = 21                      # bytes of a file that IMAGE stores in one row
+TEXT_ROW = 18                       # and of a text
 CALL_SIZE = 6                       # bytes in a CALL
 CODES = {c.written: c for c in steps.codes()}       # every instruction in gal/steps.txt, by how it is written there
 
@@ -348,8 +350,8 @@ def to_place(address):
 
 @functools.lru_cache(None)
 def strip_comment(line):
-    """Drop everything after a semicolon, unless it is the character ';' in quotes."""
-    return re.match(r"^(?:'.'|[^;])*", line)[0].rstrip()
+    """Drop everything after a semicolon, unless it is the character ';' in quotes, or stands in a text."""
+    return re.match(r"""^(?:'.'|"[^"]*"|[^;])*""", line)[0].rstrip()
 
 
 @functools.lru_cache(None)
@@ -583,7 +585,7 @@ class Assembler:
             routine, _, entry = routine.partition('/')
             back = self.value(then, final) if then else address + CALL_SIZE
             to = self.value(entry or routine, final)
-            if self.strict and not (0 <= to < self.size and 0 <= back < self.size):
+            if self.strict and final and not (0 <= to < self.size and 0 <= back < self.size):
                 raise SystemExit(f'CALL {operand}: ${to:04X} or ${back:04X} is not in the ROM')
             return [code_of('CALL X'), self.cell('R_' + routine, final), back >> 8 & 255, back & 255, to >> 8 & 255, to & 255]
         if op == 'RET':
@@ -733,18 +735,22 @@ class Assembler:
             self.here = self.value(operand, False)
             return [('LML', f'#<{operand},#>{operand}')]
         if op == 'IMAGE':                                   # rows with MAR pointed anew for each: see the top
-            to, name = [part.strip() for part in operand.split(',')]
-            data, out, at = open(os.path.join(self.folder, name), 'rb').read(), [], 0
+            to, name = [part.strip() for part in operand.split(',', 1)]
+            row, out, at = IMAGE_ROW, [], 0
+            if name.startswith('"'):
+                data, row = name[1:-1].replace('\\b', '\b').replace('\\0', '\0').encode(), TEXT_ROW
+            else:
+                data = open(os.path.join(self.folder, name), 'rb').read()
             while at < len(data):
-                longest = min(at + IMAGE_ROW, len(data))
-                while longest - at + data[at:longest].count(0) > IMAGE_ROW + 2:     # (a 0 costs a byte more: it ends a block)
+                longest = min(at + row, len(data))
+                while longest - at + data[at:longest].count(0) > row + 2:     # (a 0 costs a byte more: it ends a block)
                     longest -= 1
                 zeros = [i for i in range(at, longest) if data[i] == 0]
                 end = zeros[-1] + 1 if zeros else longest
                 if end == len(data) and not zeros:          # the file's end may not get a 0: single STIs, 2 bytes each
-                    end = min(end, at + IMAGE_ROW // 2)
+                    end = min(end, at + row // 2)
                 out += [('LML', f'#<{to}+{at},#>{to}+{at}')] + store_text(data[at:end])
-                if not zeros and end - at == IMAGE_ROW:
+                if not zeros and end - at == row:
                     out.append(('STI', '#0'))
                 at = end
             return out

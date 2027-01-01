@@ -1,0 +1,29 @@
+             Esc: how this works
+> ~
+Lisp is a language from 1958, and people still use it. A program in it is a
+list in parentheses, and so is what it works with: so a program can read and
+write other programs. Here it has whole numbers, words and lists.
+
+Try it. Type a list and Enter, and it says what the list comes to:
+   (+ 2 3)                        it says 5. First what to do, and then to what
+   (define (square n) (* n n))    a new word: square
+   (square 12)                    it says 144
+   '(tea milk sugar)              with a ' in front a list stays as it is
+   (car '(tea milk sugar))        its first thing: tea
+Too few parentheses? Then it waits, and shows how many are open: 1>
+Ctrl-C stops any program, and also gets you out of that.
+
+On the card:  (save "NAME")   (load "NAME")   (files)   (delete "NAME")
+To leave:     set the toggles to another ROM bank, and press RESET
+
+Some programs. Press a number, and it is loaded and started for you:
+   1  INSIDE     a small adventure        4  ELIZA      (talk to her) like that
+   2  ANIMAL     guesses your animal      5  QUEENS     six queens on a board
+   3  CHASE      a game: w a s d          6  HANOI      moves three discs
+
+A number, or Esc for the prompt: ~1 (load "INSIDE")|(inside)|
+~2 (load "ANIMAL")|(animal)|
+~3 (load "CHASE")|(chase)|
+~4 (load "ELIZA")|(eliza)|
+~5 (load "QUEENS")|(queens 6)|
+~6 (load "HANOI")|(hanoi 3)|

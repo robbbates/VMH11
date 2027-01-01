@@ -1,0 +1,4 @@
+~ The squares of 1 to 10, in Mouse. Each letter does one thing
+1 N:
+( N. 11 < ^  N. ! " * " N. ! " = " N. N. * ! "!"  N. 1 + N: )
+$

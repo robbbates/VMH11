@@ -119,7 +119,8 @@ Y       = $4C
 HEL     = $4D           ; the end of the free memory that begins at HP: see MORE
 HEH     = $4E
 BOT     = $4F           ; the first word of the stack that is not in memory: see SPILL
-        RETURNS $52,$69
+        RETURNS $52,$67
+SDFLD   = $69           ; the folder of the card that sd.asm looks in. Bit 7: the page that start.asm shows has not had its turn yet
 R_NOWAY = ML            ; see CODEAT
 R_LEAPS = $6A           ; where a short instruction goes to in the ROM: see NAT
 WAITS   = $6C           ; IP of the method that waits while the compiler works (two cells)
@@ -4773,7 +4774,41 @@ REPL:   CALL EMPTY              ; nothing is under way: so nothing that a line h
         CALL GLOBV
         LDA #S_ENDED
         JMP FRESH
-REPL1:  LDA #'>'
+; ---- The first prompt after power-on: here the page that says how this works has its turn, if the card has its text and Esc is the first key. It
+;      comes as late as this, so that an image that was saved is loaded with nobody there. start.asm tells how it goes, and what it asks of this ROM
+F_OWN   = F_ST
+STN     = Z
+STP     = UL
+        MACRO STNAME
+        LML #0,#>SDNAME
+        TEXT "SMALLTLK.TXT\0"
+        STC SDNB,#0
+        ENDM
+        MACRO STSEND
+        CALL EMIT
+        ENDM
+        MACRO STKEY
+        CALL KEYIN
+        ENDM
+        MACRO STBACK            ; in front of all keys that wait
+        DEC KHEAD
+        LDA STN
+        LML KHEAD,#>KBUF
+        STA M+
+        ENDM
+        MACRO STTYPE            ; and behind them
+        LML KTAIL,#>KBUF
+        STA M+
+        INC KTAIL
+        ENDM
+REPL1:  LDA SDFLD
+        JNN STOVER
+        STC SDFLD,#F_TXT
+        INCLUDE ../../shared/start.asm
+        JMP STOVER
+STAGAIN:
+        CALL GREET
+STOVER: LDA #'>'
         CALL EMIT
         LDA #' '
         CALL EMIT
@@ -4801,6 +4836,11 @@ RUNLINE:
         STA IPL+
         JMP ENTER
 
+GREET:  STC UL,#<ERRS+E_HELLO+E_HELLO
+        STC UH,#>ERRS
+        CALL SHOWU
+        CALL CRLF
+        RET GREET
 ; ---- Send the character in A
 EMIT:   STA Y
 EMIT0:  LDA LSR
@@ -4957,7 +4997,9 @@ RDLCR:  LML LI,#>LBUF
         ENDM
         INCLUDE ../../shared/folders.asm
         MACRO SDFOLDER
-        STI #F_ST
+        LDA SDFLD
+        AND #$7F                ; (see SDFLD)
+        STA C2
         ENDM
         INCLUDE ../../shared/sd.asm
 SDNC:   LDA #<M_NOCARD
@@ -4968,6 +5010,9 @@ SDFAIL: LDA #<M_CARD
 SDNOT:  LDA #<M_NOTOURS
 CARDX:  STA UL
         STC UH,#>MSGS
+        LDA SDFLD               ; start.asm only looks for the card: nobody has asked for it, so nothing is wrong
+        XOR #F_TXT
+        JZ  STNONE
         LDA TROUBLE
         JN  NOLIB
         JMP ERRN
@@ -5039,10 +5084,7 @@ LOAD3:  LML #FREE,#0            ; it goes up to the first free byte
         CALL FORGET
         LDA Z
         JNZ REPL
-        STC UL,#<ERRS+E_HELLO+E_HELLO
-        STC UH,#>ERRS
-        CALL SHOWU
-        CALL CRLF
+        CALL GREET
         STC VL,#0,#0            ; and the library looks whether there is an image to go on with: nil gets the message start
         STC TROUBLE,#1
         LDA #S_START
@@ -5052,6 +5094,7 @@ LOAD3:  LML #FREE,#0            ; it goes up to the first free byte
 ;  Power on
 ; ============================================================
 RESET:  STC TROUBLE,#$80
+        STC SDFLD,#F_ST+$80
         LDA #$83        ; UART: 115,200 baud, 8 bits, no parity. (Always store to the
         STA LCR         ;   UART by naming its cell, never with STI or STA M+.)
         STA FCR         ; $83 is right here too: FIFOs on, and flow control at 8 characters

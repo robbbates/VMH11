@@ -157,7 +157,7 @@ READ2:  LML TP,#>SDBUF          ; the name,
         LDA M+
         JZ  READ3
         STA SDT
-        PUT QL,QH
+        PUT QL
         CALL QON
         INC TP
         INC CNT
@@ -165,7 +165,7 @@ READ2:  LML TP,#>SDBUF          ; the name,
 READ3:  LDA #TENTHS-7           ; and blanks up to 20
         ADDS CNT
 READ4:  STC SDT,#' '
-        PUT QL,QH
+        PUT QL
         CALL QON
         INC CNT
         JNZ READ4
@@ -257,7 +257,7 @@ DIGIT2: INC CNT
         JNZ DIGIT3
         DEC QH
 DIGIT3: DEC QL
-        PUT QL,QH
+        PUT QL
         LDA N0
         OR  N1
         OR  N2
@@ -541,7 +541,7 @@ ROWOU1: LML COL,#ROWBUF
         GET QL
         XOR SDT
         JZ  ROWOU4
-        PUT QL,QH
+        PUT QL
         LDA TR                  ; is the terminal's cursor there already?
         XOR ROW
         JNZ ROWOU2
@@ -665,7 +665,7 @@ EMPTY:  STC ROW,#0
 EMPTY1: CALL ROWAT
         STC CNT,#TENTHS-80
         STC SDT,#' '
-EMPTY2: PUT QL,QH
+EMPTY2: PUT QL
         CALL QON
         INC CNT
         JNZ EMPTY2

@@ -1,0 +1,44 @@
+Esc: how this works
+> ~
+Smalltalk is from 1972, and the first windows that lay on top of each other
+were made in it. There are only objects in it, which send each other messages.
+Nearly all of it is written in itself, and you can change it while it runs.
+
+Try it. Type a line, and Enter:
+   3 factorial                       an object, and a message for it. It says 6
+   20 factorial * 2                  numbers may be as long as you like
+   n := 5                            a name for an object
+   (1 to: 50) select: [:x | x isPrime]         all the primes up to 50
+   Integer compile: 'double ^self * 2'         all numbers learn a new message,
+   21 double                                   and now this is 42
+Ctrl-C stops any program.
+
+On the card:  what you teach it is written there at once: to have it back after
+              RESET, say Smalltalk read: 'CHANGES.ST'
+              Smalltalk save: 'MINE' keeps all that there is. The next power-on
+              goes on from there. Smalltalk library undoes that
+To leave:     set the toggles to another ROM bank, and press RESET
+
+Space for some programs, or Esc for the prompt: ~
+Some programs. Press a number, and it is loaded and started for you:
+   1  ANIMALS    Think of an animal. It guesses which, and learns from you
+   2  ROOMS      A small adventure. You can build on while you play it
+   3  ELIZA      She listens to you, and understands nothing. quit ends it
+   4  FOUR       Four in a row, against the machine. q ends it
+   5  MINES      Minesweeper. q ends it
+   6  BLACKJCK   Blackjack, with 200 chips
+   7  LIFE       Cells live and die. Any key ends it
+   8  QUEENS     Eight on a chess board. Enter shows the next way, Q ends it
+   9  ANTS       Twelve ants, and each is a program of its own
+
+Reading one takes 3 to 9 seconds.
+
+A number, or Esc for the prompt: ~1 Smalltalk read: 'ANIMALS.ST'|zoo := Animals new|zoo play|
+~2 Smalltalk read: 'ROOMS.ST'|house := Adventure new|house play|
+~3 Smalltalk read: 'ELIZA.ST'|eliza := Eliza new|eliza talk|
+~4 Smalltalk read: 'FOUR.ST'|game := ConnectFour new|game play|
+~5 Smalltalk read: 'MINES.ST'|MineField new play|
+~6 Smalltalk read: 'BLACKJCK.ST'|Blackjack new play|
+~7 Smalltalk read: 'LIFE.ST'|GameOfLife new run|
+~8 Smalltalk read: 'QUEENS.ST'|Queens new show: 8|
+~9 Smalltalk read: 'ANTS.ST'|[Meadow new ants: 12] forkWide: 'ants'|

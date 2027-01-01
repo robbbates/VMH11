@@ -1,0 +1,624 @@
+; ============================================================
+;  The part of Elf/OS's BIOS that is 1802 code. The ROM puts it into RAM, from $F500 on, whenever Elf/OS starts.
+;
+;  Mike Riley's Elf/OS calls a BIOS for everything that the machine has to do for it, at the addresses from $FF00 and $F800 on. His own is in
+;  https://github.com/rileym65/Elf-BIOS. This one is ours: it does what his does, at the same addresses, and with the same registers.
+;  What the machine does (the terminal, the card, a call and its way back) is a TRAP, and is done by the ROM itself: bios.asm. Here is the
+;  rest, letters and numbers, where 1802 code is as short as ours and fast enough.
+;
+;  Every one is called with SEP 4, and ends with SEP 5 (RETN). The call spoils the low half of register E, and nothing else. X is 2 when one begins, and
+;  register 2 is the stack: it points at a byte that is free.
+; ============================================================
+        ORG  0F500
+
+; ---- What is the letter in D? DF = 1: yes. D stays as it is
+ISNUM:  PLO  E                  ; 0 to 9
+        SMI  '0'
+        BNF  NO
+        SMI  #10
+        BDF  NO
+YES:    SMI  0                  ; (taking away 0 sets DF)
+        GLO  E
+        RETN
+NO:     ADI  0                  ; (and adding it clears DF)
+        GLO  E
+        RETN
+ISALPHA: PLO E                  ; A to Z, and a to z
+        SMI  'A'
+        BNF  NO
+        SMI  #26
+        BNF  YES
+        SMI  6                  ; ('a' is 32 further on than 'A')
+        BNF  NO
+        SMI  #26
+        BNF  YES
+        BR   NO
+ISHEX:  CALL ISNUM              ; 0 to 9, A to F and a to f
+        PLO  E
+        BDF  YES
+        SMI  'A'
+        BNF  NO
+        SMI  6
+        BNF  YES
+        SMI  #26
+        BNF  NO
+        SMI  6
+        BNF  YES
+        BR   NO
+ISALNUM: CALL ISNUM             ; a digit or a letter
+        PLO  E
+        BDF  YES
+        BR   ISALPHA
+ISTERM: CALL ISALNUM            ; neither: it ends a word
+        PLO  E
+        BDF  NO
+        BR   YES
+
+; ---- Texts. They end with a 0
+LTRIM:  LDN  F                  ; RF goes past the blanks
+        BZ   LTRIM1
+        SMI  021
+        BDF  LTRIM1
+        INC  F
+        BR   LTRIM
+LTRIM1: RETN
+STRCPY: LDA  F                  ; from RF to RD, with its 0. RD is at that 0 then
+        STR  D
+        BZ   LTRIM1
+        INC  D
+        BR   STRCPY
+MEMCPY: GHI  C                  ; RC bytes from RF to RD
+        BNZ  MEMCP1
+        GLO  C
+        BZ   LTRIM1
+MEMCP1: LDA  F
+        STR  D
+        INC  D
+        DEC  C
+        BR   MEMCPY
+STRCMP: LDA  D                  ; RD's text and RF's: D = 0 if they are the same, 1 if RF's comes later, and $FF if it comes first
+        BZ   STRC2
+        STR  2
+        LDA  F
+        SM                      ; (its letter less RD's)
+        BZ   STRCMP
+        BNF  STRC1
+        LDI  1
+        RETN
+STRC1:  LDI  0FF
+        RETN
+STRC2:  LDA  F
+        BZ   LTRIM1
+        LDI  1                  ; RD's has ended before RF's
+        RETN
+
+; ---- FINDTKN: RF is at a word, and R7 at a list of words, each with its last letter's top bit on, and a 0 after the last. DF = 1: RD is the
+;      word's number in the list, and RF is behind it. DF = 0: it is not there
+FINDTKN: GLO 7
+        STXD
+        GHI  7
+        STXD
+        GLO  B
+        STXD
+        GHI  B
+        STXD
+        LDI  0
+        PLO  D
+        PHI  D
+        GLO  F                  ; RB keeps where the word begins
+        PLO  B
+        GHI  F
+        PHI  B
+FIND1:  LDN  7
+        BZ   FIND5              ; (DF is 0: see FIND4)
+        SHL
+        BDF  FIND3
+        SHR                     ; a letter in the middle
+        STR  2
+        INC  7
+        LDA  F
+        SM
+        BZ   FIND1
+FIND2:  LDA  7                  ; not this one. On to its last letter
+        SHL
+        BNF  FIND2
+FIND4:  INC  D
+        GLO  B
+        PLO  F
+        GHI  B
+        PHI  F
+        ADI  0
+        BR   FIND1
+FIND3:  SHR                     ; its last letter: the top bit has gone
+        STR  2
+        INC  7
+        LDA  F
+        SM
+        BNZ  FIND4
+        SMI  0
+FIND5:  INC  2
+        LDXA
+        PHI  B
+        LDXA
+        PLO  B
+        LDXA
+        PHI  7
+        LDX
+        PLO  7
+        RETN
+
+        PAGE
+; ---- Numbers from text
+HEXIN:  LDI  0                  ; RD = the hex number at RF, which stops behind it
+        PHI  D
+        PLO  D
+HEXIN1: LDN  F
+        CALL ISHEX
+        BNF  HEXIN3
+        SMI  03A                ; 0 to 9: less than 0 now
+        BNF  HEXIN2
+        ADI  03A
+        ANI  0DF                ; (a small letter is as good as a big one)
+        SMI  041
+HEXIN2: ADI  0A
+        ANI  0F
+        STXD
+        LDI  4                  ; RD * 16, by four shifts
+        PLO  E
+HEXIN4: GLO  D
+        SHL
+        PLO  D
+        GHI  D
+        SHLC
+        PHI  D
+        DEC  E
+        GLO  E
+        BNZ  HEXIN4
+        IRX
+        GLO  D
+        OR
+        PLO  D
+        INC  F
+        BR   HEXIN1
+HEXIN3: ADI  0
+        RETN
+ATOI:   LDI  0                  ; RD = the decimal number at RF, which stops behind it. DF = 1: there is none. A minus is stepped over, as his does
+        PHI  D
+        PLO  D
+        LDN  F
+        XRI  '-'
+        BNZ  ATOI1
+        INC  F
+        BR   ATOI2
+ATOI1:  LDN  F
+        CALL ISNUM
+        BDF  ATOI2
+        SMI  0
+        RETN
+ATOI2:  LDN  F
+        CALL ISNUM
+        BNF  HEXIN3
+        GHI  D                  ; RD * 10 = (RD * 4 + RD) * 2
+        STXD
+        GLO  D
+        STXD
+        CALL TWICE
+        CALL TWICE
+        IRX
+        GLO  D
+        ADD
+        PLO  D
+        IRX
+        GHI  D
+        ADC
+        PHI  D
+        CALL TWICE
+        LDA  F
+        SMI  '0'
+        STR  2
+        GLO  D
+        ADD
+        PLO  D
+        GHI  D
+        ADCI 0
+        PHI  D
+        BR   ATOI2
+TWICE:  GLO  D
+        SHL
+        PLO  D
+        GHI  D
+        SHLC
+        PHI  D
+        RETN
+IDNUM:  GHI  F                  ; What kind of number is at RF? DF = 0 and D = 0: decimal. DF = 0 and D = 1: hex, with an H behind it. DF = 1: none
+        STXD
+        GLO  F
+        STXD
+        LDN  F
+        CALL ISNUM
+        BNF  IDNUM5
+IDNUM1: LDA  F
+        CALL ISNUM
+        BDF  IDNUM1
+        CALL ISTERM
+        BDF  IDNUM3
+        DEC  F
+IDNUM2: LDA  F
+        CALL ISHEX
+        BDF  IDNUM2
+        ANI  0DF
+        SMI  'H'
+        BNZ  IDNUM5
+        LDI  1
+        SKP
+IDNUM3: LDI  0
+        ADI  0
+IDNUM4: PLO  E
+        IRX
+        LDXA
+        PLO  F
+        LDX
+        PHI  F
+        GLO  E
+        RETN
+IDNUM5: SMI  0
+        BR   IDNUM4
+
+; ---- Numbers to text, at RF, which stops behind them
+HEXOUT4: GHI D
+        CALL HEXBYTE
+HEXOUT2: GLO D
+HEXBYTE: STXD
+        SHR
+        SHR
+        SHR
+        SHR
+        CALL HEXDIG
+        IRX
+        LDX
+        ANI  0F
+HEXDIG: SMI  0A                 ; 0 to 9 are less than 0 now
+        BNF  HEXD1
+        ADI  7
+HEXD1:  ADI  03A
+        STR  F
+        INC  F
+        RETN
+
+        PAGE
+INTOUT: GHI  D                  ; RD in decimal, and it may be less than 0
+        SHL
+        BNF  UINTOUT
+        LDI  '-'
+        STR  F
+        INC  F
+        GLO  D
+        SDI  0
+        PLO  D
+        GHI  D
+        SDBI 0
+        PHI  D
+; ---- RD in decimal: how often do 10,000, 1,000, 100 and 10 go into it? A 0 in front is not written
+UINTOUT: GLO 8
+        STXD
+        GHI  8
+        STXD
+        GLO  9
+        STXD
+        GHI  9
+        STXD
+        LDI  <TENS
+        PLO  9
+        LDI  >TENS
+        PHI  9
+        LDI  0                  ; R8.1: not 0 once a digit has been written
+        PHI  8
+UINT1:  LDI  0
+        PLO  8
+UINT2:  LDA  9                  ; RD less the power, low half first. In the table it is that way round too
+        STR  2
+        GLO  D
+        SM
+        STXD
+        LDN  9
+        STR  2
+        GHI  D
+        SMB
+        BNF  UINT3
+        PHI  D
+        INC  2
+        LDN  2
+        PLO  D
+        DEC  9
+        INC  8
+        BR   UINT2
+UINT3:  INC  2
+        INC  9
+        GLO  8
+        STR  2
+        GHI  8
+        OR
+        BZ   UINT4
+        PHI  8
+        GLO  8
+        ADI  '0'
+        STR  F
+        INC  F
+UINT4:  LDN  9                  ; (a 0 ends the table)
+        BNZ  UINT1
+        GLO  D                  ; the last digit, always
+        ADI  '0'
+        STR  F
+        INC  F
+        LDI  0                  ; (his leaves RD at 0, and one of his programs might count on that)
+        PLO  D
+        IRX
+        LDXA
+        PHI  9
+        LDXA
+        PLO  9
+        LDXA
+        PHI  8
+        LDX
+        PLO  8
+        RETN
+TENS:   DB   010,027,0E8,3,064,0,0A,0,0
+
+; ---- Dates and times. RD points at the month, the day and the year less 1972, or at hours, minutes and seconds
+DTTOAS: CALL TWODIG
+        DB   '/'
+        CALL TWODIG
+        DB   '/'
+        GHI  D
+        STXD
+        GLO  D
+        STXD
+        LDN  D
+        ADI  0B4                ; 1972 is $7B4
+        PLO  D
+        LDI  7
+        ADCI 0
+        PHI  D
+        CALL UINTOUT
+        IRX
+        LDXA
+        PLO  D
+        LDX
+        PHI  D
+        INC  D
+        LDI  0
+        STR  F
+        RETN
+TMTOAS: CALL TWODIG
+        DB   ':'
+        CALL TWODIG
+        DB   ':'
+        CALL TWODIG
+        DB   0
+        DEC  F
+        RETN
+TWODIG: LDA  D                  ; two digits, and then the byte that stands behind the call
+        PLO  E
+        LDI  '0'
+TWOD1:  STR  F
+        GLO  E
+        SMI  0A
+        BNF  TWOD2
+        PLO  E
+        LDN  F
+        ADI  1
+        BR   TWOD1
+TWOD2:  INC  F
+        ADI  03A
+        STR  F
+        INC  F
+        LDA  6
+        STR  F
+        INC  F
+        RETN
+
+        PAGE
+; ---- The addresses from $F800 on: what came later than the rest
+        TRAP 33                 ; f_bread: a character that comes, without showing it
+        NOP
+        TRAP 32                 ; f_btype
+        NOP
+        TRAP 37                 ; f_btest
+        NOP
+        TRAP 32                 ; f_utype
+        NOP
+        TRAP 33                 ; f_uread
+        NOP
+        TRAP 37                 ; f_utest
+        NOP
+        TRAP 76                 ; f_usetbd
+        NOP
+        TRAP 7A                 ; f_gettod: there is no clock here,
+        NOP
+        TRAP 7A                 ; f_settod
+        NOP
+        TRAP 7A                 ; f_rdnvr: and no memory with a battery
+        NOP
+        TRAP 7A                 ; f_wrnvr
+        NOP
+        TRAP 75                 ; f_idesize
+        NOP
+        TRAP 7A                 ; f_ideid
+        NOP
+        LBR  DTTOAS
+        LBR  TMTOAS
+        TRAP 7A                 ; f_rtctest
+        NOP
+        LBR  ASTODT
+        LBR  ASTOTM
+        TRAP 7A                 ; f_nvrcchk
+        NOP
+
+; ---- RA gets a date's three bytes from the text at RF, 12/31/2026, or a time's, 23:59:59. DF = 1: that was none
+ASTODT: GLO  D
+        STXD
+        GHI  D
+        STXD
+        CALL PART
+        DB   0D,'/'
+        BDF  ASTERR
+        CALL PART
+        DB   20,'/'
+        BDF  ASTERR
+        CALL ATOI
+        BDF  ASTERR
+        GHI  D
+        BNZ  ASTO1
+        GLO  D                  ; two digits: 72 to 99 are 1972 to 1999, and less is from 2000 on
+        SMI  #72
+        BDF  ASTO2
+        ADI  #100
+        BR   ASTO2
+ASTO1:  GLO  D
+        SMI  0B4
+ASTO2:  STR  A
+        INC  A
+        ADI  0
+        BR   ASTEND
+ASTOTM: GLO  D
+        STXD
+        GHI  D
+        STXD
+        CALL LTRIM
+        CALL PART
+        DB   #24,':'
+        BDF  ASTERR
+        CALL ATOI
+        BDF  ASTERR
+        GLO  D
+        SMI  #60
+        BDF  ASTERR
+        GLO  D
+        STR  A
+        INC  A
+        LDA  F                  ; the seconds may be missing
+        SMI  ':'
+        BZ   ASTO3
+        LDI  0
+        BR   ASTO2
+ASTO3:  CALL ATOI
+        BDF  ASTERR
+        GLO  D
+        SMI  #60
+        BDF  ASTERR
+        GLO  D
+        BR   ASTO2
+ASTERR: SMI  0
+ASTEND: IRX
+        LDXA
+        PHI  D
+        LDX
+        PLO  D
+        RETN
+PART:   CALL ATOI               ; a number less than the byte behind the call goes to RA, and the letter behind that has to follow it. DF = 1: no
+        LDA  6
+        STR  2
+        GLO  D
+        SM
+        BDF  PART1
+        GLO  D
+        STR  A
+        INC  A
+        LDA  F
+        STR  2
+        LDA  6
+        SM
+        BNZ  PART2
+        ADI  0
+        RETN
+PART1:  INC  6
+PART2:  SMI  0
+        RETN
+
+; ---- The addresses from $FF00 on. Three bytes each: a jump, or a trap and a NOP that is never done
+        ORG  0FF00
+        TRAP 74                 ; f_boot
+        NOP
+        TRAP 32                 ; f_type
+        NOP
+        TRAP 33                 ; f_read
+        NOP
+        TRAP 34                 ; f_msg
+        NOP
+        TRAP 75                 ; f_typex
+        NOP
+        TRAP 36                 ; f_input
+        NOP
+        LBR  STRCMP
+        LBR  LTRIM
+        LBR  STRCPY
+        LBR  MEMCPY
+        TRAP 7A                 ; five that his has given up too: f_wrtsec, f_rdsec, f_seek0, f_seek, f_drive
+        NOP
+        TRAP 7A
+        NOP
+        TRAP 7A
+        NOP
+        TRAP 7A
+        NOP
+        TRAP 7A
+        NOP
+        TRAP 76                 ; f_setbd
+        NOP
+        TRAP 3A                 ; f_mul16
+        NOP
+        TRAP 3B                 ; f_div16
+        NOP
+        TRAP 75                 ; f_idereset
+        NOP
+        TRAP 71                 ; f_idewrite
+        NOP
+        TRAP 70                 ; f_ideread
+        NOP
+        TRAP 79                 ; f_initcall
+        NOP
+        TRAP 74                 ; f_bootide
+        NOP
+        LBR  HEXIN
+        LBR  HEXOUT2
+        LBR  HEXOUT4
+        TRAP 32                 ; f_tty
+        NOP
+        TRAP 75                 ; f_mover
+        NOP
+        TRAP 72                 ; f_minimon
+        NOP
+        TRAP 77                 ; f_freemem
+        NOP
+        LBR  ISNUM
+        LBR  ATOI
+        LBR  UINTOUT
+        LBR  INTOUT
+        TRAP 35                 ; f_inmsg
+        NOP
+        TRAP 39                 ; f_inputl
+        NOP
+        TRAP 37                 ; f_brktest
+        NOP
+        LBR  FINDTKN
+        LBR  ISALPHA
+        LBR  ISHEX
+        LBR  ISALNUM
+        LBR  IDNUM
+        LBR  ISTERM
+        TRAP 78                 ; f_getdev
+        NOP
+        TRAP 33                 ; f_nbread
+        NOP
+        TRAP 70                 ; f_sdread
+        NOP
+        TRAP 71                 ; f_sdwrite
+        NOP
+        TRAP 75                 ; f_sdreset
+        NOP
+        ORG  0FFE0
+        TRAP 30                 ; SCALL. Register 4 always points here
+        ORG  0FFF1
+        TRAP 38                 ; SRET. And register 5 here
+        ORG  0FFF9
+        DB   1,0,0D             ; his BIOS's version that this one does as: 1.0.13

@@ -31,6 +31,7 @@ Set the toggles, press reset, and it is another machine. Files live on an SD car
 | 4 | **Lisp** | Small enough to understand all of it. [More](docs/lisp.md) |
 | 5 | **Forth** | The standard of 2012: a language that you build out of your own words. With Tetris. [More](docs/forth.md) |
 | 6 | **Prolog** | You say what is true, and ask. With grammars, `setof`, `trace`, and 21 programs, from a family to the zebra's owner. [More](docs/prolog.md) |
+| 8 | **A COSMAC ELF** | An RCA 1802 of 1976 with sixteen keys, two digits and a picture, on the terminal or on [the panel](docs/panel.md). Or Mike Riley's Elf/OS with BASIC, Forth and Lisp, or RCA's Studio II with eight games by Paul Robson. [More](docs/elf.md) |
 | 9 | **CP/M 2.2** | On a Z80, with sixteen drives. It runs Turbo Pascal, BBC BASIC, a C compiler and games. [CP/M](docs/cpm.md), [the Z80](docs/z80.md) |
 | 10 | **FLEX** | On a 6809. [More](docs/6809.md) |
 | 11 | **An Apple 1** | A 65C02, with Microsoft BASIC and Microchess. [More](docs/apple1.md) |
@@ -47,9 +48,10 @@ Set the toggles, press reset, and it is another machine. Files live on an SD car
 | 26 | **A text editor** | The whole screen, for programs in any of these languages, or a letter. [More](docs/editor.md) |
 | 27 | **A spreadsheet** | Budgets and lists, with formulas as in Google Sheets, in CSV files. [More](docs/sheet.md) |
 | 28 | **A calculator** | Scientific, with parentheses or RPN, and whole numbers in four bases for programmers. Twelve digits. [More](docs/calculator.md) |
+| 29 | **A terminal** | For BBSs and Linux over Wi-Fi, with a phone book, files both ways, and a card that is an option. [More](docs/terminal.md) |
 | 31 | **Tests** | For the first time a new board is switched on. [More](docs/power-up.md) |
 
-The other 8 are free.
+The other 6 are free.
 
 ## How can 11 chips do that?
 
@@ -77,7 +79,7 @@ It moves a byte in nearly every tick, some 7 million in a second. By the count o
 | You want to | Read |
 |---|---|
 | **Understand it** | [The walkthrough](docs/walkthrough.md), with [the block diagram](docs/block-diagram.md) beside it. [The stepper](stepper/index.html) shows every step as it happens: download it and open it |
-| **Use it** | [The simulator](simulator/README.md), then the page of the machine that you like, in the table above. [Files on the SD card](docs/sd-card.md) |
+| **Use it** | [The simulator](simulator/README.md), then the page of the machine that you like, in the table above. In the six languages, [Esc as the very first key](docs/start-pages.md) shows how to begin, and starts programs by a digit. [Files on the SD card](docs/sd-card.md) |
 | **Know the hardware** | [How it works](docs/hardware.md), [every pin](docs/wiring.md), [the GALs](gal), [the steps](gal/steps.txt). [The front panel](docs/panel.md), an accessory with keys and digits |
 | **Program it** | [The instruction set](docs/instruction-set.md), [the cheat sheet](docs/cheat-sheet.md), and any `.asm` file in [`banks/`](banks/README.md) |
 | **Build one** | [What you need](#what-you-need-to-build-one), below. [The power-up guide](docs/power-up.md): a few chips at a time, and what to measure. [What each of 1,476 faults looks like](docs/faults.md) |

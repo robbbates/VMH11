@@ -63,9 +63,9 @@ M_BS    = HERE
         STI  #8
         STI  #0
 M_FULL  = HERE
-        TEXT "memory is full\r\n\0"
+        TEXT "\r\nmemory is full\r\n\0"
 M_BREAK = HERE
-        TEXT "stopped\r\n\0"
+        TEXT "\r\nstopped\r\n\0"
 ESCS    = HERE                  ; what stands after \ in quotes, and the character that is meant
         STI  #'n'
         STI  #10
@@ -179,24 +179,9 @@ SUMS    = HERE
         ENDS
         INCLUDE prolog-unpack.asm
 
-; ---- Cells that have to hold something
-        LDM  COL
-        STI  #0
+; ---- Cells that have to hold something. Most are filled at K_BOOT, which takes fewer bytes: but that needs ZERO
         LDM  ZERO
         STI  #0
         STI  #0
-        LDM  KHEAD
-        STI  #0
-        STI  #0
-        LDM  LINE
-        STI  #1
-        STI  #0
-        LDM  DBAT
-        STI  #0
-        STI  #DBTOP-1           ; (DBPAGE)
-        STI  #<SYMS             ; (SYMEND)
-        STI  #>SYMS
-        STI  #0                 ; (GONE)
-        STI  #DBTOP-1           ; (DBLOW)
 ; ---- the rest is in the core: the names become symbols, and the library is read
         INTO K_BOOT

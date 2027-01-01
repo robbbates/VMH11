@@ -1,0 +1,12 @@
+; BLINK: the lamp Q goes on and off, half a second each
+        ORG  0
+START:  LDI  48                 ; 48 is how long. Try 10, or FF
+        PHI  3                  ; register 3 is $48xx now
+WAIT:   DEC  3                  ; count it down
+        GHI  3                  ; until its high half is 0
+        BNZ  WAIT
+        BQ   OFF                ; is the lamp on?
+        SEQ                     ; no: on
+        BR   START
+OFF:    REQ                     ; yes: off
+        BR   START

@@ -4,8 +4,12 @@
 # time. Every file there, and in the folders and .zip files in it, is written into one script, files.js, which the page
 # reads as it opens. A page may not look into a folder by itself, so this does the looking.
 #
+# Then it stays, for the page's terminal (ROM bank 29) can call real BBSs by way of this window: relay.ps1 says how, and who else can't.
+#
 #   -NoPage    only write files.js, and do not open the page
-param([switch]$NoPage)
+#   -NoRelay   open the page, and do not stay
+#   -OnlyRelay do not open the page, but stay (tools/test_relay.js wants that)
+param([switch]$NoPage, [switch]$NoRelay, [switch]$OnlyRelay)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -15,6 +19,15 @@ $mine = Join-Path (Split-Path -Parent $repository) 'VMH11-files'
 if (-not (Test-Path -LiteralPath $mine)) { Write-Host "Made the folder for your files: $mine" }
 foreach ($name in 'b8script', 'basic', 'lisp', 'prolog', 'forth', 'pascal', 'cpm', 'flex', 'unix', 'os8', 'apple1', 'kim1', 'zork', 'chip8', 'zx81') {     # (one that a new ROM brought is made later)
     New-Item -ItemType Directory -Force -Path (Join-Path $mine $name) | Out-Null
+}
+
+# The relay: a number for its door that is free, and the word for this start
+. (Join-Path $PSScriptRoot 'relay.ps1')
+$listener = $null
+if (-not $NoPage -and -not $NoRelay) {
+    $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
+    $listener.Start()
+    $word = New-Word
 }
 
 $most = 17MB                                    # a disk of FLEX's is 16 MB at the most, and nothing else is as big
@@ -52,7 +65,12 @@ try {
         else { Add-Entry $to $path ([System.IO.File]::ReadAllBytes($file.FullName)) }
     }
     $to.Write("];`n")
+    if ($listener) { $to.Write("window.RELAY = {port: $($listener.LocalEndpoint.Port), word: '$word'};`n") }
 } finally { $to.Dispose() }
 
 Write-Host "$script:count of your files are ready, from $mine"
-if (-not $NoPage) { Start-Process (Join-Path $PSScriptRoot 'index.html') }
+if (-not $NoPage -and -not $OnlyRelay) { Start-Process (Join-Path $PSScriptRoot 'index.html') }
+if ($listener) {
+    Write-Host 'The terminal in ROM bank 29 can call real BBSs as long as this window is open. Everything else works without it, so you may close it.'
+    try { Invoke-Relay $listener $word } finally { $listener.Stop() }
+}

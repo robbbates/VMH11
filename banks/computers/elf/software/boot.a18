@@ -1,0 +1,25 @@
+; The first sector of an Elf/OS disk. The BIOS reads it to $0100 and jumps to $0106 (trap $74 in bios.asm). It fetches the kernel, which stands in the 16 sectors behind it, and
+; starts that. Ours: Riley's own, for Elf/OS 5, has no word on who may pass it on. From byte 256 on the sector says what the disk is like: tools/elfos.py
+        ORG  0100
+IDEREAD = 0FF3C
+        LBR  START              ; (never done)
+        DB   0,0,0
+START:  LDI  0
+        PHI  7
+        PHI  F
+        LDI  1                  ; sector 1
+        PLO  7
+        LDI  3                  ; to $0300
+        PHI  F
+        LDI  0
+        PLO  F
+NEXT:   CALL IDEREAD            ; (it moves RF on)
+        BDF  BAD
+        INC  7
+        GLO  7
+        SMI  #17
+        BNZ  NEXT
+        LBR  0300
+BAD:    CALL 0FF66
+        DB   "THE KERNEL CANNOT BE READ",0
+        IDL

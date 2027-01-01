@@ -39,6 +39,14 @@ A file that is in none of those folders goes by its ending: `.B8S`, `.BAS`, `.LS
 
 **Your files are never changed.** What the machine writes on a disk is kept in the browser, for the next time. If you change the `.DSK` itself, or take it out of the folder, what the machine had written on it is gone. Format puts the page's own disk back, or for the PDP-11 yours as it is in the folder: **Unix is not in the page.** [`docs/unix.md`](../docs/unix.md) says where to get it.
 
+## Real BBSs, and your own Linux machine
+
+[The terminal](../docs/terminal.md), ROM bank 29, has a small BBS and a pretend Linux machine in the page. **For real ones start the page with `start.cmd`, and leave its window open:** a browser can't open such a connection, so the window does it. Close it when you are done.
+
+- **It listens on your own PC only,** and only to a page that knows a word it makes up at each start. Another web page that you have open can't use it.
+- It reaches what your PC reaches: BBSs, and a Raspberry Pi in your house.
+- `start.cmd -NoRelay` opens the page without it.
+
 ## Folders that are CP/M's drives
 
 **A folder in `cpm` that is called as a drive is, `A` to `P`, is on that drive from the start.** With a number after it, 0 to 15, it is that user area of the drive.

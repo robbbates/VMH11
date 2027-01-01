@@ -1,0 +1,81 @@
+; SHIP: a picture that moves, in a page of 256 bytes. The picture is this page itself. So the dots at the top are the program, and below it flies a ship
+        ORG  0
+        GHI  0                  ; the high halves are all 0
+        PHI  1
+        PHI  2
+        PHI  3
+        PHI  4
+        PHI  5
+        LDI  <INTR              ; register 1 is where an interrupt goes
+        PLO  1
+        LDI  0FF                ; register 2 is the stack: it grows down from the end of the page
+        PLO  2
+        LDI  <MAIN              ; register 3 is the program counter from here on, for register 0 belongs to the picture
+        PLO  3
+        SEP  3
+; ---- The interrupt, 60 times a second: docs/elf.md goes through it step by step
+DONE:   LDXA
+        SHR
+        LDXA
+        RET
+INTR:   DEC  2
+        SAV                     ; X and P
+        DEC  2
+        STR  2                  ; D
+        SHLC
+        DEC  2
+        STR  2                  ; and DF
+        LDI  0                  ; register 0 = $0000: from there the picture comes
+        PHI  0
+        LDI  0
+        PLO  0
+ROW:    GLO  0
+        SEX  2
+        SEX  2
+        DEC  0                  ; each row of dots is four lines
+        PLO  0
+        SEX  2
+        DEC  0
+        PLO  0
+        SEX  2
+        DEC  0
+        PLO  0
+        BN1  ROW
+        BR   DONE
+; ---- The ship goes one dot to the left
+MAIN:   SEX  2
+        INP  1                  ; the picture chip on
+FRAME:  IDL                     ; sleep until the picture has been sent
+        LDI  <SEA-1             ; register 4 is the last byte of the ship's last row
+        PLO  4
+        LDI  7                  ; 7 rows
+        PLO  7
+        SEX  4
+LINE:   GLO  4                  ; register 5 is the first byte of the same row
+        SMI  7
+        PLO  5
+        LDN  5
+        SHL                     ; its leftmost dot goes into DF, and so it will come in again at the right
+        LDI  8
+        PLO  6
+BYTE:   LDX                     ; 8 bytes, from the right: each one moves to the left, and hands its leftmost dot on
+        SHLC
+        STXD
+        DEC  6
+        GLO  6
+        BNZ  BYTE
+        DEC  7                  ; register 4 is at the end of the row above now
+        GLO  7
+        BNZ  LINE
+        SEX  2
+        BR   FRAME
+; ---- The ship: 7 rows of 8 bytes, each bit a dot
+        ORG  0A0
+        DB   00, 00, 00, 00, 0C, 00, 00, 00
+        DB   00, 00, 00, 00, 1C, 00, 06, 00
+        DB   00, 00, 00, 7F, 0FF, 0FF, 0E, 00
+        DB   00, 00, 01, 99, 99, 99, 0FE, 00
+        DB   00, 00, 00, 7F, 0FF, 0FF, 0E, 00
+        DB   00, 00, 00, 00, 1C, 00, 06, 00
+        DB   00, 00, 00, 00, 0C, 00, 00, 00
+SEA:    DB   00

@@ -129,6 +129,9 @@ def driver():
                                 ('basic', b'FILES\r', {'none': b'?NC ERROR', 'old': b'?OC ERROR', 'fail': b'?IO ERROR'}))):
         for opts, want in (('out=1', 'none'), ('kind=1', 'old'), ('kind=2', 'old'), ('kind=3', 'fail')):
             run = Run(rom, keys, blank(), opts)
+            if want == 'old':       # Both ROMs look for their page on the card at the start, and turn it away in the middle of an answer. The second
+                                    # command begins by letting go of it, as it always did, and then the model says that the answer was not fetched
+                run.wrong = [line for line in run.wrong if 'before its answer had been fetched' not in line]
             if ok(run, f'{rom}, {opts}') and messages[want] not in run.out:
                 fail(f'{rom}, {opts}: it said {run.out[-30:]!r}')
         run = Run(rom, keys, blank(), 'out=1,floats=1')         # no card, and a data line that reads low

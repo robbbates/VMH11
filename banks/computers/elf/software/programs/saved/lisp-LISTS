@@ -1,0 +1,5 @@
+(SET 'LEN '(LAMBDA (X) (COND ((NULL (CDR X)) (SUB 1 1)) (T (ADD 1 (LEN (CDR X)))))))
+(SET 'SUM '(LAMBDA (X) (COND ((NULL (CDR X)) (SUB 1 1)) (T (ADD (CAR X) (SUM (CDR X)))))))
+(SET 'LAST '(LAMBDA (X) (COND ((NULL (CDR (CDR X))) (CAR X)) (T (LAST (CDR X))))))
+(SET 'APP '(LAMBDA (X Y) (COND ((NULL (CDR X)) Y) (T (CONS (CAR X) (APP (CDR X) Y))))))
+

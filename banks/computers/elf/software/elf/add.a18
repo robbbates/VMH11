@@ -1,0 +1,25 @@
+; ADD: it adds up what you type. Two keys and IN, and the digits show the sum so far. The lamp: it did not fit into two digits
+        ORG  0
+        GHI  0
+        PHI  4                  ; register 4 is the address of BYTE
+        LDI  <BYTE
+        PLO  4
+        SEX  4
+        GHI  0                  ; register 5 is the sum
+        PLO  5
+SHOW:   GLO  5
+        STR  4
+        OUT  4
+        DEC  4
+PRESS:  BN4  PRESS              ; wait until IN goes down
+        INP  4                  ; the two keys: they are in D, and at BYTE too
+        GLO  5
+        ADD                     ; D = D + BYTE. The ninth bit is DF
+        PLO  5
+        BDF  OVER
+        REQ
+        BR   LETGO
+OVER:   SEQ
+LETGO:  B4   LETGO              ; wait until IN comes up again. Else it would add the same again and again
+        BR   SHOW
+BYTE:   DB   0

@@ -37,6 +37,7 @@ let go. They stand in the order of a binary number, and the ROM bank is the sum 
 | off | off | on | off | off | 4 | Lisp |
 | off | off | on | off | on | 5 | Forth |
 | off | off | on | on | off | 6 | Prolog |
+| off | on | off | off | off | 8 | An RCA 1802: the ELF, Elf/OS, the Studio II |
 | off | on | off | off | on | 9 | CP/M on a Z80 |
 | off | on | off | on | off | 10 | FLEX on a 6809 |
 | off | on | off | on | on | 11 | An Apple 1 |
@@ -53,6 +54,7 @@ let go. They stand in the order of a binary number, and the ROM bank is the sum 
 | on | on | off | on | off | 26 | The text editor |
 | on | on | off | on | on | 27 | A spreadsheet |
 | on | on | on | off | off | 28 | A scientific calculator |
+| on | on | on | off | on | 29 | A terminal, for a card with a modem |
 | on | on | on | on | on | 31 | The test ROM |
 
 That is `flash.bin`. A new board begins with `power-up.bin`, which has its own last four: [`power-up.md`](../docs/power-up.md).

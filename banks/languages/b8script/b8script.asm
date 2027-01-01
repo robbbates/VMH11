@@ -124,7 +124,8 @@ STACK   = $40           ; $40 to $BF: the data stack, 64 cells, growing up. An e
                         ;   that takes it up to $C3, so nothing else lives there
 DIGITS  = $C4           ; $C4 to $C8: the digits of a number being printed
 BUFEND  = $C9
-                        ; $CA and $CB are free
+SDFLD   = $CA           ; the folder of the card that sd.asm looks in: TXT at the start, and then ours (see start.asm)
+                        ; $CB is free
 EL      = $D6           ; checked: the place of an error
 EH      = $D7
 PEL     = $D8           ; checked: the first byte after the program's NUL
@@ -2333,6 +2334,8 @@ M_FULL  = HERE
         STI #0
         LDM DSP
         STI #STACK
+        LDM SDFLD       ; the card's folder is TXT for now: see START0
+        STI #F_TXT
 ; Keep the program, or clear it? It is kept if this ROM's mark was still in RAM (KEEP,
 ; from POWERON) and if the text looks like text: every byte up to its NUL is below $80, and
 ; the NUL comes before the heap limit. The second test is for the other ROM bank, which
@@ -2343,7 +2346,7 @@ M_FULL  = HERE
         STI #<PROG-1
         STI #>PROG-1
 EDKEEP: NXA IPL
-        JZ  EDIT        ; the NUL: it stays
+        JZ  START1      ; the NUL: it stays
         JN  EDNEW       ; a byte from $80 up
         LDA IPH
         XOR #>HEAPLIM
@@ -2354,6 +2357,63 @@ EDNEW:  LML #<PROG,#>PROG ; Ctrl-N, and power-on: no program. The words and the 
 EDNEW2: LDM MODE        ; (a program from the card comes in here)
         STI #4
         JMP STARTU
+; ---- The page that says how this works, if the card has its text and Esc is the first key: see start.asm. The program that was kept
+;      is in RAM already, and nothing here touches it: the card's SDBUF is above it, but for a program that is too big for any
+;      command of the card. Then there is no page. (Ctrl-N comes here too, and then start.asm sees that all this is over)
+START1: LDA IPH         ; (IP is on the program's NUL)
+        SUB #UTILTOP
+        JC  START0
+        LDM SDFLD
+        STI #F_OWN
+        JMP EDIT
+F_OWN   = F_B8S
+STAGAIN = EDIT          ; (there is no greeting but the ">")
+STOVER  = EDIT
+STN     = KEYC
+STP     = KL            ; (two cells)
+        MACRO STNAME
+        LML #0,#>SDNAME
+        TEXT "B8SCRIPT.TXT\0"
+        STC SDNB,#0
+        ENDM
+        MACRO STSEND
+        STA CH
+        CALL EMIT
+        ENDM
+        MACRO STKEY
+STKEY1: CALL WAIT1
+        JZ  STKEY1
+        ENDM
+        MACRO STBACK    ; the editor reads this one first
+        LDA STN
+        STA HELD
+        ENDM
+; There is no ring of keys here to put a command in. But the UART can hear itself: with bit 4 of MCR on, what it sends comes back
+; into its own receiver, and the terminal sees nothing of it. There the keys wait, as those do that are typed while the card works,
+; and the editor finds them. 16 have room, so a line behind a ~ may be that long and no longer.
+; One at a time, for the loop cannot stay on: the next character may be in the next sector, and the card's pins are in MCR too. (In the
+; loop all of them are high, whatever MCR says: the card is let go, as it is anyway.)
+        MACRO STTYPE
+        STA CH
+STTY1:  LDA LSR         ; nothing may be on its way out when the loop goes on or off: bit 6
+        AND #$40
+        JZ  STTY1
+        LDA #$10        ; the loop, and no flow control: it would stop at 8 characters, and wait for itself
+        STA MCR
+        LDA CH
+        STA RBR
+STTY2:  LDA LSR
+        AND #$40
+        JZ  STTY2       ; (A = $40)
+        STA N           ; it has gone out. A moment more, for the way in: N counts on from $40 to 0
+STTY3:  INC N
+        JNZ STTY3
+        LDA #$22
+        STA MCR
+        ENDM
+START0:
+        INCLUDE ../../shared/start.asm
+        JMP EDIT
 EDBIG:  LDA #S_BIG      ; "Too big": a line too long to edit, or no room for a utility
         CALL PSEQ
 EDDROP: POPT            ; a command with a number is over: the number comes off the stack
@@ -2868,7 +2928,10 @@ COPYZ:  NXA IPL
         STI #<SDBUF
         STI #>SDBUF
         ENDM
-        MACRO SDFOLDER          ; (folder 0)
+        INCLUDE ../../shared/folders.asm
+        MACRO SDFOLDER          ; (folder 0, but at the start it is TXT: see start.asm)
+        LDA SDFLD
+        STA C2
         ENDM
         INCLUDE ../../shared/sd.asm
 
@@ -3039,7 +3102,12 @@ SDNOT:  LDA #<M_NOT     ; the card is not ours: its first two bytes are not our 
         JMP EDMSG       ;   written to, and nothing here can format it (see docs/sd-card.md)
         LOOSE
 EDFULL: LDA #<M_FULL
-EDMSG:  CALL PTEXT
+EDMSG:  STA XL
+        LDA SDFLD       ; at the start the card is only looked for: nobody has asked, so there is nothing to say (see start.asm)
+        XOR #F_TXT
+        JZ  STNONE
+        LDA XL
+        CALL PTEXT
         CALL CRLF,EDDROP
 ; ---- send the card's text that starts at A. PTEXT/PTEXT1: the text that X points at
         LOOSE
@@ -3125,7 +3193,7 @@ ZERO:   STI #0
         SUB #3
         JZ  SCAN        ; a utility: IP is on the program's NUL still, and the search for
         SUB #1          ;   a NUL goes on from there, to the utility's own
-        JZ  EDIT        ; clearing the letters was all there was to do
+        JZ  START0      ; clearing the letters was all there was to do
         ENDIF
 START2: LDM IPL         ; (a line typed to the editor starts here: it keeps all of those)
         STI #<PROG-1

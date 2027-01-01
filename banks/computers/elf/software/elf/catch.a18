@@ -1,0 +1,78 @@
+; CATCH: a game on two digits. The left one stands still, and the right one runs. Press IN when they are the same.
+; Each time you do, the lamp lights, and then it runs faster. When you miss, the digits show how many you caught. IN again: a new game
+        ORG  0
+        GHI  0
+        PHI  4                  ; register 4 is the address of BYTE
+        LDI  <BYTE
+        PLO  4
+        SEX  4
+GAME:   LDI  0
+        PLO  7                  ; register 7: how many you have caught
+        LDI  20
+        PLO  5                  ; register 5: how long a digit stays. Less is faster
+; ---- A new digit to catch. Register 8 has been counting while you waited, so nobody knows what it is now
+NEW:    GLO  8
+        ANI  70                 ; 00 to 70
+        ADI  10                 ; 10 to 80: the left digit
+        PHI  6                  ; register 6: the left one in its high half, and the right one in its low
+        LDI  0
+        PLO  6
+; ---- The next digit
+NEXT:   INC  6
+        GLO  6
+        XRI  0A
+        BNZ  SHOW
+        PLO  6                  ; after 9 comes 0
+SHOW:   GHI  6
+        STR  4
+        GLO  6
+        OR                      ; both together
+        STR  4
+        OUT  4
+        DEC  4
+        GLO  5
+        PHI  3
+WAIT:   INC  8
+        B4   PRESSED
+        DEC  3
+        GHI  3
+        BNZ  WAIT
+        BR   NEXT
+; ---- IN is down. Are they the same?
+PRESSED: GHI 6
+        SHR
+        SHR
+        SHR
+        SHR
+        STR  4                  ; the left one, at the right
+        GLO  6
+        XOR
+        BNZ  MISSED
+        SEQ                     ; caught
+        INC  7
+        GLO  5                  ; an eighth faster
+        SHR
+        SHR
+        SHR
+        STR  4
+        GLO  5
+        SM
+        PLO  5
+UP:     B4   UP                 ; wait until IN is up
+        LDI  30                 ;   and a little more
+        PHI  3
+PAUSE:  DEC  3
+        GHI  3
+        BNZ  PAUSE
+        REQ
+        BR   NEW
+MISSED: GLO  7                  ; the score
+        STR  4
+        OUT  4
+        DEC  4
+UP2:    B4   UP2
+DOWN:   INC  8
+        BN4  DOWN               ; IN again
+UP3:    B4   UP3
+        BR   GAME
+BYTE:   DB   0

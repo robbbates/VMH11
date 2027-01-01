@@ -1,15 +1,15 @@
 # The interpreter
 
 ROM bank 0, with all five toggles off, holds [B8Script](https://github.com/robbbates/B8Script): a language in which every command is one character. It is B8Script 1.0 with its checks, a line
-editor, four utilities, the hex loader and files on an SD card: 9,144 bytes of a ROM bank's 16,384. Its source is
+editor, four utilities, the hex loader and files on an SD card: 9,475 bytes of a ROM bank's 16,384. Its source is
 [`b8script.asm`](../banks/languages/b8script/b8script.asm), and the one source gives four builds:
 
 | Build | Made with | Bytes | |
 |---|---|---|---|
-| `b8script.bin` | `CHECKED EDITOR` | 9,144 | **The ROM.** Checks, editor, utilities, hex loader, the card |
+| `b8script.bin` | `CHECKED EDITOR HOWTO STCTRL` | 9,475 | **The ROM.** Checks, editor, utilities, hex loader, the card |
 | `b8script-plain.bin` | nothing | 4,582 | Unchecked, with the plain loader. The fastest, and the one the stepper shows |
 | `b8script-checked.bin` | `CHECKED` | 6,082 | Checked, with the plain loader |
-| `b8script-editor.bin` | `EDITOR` | 7,647 | Unchecked, with the editor, the utilities and the card |
+| `b8script-editor.bin` | `EDITOR HOWTO STCTRL` | 7,979 | Unchecked, with the editor, the utilities and the card |
 
 `tools/build_roms.sh` makes them all, and every one passes the tests below.
 
@@ -31,7 +31,9 @@ editor, four utilities, the hex loader and files on an SD card: 9,144 bytes of a
 
 ## Using it
 
-At power-on it prints `>`. Then:
+At power-on it prints `>`. **New here?** [Esc](start-pages.md), as the very first key, shows a page that says how to begin, and starts programs by a digit. The card needs the text `B8SCRIPT.TXT` for that.
+
+Then:
 
 | You type | What happens |
 |---|---|
@@ -398,7 +400,7 @@ Twenty steps, and 2.7 millionths of a second. Then `NXD IPL` stands there again.
   characters become 859 bytes, the pairs are 120. The loop that unpacks them is short.
   Ctrl-P stores the pairs in the last page of RAM and the packed text 256 bytes above where
   the utility will be, and then unpacks one into the other. The listing shows what each
-  pair is. (With 7,240 bytes free it is not needed. It does no harm.)
+  pair is. (With 6,909 bytes free it is not needed. It does no harm.)
 - **A utility is a program after the program.** The start-up finds the heap by looking for
   a NUL. For a utility it carries on from the program's NUL to the next one, and then runs
   from between the two. Nothing else in the interpreter knows the difference.
@@ -502,7 +504,7 @@ Each part is counted from where it is written in the source, wherever the assemb
 
 ## What could still be done
 
-7,240 bytes are free. Not done, and not asked for:
+6,909 bytes are free. Not done, and not asked for:
 
 - **A command card** as a fifth utility: B8Script's commands and escapes on the screen.
 - **Bytes for speed.** What is left is small: a test of the stacks only after a command that puts something on one would be about 2%, but the report of some errors would then show another place.

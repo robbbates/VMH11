@@ -1,0 +1,31 @@
+Esc: how this works
+~
+Forth is a language that Charles Moore made around 1970, and steered a radio
+telescope with. Numbers wait in a pile. Words take them off it and put others
+there. You make new words out of old ones, until one word is your program.
+
+Try it. Words with blanks between them, and Enter. It does them, and says ok:
+   2 3 + .                   it prints 5: 2, and 3, add them, print
+   : SQUARE DUP * ;          a new word: twice the number, and times
+   12 SQUARE .               it prints 144
+   WORDS                     all the words that there are
+Ctrl-C stops any program. RESET does not lose your words. COLD does.
+
+On the card:  SAVE NAME keeps all your words, and RESTORE NAME has them back.
+              INCLUDE NAME.FTH reads a program that is a text. DIR lists all
+To leave:     set the toggles to another ROM bank, and press RESET
+
+Some programs. Press a number, and it is loaded and started for you:
+   1  TT         Tetris: j l k and Space     5  LIFE       cells live and die
+   2  NIBBLES    a snake: i j k l, q ends    6  QUEENS     eight on a board
+   3  WUMPUS     hunt it in its dark cave    7  MORSE      HELLO in Morse code
+   4  ROOMS      a small adventure           8  MANDEL     a famous picture
+
+A number, or Esc for the prompt: ~1 INCLUDE TT.FTH|TT|
+~2 INCLUDE NIBBLES.FTH|NIBBLES|
+~3 INCLUDE WUMPUS.FTH|PLAY|
+~4 INCLUDE ROOMS.FTH|
+~5 INCLUDE LIFE.FTH|
+~6 INCLUDE QUEENS.FTH|
+~7 INCLUDE MORSE.FTH|MORSE HELLO|
+~8 INCLUDE MANDEL.FTH|

@@ -75,9 +75,9 @@
                          DSEC    = $22
                          FSLOT   = $23           ; the entry that the file being received will have
                          SEC     = $24           ; which sector of the file is in SBUF
-                         WRAP    = $25           ; 1 when all 256 sectors have been filled
+                         ALL256  = $25           ; 1 when all 256 sectors have been filled
                          NEED    = $26           ; sending: SBUF has to be read again before the next block
-                         ENDL    = $27           ; receiving: SL, SH, SEC and WRAP as they were just after the last byte that
+                         ENDL    = $27           ; receiving: SL, SH, SEC and ALL256 as they were just after the last byte that
                          ENDH    = $28           ;   was not Ctrl-Z
                          ENDSEC  = $29
                          ENDW    = $2A
@@ -222,8 +222,8 @@
                                  LDA \1+
                                  LMPA
                                  ENDM
-                                 MACRO PUT               ; store SDT where a pointer points: PUT low half,high half
-                                 LDA \2                  ;   A cannot hold the page and the byte at once. So the page is first
+                                 MACRO PUT               ; store SDT where a pointer points: PUT its low half
+                                 LDA \1+1                  ;   A cannot hold the page and the byte at once. So the page is first
                                  LML \1,#PARK            ;   left in page PARK, where LMH M+ can fetch it
                                  STA M+
                                  LDA SDT
@@ -231,6 +231,7 @@
                                  LMH M+
                                  STA M+
                                  ENDM
+
 
                          ; ============================================================
                          ;  Power on
@@ -1248,8 +1249,8 @@
 04A8  60                         LDA M+
 04A9  12 C0                      JZ  READ3
 04AB  92                         STA SDT
-04AC                             PUT QL,QH
-04AC  8B                           + LDA QH
+04AC                             PUT QL
+04AC  8B                           + LDA QL+1
 04AD  CA 07                        + LML QL,#PARK
 04AF  41                           + STA M+
 04B0  82                           + LDA SDT
@@ -1263,8 +1264,8 @@
 04C0  08 F9              READ3:  LDA #TENTHS-7           ; and blanks up to 20
 04C2  24 47                      ADDS CNT
 04C4  D2 20              READ4:  STC SDT,#' '
-04C6                             PUT QL,QH
-04C6  8B                           + LDA QH
+04C6                             PUT QL
+04C6  8B                           + LDA QL+1
 04C7  CA 07                        + LML QL,#PARK
 04C9  41                           + STA M+
 04CA  82                           + LDA SDT
@@ -1362,8 +1363,8 @@
 05A3  13 A7                      JNZ DIGIT3
 05A5  21 0B                      DEC QH
 05A7  21 0A              DIGIT3: DEC QL
-05A9                             PUT QL,QH
-05A9  8B                           + LDA QH
+05A9                             PUT QL
+05A9  8B                           + LDA QL+1
 05AA  CA 07                        + LML QL,#PARK
 05AC  41                           + STA M+
 05AD  82                           + LDA SDT
@@ -1663,8 +1664,8 @@
 0830  56                           + LMPA
 0831  E2                         XOR SDT
 0832  12 87                      JZ  ROWOU4
-0834                             PUT QL,QH
-0834  8B                           + LDA QH
+0834                             PUT QL
+0834  8B                           + LDA QL+1
 0835  CA 07                        + LML QL,#PARK
 0837  41                           + STA M+
 0838  82                           + LDA SDT
@@ -1794,8 +1795,8 @@
 095B  1D 8A 09 61 08 9B  EMPTY1: CALL ROWAT
 0961  54 47 B0                   STC CNT,#TENTHS-80
 0964  D2 20                      STC SDT,#' '
-0966                     EMPTY2: PUT QL,QH
-0966  8B                           + LDA QH
+0966                     EMPTY2: PUT QL
+0966  8B                           + LDA QL+1
 0967  CA 07                        + LML QL,#PARK
 0969  41                           + STA M+
 096A  82                           + LDA SDT
@@ -2280,6 +2281,32 @@
 0CC2  20 33                      INC BATCH               ; no name was typed: they come from the PC
 0CC4  1D 8A 0C CA 13 40  RECV1:  CALL SDMNT
 0CCA  1D 80 0C D0 05 EF          CALL SAYGO
+                         ; ============================================================
+                         ;  Receive files by XMODEM and YMODEM, and keep them on the SD card. The file manager and the terminal take this file in. One gets them from a PC, over the line that
+                         ;  its keys come by, and the other from a BBS, by way of a modem: so how a byte comes and goes is each ROM's own. files.asm says at its top what XMODEM is.
+                         ;
+                         ;  It begins at RFILE, and it ends at DONE, or at GIVEUP with a message in A. Between the two it jumps about, and is no routine.
+                         ;
+                         ;  What the ROM that takes this in must give:
+                         ;    cells   SDT, CH, BNO, BNC, ASK, TRIES, KBLOCK, BLK, SUM, PHASE, LIMIT, BUSY, BATCH, HEAD, KNOWN, FSLOT, CNTB, ENDL, ENDH, ENDSEC, ENDW, HERE_ and FOLDER.
+                         ;            One after the other: SEC, ALL256 and NEED. CNTL and CNTH. CRCL and CRCH. L0 to L2. N0 to N2. And those of sd.asm
+                         ;    X, S, B pointers, each of two cells: XL and XH, SL and SH, BL and BH. GET and PUT are the macros for them
+                         ;    SBUF    514 bytes of RAM, and the page that it begins at is an even one: a sector of the file
+                         ;    BBUF    1,026 bytes, from the start of a page: a block, and its CRC
+                         ;    TX      send the byte in A to the other side, and leave it in CH
+                         ;    RXPUT   the next byte from there goes to where B points, and B moves on
+                         ;    RX      A = the next byte from there. It waits as long as LIMIT says. If none comes it jumps: to AGAIN if PHASE is 0, for then it is this that waits
+                         ;    QUIET   drop what comes, until nothing has for a tenth of a second
+                         ;    SECTOR  sector SEC of the file FSLOT: A = 0 reads it into SBUF, and 7 writes it from there
+                         ;    UPPER, PLACEF's wishes (SDMNT, SDFND, SDDIO), FOLDOF      as the other shared files have them
+                         ;    START, AIM and CRC are in xmodem-block.asm
+                         ;    texts   M_STOP, M_LOST, M_FULL, M_BIG and M_NAME: their places in a page
+                         ;    XMKEEP  a macro: KEEPFILE, or a call of a routine that has it. And XMDIGIT: READDIGS, or a call of one that has that
+                         ; ============================================================
+                         ; ---- The file is all here. Give it its end, its length and its name. Until then the card has an older file of that name as it was. KNOWN = 1: L is its length already
+
+                         ; ---- L = the number whose digits begin at B. KNOWN = 1 if there is one
+
                          ; ---- one file
 0CD0  68 33              RFILE:  LDA BATCH
 0CD2  13 DA                      JNZ RFILE1              ; (its name is still to come, and with it its folder: see HEAD5)
@@ -2393,15 +2420,15 @@
 0DC1  12 C8                      JZ  STORE0
 0DC3  68 34                      LDA HEAD
 0DC5  32 0E 20                   JZ  NONAME              ; an XMODEM file, and nobody said what it is called
-0DC8  68 25              STORE0: LDA WRAP
+0DC8  68 25              STORE0: LDA ALL256
 0DCA  13 BA                      JNZ TOOBIG
 0DCC  1D 80 0D D2 10 FC          CALL AIM
 0DD2                     STORE1: GET BL
 0DD2  8C                           + LDA BL+
 0DD3  56                           + LMPA
 0DD4  92                         STA SDT
-0DD5                             PUT SL,SH
-0DD5  8B                           + LDA SH
+0DD5                             PUT SL
+0DD5  8B                           + LDA SL+1
 0DD6  CA 07                        + LML SL,#PARK
 0DD8  41                           + STA M+
 0DD9  82                           + LDA SDT
@@ -2420,7 +2447,7 @@
 0DF1  04                         STI #>SBUF
 0DF2  20 24                      INC SEC
 0DF4  13 F8                      JNZ STORE2
-0DF6  20 25                      INC WRAP
+0DF6  20 25                      INC ALL256
 0DF8  82                 STORE2: LDA SDT                 ; (a sector's last byte is in SBUF still, and SDT is not: see SECTOR)
 0DF9  0B 1A                      XOR #CTRLZ
 0DFB  32 0E 0C                   JZ  STORE3
@@ -2430,7 +2457,7 @@
 0E02  50 28                      STA ENDH
 0E04  68 24                      LDA SEC
 0E06  50 29                      STA ENDSEC
-0E08  68 25                      LDA WRAP
+0E08  68 25                      LDA ALL256
 0E0A  50 2A                      STA ENDW
 0E0C  AC                 STORE3: INC BL
 0E0D  13 10                      JNZ STORE4
@@ -2475,8 +2502,8 @@
 0E57  12 67                      JZ  HEAD2
 0E59  68 33                      LDA BATCH
 0E5B  12 67                      JZ  HEAD2
-0E5D                             PUT XL,XH
-0E5D  89                           + LDA XH
+0E5D                             PUT XL
+0E5D  89                           + LDA XL+1
 0E5E  C8 07                        + LML XL,#PARK
 0E60  41                           + STA M+
 0E61  82                           + LDA SDT
@@ -2495,10 +2522,10 @@
 0E71  8C                           + LDA BL+
 0E72  56                           + LMPA
 0E73  0E 30                      SUB #'0'
-0E75  14 A4                      JC  HEAD5
+0E75  14 A4                      JC  HEAD4A
 0E77  50 2E                      STA N0
 0E79  0E 0A                      SUB #10
-0E7B  15 A4                      JNC HEAD5
+0E7B  15 A4                      JNC HEAD4A
 0E7D  55 2F                      LDM N1
 0E7F  00                         STI #0
 0E80  00                         STI #0
@@ -2522,6 +2549,7 @@
 0E9F  54 32                      LDM KNOWN
 0EA1  01                         STI #1
 0EA2  10 71                      JMP HEAD3
+0EA4                     HEAD4A:
 0EA4  20 34              HEAD5:  INC HEAD
 0EA6  68 33                      LDA BATCH
 0EA8  12 BE                      JZ  HEAD6
@@ -2541,7 +2569,8 @@
 0ECB  1D 8A 0F AC 11 F0          CALL TX,DONE
 
                          ; ---- EOT: the file is all here. Give it its end, its length and its name, and only then say ACK
-0ED1  8B                 ENDED:  LDA SH                  ; what is left in SBUF
+0ED1                     ENDED:
+0ED1  8B                         LDA SH                  ; what is left in SBUF
 0ED2  0B 04                      XOR #>SBUF
 0ED4  6A 0A                      OR  SL
 0ED6  12 E0                      JZ  ENDED1
@@ -2609,8 +2638,8 @@
 0F5C  8C                           + LDA BL+
 0F5D  56                           + LMPA
 0F5E  92                         STA SDT
-0F5F                             PUT XL,XH
-0F5F  89                           + LDA XH
+0F5F                             PUT XL
+0F5F  89                           + LDA XL+1
 0F60  C8 07                        + LML XL,#PARK
 0F62  41                           + STA M+
 0F63  82                           + LDA SDT
@@ -2623,8 +2652,8 @@
 0F6C  13 5C                      JNZ ENDED5
 0F6E  68 2B                      LDA L0
 0F70  92                         STA SDT
-0F71                             PUT XL,XH
-0F71  89                           + LDA XH
+0F71                             PUT XL
+0F71  89                           + LDA XL+1
 0F72  C8 07                        + LML XL,#PARK
 0F74  41                           + STA M+
 0F75  82                           + LDA SDT
@@ -2634,8 +2663,8 @@
 0F7A  A8                         INC XL
 0F7B  68 2C                      LDA L1
 0F7D  92                         STA SDT
-0F7E                             PUT XL,XH
-0F7E  89                           + LDA XH
+0F7E                             PUT XL
+0F7E  89                           + LDA XL+1
 0F7F  C8 07                        + LML XL,#PARK
 0F81  41                           + STA M+
 0F82  82                           + LDA SDT
@@ -2645,8 +2674,8 @@
 0F87  A8                         INC XL
 0F88  68 2D                      LDA L2
 0F8A  92                         STA SDT
-0F8B                             PUT XL,XH
-0F8B  89                           + LDA XH
+0F8B                             PUT XL
+0F8B  89                           + LDA XL+1
 0F8C  C8 07                        + LML XL,#PARK
 0F8E  41                           + STA M+
 0F8F  82                           + LDA SDT
@@ -2661,6 +2690,7 @@
 0FA6  01                         STI #1
 0FA7  68 34                      LDA HEAD
 0FA9  33 0C D0                   JNZ RFILE
+
 0FAC  08 99              DONE:   LDA #<M_DONE
 0FAE  30 11 C2                   JMP GIVEUP1
 
@@ -2740,8 +2770,8 @@
 1044  68 30                      LDA N2
 1046  0F 00                      SBB #0
 1048  50 30                      STA N2
-104A                     FILL3:  PUT BL,BH
-104A  8D                           + LDA BH
+104A                     FILL3:  PUT BL
+104A  8D                           + LDA BL+1
 104B  CC 07                        + LML BL,#PARK
 104D  41                           + STA M+
 104E  82                           + LDA SDT
@@ -2814,13 +2844,16 @@
                          ; ============================================================
                          ;  The pieces of both
                          ; ============================================================
+                         ; ============================================================
+                         ;  XMODEM: what receiving and sending have in common. The file manager and the terminal take it in. What it asks of them is in xmodem.asm.
+                         ; ============================================================
                          ; ---- before a file: an empty SBUF, and block 1
 10EA  55 0A              START:  LDM SL
 10EC  00                         STI #<SBUF
 10ED  04                         STI #>SBUF
 10EE  55 24                      LDM SEC
 10F0  00                         STI #0
-10F1  00                         STI #0                  ; (WRAP)
+10F1  00                         STI #0                  ; (ALL256)
 10F2  44 01                      STI #1                  ; (NEED)
 10F4  54 35                      LDM BLK
 10F6  01                         STI #1
@@ -2861,6 +2894,7 @@
 1128  20 45              CRC2:   INC CNTB
 112A  13 1A                      JNZ CRC1
 112C  1A 80                      RET CRC
+
                          ; ---- sector SEC of the file FSLOT: A = 0 to read it into SBUF, 7 to write it from there
 112E  50 1C              SECTOR: STA SDW
 1130  82                         LDA SDT                 ; (the card's routines use SDT)
@@ -2897,8 +2931,8 @@
                          ; ---- the same, and it goes where B points, and B moves on
 116E  1D 80 11 74 11 4C  RXPUT:  CALL RX
 1174  92                         STA SDT
-1175                             PUT BL,BH
-1175  8D                           + LDA BH
+1175                             PUT BL
+1175  8D                           + LDA BL+1
 1176  CC 07                        + LML BL,#PARK
 1178  41                           + STA M+
 1179  82                           + LDA SDT
@@ -2992,7 +3026,7 @@
                                  JMP \1
                                  ENDM
                                  MACRO SDPUT             ;   a byte that was read goes there too,
-                                 PUT XL,XH
+                                 PUT XL
                                  ENDM
                                  MACRO SDSTEP            ;   and X moves on after either
                                  CALL XON
@@ -3048,6 +3082,10 @@
                          ;  own: it takes what has come from the terminal. A save of 50K takes three seconds, and the UART
                          ;  holds only 16 keys. The editor is the one ROM that asks for it. In all others not a byte is
                          ;  different.
+                         ;
+                         ;  HOWTO, given in the same way, is for the ROMs that look for their page on the card when they start: start.asm. An empty
+                         ;  slot must not cost them 0.7 seconds, so the wait for the answer to command 0 is a short one, 1,024 bytes long or 0.045
+                         ;  seconds: a card answers that one within 8 bytes, or never. See SDWAIT0.
                          ;
                          ;  The steps of one bit, from the listing: 36, or 37 where the jump back is a long one. So the
                          ;  clock is 7,372,800 / 36 = 205 kHz at the most, and a card may be started with anything up to
@@ -3164,7 +3202,7 @@
 12AD  68 1C                      LDA SDW
 12AF  13 BA                      JNZ SDIO6
 12B1                             SDPUT
-12B1  89                           + LDA XH
+12B1  89                           + LDA XL+1
 12B2  C8 07                        + LML XL,#PARK
 12B4  41                           + STA M+
 12B5  82                           + LDA SDT
@@ -3242,7 +3280,8 @@
                          ; ---- Start the card, and see that it is ours. Afterwards the first sector of the
                          ;      folder's directory is in SDBUF, and SLOT, DSEC and DOFF are at its first entry.
                          ;      CALL SDMNT/SDDIR goes back to that first entry, on a card that is started.
-1340  54 16              SDMNT:  LDM SDSEL       ; the card is let go: the 40 bytes before the first command are
+1340                     SDMNT:
+1340  54 16                      LDM SDSEL       ; the card is let go: the 40 bytes before the first command are
 1342  27                         STI #$27        ;   its 74 clocks and more, with our line high
 1343  55 11                      LDM C1          ; 1. Command 0, "go idle". With select low it also means "talk in
 1345  00                         STI #0          ;    this simple way". Its checksum, $95, is looked at: the card

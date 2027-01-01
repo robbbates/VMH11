@@ -75,9 +75,9 @@ DOFF    = $21
 DSEC    = $22
 FSLOT   = $23           ; the entry that the file being received will have
 SEC     = $24           ; which sector of the file is in SBUF
-WRAP    = $25           ; 1 when all 256 sectors have been filled
+ALL256  = $25           ; 1 when all 256 sectors have been filled
 NEED    = $26           ; sending: SBUF has to be read again before the next block
-ENDL    = $27           ; receiving: SL, SH, SEC and WRAP as they were just after the last byte that
+ENDL    = $27           ; receiving: SL, SH, SEC and ALL256 as they were just after the last byte that
 ENDH    = $28           ;   was not Ctrl-Z
 ENDSEC  = $29
 ENDW    = $2A
@@ -197,14 +197,21 @@ TENTHS  = 256           ; a wait of n tenths of a second is TENTHS-n
         LDA \1+
         LMPA
         ENDM
-        MACRO PUT               ; store SDT where a pointer points: PUT low half,high half
-        LDA \2                  ;   A cannot hold the page and the byte at once. So the page is first
+        MACRO PUT               ; store SDT where a pointer points: PUT its low half
+        LDA \1+1                  ;   A cannot hold the page and the byte at once. So the page is first
         LML \1,#PARK            ;   left in page PARK, where LMH M+ can fetch it
         STA M+
         LDA SDT
         LML \1,#PARK
         LMH M+
         STA M+
+        ENDM
+
+        MACRO XMKEEP            ; xmodem.asm asks for these two: what is to be done when a file is all here,
+        KEEPFILE
+        ENDM
+        MACRO XMDIGIT           ;   and how its length is read. Both are written there, and here each is wanted only once
+        READDIGS
         ENDM
 
 ; ============================================================
@@ -369,331 +376,7 @@ RECV:   LDM PHASE
         INC BATCH               ; no name was typed: they come from the PC
 RECV1:  CALL SDMNT
         CALL SAYGO
-; ---- one file
-RFILE:  LDA BATCH
-        JNZ RFILE1              ; (its name is still to come, and with it its folder: see HEAD5)
-        CALL PLACEF
-RFILE1: CALL START
-        LDM BUSY
-        STI #1
-        LDM KNOWN
-        STI #0
-        LDM HEAD
-        STI #0
-        LDM ENDL
-        STI #<SBUF
-        STI #>SBUF
-        STI #0
-        STI #0
-        LDM ASK
-        STI #'C'
-ASKED:  LDA ASK                 ; ask for a block, and wait three seconds for its first byte
-        CALL TX
-NEXT:   LDM LIMIT
-        STI #TENTHS-30
-NEXT1:  CALL RX
-        STA CH
-        XOR #SOH
-        JZ  BLOCK
-        LDA CH
-        XOR #STX
-        JZ  BLOCK1K
-        LDA CH
-        XOR #EOT
-        JZ  ENDED
-        LDA CH
-        XOR #CAN
-        JZ  STOPPED
-        LDA CH
-        XOR #CTRLC
-        JNZ NEXT1               ; anything else is noise
-STOPPED:
-        LDA #<M_STOP
-        JMP GIVEUP
-; ---- a block. It is taken in whole before it is looked at
-BLOCK1K:
-        LDA #1
-BLOCK:  STA KBLOCK              ; (A is 0 for a short one)
-        LDM LIMIT
-        STI #TENTHS-10          ; from here on a second without a byte is a fault
-        CALL RX
-        STA BNO
-        CALL RX
-        STA BNC
-        CALL AIM
-BLOCK2: CALL RXPUT
-        INC CNTL
-        JNZ BLOCK2
-        INC CNTH
-        JNZ BLOCK2
-        CALL RXPUT              ; the CRC, after the bytes
-        CALL RXPUT
-        LDA BNO                 ; is it a good one?
-        XOR BNC
-        XOR #$FF
-        JNZ BAD
-        CALL AIM
-BLOCK3: GET BL
-        CALL CRC
-        INC BL
-        JNZ BLOCK4
-        INC BH
-BLOCK4: INC CNTL
-        JNZ BLOCK3
-        INC CNTH
-        JNZ BLOCK3
-        GET BL                  ; B is on the CRC that came, high half first
-        XOR CRCH
-        JNZ BAD
-        NXA BL                  ; (the CRC is never at the end of a page)
-        XOR CRCL
-        JNZ BAD
-        LDA BNO                 ; is it the one that is wanted?
-        XOR BLK
-        JZ  STORE
-        LDA BLK
-        SUB #1
-        XOR BNO
-        JNZ LOST                ; one is missing, and nothing can bring it back
-        LDA BNO                 ; It is the last one again, whose ACK was lost on the way: say it once
-        OR  HEAD                ;   more. Unless it is number 0 and there was none yet
-        JZ  HEADER
-GOOD:   LDM TRIES
-        STI #0
-        LDA #ACK
-        CALL TX,NEXT
-BAD:    CALL QUIET
-AGAIN:  INC TRIES               ; ask again, 20 times at the most: a minute at the start
-        XOR #20
-        JNZ ASKED
-LOST:   LDA #<M_LOST
-        JMP GIVEUP
-FULL:   LDA #<M_FULL
-        JMP GIVEUP
-TOOBIG: LDA #<M_BIG
-        JMP GIVEUP
-
-; ---- the block's bytes go on into SBUF, and from there to the card whenever it is full
-STORE:  LDA BATCH
-        JZ  STORE0
-        LDA HEAD
-        JZ  NONAME              ; an XMODEM file, and nobody said what it is called
-STORE0: LDA WRAP
-        JNZ TOOBIG
-        CALL AIM
-STORE1: GET BL
-        STA SDT
-        PUT SL,SH
-        INC SL
-        JNZ STORE2
-        INC SH
-        XOR #>SBUF+512
-        JNZ STORE2
-        LDA #7
-        CALL SECTOR
-        LDM SL
-        STI #<SBUF
-        STI #>SBUF
-        INC SEC
-        JNZ STORE2
-        INC WRAP
-STORE2: LDA SDT                 ; (a sector's last byte is in SBUF still, and SDT is not: see SECTOR)
-        XOR #CTRLZ
-        JZ  STORE3
-        LDA SL                  ; so far the file may end here
-        STA ENDL
-        LDA SH
-        STA ENDH
-        LDA SEC
-        STA ENDSEC
-        LDA WRAP
-        STA ENDW
-STORE3: INC BL
-        JNZ STORE4
-        INC BH
-STORE4: INC CNTL
-        JNZ STORE1
-        INC CNTH
-        JNZ STORE1
-        INC BLK
-        LDM ASK
-        STI #NAK
-        JMP GOOD
-NONAME: LDA #<M_NAME
-        JMP GIVEUP
-
-; ---- a file that is received gets an entry that is free: one whose name is no name
-PLACEF: CALL SDMNT/SDDIR
-        LDM SDNB
-        STI #<SDNAME+12
-        CALL SDFND
-        JNZ FULL
-        LDA SLOT
-        STA FSLOT
-        RET PLACEF
-
-; ---- block 0: a name, a 0, and the length in digits
-HEADER: CALL AIM
-        GET BL
-        JZ  LASTFILE            ; no name: there are no more files
-        LDM XL
-        STI #<SDNAME
-        STI #>SDNAME
-HEAD1:  GET BL
-        CALL UPPER
-        STA SDT
-        LDA XL                  ; 12 characters at the most, and only if none was typed
-        XOR #<SDNAME+12
-        JZ  HEAD2
-        LDA BATCH
-        JZ  HEAD2
-        PUT XL,XH
-        INC XL
-HEAD2:  INC BL
-        LDA SDT
-        JNZ HEAD1
-        LDM L0
-        STI #0
-        STI #0
-        STI #0
-HEAD3:  GET BL                  ; L = 10 L + the digit
-        SUB #'0'
-        JC  HEAD5
-        STA N0
-        SUB #10
-        JNC HEAD5
-        LDM N1
-        STI #0
-        STI #0
-        LDM CNTL
-        STI #TENTHS-10
-HEAD4:  LDA L0
-        ADDS N0
-        LDA L1
-        ADCS N1
-        LDA L2
-        ADCS N2
-        INC CNTL
-        JNZ HEAD4
-        LDA N0
-        STA L0
-        LDA N1
-        STA L1
-        LDA N2
-        STA L2
-        INC BL
-        LDM KNOWN
-        STI #1
-        JMP HEAD3
-HEAD5:  INC HEAD
-        LDA BATCH
-        JZ  HEAD6
-        LDA HERE_               ; now its name is known, and so its folder
-        STA FOLDER
-        CALL FOLDOF
-        LDA FOLDER
-        STA C2
-        CALL PLACEF
-HEAD6:
-        LDM TRIES
-        STI #0
-        LDA #ACK                ; and now the file itself
-        CALL TX,ASKED
-LASTFILE:
-        LDA #ACK
-        CALL TX,DONE
-
-; ---- EOT: the file is all here. Give it its end, its length and its name, and only then say ACK
-ENDED:  LDA SH                  ; what is left in SBUF
-        XOR #>SBUF
-        OR  SL
-        JZ  ENDED1
-        LDA #7
-        CALL SECTOR
-ENDED1: LDA KNOWN
-        JNZ ENDED2
-        LDA ENDL                ; the length, from where the last byte that was not Ctrl-Z went:
-        STA L0                  ;   512 for each sector before it, and its place in SBUF
-        LDA ENDH
-        SHR A                   ;   (the carry is 1 in the second half of SBUF)
-        LDA ENDSEC
-        ADC A
-        STA L1
-        LDA ENDW
-        ADC A
-        STA L2
-ENDED2: LDA L2                  ; a 0 goes after the last byte: read that sector, and write it again
-        SHR A
-        JNZ ENDED3              ; (a file of all 128K has no room for one)
-        LDA L1
-        SHR A
-        STA SEC
-        LDA #0
-        CALL SECTOR
-        LDA L1
-        AND #1
-        ADD #>SBUF
-        LML L0,#0
-        LMH A
-        STI #0
-        LDA #7
-        CALL SECTOR
-ENDED3: CALL SDMNT/SDDIR        ; the older file of that name goes
-        LDM SDNB
-        STI #<SDNAME
-        CALL SDFND
-        JNZ ENDED4
-        LML DOFF,#>SDBUF
-        STI #0
-        LDA #7
-        CALL SDDIO
-ENDED4: LDA FSLOT               ; entry n is in sector n / 16, at 16 times what is left
-        SHR A
-        SHR A
-        SHR A
-        SHR A
-        AND #15
-        STA DSEC
-        LDA FSLOT
-        ADD A
-        ADD A
-        ADD A
-        ADD A
-        STA DOFF
-        CALL SDDIO/SDDRD
-        LDA DOFF
-        STA XL
-        LDM XH
-        STI #>SDBUF
-        LDM BL
-        STI #<SDNAME
-        STI #>SDNAME
-ENDED5: GET BL                  ; its name, and all 13 bytes of it
-        STA SDT
-        PUT XL,XH
-        INC XL
-        INC BL
-        XOR #<SDNAME+13
-        JNZ ENDED5
-        LDA L0
-        STA SDT
-        PUT XL,XH
-        INC XL
-        LDA L1
-        STA SDT
-        PUT XL,XH
-        INC XL
-        LDA L2
-        STA SDT
-        PUT XL,XH
-        LDA #7
-        CALL SDDIO
-        LDA #ACK
-        CALL TX
-        LDM BATCH               ; YMODEM: there may be more, and they have names of their own
-        STI #1
-        LDA HEAD
-        JNZ RFILE
+        INCLUDE ../../shared/xmodem.asm
 DONE:   LDA #<M_DONE
         JMP GIVEUP1
 
@@ -771,7 +454,7 @@ FILL2A: LDA N0                  ; N = N - 1
         LDA N2
         SBB #0
         STA N2
-FILL3:  PUT BL,BH
+FILL3:  PUT BL
         INC BL
         INC CNTL
         JNZ FILL2
@@ -836,53 +519,7 @@ SENT:   INC BLK
 ; ============================================================
 ;  The pieces of both
 ; ============================================================
-; ---- before a file: an empty SBUF, and block 1
-START:  LDM SL
-        STI #<SBUF
-        STI #>SBUF
-        LDM SEC
-        STI #0
-        STI #0                  ; (WRAP)
-        STI #1                  ; (NEED)
-        LDM BLK
-        STI #1
-        LDM TRIES
-        STI #0
-        RET START
-; ---- before a block: B is at its first byte, CNT counts them, and there is no CRC and no sum yet
-AIM:    LDM BL
-        STI #<BBUF
-        STI #>BBUF
-        LDM CRCL
-        STI #0
-        STI #0
-        LDM SUM
-        STI #0
-        LDM CNTL
-        STI #$80                ; $FF80 is 128 short of 0
-        STI #$FF
-        LDA KBLOCK
-        JZ  AIM1
-        LDM CNTL
-        STI #0                  ; and $FC00 is 1,024
-        STI #$FC
-AIM1:   RET AIM
-; ---- the byte in A goes into the CRC: the divisor is $11021, highest bit first
-CRC:    XORS CRCH
-        LDM CNTB
-        STI #TENTHS-8
-CRC1:   LDA CRCL
-        ADDS CRCL
-        LDA CRCH
-        ADCS CRCH
-        JNC CRC2
-        LDA #$21
-        XORS CRCL
-        LDA #$10
-        XORS CRCH
-CRC2:   INC CNTB
-        JNZ CRC1
-        RET CRC
+        INCLUDE ../../shared/xmodem-block.asm
 ; ---- sector SEC of the file FSLOT: A = 0 to read it into SBUF, 7 to write it from there
 SECTOR: STA SDW
         LDA SDT                 ; (the card's routines use SDT)
@@ -919,7 +556,7 @@ RX2:    LDA RBR
 ; ---- the same, and it goes where B points, and B moves on
 RXPUT:  CALL RX
         STA SDT
-        PUT BL,BH
+        PUT BL
         INC BL
         JNZ RXPUT1
         INC BH
@@ -1007,7 +644,7 @@ UPPER1: LDA CH
         JMP \1
         ENDM
         MACRO SDPUT             ;   a byte that was read goes there too,
-        PUT XL,XH
+        PUT XL
         ENDM
         MACRO SDSTEP            ;   and X moves on after either
         CALL XON

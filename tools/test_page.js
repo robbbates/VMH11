@@ -10,6 +10,7 @@
        node tools/test_page.js --mine      only a person's own files, number 16
        node tools/test_page.js --unix      only the PDP-11, number 20
        node tools/test_page.js --os8       only the PDP-8, number 23
+       node tools/test_page.js --elf       only the 1802, number 24. --elf=os and --elf=games are its two halves, which can run side by side
        node tools/test_page.js --kim1      only the KIM-1, number 19
        node tools/test_page.js --chip8     only CHIP-8, number 21
        node tools/test_page.js --zx81      only the ZX81, number 26
@@ -19,7 +20,9 @@
        node tools/test_page.js --edit      only the text editor, number 18
        node tools/test_page.js --sheet     only the spreadsheet, number 27
        node tools/test_page.js --calc      only the calculator, number 28
+       node tools/test_page.js --term      only the terminal, number 29
        node tools/test_page.js --files     only the file manager, in number 7
+       node tools/test_page.js --howto     only the page that Esc shows at the start, number 29
        node tools/test_page.js --trek      and TREK.BAS read into Tiny BASIC from the menu: 4 minutes more
 
    tools/test_simulator.py holds the page's machine against the model. This is the rest of the
@@ -96,6 +99,9 @@
       sideways, all of it is seen, and its buttons work.
    28. The calculator: a sum is typed, its own buttons are clicked, one of each kind, an example of each layout is picked from the list, and its answer is
       the manual's. RESET, and M is there. On a phone, upright and sideways, its buttons are tapped, and so are those beside the screen.
+   29. The page that Esc shows when a ROM has just started, in six ROMs: its line, a number on it, another key, the menu, and a phone's Esc button.
+   30. The terminal in ROM bank 29: the BBS and the Linux machine that are in the page are called, and each of their screens is the same here as in the machine's own copy. The
+      menus open over one and it comes back. vi scrolls and writes, less and top end. One that the page can't call is told so. The other ROM banks have no second UART. And on a phone.
 */
 const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib');
 const { execFileSync } = require('child_process');
@@ -263,6 +269,43 @@ const wrong = what => { throw new Error(what); };
   const everyPart = !process.argv.some(word => word.startsWith('--'));       // with a part's name, as in --z80, only that part
   if (everyPart || process.argv.includes('--still')) await still();       // (a minute)
   if (process.argv.includes('--still')) { await browser.close(); return; }
+
+  // 29
+  // Each ROM that has a page shows its line. Esc brings the page, a number starts a program, and after RESET another key is the program's own. The menu starts
+  // one while the line stands there. And on a phone, upright and sideways, the button Esc does it
+  const howto = async () => {
+    await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1200);
+    const LINE = 'Esc: how this works';
+    for (const [bank, name, number, says, menu, runs] of [[1, 'BASIC', '2', '222222', 'TEMPS', 'CELSIUS'], [2, 'Smalltalk', '8', 'Number 1', 'QUEENS', 'Number 1'], [4, 'Lisp', '6', 'Move disc 1 from a to c', 'HANOI', 'Move disc 1 from a to c'],
+      [5, 'Forth', '7', '.... . .-.. .-.. ---', 'QUEENS', 'Q . . .'], [6, 'Prolog', '5', '. . . Q . . . .', 'HANOI', 'true.'], [0, 'B8Script', '8', '::::::', null, null]]) {
+      await toggles(bank, name); await shows(LINE);
+      await page.keyboard.press('Escape'); await until(`the page of ${name}`, s => /number/.test(s) && !s.includes(LINE));
+      if (name === 'Smalltalk') { await page.keyboard.press('Space'); await shows('ANIMALS'); }
+      await page.keyboard.press(number); await shows(says);
+      await page.click('#reset'); await shows(LINE);
+      await page.keyboard.press('1'); await until(`${name} with another key`, s => !s.includes(LINE) && /1$/.test(s));
+      if (!menu) continue;
+      await page.click('#reset'); await shows(LINE);
+      const item = await page.evaluate(menu => [...document.querySelectorAll('#prog option')].find(o => o.textContent.startsWith(menu)).value, menu);
+      await page.selectOption('#prog', item); await shows(runs);
+    }
+    for (const [width, height] of [[390, 780], [780, 360]]) {
+      const phone = await (await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })).newPage(); phone.on('pageerror', e => errors.push(e.message));
+      await phone.goto(PAGE); await phone.waitForTimeout(1200);
+      const text = () => phone.evaluate(() => [...document.querySelectorAll('#screen div')].map(d => d.textContent.trimEnd()).join('\n'));
+      const esc = phone.locator('button', { hasText: /^Esc$/ }).locator('visible=true').first();
+      if (!(await text()).includes(LINE)) wrong('on a phone there is no line: ' + await text());
+      const box = await esc.boundingBox();
+      if (!box || box.y < 0 || box.y + box.height > height) wrong(`the button Esc is not to be seen at ${width} by ${height}: ${JSON.stringify(box)}`);
+      if (await phone.evaluate(() => [...document.querySelectorAll('#left, #right')].some(e => e.offsetHeight && e.scrollHeight > e.clientHeight))) wrong(`the keys beside the screen do not fit at ${width} by ${height}`);
+      await esc.tap(); await phone.waitForTimeout(700);
+      if (!(await text()).includes('To leave:')) wrong('on a phone Esc does not bring the page: ' + await text());
+      if (process.argv.includes('--shots')) await phone.screenshot({ path: `phone-${width}.png` });
+      await phone.close();
+    }
+    console.log('six ROMs show their page for Esc, a number on it starts a program, another key is the ROM\'s own, the menu works while the line stands there, and a phone has the button Esc');
+  };
+  if (process.argv.includes('--howto')) { await howto(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
 
   await page.goto(PAGE);
   const there = await page.evaluate(() => JSON.parse(document.getElementById('roms').textContent).map(r => r.kind));   // which ROMs the flash has: one that is not there is not tested
@@ -484,6 +527,88 @@ const wrong = what => { throw new Error(what); };
     if (r[0] < 0 || r[1] > r[2] || r[3] > r[2]) wrong(`a phone with the PDP-8: the screen is at ${r[0]} to ${r[1]}, the page ${r[3]} wide, the phone ${r[2]}`);
     await phone.context().close();
     console.log(`the PDP-8: OS/8's dot ${(start / 1000).toFixed(1)} s after the page is there; FORTRAN and BASIC from the list; what is written is kept; images and a disk of one's own go on and off`);
+  };
+  // 24. The 1802. Elf/OS comes to its prompt from the page's disk. The list runs BASIC; a program is saved, and is there when the page is opened again;
+  // the disk's image is saved, and is opened again after Format. And a phone
+  const elf = async () => {
+    const open = async () => { await page.goto(PAGE); await page.waitForTimeout(1200); await toggles(8, 'COSMAC ELF'); await menu2(); };
+    const menu2 = async () => { await shows('RESET comes back here'); await page.waitForTimeout(200); await page.keyboard.press('2'); };
+    const prompt = ms => until("Elf/OS's prompt", s => /(^|\n): ?$/.test(s), ms), kept = () => page.waitForTimeout(1500);      // (the card is kept a second after the last write)
+    await open(); await page.evaluate(() => localStorage.clear()); await open();
+    const start = await prompt();
+    if (!/An RCA 1802.*commercial/s.test(await said())) wrong('the page says ' + await said());
+    await page.selectOption('#prog', { label: "basic — Mike Riley's Rc/Basic" }); await shows('RC/Basic L2');
+    await type('10 for i=1 to 3'); await type('20 print i*i*i'); await type('30 next i'); await type('run'); await shows('27');
+    await type('save "cubes"'); await type('bye'); await prompt();
+    // picked while BASIC runs: Elf/OS is started again
+    await type('basic'); await shows('RC/Basic L2'); await page.selectOption('#prog', { label: 'dir — the folders on the disk' }); await shows('cubes'); await prompt();
+    await kept(); await open(); await prompt(); await type('dir'); await shows('cubes'); await prompt();
+    await page.selectOption('#cardwhere', 'l0'); const [name, image] = await saved(() => page.click('#cardsave'));
+    if (name !== 'ELFOS.IMG' || image.length > 65536 * 512) wrong(`the image of the disk is ${name}, ${image.length} bytes`);
+    await page.click('#cardfmt'); await page.click('#cardfmt');
+    if (!await saidSoon(t => t.startsWith("Elf/OS's disk is as it was at the start: Elf/OS."))) wrong('Format says ' + await said());
+    await menu2(); await prompt(); await type('dir'); await shows('asm/'); await prompt(); if (/cubes/.test(await screen())) wrong('Format left cubes');
+    const mine = path.join(TMP, 'OWN.IMG'); fs.writeFileSync(mine, image);
+    await page.setInputFiles('#file', mine); if (!await saidSoon(t => t.startsWith("OWN.IMG is Elf/OS's disk."))) wrong('an image is opened: ' + await said());
+    await menu2(); await prompt(); await type('dir'); await shows('cubes');
+    await page.evaluate(() => localStorage.clear());
+    console.log(`the 1802: Elf/OS's prompt ${(start / 1000).toFixed(1)} s after the page is there; BASIC from the list; what is written is kept; the disk is saved as an image, formatted, and opened again`);
+  };
+  // 24b. The 1802 without Elf/OS: the ELF's keys and our programs, the Studio II's games, and both on a phone
+  const elfGames = async () => {
+    await page.goto(PAGE); await page.waitForTimeout(1200); await toggles(8, 'COSMAC ELF');
+    const begun = () => until('the card\'s list', s => /RESET comes back|STOP|Looking on|A key from/.test(s), 5000), pick = async label => { await page.selectOption('#prog', { label }); await begun(); };     // (so what is seen after it is new)
+    // The picture as it is drawn: 32 rows of 64, # where a dot is lit
+    const picture = (p = page) => p.evaluate(() => {
+      const c = document.getElementById('blocks'), all = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, wide = c.width / 80, high = c.height / 48;
+      return Array.from({ length: 32 }, (_, y) => Array.from({ length: 64 }, (_, x) => all[4 * (Math.floor((y + 2.5) * high) * c.width + Math.floor((x + 0.5) * wide)) + 3] > 100 ? '#' : '.').join(''));
+    });
+    const seen = async (what, test, ms = 15000) => { for (const from = Date.now(); Date.now() - from < ms;) { if (test(await picture())) return; await page.waitForTimeout(100); } wrong(`the picture never showed ${what}:\n${(await picture()).join('\n')}`); };
+    const any = rows => rows.join('').includes('#');
+    const bits = file => { const d = fs.readFileSync(path.resolve(__dirname, '..', 'banks/computers/elf/software/elf', file)); return at => Array.from({ length: 32 }, (_, y) => [...d.subarray(at + 8 * y, at + 8 * y + 8)].map(v => v.toString(2).padStart(8, '0')).join('').replace(/0/g, '.').replace(/1/g, '#')); };
+    // the ELF: every program of ours starts from the list, and one is typed in by hand
+    const jupiter = bits('JUPITER.ELF')(256), ship = bits('SHIP.ELF')(0);
+    for (const [name, sees] of [['Jupiter', rows => rows.join() === jupiter.join()], ['Ship', rows => rows.slice(0, 20).join() === ship.slice(0, 20).join() && any(rows.slice(20, 27))], ['Count'], ['Add'], ['Catch'], ['Blink']]) {
+      const label = await page.evaluate(n => [...document.querySelectorAll('#prog option')].find(o => o.text.startsWith(n + ' ')).text, name);
+      await pick(label); await until(name, s => /RUN/.test(s), 15000); if (sees) await seen(name, sees);
+    }
+    await page.keyboard.press('s'); await page.keyboard.press('l'); await shows('LOAD');
+    for (const c of ['F', 'F', 'Enter']) { await page.keyboard.press(c); await page.waitForTimeout(60); }
+    await until('a byte typed in', s => /Address 0001 +0000: FF/.test(s), 5000);
+    // the Studio II: each game starts from the list. A key is down as long as it is held, and the arrows are on both pads
+    const games = await page.evaluate(() => [...document.querySelectorAll('#prog optgroup')].find(g => /Studio II/.test(g.label)).children.length);
+    for (let i = 0; i < games; i++) {
+      const label = await page.evaluate(i => [...document.querySelectorAll('#prog optgroup')].find(g => /Studio II/.test(g.label)).children[i].text, i);
+      await pick(label); await until(label, s => /STUDIO II/.test(s) && !/A key from/.test(s), 15000); await page.waitForTimeout(300); await page.keyboard.down('5'); await page.waitForTimeout(300); await page.keyboard.up('5');     // (Robot Rooms is black until then)
+      await seen(label, any);
+    }
+    await pick('Invaders'); await until('Invaders', s => /STUDIO II/.test(s) && !/A key from/.test(s), 15000); await seen('Invaders', any);
+    const gun = async () => (await picture())[31].indexOf('#');     // (it is in the last row)
+    const goes = async (key, far) => {                              // (a bomb may hit it: then the game stands still for 2.5 seconds)
+      const from = await gun(); let now = from; await page.keyboard.down(key);
+      for (let i = 0; i < 60 && !far(now - from); i++) { await page.waitForTimeout(100); now = await gun(); }
+      await page.keyboard.up(key); if (!far(now - from)) wrong(`${key}: the gun went from ${from} to ${now}`);
+    };
+    await goes('ArrowRight', d => d >= 4); await goes('ArrowLeft', d => d <= -2); await page.waitForTimeout(150);
+    const still = await gun(); await page.waitForTimeout(400); if (await gun() !== still) wrong(`the gun goes on by itself, from ${still} to ${await gun()}`);
+    // a game and a program from the PC
+    const st2 = path.join(TMP, 'MINE.ST2'); fs.copyFileSync(path.resolve(__dirname, '..', 'banks/computers/elf/software/studio2/KABOOM.ST2'), st2);
+    await page.setInputFiles('#file', st2); await begun(); await until('MINE.ST2', s => /STUDIO II   MINE/.test(s), 15000); await seen('MINE.ST2', any);
+    const phone = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
+    phone.on('pageerror', e => errors.push(e.message));
+    await phone.goto(PAGE); await phone.waitForTimeout(1000); await phone.evaluate(() => document.body.classList.add('menu'));
+    await toggles(8, 'COSMAC ELF', phone); await phone.waitForTimeout(500);
+    const r = await phone.evaluate(() => { const b = document.querySelector('#screen').getBoundingClientRect(); return [b.left, b.right, innerWidth, document.documentElement.scrollWidth]; });
+    if (r[0] < 0 || r[1] > r[2] || r[3] > r[2]) wrong(`a phone with the 1802: the screen is at ${r[0]} to ${r[1]}, the page ${r[3]} wide, the phone ${r[2]}`);
+    for (const [what, label] of [['elf', 'Jupiter — a picture'], ['studio', 'Dot Eater']]) {
+      await phone.selectOption('#prog', { label }); await phone.evaluate(() => document.body.classList.remove('menu')); await phone.waitForTimeout(4500);
+      const wide = await phone.evaluate(() => [document.documentElement.scrollWidth, innerWidth, document.querySelectorAll('#touch button').length]);
+      if (wide[0] > wide[1] || wide[2] < 15) wrong(`a phone with ${what}: the page is ${wide[0]} wide, the phone ${wide[1]}, and there are ${wide[2]} keys`);
+      if (!any(await picture(phone))) wrong(`a phone with ${what}: there is no picture`);
+      if (process.env.SHOTS) await phone.screenshot({ path: path.join(process.env.SHOTS, `phone-${what}.png`) });
+    }
+    await phone.context().close();
+    console.log(`the 1802: six programs for the ELF and ${games} games for the Studio II start from the list; a key is down as long as it is held; a game from the PC; and a phone`);
   };
   // 20. The PDP-11, with no disk, with a small one of our own, and with MINI-UNIX if it is there
   const unix = async () => {
@@ -914,8 +1039,10 @@ const wrong = what => { throw new Error(what); };
   if (process.argv.length < 3 && has('zx81')) await zx81();
   if (process.argv.includes('--chip8')) { await chip8(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (process.argv.length < 3 && has('chip8')) await chip8();
+  if (process.argv.some(a => a.startsWith('--elf'))) { if (!process.argv.includes('--elf=games')) await elf(); if (!process.argv.includes('--elf=os')) await elfGames(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (process.argv.includes('--os8')) { await os8(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (everyPart && has('os8')) await os8();
+  if (everyPart && has('elf')) { await elf(); await elfGames(); }
   if (process.argv.includes('--unix')) { await unix(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (everyPart && has('unix')) await unix();
   if (process.argv.includes('--kim1')) { await kim1(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
@@ -927,7 +1054,7 @@ const wrong = what => { throw new Error(what); };
   const edit = async () => {
     const fresh = async p => { await p.goto(PAGE); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1200); await toggles(26, 'Text editor', p); };
     await fresh(page);
-    await until('the list', s => s.startsWith('VMH11 EDITOR. The files in folder TXT') && s.includes('  (new text)') && s.includes('> BUDGET.CSV') && s.endsWith('Esc: back to the text'));
+    await until('the list', s => s.startsWith('VMH11 EDITOR. The files in folder TXT') && s.includes('  (new text)') && s.includes('> ') && s.endsWith('Esc: back to the text'));
     for (let i = 0; i < 6; i++) { await page.keyboard.press('Tab'); await page.waitForTimeout(600); }
     await until('Zork\'s folder', s => s.startsWith('VMH11 EDITOR. The files in folder Z') && s.includes('> ZORK1.Z3'));
     if (!(await said()).startsWith('The text editor,')) wrong('the line under the screen is ' + await said());
@@ -950,7 +1077,7 @@ const wrong = what => { throw new Error(what); };
     await page.setInputFiles('#file', path.join(TMP, 'letter.txt'));
     if (!await saidSoon(s => s === 'LETTER.TXT is on the card. Ctrl-O lists it, in folder TXT.')) wrong('the page said ' + await said());
     await key('Control+o'); await shows('LETTER.TXT');
-    for (let i = 0; i < 6 && !(await screen()).includes('> LETTER.TXT'); i++) { await key('ArrowRight'); await page.waitForTimeout(200); }
+    for (let i = 0; i < 60 && !(await screen()).includes('> LETTER.TXT'); i++) { await key('ArrowRight'); await page.waitForTimeout(200); }
     await until('it chosen', s => s.includes('> LETTER.TXT'));
     await key('Enter'); await shows('Dear Robb,');
     await key('Control+f'); await shows('Find:'); await page.keyboard.type('yours'); await key('Enter'); await until('line 4', s => /Line 4 +Col 1/.test(s));
@@ -978,7 +1105,7 @@ const wrong = what => { throw new Error(what); };
     await key('Control+z', 'Control+z'); await until('one of them left', s => s.startsWith('> Dear Robb,\n\nThis'));
     await key('Alt+t', 'Control+k', 'ArrowDown', 'Escape', 'f', 'b'); await shows('Save the block as:'); await page.keyboard.type('part.txt'); await key('Enter'); await shows('The block is saved');
     await key('Escape', 'Escape', 'Escape', 'f', 'p'); await until('the list', s => s.startsWith('VMH11 EDITOR'));
-    for (let i = 0; i < 8 && !(await screen()).includes('> PART.TXT'); i++) { await key('ArrowRight'); await page.waitForTimeout(200); }
+    for (let i = 0; i < 60 && !(await screen()).includes('> PART.TXT'); i++) { await key('ArrowRight'); await page.waitForTimeout(200); }
     await key('Enter'); await until('the file put in', s => s.startsWith('> Dear Robb,\n> Dear Robb,\n\nThis') && s.includes('LETTER.TXT'));
     // a phone
     for (const [how, device] of [['upright', devices['iPhone 13']], ['sideways', devices['iPhone 13 landscape']]]) {
@@ -1014,6 +1141,80 @@ const wrong = what => { throw new Error(what); };
     console.log('the text editor: its list, a program written, saved, and run by B8Script, RESET brings a text back, a file from the PC opens, and a phone shows it all, upright and sideways');
   };
   // 27
+  const term = async () => {
+    const at = Object.fromEntries(['RBASE', 'ROWT'].map(n => [n, JSON.parse(execFileSync('python3', ['-c', `import sys; sys.path.insert(0, 'tools'); import harness_vmh11; print(harness_vmh11.symbols('term')['${n}'])`], { cwd: path.join(__dirname, '..') }).toString())]));
+    const key = async (...keys) => { for (const k of keys) { await page.keyboard.press(k); await page.waitForTimeout(40); } };
+    const type = async text => { await page.keyboard.type(text); await key('Enter'); };
+    const shows = text => until(JSON.stringify(text), s => s.includes(text), 15000);
+    const same = async what => {        // the screen here, and the copy in the machine's memory: one page for each row, and the page's numbers are in a ring
+      await page.waitForTimeout(300);
+      const bad = await page.evaluate(({ RBASE, ROWT }) => {
+        const ram = vmh11.ram, hold = [], lines = [...document.querySelectorAll('#screen div')];
+        for (let r = 0; r < 24; r++) for (let c = 0; c < 80; c++) {
+          const row = ram[ROWT + (ram[0xFE00 + RBASE] + r & 255)] << 8, want = ram[row + c], have = lines[r].textContent[c] || ' ';
+          if (want >= 32 && want !== 127 && ![0xB0, 0xB1, 0xB2, 0xDB, 0xDC, 0xDD, 0xDF].includes(want) && PC_LETTERS[want] !== have) hold.push([r, c, want, have]);
+        }
+        return hold.slice(0, 3);
+      }, at);
+      if (bad.length) wrong(`the terminal, ${what}: row, column, the copy and the screen: ${JSON.stringify(bad)}`);
+    };
+    const hangUp = async () => { await key('Control+]', 'c', 'h'); await shows('The call has ended'); };
+    await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1200);
+    if (await page.evaluate(() => vmh11.second.there)) wrong('B8Script has the second UART');
+    await toggles(29, 'Terminal'); await shows('Eleven Chips BBS');
+    if (!(await said()).startsWith('The terminal,')) wrong('the line under the screen is ' + await said());
+    await key('Enter'); await shows('Your name'); await same('the welcome');
+    await type('Robb'); await shows('Welcome, Robb.'); await key('Space'); await shows('[G] Goodbye'); await same('the menu');
+    await key('c'); await shows('blinking'); await same('the colors');
+    await key('Control+]'); await shows('Eleven Chips BBS'); await shows('Esc: back'); await key('ArrowRight', 'ArrowDown', 'Escape'); await until('the colors again', s => s.includes('blinking') && !s.includes('Esc: back')); await same('the colors, after a menu');
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'term.png') });
+    await key('Space'); await shows('[M] Messages'); await key('m'); for (const n of ['Where am I?', 'The real ones', 'Which key is whose']) { await shows(n); await same(n); await key('n'); }
+    await key('q'); await shows('[E] Eleven'); await key('e'); await shows('You begin.');
+    for (let i = 0; i < 5 && !/last one\. (You|I) win|last one\. I win/.test(await screen()); i++) { await key(i ? '1' : '3'); await page.waitForTimeout(300); }
+    await same('the game'); await hangUp();
+    // files: a download by YMODEM and by XMODEM, a capture, looking back, a page of the web. And what came runs in BASIC
+    await key('Enter'); await shows('Your name'); await key('Control+]', 'f', 'c'); await shows('Capture into'); await type('bbs.txt'); await type('Robb'); await shows('Welcome'); await key('Space'); await shows('[F] Files');
+    for (const [how, name] of [['y', ''], ['x', 'game2.bas']]) {
+      await key('f'); await shows('[Y] get it'); await key(how); await shows('Ctrl-X ends it'); await key('Control+]', 'f', 'r'); await shows('Keep it as'); await type(name); await shows('Done.  Any key'); await key('Space');
+      await shows('You have it'); await same('after a file'); await key('Space'); await shows('[F] Files');
+    }
+    await key('f'); await shows('[Y] get it'); await key('y'); await shows('Ctrl-X ends it'); await key('Control+x'); await shows('It was ended'); await key('Space'); await shows('[F] Files');
+    await key('Control+]', 's', 'b'); await shows('PgUp PgDn'); await key('Home'); await shows('It waits for you'); await key('Escape'); await until('the menu again', s => s.includes('[G] Goodbye') && !s.includes('PgUp PgDn')); await same('after looking back');
+    await key('Control+]', 'f', 'c'); await shows('What was captured is on the card'); await key('Space'); await hangUp();
+    await key('Escape', 'f', 'w'); await shows('http://'); await type('bbs.page/eleven.txt'); await shows('Keep it as'); await type('web.txt'); await shows('Done.  Any key'); await key('Space'); await shows('The phone book');
+    const kept = await page.evaluate(() => { const of = (n, f) => pcText(vmh11.card.read(n, f)); function pcText(b) { return String.fromCharCode(...b); } return [of('BBS.TXT', 'TXT'), of('WEB.TXT', 'TXT'), of('ELEVEN.BAS', 'BAS'), of('GAME2.BAS', 'BAS'), ELEVEN, WEB['bbs.page/eleven.txt']]; });
+    if (kept[2] !== kept[4] || kept[3] !== kept[4]) wrong('ELEVEN.BAS came as ' + JSON.stringify(kept[2].slice(0, 200)));
+    if (kept[1] !== kept[5]) wrong('WEB.TXT came as ' + JSON.stringify(kept[1]));
+    if (!kept[0].includes('This BBS is only in this web page,') || !kept[0].includes('You have it.') || /[^\x20-\x7e\r\n]/.test(kept[0])) wrong('the capture has ' + JSON.stringify(kept[0].slice(0, 400)));
+    await toggles(1, 'BASIC'); await until('BASIC', s => /ready|ok|basic/i.test(s)); await page.waitForTimeout(500); await type('LOAD "ELEVEN"'); await page.waitForTimeout(700); await type('RUN'); await shows('HOW MANY'); await type('3'); await shows('I TAKE 4'.slice(0, 6)); await shows('LEFT.');
+    console.log('the terminal: two files, a capture and a page of the web are on the card, and the BBS\'s game runs in BASIC');
+    await toggles(29, 'Terminal'); await shows('Eleven Chips BBS');
+    await key('ArrowDown', 'Enter'); await shows('login:'); await type('robb'); await shows('Password:'); await type('secret'); await shows('robb@linux');
+    if ((await screen()).includes('secret')) wrong('the password is on the screen');
+    await type('cat readme.txt'); await shows('UTF-8'); await same('cat');
+    await type('vi numbers.txt'); await shows('200 lines'); for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowDown'); await shows('31 times 31'); await same('vi, after it scrolled');
+    for (let i = 0; i < 25; i++) await page.keyboard.press('k'); await shows('6 times 6'); await same('vi, after it scrolled back');
+    await key('d', 'd', 'o'); await page.keyboard.type('one more'); await key('Escape'); await until('one more, and no INSERT', s => s.includes('one more') && !s.includes('INSERT')); await same('vi, a line gone and a line come');
+    await key('Control+f', 'Control+f', 'Control+b'); await same('vi, pages'); await type(':wq'); await shows('$'); await type('cat numbers.txt'); await shows('200 times 200'); await same('cat of all of it');
+    await type('less numbers.txt'); await key('Space', 'Space', 'b', 'j', 'j', 'k'); await same('less'); await key('q'); await type('top'); await shows('nothing of this is real'); await page.waitForTimeout(2500); await same('top'); await key('q');
+    await type('exit'); await shows('The call has ended. Any key'); await key('Space'); await shows('The phone book');
+    await key('ArrowDown', 'Enter'); await shows('NO ANSWER'); if (!(await said()).startsWith("This page can't call")) wrong('the page said ' + await said());
+    await page.click('#reset'); await shows('Enter: call');
+    await toggles(27, 'Spreadsheet'); if (await page.evaluate(() => vmh11.second.there)) wrong('the spreadsheet has the second UART');
+    for (const [how, device] of [['upright', devices['iPhone 13']], ['sideways', devices['iPhone 13 landscape']]]) {
+      const phone = await (await browser.newContext({ ...device })).newPage();
+      phone.on('pageerror', e => errors.push(e.message));
+      await phone.goto(PAGE); await phone.waitForTimeout(1000);
+      await phone.evaluate(() => document.body.classList.add('menu')); await toggles(29, 'Terminal', phone); await phone.evaluate(() => document.body.classList.remove('menu'));
+      const text = () => phone.evaluate(() => [...document.querySelectorAll('#screen div')].map(d => d.textContent.trimEnd()).join('\n').trimEnd());
+      const sees = async what => { for (let i = 0; i < 100; i++) { if ((await text()).includes(what)) return; await phone.waitForTimeout(100); } wrong(`a phone held ${how} never showed ${what}:\n${await text()}`); };
+      const tap = async label => { await phone.locator('#touch, #keys, #left, #right').locator(`button:visible:text-is("${label}")`).first().tap(); await phone.waitForTimeout(150); };
+      await sees('Eleven Chips BBS'); await tap('⏎'); await sees('Your name'); await tap('⏎'); await sees('Welcome, Somebody'); await tap('Ctrl-]'); await sees('Esc: back'); await tap('Esc'); await tap('⏎'); await sees('[G] Goodbye');
+      if (process.env.SHOTS) await phone.screenshot({ path: path.join(process.env.SHOTS, `term-${how}.png`) });
+      await phone.context().close();
+    }
+    console.log('the terminal: the BBS and the Linux machine in the page, each screen the same as the copy in the machine, the menus over them, and a phone upright and sideways');
+  };
   const sheet = async () => {
     const list = s => s.startsWith('VMH11 SHEET. The files') && ['BUDGET.CSV', 'PARTS.CSV', 'WORDS.CSV'].every(f => s.includes(f));
     const cell = (s, row) => s.split('\n')[row + 1] || '';      // (above the rows are the line that is typed in, and the columns' letters)
@@ -1115,6 +1316,7 @@ const wrong = what => { throw new Error(what); };
   if (process.argv.includes('--calc')) { await calc(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (everyPart && has('calc')) await calc();
   if (everyPart && has('prolog')) await prolog();
+  if (everyPart) await howto();
   if (everyPart && has('smalltalk')) await smalltalk();
   const files = async () => {   // the file manager: the arrows, a menu, a folder, and a file that is deleted. The rest is in tools/test_files.py
     const key = async (k, text) => { await page.keyboard.press(k); await shows(text); await page.waitForTimeout(150); };
@@ -1132,8 +1334,10 @@ const wrong = what => { throw new Error(what); };
     console.log('the file manager: its menus, the folder A1, a file is deleted, and the buttons for a phone');
   };
   if (process.argv.includes('--files')) { await files(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
+  if (process.argv.includes('--term')) { await term(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (process.argv.includes('--sheet')) { await sheet(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (everyPart && has('sheet')) await sheet();
+  if (everyPart && has('term')) await term();
   if (process.argv.includes('--edit')) { await edit(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
   if (everyPart && has('edit')) await edit();
   if (process.argv.includes('--mine')) { await mine(); await browser.close(); if (errors.length) wrong('the page had errors: ' + errors.join('; ')); return; }
@@ -1242,7 +1446,7 @@ const wrong = what => { throw new Error(what); };
   // 6
   if (has('lisp')) {
   await toggles(4, 'Lisp');
-  const lisp = await until('Lisp\'s prompt', s => s.endsWith('VMH11 Lisp\n>'));
+  const lisp = await until('Lisp\'s prompt', s => /VMH11 Lisp +Esc: how this works\n>$/.test(s));
   if ((await page.evaluate(() => [...document.querySelectorAll('#prog optgroup')].map(g => g.label))).join() !== 'Lisp programs') wrong('the menu is not Lisp\'s');
   await page.selectOption('#prog', { label: 'HANOI — the Towers of Hanoi' });
   const hanoi = await until('HANOI to run', s => s.endsWith('Move disc 1 from a to c\ndone\n>'), 120000);

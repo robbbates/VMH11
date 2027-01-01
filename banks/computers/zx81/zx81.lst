@@ -10909,6 +10909,10 @@
                          ;  holds only 16 keys. The editor is the one ROM that asks for it. In all others not a byte is
                          ;  different.
                          ;
+                         ;  HOWTO, given in the same way, is for the ROMs that look for their page on the card when they start: start.asm. An empty
+                         ;  slot must not cost them 0.7 seconds, so the wait for the answer to command 0 is a short one, 1,024 bytes long or 0.045
+                         ;  seconds: a card answers that one within 8 bytes, or never. See SDWAIT0.
+                         ;
                          ;  The steps of one bit, from the listing: 36, or 37 where the jump back is a long one. So the
                          ;  clock is 7,372,800 / 36 = 205 kHz at the most, and a card may be started with anything up to
                          ;  400 kHz. One speed does for everything.
@@ -11128,7 +11132,8 @@
                          ;      folder's directory is in SDBUF, and SLOT, DSEC and DOFF are at its first entry.
                          ;      CALL SDMNT/SDDIR goes back to that first entry, on a card that is started.
 3A8A                             LOOSE
-3A8A  54 B8              SDMNT:  LDM SDSEL       ; the card is let go: the 40 bytes before the first command are
+3A8A                     SDMNT:
+3A8A  54 B8                      LDM SDSEL       ; the card is let go: the 40 bytes before the first command are
 3A8C  27                         STI #$27        ;   its 74 clocks and more, with our line high
 3A8D  55 B3                      LDM C1          ; 1. Command 0, "go idle". With select low it also means "talk in
 3A8F  00                         STI #0          ;    this simple way". Its checksum, $95, is looked at: the card

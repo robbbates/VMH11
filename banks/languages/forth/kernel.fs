@@ -520,11 +520,15 @@ SYNONYM FALSE 0
   _RSP0 _UNDO
   BEGIN ['] _LINES CATCH _REPORT 0 _DSP! _UNDO $A55A _MAGIC ! AGAIN ;
 : _NOFILE 0 _SDNAME 12 + C! TRUE _TAG ! 0 _DIRTY ! 0 _BF ! _BTAG 4 ERASE _FILES 256 ERASE ;
+: _HELLO ." VMH11 Forth  " UNUSED U. ." bytes free" CR ;
+: _HI ." Reset" CR ;
+\ _HELP shows how all this works, if the card has the page and Esc is the first key. It uses SDBUF, so _NOFILE comes behind it. With a
+\ START.FTH it does not come: whoever wrote that one knows, and a program that starts by itself must not wait for a key
 : _COLD
-  HERE _FENCE ! 3 _WIDS ! ONLY DECIMAL _NOFILE _RSP0 0 _DSP! _UNDO
-  ." VMH11 Forth  " UNUSED U. ." bytes free" CR
-  ['] _AUTO CATCH DUP -38 = OVER -256 < OR IF DROP ELSE _REPORT THEN QUIT ;     \ (no file or no card: nothing is wrong)
-: _WARM _NOFILE ." Reset" CR QUIT ;
+  HERE _FENCE ! 3 _WIDS ! ONLY DECIMAL _NOFILE _RSP0 0 _DSP! _UNDO _HELLO
+  ['] _AUTO CATCH DUP -38 = OVER -256 < OR
+  IF DROP _HELP IF _HELLO THEN _NOFILE ELSE _REPORT THEN QUIT ;                 \ (no file or no card: nothing is wrong)
+: _WARM _HI _HELP IF _HI THEN _NOFILE QUIT ;
 
 \ ============================================================
 \  Files. A file that is open has 32 bytes in _FILES, and their address is its number:

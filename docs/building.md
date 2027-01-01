@@ -66,6 +66,7 @@ Nearly every ROM is held against a second version of the same thing, written apa
 | Spreadsheet | `python3 tools/build_sheet.py` after `asm.py`: it makes `SHEET.SYS`, the half that comes from the card. `python3 tools/test_sheet.py` (C, 1 minute). `keys --keys 20000 --seed 2` types more | `tools/test_sheet.py times` |
 | Calculator | `python3 tools/test_calc.py` (C, 1 minute), against `tools/ref_calc.py`: every function, the screens, random keys, and the manual's examples. `numbers`, `functions`, `pro`, `examples`, `reset`, `ahead`, `times` or `keys` for a part. `--long` tries thousands of each: half an hour for a part | `tools/test_calc.py times` |
 | Benchmarks | `python3 tools/test_bench.py --clone ../B8Script` (C, B) | The same |
+| The page at the start, in all of them | `python3 tools/test_start.py` (C, 20 seconds). In the browser: `test_page.js --howto` | |
 | The card, in all of them | `python3 tools/test_card.py` (C, B, 5 minutes) | |
 
 `python3 tools/same.py --old main` runs random programs on these ROMs and on those of another commit, and compares what they print.
@@ -76,6 +77,7 @@ Nearly every ROM is held against a second version of the same thing, written apa
 |---|---|
 | `python3 tools/test_simulator.py` | The page's machine against the fast model, in every ROM (C, N, B) |
 | `node tools/test_page.js` | The page in a browser: its buttons, its card, each ROM used as a person would (P, 11 minutes). `--mine`, `--flex`, `--pascal`, `--chip8` for a part |
+| `node tools/test_junk.js` | Every ROM does the same, whatever the ROM bank before it left in RAM (P, half a minute) |
 | `python3 tools/test_stepper.py` | The stepper's machine against the fast model (C, N) |
 
 ## A card for a real machine

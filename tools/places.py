@@ -11,10 +11,10 @@ BANKS = os.path.join(ROOT, 'banks')
 FOLDERS = {                                             # the ROM's name -> its folder in banks/
     'b8script': 'languages/b8script', 'basic': 'languages/basic', 'lisp': 'languages/lisp',
     'pascal': 'languages/pascal', 'prolog': 'languages/prolog', 'forth': 'languages/forth', 'smalltalk': 'languages/smalltalk',
-    'z80': 'computers/cpm-z80', '6809': 'computers/flex', 'apple1': 'computers/apple1', 'kim1': 'computers/kim1',
+    'elf': 'computers/elf', 'z80': 'computers/cpm-z80', '6809': 'computers/flex', 'apple1': 'computers/apple1', 'kim1': 'computers/kim1',
     'pdp11': 'computers/pdp11', 'pdp8': 'computers/pdp8', 'zx81': 'computers/zx81',
     'zork': 'games/zork', 'chip8': 'games/chip8', 'chess': 'games/chess', 'reversi': 'games/reversi',
-    'files': 'workshop/files', 'edit': 'workshop/editor', 'sheet': 'workshop/sheet', 'calc': 'workshop/calc', 'bench': 'workshop/benchmarks', 'test': 'workshop/test',
+    'files': 'workshop/files', 'edit': 'workshop/editor', 'sheet': 'workshop/sheet', 'calc': 'workshop/calc', 'term': 'workshop/term', 'bench': 'workshop/benchmarks', 'test': 'workshop/test',
     'freerun': 'workshop/test', 'freerun2': 'workshop/test', 'freerun3': 'workshop/test',
     'fbmath': 'languages/basic', 'fbmtest': 'languages/basic',      # BASIC's decimal numbers, and a ROM that tests them
     'sd': 'shared', 'panel': 'shared',      # the card's routines, the panel's,
@@ -45,6 +45,7 @@ FLEX = os.path.join(folder('6809'), 'software')
 APPLE1 = os.path.join(folder('apple1'), 'software')
 KIM1 = os.path.join(folder('kim1'), 'software')
 PDP8 = os.path.join(folder('pdp8'), 'software')
+ELF = os.path.join(folder('elf'), 'software')             # Elf/OS, the Studio II's games, and our own programs for the 1802
 PSYSTEM = os.path.join(folder('pascal'), 'psystem')
 ZORK = os.path.join(folder('zork'), 'stories')
 CHIP8 = os.path.join(folder('chip8'), 'software')

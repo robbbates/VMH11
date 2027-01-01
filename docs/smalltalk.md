@@ -11,6 +11,7 @@ This page teaches it [from nothing](#smalltalk-from-nothing), lists [every messa
 | Set the toggles | +2 on, the rest off, and reset |
 | It needs | An SD card with `LIBRARY.IM` in the folder `ST` |
 | It says | `VMH11 Smalltalk` after two seconds, and `> ` |
+| New here? | [Esc](start-pages.md), as the very first key, shows a page that says how to begin, and starts programs by a digit |
 | You type | A line, and Enter. What it answers is printed |
 | Numbers | Whole, and as long as you like |
 | Memory | 30,500 bytes for what you make |
@@ -719,7 +720,7 @@ Measured on the model of the machine, at 7.3728 MHz. It has not run on the real 
 | Power-on until the prompt | 2 s with the library, 3 s with a small image |
 | In the editor: a letter, an arrow | 8 ms, 3 ms |
 | Enter, undo or a cut in a method of 11 lines, or an arrow while something is marked | 0.1 s |
-| ROM | 12,935 bytes. 3,449 are free |
+| ROM | 13,237 bytes. 3,147 are free |
 | RAM free at the prompt | 28,052 bytes |
 
 | It cannot be more than | |

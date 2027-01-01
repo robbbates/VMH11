@@ -10,6 +10,7 @@ This page teaches it [from nothing](#prolog-from-nothing), lists [every predicat
 |---|---|
 | Set the toggles | +4 and +2 on, the rest off, and reset |
 | It says | Nothing for nine seconds: it reads its library. Then `VMH11 Prolog`, and `?- ` |
+| New here? | [Esc](start-pages.md), as the very first key, shows a page that says how to begin, and starts programs by a digit |
 | You type | A question, a full stop, and Enter |
 | Numbers | Whole, -2147483648 to 2147483647. A sum that does not fit says so |
 | Memory | Some 8,500 bytes for clauses, and 28K for what a question needs while it runs |

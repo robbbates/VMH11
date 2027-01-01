@@ -154,6 +154,9 @@ JOINL   = $C6           ; for kernel.fs: 2 bytes, where the last number in a row
 TICK    = $CA           ; counts while KEY waits, 2 bytes
 SCAL    = $CC           ; the number that */ divides by, 2 bytes
 STAMP   = $C8           ; a sum over all the words of the ROM, 2 bytes: SAVE and RESTORE tell one ROM from another by it
+SDFLD   = $CE           ; the folder of the card that sd.asm looks in: FTH, and TXT while _HELP works (see start.asm)
+STN     = N0            ; start.asm: the key,
+STP     = ZP            ;   and a pointer into its text (two cells: ZP and YL)
         RETURNS $D0,$EF
 
 ; ---- the UART. Always store to it by naming its cell: docs/instruction-set.md says why
@@ -2646,8 +2649,9 @@ P_THROW: LDA HND
         STC XH,#>SDBUF
         ENDM
         INCLUDE ../../shared/folders.asm
-        MACRO SDFOLDER
-        STI #F_FTH
+        MACRO SDFOLDER          ; (FTH, and TXT while _HELP works)
+        LDA SDFLD
+        STA C2
         ENDM
         INCLUDE ../../shared/sd.asm
 ; ---- What can be wrong. The basic word that was running ends here, and its answer is the number of the mistake
@@ -2665,8 +2669,67 @@ SDNOT:  LDA #4
 SDBAD:  XOR #$FF                ; (-n - 256 is $FE and 256 - n)
         ADD #1
         STA TL
+        LDA SDFLD               ; _HELP only looks for the card: nobody has asked for it, so nothing is wrong
+        XOR #F_TXT
+        JZ  STNONE
         STC TH,#$FE
         NEXT
+; ---- The page that says how this works, if the card has its text and Esc is the first key: see start.asm. again: not 0 if something
+;      was shown, and has been wiped away. Then whoever calls this greets once more. (kernel.fs: _COLD and _WARM)
+F_OWN   = F_FTH
+        MACRO STNAME
+        LML #0,#>SDNAME
+        TEXT "FORTH.TXT\0"
+        STC SDNB,#0
+        ENDM
+        MACRO STSEND
+        CALL PUTCH
+        ENDM
+        MACRO STKEY             ; the ring's first key, for the card's routines may have put some there already. If it is empty, the UART's
+STKEY1: LDA KIN
+        XOR KOUT
+        JNZ STKEY2
+        LDA LSR
+        SHR A
+        JNC STKEY1
+        LDA RBR
+        JMP STKEY3
+STKEY2: LML KOUT,#>KEYS
+        LDA M+
+        STA STN
+        INC KOUT
+        LDA STN
+STKEY3:
+        ENDM
+        MACRO STBACK            ; in front of all that are in the ring
+        DEC KOUT
+        LDA STN
+        LML KOUT,#>KEYS
+        STA M+
+        ENDM
+        MACRO STTYPE            ; and behind them
+        LML KIN,#>KEYS
+        STA M+
+        INC KIN
+        ENDM
+;: _HELP ( -- again )
+        PLACE
+P_HELP: PUSHT
+        STC SDFLD,#F_TXT
+        JMP START0
+PUTCH:  STA C                   ; send A. (SEND looks for Ctrl-C, and there is no CATCH here that it could go back to)
+PUTCH1: LDA LSR
+        AND #$20
+        JZ  PUTCH1
+        LDA C
+        STA RBR
+        RET PUTCH
+START0:
+        INCLUDE ../../shared/start.asm
+STOVER: JMP NO
+STAGAIN:
+        STC BRKF,#0             ; (a Ctrl-C that came while the card worked is over too)
+        JMP YES
 ; ---- Read or write a sector. "slot" is the file's number, and "sector" which of its own. rw: 0 to read, 7 to write
 ;: _SECTOR ( addr sector slot rw -- ior )
         PLACE
@@ -2744,6 +2807,8 @@ POWERON:
         LDA #$22                ; flow control on: the UART works RTS and minds CTS by itself
         STA MCR
         INCLUDE ../../shared/clean.asm  ; a clean screen
+        LDM SDFLD
+        STI #F_FTH
         LDM BRKF
         STI #0                  ; BRKF, KIN and KOUT: no keys
         STI #0

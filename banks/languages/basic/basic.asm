@@ -158,6 +158,9 @@ SDJ     = $B6           ;   and where in the name
 SLOT    = $B7           ; the directory entry being looked at: its number,
 DOFF    = $B8           ;   where it is in its sector,
 DSEC    = $B9           ;   and which sector that is
+SDFLD   = $BA           ; the folder of the card that sd.asm looks in: TXT at the start, and then BAS (see start.asm)
+STN     = NM            ; start.asm: the key,
+STP     = XL            ;   and a pointer into its text (two cells)
 LNL     = SDQ           ; SAVE: the file's length
 LNH     = SDJ
 SDPRE   = C0-40
@@ -3920,7 +3923,10 @@ E_LS:   LDM E1
 E_OM:   LDM E1
         STI #'O'
 E2_M:   STI #'M'
-ERROR:  LDM CNTH        ; there is no CONT after an error
+ERROR:  LDA SDFLD       ; at the start the card is only looked for: nobody has asked, so nothing is wrong (see start.asm)
+        XOR #F_TXT
+        JZ  STNONE
+        LDM CNTH        ; there is no CONT after an error
         STI #0
         LDM BPH         ; and a file that was being loaded is let go
         STI #0
@@ -4210,7 +4216,8 @@ SAVE3:  STI #0
         ENDM
         INCLUDE ../../shared/folders.asm
         MACRO SDFOLDER
-        STI #F_BAS
+        LDA SDFLD       ; (BAS, but at the start it is TXT: see start.asm)
+        STA C2
         ENDM
         INCLUDE ../../shared/sd.asm
         INCLUDE fbseq.asm       ; (the ops of fbmath.asm's formulas: they are places)
@@ -4662,23 +4669,51 @@ RS11:   STI #@OS_REL
         LDM BPH         ; no file is being loaded, and none saved
         STI #0
         STI #0
+        LDM SDFLD       ; the card's folder is TXT for now: see start.asm
+        STI #F_TXT
         LDM SP          ; the stack of an expression is empty: whoever puts something on it takes it
         STI #0          ;   off again, but for an error, and after that it is emptied again
         CALL MKTENS     ; the powers of ten, for reading and printing decimal numbers
         CALL MKKONS     ; and the functions' constants and formulas
-        LML #0,#>LBUF   ; The message at power-on. It is put in LBUF to be printed from there
-        TEXT "VMH11 BASIC"
-        STI #13
-        STI #10
-        STI #0
+START8: LML #0,#>LBUF   ; The message at power-on. It is put in LBUF to be printed from there
+        TEXT "VMH11 BASIC\0"
         LDM N
         STI #0
 START9: LML N,#>LBUF
         LDA M+
-        JZ  S_NEW
+        JZ  START7
         CALL EMIT
         INC N
         JMP START9
+
+; ---- Behind "VMH11 BASIC": the page that says how this works, if the card has its text and Esc comes first. (Below: what
+;      start.asm asks of this ROM) ----
+F_OWN   = F_BAS
+STAGAIN = START8
+        MACRO STNAME
+        LML #0,#>SDNAME ; (that is LBUF, and START8 fills it again)
+        TEXT "BASIC.TXT\0"
+        STC SDNB,#0
+        ENDM
+        MACRO STSEND
+        CALL EMIT
+        ENDM
+        MACRO STKEY
+STKEY1: CALL GETKEY
+        JZ  STKEY1
+        ENDM
+        MACRO STTYPE    ; a key that is typed for him goes where the keys wait that came too early
+        LML KTAIL,#>KBUF
+        STA M+
+        INC KTAIL
+        ENDM
+        MACRO STBACK    ; and the first key goes back in the same way: no key has been put there yet, for nothing has called POLL
+        LDA STN
+        STTYPE
+        ENDM
+START7:
+        INCLUDE ../../shared/start.asm
+STOVER: CALL CRLF,S_NEW
 
 ; ============================================================
 ;  The prompt. (READY, which prints OK and comes here, is with the other messages.)

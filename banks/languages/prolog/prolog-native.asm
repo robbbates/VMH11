@@ -106,8 +106,7 @@ FINDN2: LDA HASH
         CALL CHAIN
 FINDN3: LDA X+1                 ; is there one with this name?
         JZ  FINDN9
-        PEEK2 NP,X
-        LDA NP
+        PEEK2 NP,X              ; (A = NP now)
         STA Y
         LDA NP+1
         STA Y+1
@@ -228,10 +227,7 @@ ERR:    STA T
 ;      forgotten, and so all it had is given back
         LOOSE
 E_ROOM: LDA #<M_FULL
-E_TOP:  STA MS
-        CALL CRLF
-        LDA MS
-        CALL PSTR
+E_TOP:  CALL PSTR
         INTO K_TOP
         LOOSE
 E_BREAK:                        ; Ctrl-C

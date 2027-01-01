@@ -1,0 +1,169 @@
+[?1h=[H[J[mtop - 02:30:16 up 35 min,  0 user,  load average: 2.54, 1.21, 0.54[m[m[K
+Tasks:[m[1m   1 [mtotal,[m[1m   0 [mrunning,[m[1m   1 [msleeping,[m[1m   0 [mstopped,[m[1m   0 [mzombie[m[m[K
+%Cpu(s):[m[1m 73.8 [mus,[m[1m  2.4 [msy,[m[1m  0.0 [mni,[m[1m 23.8 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.0 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+MiB Mem :[m[1m  16087.1 [mtotal,[m[1m  15407.0 [mfree,[m[1m    575.2 [mused,[m[1m    330.5 [mbuff/cache[m[m [m[m    [m[m[K
+MiB Swap:[m[1m      0.0 [mtotal,[m[1m      0.0 [mfree,[m[1m      0.0 [mused.[m[1m  15511.9 [mavail Mem [m[m[K
+[K
+[7m  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND    [m[K
+[m17425 root      20   0  188320  18064   9524 S   0.0   0.1   0:00.03 python3    [m[K
+[J[H[mtop - 02:30:17 up 35 min,  0 user,  load average: 2.54, 1.21, 0.54[m[m[K
+
+%Cpu(s):[m[1m 74.6 [mus,[m[1m  0.5 [msy,[m[1m  0.0 [mni,[m[1m 24.7 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.2 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+
+
+[K
+
+
+[J[H[mtop - 02:30:18 up 35 min,  0 user,  load average: 2.54, 1.21, 0.54[m[m[K
+
+%Cpu(s):[m[1m 74.6 [mus,[m[1m  0.2 [msy,[m[1m  0.0 [mni,[m[1m 24.6 [mid,[m[1m  0.2 [mwa,[m[1m  0.0 [mhi,[m[1m  0.2 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+
+
+[K
+
+
+[J[H[mtop - 02:30:19 up 35 min,  0 user,  load average: 2.57, 1.24, 0.55[m[m[K
+
+%Cpu(s):[m[1m 74.9 [mus,[m[1m  0.0 [msy,[m[1m  0.0 [mni,[m[1m 24.6 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.5 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+MiB Mem :[m[1m  16087.1 [mtotal,[m[1m  15388.5 [mfree,[m[1m    593.6 [mused,[m[1m    330.6 [mbuff/cache[m[m [m[m    [m[m[K
+MiB Swap:[m[1m      0.0 [mtotal,[m[1m      0.0 [mfree,[m[1m      0.0 [mused.[m[1m  15493.5 [mavail Mem [m[m[K
+[K
+
+
+[J[H[mtop - 02:30:20 up 35 min,  0 user,  load average: 2.57, 1.24, 0.55[m[m[K
+
+%Cpu(s):[m[1m 74.8 [mus,[m[1m  0.0 [msy,[m[1m  0.0 [mni,[m[1m 25.0 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.2 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+
+
+[K
+
+[m17425 root      20   0  188320  18088   9524 S   0.0   0.1   0:00.03 python3    [m[K
+[J[H[mtop - 02:30:21 up 35 min,  0 user,  load average: 2.57, 1.24, 0.55[m[m[K
+
+%Cpu(s):[m[1m 75.0 [mus,[m[1m  0.0 [msy,[m[1m  0.0 [mni,[m[1m 24.8 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.2 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+
+
+[K
+
+
+[J[H[mtop - 02:30:22 up 35 min,  0 user,  load average: 2.57, 1.24, 0.55[m[m[K
+
+%Cpu(s):[m[1m 74.7 [mus,[m[1m  0.2 [msy,[m[1m  0.0 [mni,[m[1m 24.8 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.2 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+MiB Mem :[m[1m  16087.1 [mtotal,[m[1m  15394.8 [mfree,[m[1m    587.3 [mused,[m[1m    330.7 [mbuff/cache[m[m [m[m    [m[m[K
+MiB Swap:[m[1m      0.0 [mtotal,[m[1m      0.0 [mfree,[m[1m      0.0 [mused.[m[1m  15499.9 [mavail Mem [m[m[K
+[K
+
+
+[J[H[mtop - 02:30:23 up 35 min,  0 user,  load average: 2.57, 1.24, 0.55[m[m[K
+
+%Cpu(s):[m[1m 74.6 [mus,[m[1m  0.2 [msy,[m[1m  0.0 [mni,[m[1m 24.6 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.5 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+
+
+[K
+
+
+[J[H[mtop - 02:30:24 up 35 min,  0 user,  load average: 2.61, 1.27, 0.56[m[m[K
+
+%Cpu(s):[m[1m 74.6 [mus,[m[1m  0.2 [msy,[m[1m  0.0 [mni,[m[1m 24.9 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.2 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+
+
+[K
+
+[m17425 root      20   0  188320  18240   9644 S   0.0   0.1   0:00.03 python3    [m[K
+[J[H[mtop - 02:30:25 up 35 min,  0 user,  load average: 2.61, 1.27, 0.56[m[m[K
+
+%Cpu(s):[m[1m 75.0 [mus,[m[1m  0.2 [msy,[m[1m  0.0 [mni,[m[1m 24.8 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.0 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+MiB Mem :[m[1m  16087.1 [mtotal,[m[1m  15406.5 [mfree,[m[1m    575.6 [mused,[m[1m    330.6 [mbuff/cache[m[m [m[m    [m[m[K
+MiB Swap:[m[1m      0.0 [mtotal,[m[1m      0.0 [mfree,[m[1m      0.0 [mused.[m[1m  15511.5 [mavail Mem [m[m[K
+[K
+
+
+[J[H[mtop - 02:30:26 up 35 min,  0 user,  load average: 2.61, 1.27, 0.56[m[m[K
+
+%Cpu(s):[m[1m 74.7 [mus,[m[1m  0.3 [msy,[m[1m  0.0 [mni,[m[1m 25.1 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.0 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+
+
+[K
+
+
+[J[H[mtop - 02:30:27 up 35 min,  0 user,  load average: 2.61, 1.27, 0.56[m[m[K
+
+%Cpu(s):[m[1m 74.3 [mus,[m[1m  0.2 [msy,[m[1m  0.0 [mni,[m[1m 24.7 [mid,[m[1m  0.2 [mwa,[m[1m  0.0 [mhi,[m[1m  0.5 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+
+
+[K
+
+
+[J[H[mtop - 02:30:28 up 35 min,  0 user,  load average: 2.61, 1.27, 0.56[m[m[K
+
+%Cpu(s):[m[1m 75.0 [mus,[m[1m  0.0 [msy,[m[1m  0.0 [mni,[m[1m 24.8 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.2 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+MiB Mem :[m[1m  16087.1 [mtotal,[m[1m  15394.4 [mfree,[m[1m    587.7 [mused,[m[1m    330.6 [mbuff/cache[m[m [m[m    [m[m[K
+MiB Swap:[m[1m      0.0 [mtotal,[m[1m      0.0 [mfree,[m[1m      0.0 [mused.[m[1m  15499.4 [mavail Mem [m[m[K
+[K
+
+
+[J[H[mtop - 02:30:29 up 35 min,  0 user,  load average: 2.64, 1.30, 0.58[m[m[K
+
+%Cpu(s):[m[1m 74.8 [mus,[m[1m  0.0 [msy,[m[1m  0.0 [mni,[m[1m 25.0 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.2 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+
+
+[K
+
+
+[J[H[mtop - 02:30:30 up 35 min,  0 user,  load average: 2.64, 1.30, 0.58[m[m[K
+
+%Cpu(s):[m[1m 67.3 [mus,[m[1m  0.2 [msy,[m[1m  0.0 [mni,[m[1m 32.2 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.2 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+
+
+[K
+
+
+[J[H[mtop - 02:30:31 up 35 min,  0 user,  load average: 2.64, 1.30, 0.58[m[m[K
+
+%Cpu(s):[m[1m 50.1 [mus,[m[1m  0.0 [msy,[m[1m  0.0 [mni,[m[1m 49.9 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.0 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+MiB Mem :[m[1m  16087.1 [mtotal,[m[1m  15467.0 [mfree,[m[1m    515.2 [mused,[m[1m    330.6 [mbuff/cache[m[m [m[m    [m[m[K
+MiB Swap:[m[1m      0.0 [mtotal,[m[1m      0.0 [mfree,[m[1m      0.0 [mused.[m[1m  15572.0 [mavail Mem [m[m[K
+[K
+
+
+[J[H[mtop - 02:30:32 up 35 min,  0 user,  load average: 2.64, 1.30, 0.58[m[m[K
+
+%Cpu(s):[m[1m 50.0 [mus,[m[1m  0.0 [msy,[m[1m  0.0 [mni,[m[1m 50.0 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.0 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+
+
+[K
+
+
+[J[H[mtop - 02:30:33 up 35 min,  0 user,  load average: 2.64, 1.30, 0.58[m[m[K
+
+%Cpu(s):[m[1m 49.5 [mus,[m[1m  0.2 [msy,[m[1m  0.0 [mni,[m[1m 49.8 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.5 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+
+
+[K
+
+
+[J[H[mtop - 02:30:34 up 35 min,  0 user,  load average: 2.59, 1.31, 0.58[m[m[K
+
+%Cpu(s):[m[1m 49.6 [mus,[m[1m  0.2 [msy,[m[1m  0.0 [mni,[m[1m 49.6 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.2 [msi,[m[1m  0.2 [mst[m[m [m[m[K
+MiB Mem :[m[1m  16087.1 [mtotal,[m[1m  15459.3 [mfree,[m[1m    522.8 [mused,[m[1m    330.7 [mbuff/cache[m[m [m[m    [m[m[K
+MiB Swap:[m[1m      0.0 [mtotal,[m[1m      0.0 [mfree,[m[1m      0.0 [mused.[m[1m  15564.4 [mavail Mem [m[m[K
+[K
+
+
+[J[H[mtop - 02:30:35 up 35 min,  0 user,  load average: 2.59, 1.31, 0.58[m[m[K
+
+%Cpu(s):[m[1m 50.1 [mus,[m[1m  0.0 [msy,[m[1m  0.0 [mni,[m[1m 49.9 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.0 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+
+
+[K
+
+
+[J[H[mtop - 02:30:36 up 35 min,  0 user,  load average: 2.59, 1.31, 0.58[m[m[K
+
+%Cpu(s):[m[1m 49.8 [mus,[m[1m  0.0 [msy,[m[1m  0.0 [mni,[m[1m 49.8 [mid,[m[1m  0.0 [mwa,[m[1m  0.0 [mhi,[m[1m  0.5 [msi,[m[1m  0.0 [mst[m[m [m[m[K
+
+
+[K
+
+
+[J

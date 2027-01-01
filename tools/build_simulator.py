@@ -4,7 +4,7 @@
     sh tools/build_roms.sh
     python3 tools/build_simulator.py --clone ../B8Script
 
-Reads simulator/template.html and simulator/machine.js, and writes simulator/index.html,
+Reads simulator/template.html, simulator/machine.js and simulator/modem.js, and writes simulator/index.html,
 which opens in any browser. The B8Script programs, and the line on how to play each, come from
 B8Script's web player, web/b8script.html in the clone. The page's card is the one that
 tools/build_cpm.py makes, without Turbo Pascal, which is not ours to give: CP/M, its ready drive A:, and B8Script Lite on drive D:. Only the sectors that hold something
@@ -13,6 +13,7 @@ them on its card as our own first three files.
 """
 import argparse
 import base64
+import gzip
 import json
 import os
 import re
@@ -25,8 +26,10 @@ from asm80 import assemble                              # noqa: E402
 import card as cardfile                                 # noqa: E402
 import build_flex                                       # noqa: E402
 import build_chip8                                      # noqa: E402
+import build_elf                                        # noqa: E402
 import build_kim1                                       # noqa: E402
 import flexdisk                                         # noqa: E402
+import elfos                                            # noqa: E402
 import os8                                              # noqa: E402
 import places                                             # noqa: E402
 import ref_calc                                         # noqa: E402
@@ -47,14 +50,15 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 #           pascal: a program of the list is on unit 10 of its card, compiled, and is run there
 #           flex: FLEX on the 6809, off its drives on the card: what is picked is typed at its prompt, +++
 #           unix: a PDP-11. Unix is not on the page: a person brings its disk. What is picked is typed at its prompt, #, once it is logged in
+#           elf: an 1802. What is picked is typed at Elf/OS's prompt, a colon
 #           os8: a PDP-8 with OS/8 on its drive 0: what is picked is typed at its dot
 #           chip8: the games are files on the card, and picking one presses the ROM's own keys. The page's keyboard holds down the panel's
 #           zx81: the programs are files on the card, and picking one types LOAD and its name
 #           reversi, chess: there is nothing to pick, and they have keys of their own on a phone
 #           test: the list is ways to break the board. free: there is nothing to load
 NAMES = {'b8script': ('B8Script', 'b8s'), 'basic': ('BASIC', 'basic'), 'z80': ('CP/M on a Z80', 'cpm'), 'test': ('Test ROM', 'test'), 'lisp': ('Lisp', 'lisp'), 'prolog': ('Prolog', 'prolog'), 'forth': ('Forth', 'forth'), 'smalltalk': ('Smalltalk', 'smalltalk'),
-         'zork': ('Zork and others', 'zork'), 'apple1': ('Apple 1', 'apple'), 'files': ('Files', 'files'), 'edit': ('Text editor', 'edit'), 'sheet': ('Spreadsheet', 'sheet'), 'calc': ('Calculator', 'calc'), 'bench': ('Benchmarks', 'bench'), 'pascal': ('UCSD Pascal', 'pascal'),
-         '6809': ('FLEX on a 6809', 'flex'), 'pdp11': ('PDP-11/40', 'unix'), 'pdp8': ('OS/8 on a PDP-8', 'os8'),
+         'zork': ('Zork and others', 'zork'), 'apple1': ('Apple 1', 'apple'), 'files': ('Files', 'files'), 'edit': ('Text editor', 'edit'), 'sheet': ('Spreadsheet', 'sheet'), 'calc': ('Calculator', 'calc'), 'term': ('Terminal', 'term'), 'bench': ('Benchmarks', 'bench'), 'pascal': ('UCSD Pascal', 'pascal'),
+         '6809': ('FLEX on a 6809', 'flex'), 'pdp11': ('PDP-11/40', 'unix'), 'pdp8': ('OS/8 on a PDP-8', 'os8'), 'elf': ('COSMAC ELF', 'elf'),
          'kim1': ('KIM-1', 'kim'), 'chip8': ('CHIP-8', 'chip8'), 'zx81': ('ZX81', 'zx81'), 'reversi': ('Reversi', 'reversi'), 'chess': ('Chess', 'chess')}
 
 
@@ -62,6 +66,20 @@ def sheet_files():
     """What the spreadsheet has on the card: three sheets, and the functions that are formulas"""
     folder = os.path.join(places.folder('sheet'), 'files')
     return [(name, open(os.path.join(folder, name), 'rb').read()) for name in sorted(os.listdir(folder))]
+
+
+def start_files():
+    """The pages that Esc shows when a ROM has just started (banks/shared/start.asm). Lines end in CR and LF on the card"""
+    folder = os.path.join(places.BANKS, 'shared', 'start')
+    return [(name, open(os.path.join(folder, name), 'rb').read().replace(b'\r', b'').replace(b'\n', b'\r\n')) for name in sorted(os.listdir(folder))]
+
+
+def term_files():
+    """What the terminal has on the card: its phone book, with two entries more that are only in this page, and that our terminal has the letters of CP437, for the page's has them"""
+    book = read(places.folder('term'), 'PHONE.TXT')
+    at = book.index('\n#') + 1
+    here = '# Only in this page\nEleven Chips BBS                     cp437 bbs.page:23\nA Linux machine                      utf8  linux.page:23\n\n'
+    return [('PHONE.TXT', (book[:at] + here + book[at:]).replace('\n', '\r\n').encode('ascii')), ('TERM.SET', b'C\r\n')]
 
 
 def zx81_files():
@@ -358,7 +376,41 @@ def volumes(clone):
         out.append([flexdisk.CARD_FIRST + d * flexdisk.CARD_DRIVE, packed(bytes(disk.d))])
     # and the PDP-8's drive 0: DEC's OS/8, and three programs of ours
     out.append([os8.FIRST, packed(os8.load(os.path.join(places.PDP8, 'os8.rk05.gz')))])
+    # and Elf/OS's disk
+    out.append([elfos.FIRST, packed(gzip.open(os.path.join(places.ELF, 'elfos.disk.gz')).read().rstrip(b'\0'))])
     return out
+
+
+# Our programs for the ELF, and the Studio II's games. Picking one goes through the ROM's menu and its list, presses the key before the name, and G
+ELF_HOW = ' <code>S</code> stops it, and <code>G</code> runs it again.'
+ELF = [('JUPITER.ELF', 'Jupiter — a picture', 'A picture of 64 by 32 dots, which is 256 bytes, and the program only shows them.'),
+       ('SHIP.ELF', 'Ship — a picture that moves', 'The picture is the page of memory that the program is in. So the dots at the top are the program itself, and below it flies a ship.'),
+       ('BLINK.ELF', 'Blink — the lamp', 'The lamp goes on and off. It is 15 bytes, so type it in yourself: <code>docs/elf.md</code> shows how.'),
+       ('COUNT.ELF', 'Count — 00 to 99 on the two digits', 'The two digits count.'),
+       ('ADD.ELF', 'Add — it adds up what you type', 'Type two keys and Enter, <code>12</code> and then <code>34</code>. The digits show the sum so far, in hex.'),
+       ('CATCH.ELF', 'Catch — a game on two digits', 'The left digit stands still, and the right one runs. Press Enter when they are the same: then the lamp lights, and it runs faster. When you miss, the digits say how many you caught. Enter begins again.')]
+# What the author calls them. His .txt beside each one says how it is played
+STUDIO = [('COMBAT.ST2', 'Combat — for two', "<code>G?</code> asks for a number: try <code>000</code>, <code>020</code> or <code>128</code>, and <code>V</code> starts. The left player turns with 4 and 6, drives with 2 and 8, and fires with 0; the right one does it with "
+           "<code>A D W X</code> and <code>V</code>. Nine hits win."),
+          ('DOTEATER.ST2', 'Dot Eater', '<code>0</code> starts, and the arrows choose where he turns next.'),
+          ('FUELRUN.ST2', 'Fuel Run', '<code>G?</code>: 2 is easy, 4 medium, 6 hard. Then <code>6</code> starts each level. Up and down, left is the brake, and the space bar fires; with the brake on it drops a bomb. Shoot the fuel dumps to refuel.'),
+          ('HOCKEY.ST2', 'Hockey — for two', 'Pick <code>1</code> to <code>4</code>: hockey, soccer, pong or squash, and then <code>8</code> easy or <code>9</code> hard. The left player has 2 and 8, the right one <code>W</code> and <code>X</code>. The space bar serves.'),
+          ('INVADERS.ST2', 'Invaders', 'The arrows, and the space bar fires. <code>0</code> starts again.'),
+          ('KABOOM.ST2', 'Kaboom!', '<code>0</code> starts, and the arrows left and right move the buckets under the bombs.'),
+          ('ROBOTS.ST2', 'Robot Rooms', '<code>5</code> starts each level. The digits around 5 walk, in eight directions, and <code>V</code> fires.'),
+          ('ROCKS.ST2', 'Space Rocks', '<code>5</code> starts each level. The arrows left and right turn, up moves, and the space bar fires.')]
+STUDIO_HOW = ' By Paul Robson. The digits are the left pad, and <code>Q W E A S D Z X C V</code> the right. <code>G</code> starts again, <code>L</code> is the list.'
+# What is typed at Elf/OS's prompt
+ELFOS = [('dir\r', 'dir — the folders on the disk', '<b>dir</b> lists a folder: a name with a <code>/</code> behind it is a folder itself. <code>dir bin/</code> looks into one, and <code>chdir basic</code> goes there.'),
+         ('dir bin/\r', 'dir bin/ — the programs', 'Every name here is a program: type it, and it runs.'),
+         ('basic\r', "basic — Mike Riley's Rc/Basic", 'A line with a number is kept, and <code>RUN</code> runs them. <code>LIST</code>, <code>SAVE "NAME"</code>, <code>LOAD "NAME"</code>, and <code>BYE</code> leaves. Whole numbers only.'),
+         ('forth\r', 'forth — Rc/Forth', 'Try <code>: SQ DUP * ;</code> and then <code>7 SQ .</code> <code>WORDS</code> shows what it knows, and <code>BYE</code> leaves.'),
+         ('basic\rload "/basic/lander"\rrun\r', 'basic — land on the moon', "Ours. Each second you say how much fuel to burn, 0 to 9. Two units hold you where you are. <code>BYE</code> leaves BASIC. <code>primes</code> and <code>guess</code> are there too."),
+         ('forth\rLOAD /forth/NUMBERS\rTREE\r', 'forth — a tree', 'Ours: <code>FIB</code> and <code>48 36 GCD .</code> are in it too. <code>SEE TREE</code> shows how it goes.'),
+         ('lisp\rload /lisp/LISTS\r', 'lisp — Rc/Lisp, with lists', "Try <code>(sum '(1 2 3 4))</code> and <code>(app '(a b) '(c d))</code>. <code>bye</code> leaves."),
+         ('pilot /pilot/quiz.plt\r', 'pilot — a quiz on the 1802', 'Pilot was made for lessons: it asks, looks at the answer, and goes on from there. <code>type pilot/quiz.plt</code> shows how.'),
+         ('edit my.txt\ri\r', 'edit — write a text', 'Type lines, and Ctrl-C ends that. Then <code>1,9p</code> shows them, <code>2i</code> and a text puts one in front of line 2, <code>s</code> saves, and <code>q</code> leaves.'),
+         ('chdir /asm/\rasm squares\rsquares\r', "asm — the 1802's own language", '<b>asm</b> makes a program of <code>squares.asm</code>, and then its name runs it. <code>type squares.asm</code> shows it.')]
 
 
 # What is typed at OS/8's dot
@@ -543,6 +595,12 @@ def main():
                                                                                    for i, (cmd, name, info) in enumerate(UNIX)]})
     groups.append({'group': "Typed at OS/8's dot", 'items': [{'id': f'os8/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []], 'os8': True}
                                                             for i, (cmd, name, info) in enumerate(OS8)]})
+    groups.append({'group': 'The ELF: small programs of ours', 'items': [{'id': f'elf/{file}', 'name': name, 'cmd': '', 'file': file, 'info': f'<b>{name}.</b> {info}{ELF_HOW}', 'keys': [[], []], 'elf': True}
+                                                                        for file, name, info in ELF]})
+    groups.append({'group': 'The Studio II: games by Paul Robson', 'items': [{'id': f'elf/{file}', 'name': name, 'cmd': '', 'file': file, 'info': f'<b>{name}.</b> {info}{STUDIO_HOW}', 'keys': [[], []], 'elf': True}
+                                                                            for file, name, info in STUDIO]})
+    groups.append({'group': "Typed at Elf/OS's prompt", 'items': [{'id': f'elfos/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': [[], []], 'elf': True}
+                                                                 for i, (cmd, name, info) in enumerate(ELFOS)]})
     groups.append({'group': 'Games from 101 BASIC Computer Games, 1973', 'items': [
         {'id': f'os8/{name}', 'name': f'{name} — {what}', 'cmd': f'EXE {name}.BA\r', 'info': f'<b>{name}:</b> {what}. {how} Ctrl-C ends it.', 'keys': [[], NUMBERS], 'os8': True} for name, what, how in OS8_GAMES]})
     # each ROM bank's own programs come first, and B8Script's last: they have ROM bank 0 to themselves, where they run at full speed
@@ -551,7 +609,7 @@ def main():
     image = lambda name: base64.b64encode(open(places.rom(name + '.bin'), 'rb').read().rstrip(b'\xFF')).decode()
     roms = [dict(name=NAMES[name][0], kind=NAMES[name][1], data=image(name)) if name else dict(name='', kind='', data='') for name in banks()]
     files = [{'file': file, 'data': base64.b64encode(open(os.path.join(places.APPLE1, 'files', file), 'rb').read()).decode()} for file in sorted(os.listdir(os.path.join(places.APPLE1, 'files')))]
-    files += [{'file': name, 'data': base64.b64encode(data).decode()} for name, data in [*build_kim1.files().items(), *build_chip8.files().items(), *zx81_files(), *forth_files(), *smalltalk_files(), *sheet_files()]]
+    files += [{'file': name, 'data': base64.b64encode(data).decode()} for name, data in [*build_kim1.files().items(), *build_chip8.files().items(), *build_elf.files().items(), *zx81_files(), *forth_files(), *smalltalk_files(), *sheet_files(), *start_files(), *term_files()]]
     stories = [{'file': file, 'name': name, 'info': info, 'data': base64.b64encode(open(os.path.join(places.ZORK, file), 'rb').read()).decode()}
                for file, name, info in STORIES]
     card = built_card(args.clone)
@@ -560,12 +618,12 @@ def main():
     for mark, text in (('PROGRAMS', json.dumps(groups, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')),
                        ('ROMS', json.dumps(roms)), ('CARD', json.dumps(card, separators=(',', ':'))),
                        ('STORIES', json.dumps(stories, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')),
-                       ('FILES', json.dumps(files)), ('USRCODE', str(user_at())), ('MACHINE', read('simulator', 'machine.js'))):
+                       ('FILES', json.dumps(files)), ('USRCODE', str(user_at())), ('MACHINE', read('simulator', 'machine.js')), ('MODEM', read('simulator', 'modem.js'))):
         assert page.count(f'/*{mark}*/') == 1, mark
         page = page.replace(f'/*{mark}*/', text)
     # the MIT licence wants its text to go along with every copy, and the page holds copies
     theirs = ''.join(f'\n\n{what}\n\n{read(*where)}' for what, where in (('Zork I, II and III', (places.ZORK, 'LICENSE.txt')), ('Tristam Island', (places.ZORK, 'terms', 'TRISTAM.txt')), ('The Ghosts of Blackwood Manor', (places.ZORK, 'terms', 'GHOSTS.txt')), ('Vanyar', (places.ZORK, 'terms', 'VANYAR.txt')), ('The Library of Horror', (places.ZORK, 'terms', 'PUNYINFORM.txt')), ('Microchess', (places.APPLE1, 'chess', 'LICENSE')),
-                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('Five games for the Apple 1', (places.APPLE1, 'games', 'c', 'LICENSE-2.0.txt')), ('Worple', (places.APPLE1, 'games', 'worple', 'LICENSE')), ('Mandelbrot 65', (places.APPLE1, 'games', 'mandelbrot65', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('Seven of the Pascal programs', (places.programs('pascal'), 'TEGA.TXT')), ('Three of the Lisp programs', (places.programs('lisp'), 'NORVIG.TXT')), ('Blackjack, for Smalltalk', (places.programs('smalltalk'), 'blackjack', 'LICENSE.txt')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ('Clash, chess for the PDP-8', (places.PDP8, 'clash', 'LICENSE.txt')), ('E8, an editor for the PDP-8', (places.PDP8, 'e8', 'COPYING.md')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md')), *zx81_terms()))
+                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('Five games for the Apple 1', (places.APPLE1, 'games', 'c', 'LICENSE-2.0.txt')), ('Worple', (places.APPLE1, 'games', 'worple', 'LICENSE')), ('Mandelbrot 65', (places.APPLE1, 'games', 'mandelbrot65', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('Seven of the Pascal programs', (places.programs('pascal'), 'TEGA.TXT')), ('Three of the Lisp programs', (places.programs('lisp'), 'NORVIG.TXT')), ('Blackjack, for Smalltalk', (places.programs('smalltalk'), 'blackjack', 'LICENSE.txt')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ("Paul Robson's games for the Studio II", (places.ELF, 'studio2', 'LICENSE.txt')), ('Clash, chess for the PDP-8', (places.PDP8, 'clash', 'LICENSE.txt')), ('E8, an editor for the PDP-8', (places.PDP8, 'e8', 'COPYING.md')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md')), *zx81_terms()))
     assert '</script' not in theirs and page.count('</body></html>') == 1
     page = page.replace('</body></html>', f'<script type="text/plain" id="licences">{theirs}\n</script>\n</body></html>')
     with open(os.path.join(ROOT, 'simulator', 'index.html'), 'w', encoding='utf-8') as f:
