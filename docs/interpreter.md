@@ -1,15 +1,15 @@
 # The interpreter
 
 ROM bank 0, with all five toggles off, holds [B8Script](https://github.com/robbbates/B8Script): a language in which every command is one character. It is B8Script 1.0 with its checks, a line
-editor, four utilities, the hex loader and files on an SD card: 9,475 bytes of a ROM bank's 16,384. Its source is
+editor, four utilities, the hex loader and files on an SD card: 9,354 bytes of a ROM bank's 16,384. Its source is
 [`b8script.asm`](../banks/languages/b8script/b8script.asm), and the one source gives four builds:
 
 | Build | Made with | Bytes | |
 |---|---|---|---|
-| `b8script.bin` | `CHECKED EDITOR HOWTO STCTRL` | 9,475 | **The ROM.** Checks, editor, utilities, hex loader, the card |
-| `b8script-plain.bin` | nothing | 4,582 | Unchecked, with the plain loader. The fastest, and the one the stepper shows |
-| `b8script-checked.bin` | `CHECKED` | 6,082 | Checked, with the plain loader |
-| `b8script-editor.bin` | `EDITOR HOWTO STCTRL` | 7,979 | Unchecked, with the editor, the utilities and the card |
+| `b8script.bin` | `CHECKED EDITOR HOWTO STCTRL` | 9,354 | **The ROM.** Checks, editor, utilities, hex loader, the card |
+| `b8script-plain.bin` | nothing | 4,589 | Unchecked, with the plain loader. The fastest, and the one the stepper shows |
+| `b8script-checked.bin` | `CHECKED` | 5,971 | Checked, with the plain loader |
+| `b8script-editor.bin` | `EDITOR HOWTO STCTRL` | 7,986 | Unchecked, with the editor, the utilities and the card |
 
 `tools/build_roms.sh` makes them all, and every one passes the tests below.
 
@@ -272,13 +272,11 @@ So the code for `+` simply stands at `$0B2B`, and no table says so. One instruct
 
 Every handler has those three bytes at its end. When it starts, MAR is on the character behind its own. So a letter can look at once whether an `@` follows, and a digit whether another does.
 
-A checked build has four instructions in front of that, which test both stacks in 8 steps, so there it is 14:
+**A checked build tests a stack only where a command moves its pointer.** A `+` can't fill a stack, so after it there is nothing to look at. What has just pushed a number has the new pointer in A already, and looks at that before it goes on:
 
 ```
-NEXT:   LDA DSP+        ; 2   the data stack pointer. MAR goes on to RSP
-        OR  M+          ; 2   and the return stack pointer, in one byte
-        SUB #$C1        ; 2   each must be below $C1
-        JNC NEXTS       ; 2   (not below: look at them one at a time)
+        SUB #$C1        ; 2   the data stack pointer must be below $C1
+        JNC NEXTS       ; 2   (it is not: say so)
 ```
 
 There are three ways to end a handler, and the macros in the source say which:
@@ -335,14 +333,14 @@ Twenty steps, and 2.7 millionths of a second. Then `NXD IPL` stands there again.
   the three the letter does the pair at once: no address is pushed and popped. Otherwise the letter pushes its address, and nothing has to be taken back.
   A checked build does it too. There the pair is done at once only where the two commands,
   done one after the other, would have passed every test. Where one would not, the letter is
-  done by itself, as if there were no pairs, and the tests at `NEXTS` say what is wrong, with the place and the stack that the
-  report has always shown.
-- **A checked build tests the data stack where a command takes from it.** `NEED1` or `NEED2` stands first in such a command: one subtraction and
-  one jump, 6 steps. A command that takes nothing, such as a digit or a letter, pays nothing.
-- **One test for both stack pointers.** Each must be below `$C1`. If the two ORed together
-  are below it, each one is, so the inner loop tests that. If the OR is not below it, `NEXTS` makes the two tests, for two good pointers can OR
-  to more: that takes 64 entries on the return stack, or 32 cells on the data stack with
-  32 entries on the other.
+  done by itself, as if there were no pairs, and the tests at `NEXTS` say what is wrong.
+- **A checked build tests a stack where a command moves its pointer, and nowhere else.** `NEED1` or `NEED2` stands first in a command
+  that takes from the data stack: one subtraction and one jump, 6 steps. `DTEST` stands behind a push, 4 steps, for A has the pointer already.
+  `RTEST` does the same for the return stack, in a call, a `(` and a `]`. All of them know where the command is, so the report has the right place.
+- **One test for both stack pointers.** What moves both, or is seldom run, goes on by way of `NEXTT`. Each pointer must be below `$C1`. If the two ORed
+  together are below it, each one is. If not, `NEXTS` looks at them one at a time, for two good pointers can OR to more.
+- **One comparison for both ends.** `x!` and `x^` want room for one cell, and one cell to take. Take the lowest good pointer away, and what was too low goes round to a high number. So "too low" and "too high"
+  are both "too high".
 - **A digit looks ahead too.** Is there another digit behind it? Two subtractions and a jump say so, and MAR is there already. If there is none, T is the digit, and the next character has not been touched.
   If there is one, both are done at once: the second digit is in A, and the first one's handler adds its own ten times.
 - **Most numbers are small.** If T is below 25, ten times T and a digit is 249 at the most, and one byte is all there is to work out.
@@ -399,7 +397,7 @@ Twenty steps, and 2.7 millionths of a second. Then `NXD IPL` stands there again.
   characters become 859 bytes, the pairs are 120. The loop that unpacks them is short.
   Ctrl-P stores the pairs in the last page of RAM and the packed text 256 bytes above where
   the utility will be, and then unpacks one into the other. The listing shows what each
-  pair is. (With 6,909 bytes free it is not needed. It does no harm.)
+  pair is. (With 7,030 bytes free it is not needed. It does no harm.)
 - **A utility is a program after the program.** The start-up finds the heap by looking for
   a NUL. For a utility it carries on from the program's NUL to the next one, and then runs
   from between the two. Nothing else in the interpreter knows the difference.
@@ -417,35 +415,35 @@ are a millisecond.
 
 | Command | Unchecked | The ROM |
 |---|---|---|
-| A space: fetch, dispatch, nothing | 6 | 14 |
-| A one-digit number | 41 | 49 |
-| Each further digit, while the number is below 250 | 24 | 24 |
+| A space: fetch, dispatch, nothing | 6 | 6 |
+| A one-digit number | 41 | 46 |
+| Each further digit, while the number is below 250 | 24 | 25 |
 | Each further digit, past that | 82 | 82 |
-| `x@` | 48 | 57 |
-| `x!` | 56 | 74 |
-| `x^` | 48 | 66 |
-| `+` | 20 | 34 |
-| `:` | 22 | 34 |
-| `;` | 18 | 32 |
-| `%` | 42 | 56 |
-| `=` | 33 | 47 |
-| `<` when it is so | 39 | 53 |
-| `<` when it is not | 39 | 53 |
-| `@` through an address | 29 | 43 |
-| `!` through an address | 52 | 104 |
-| `,` | 16 | 30 |
-| `*`: 123 times 45 | 220 | 235 |
-| `*`: 45 times 123 | 272 | 287 |
-| `*`: 123 times 1000 | 418 | 433 |
-| `/`: 100 by 7 | 362 | 375 |
-| `/`: 1000 by 7 | 587 | 600 |
-| `/`: 10000 by 300 | 435 | 448 |
-| `/` by 2 | 136 | 158 |
-| A word call and its `]` | 73 | 92 |
-| `0( 1 2 3 4 )`: a false block, its skip remembered | 149 | 165 |
-| `'` | 44 | 58 |
-| `#`: print 12345 | 2,022 | 1,991 |
-| `#`: print 7 | 340 | 345 |
+| `x@` | 48 | 55 |
+| `x!` | 56 | 65 |
+| `x^` | 48 | 57 |
+| `+` | 20 | 26 |
+| `:` | 22 | 32 |
+| `;` | 18 | 24 |
+| `%` | 42 | 48 |
+| `=` | 33 | 39 |
+| `<` when it is so | 39 | 45 |
+| `<` when it is not | 39 | 45 |
+| `@` through an address | 29 | 35 |
+| `!` through an address | 52 | 96 |
+| `,` | 16 | 22 |
+| `*`: 123 times 45 | 220 | 226 |
+| `*`: 45 times 123 | 272 | 278 |
+| `*`: 123 times 1000 | 418 | 424 |
+| `/`: 100 by 7 | 362 | 366 |
+| `/`: 1000 by 7 | 587 | 591 |
+| `/`: 10000 by 300 | 435 | 439 |
+| `/` by 2 | 136 | 149 |
+| A word call and its `]` | 73 | 84 |
+| `0( 1 2 3 4 )`: a false block, its skip remembered | 149 | 166 |
+| `'` | 44 | 50 |
+| `#`: print 12345 | 2,022 | 1,983 |
+| `#`: print 7 | 340 | 337 |
 
 The first column is `b8script-plain.bin`, and the second the ROM itself, which is checked.
 
@@ -453,17 +451,17 @@ The eight runs of B8Script's `docs/benchmarks.md`, each printing what the refere
 
 | Run | The ROM: steps | Seconds | Unchecked: steps |
 |---|---|---|---|
-| SIEVE, 1 iteration | 20.8 M | 2.8 | 15.3 M |
-| PI, 100 digits | 64.5 M | 8.7 | 56.1 M |
-| MANDEL | 33.3 M | 4.5 | 27.6 M |
-| Tiny BASIC, a short program | 8.8 M | 1.2 | 7.2 M |
-| Robots, scripted play | 86.5 M | 11.7 | 72.1 M |
-| Reversi, scripted play | 80.8 M | 11.0 | 67.3 M |
-| Qubic, scripted play | 41.6 M | 5.6 | 33.6 M |
-| Tetris, scripted play | 6.2 M | 0.8 | 5.3 M |
-| **All of them** | **342.6 M** | **46.5** | **284.3 M** |
+| SIEVE, 1 iteration | 19.6 M | 2.7 | 15.3 M |
+| PI, 100 digits | 62.2 M | 8.4 | 56.1 M |
+| MANDEL | 31.4 M | 4.3 | 27.6 M |
+| Tiny BASIC, a short program | 8.7 M | 1.2 | 7.2 M |
+| Robots, scripted play | 82.1 M | 11.1 | 72.1 M |
+| Reversi, scripted play | 77.0 M | 10.4 | 67.3 M |
+| Qubic, scripted play | 39.8 M | 5.4 | 33.6 M |
+| Tetris, scripted play | 6.3 M | 0.9 | 5.3 M |
+| **All of them** | **327.1 M** | **44.4** | **284.5 M** |
 
-So the checks cost 21% on top of the unchecked build.
+So the checks cost 15% on top of the unchecked build.
 
 For scale, the Z80's small build takes 109.4 M clock cycles for SIEVE, which is 27 seconds
 at 4 MHz.
@@ -497,11 +495,11 @@ at 4 MHz.
 | `&` `\|` `~` | 61 |
 | The return stack as routines | 30 |
 Each part is counted from where it is written in the source, wherever the assembler put its
-`LOOSE` pieces. The whole language with no checks, and without the editor, the utilities and the card, is 4,582 bytes: that is the plain build.
+`LOOSE` pieces. The whole language with no checks, and without the editor, the utilities and the card, is 4,589 bytes: that is the plain build.
 
 ## What could still be done
 
-6,909 bytes are free. Not done, and not asked for:
+7,030 bytes are free. Not done, and not asked for:
 
 - **A command card** as a fifth utility: B8Script's commands and escapes on the screen.
 - **Bytes for speed.** What is left is small: a test of the stacks only after a command that puts something on one would be about 2%, but the report of some errors would then show another place.

@@ -243,7 +243,7 @@ All of that cost no chip. It took other fuses, one pin that was free, and the la
 
 **A jump can hear a knock.** Two wires come to SEQ from outside: one from the UART, and one from the expansion plug. If either asks for attention, an `LMPD JNZ` that was about to jump doesn't, and the ROM goes on with what stands behind it. That costs no step, for SEQ looks at the wires while it is choosing the next step anyway. Nothing asks yet. It is there for the day that somebody plugs in a clock that ticks.
 
-**`DISP` is why this machine is quick at being other computers.** Reading the next command and getting to its code takes 6 steps in B8Script. To add two numbers takes 14 more. (That is without its checks for mistakes. With them, reading takes 14 steps and adding 20.) Then the same again for the next character, for ever.
+**`DISP` is why this machine is quick at being other computers.** Reading the next command and getting to its code takes 6 steps in B8Script. To add two numbers takes 14 more. (That is without its checks for mistakes. With them, adding takes 20.) Then the same again for the next character, for ever.
 
 **The ROMs that are other computers are the same loop.** A real Z80 processor reads a byte and does what it says. So an interpreter whose "language" is the Z80's own instructions *is* a Z80, as far as any program can tell. Put CP/M on the card, and it starts. The same goes for the 6502 of an Apple 1, and the 6809.
 

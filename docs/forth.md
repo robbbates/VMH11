@@ -660,7 +660,7 @@ BYTE's benchmark, ten times round, 1,899 primes: Jim Gilbreath, "A High-Level La
 |---|---|
 | Machine code | 0.82 |
 | **Forth** | **13.0** |
-| B8Script | 28.2 |
+| B8Script | 26.1 |
 | UCSD Pascal | 49.8 |
 | BASIC | 63.3 |
 

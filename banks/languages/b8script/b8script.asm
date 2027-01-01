@@ -231,13 +231,13 @@ MSLOOP  = 244
 
 ; ---- macros ----
 ; How a command ends. There are three ways:
-;    DONEF, DONE    IP is on the command: to the next character. 6 steps
+;    DONE           IP is on the command: to the next character. 6 steps
 ;    PAST           the character behind the command is done too, as @ in x@. 9 steps
 ;    JUMPED         IP was set anew, by a word call or a loop. 7 steps
 ; Why JUMPED is not DONE: an LMPD with a condition listens. It does not jump while somebody knocks at the
 ; machine's /IRQ, on the expansion header. NXD does not listen. So PAST listens and JUMPED listens, and every
 ; loop has one of them. Nothing knocks yet: NEXTP takes it that IP went into its next page.
-        MACRO DONEF
+        MACRO DONE
         NXD IPL
         LDA IPL+                ; once in 256 times: IP is right, and only the jump is left to do
         LMPD
@@ -253,26 +253,26 @@ MSLOOP  = 244
         LMPD JNZ
         JMP NEXTP
         ENDM
-        MACRO TESTED            ; checked: is a stack too full? See NEXT
+; A checked build looks whether a stack is too full where a command has put something on it, and nowhere else: what a + does can't
+; fill one. The same with the return stack, and with taking from it when it is empty. Each of these looks at one pointer, and if
+; it is past its limit, NEXTS says what is wrong. IP is on the command still, so the report has the right place.
+;    DTEST    just after a PUSHT, which leaves A = DSP. T should have its new value already, for the report shows it
+;    RTEST    A = RSP, after a push or in the middle of a pop: a 0 that went down to $FF is past the limit too
         IF CHECKED
-        LDA DSP+                ; (MAR goes on to the cell after DSP, which is RSP)
-        OR  M+
+        MACRO DTEST
         SUB #STACK+$81
         JNC NEXTS
-        ENDIF
         ENDM
-        MACRO DONE              ; NEXT, written out here, test and all
-        TESTED
-        DONEF
-        ENDM
-        MACRO DONEP             ; the same just after a PUSHT, which leaves A = DSP and MAR on RSP
-        IF CHECKED
-        OR  M+
-        SUB #STACK+$81
+        MACRO RTEST
+        SUB #RLIMIT+1
         JNC NEXTS
-        ENDIF
-        DONEF
         ENDM
+        ELSE
+        MACRO DTEST
+        ENDM
+        MACRO RTEST
+        ENDM
+        ENDIF
 ; The data stack grows up, and DSP is where its next free byte is. A cell's high byte is
 ; pushed first, so its low byte is on top of it and comes off first: the byte that adding
 ; and subtracting start with.
@@ -331,6 +331,9 @@ MSLOOP  = 244
         ENDM
         MACRO POPIP             ; and pop it. DEC RSP leaves MAR low = RSP, and only the page is wrong
         DEC RSP
+        IF CHECKED
+        RTEST                   ; (this leaves MAR alone)
+        ENDIF
         LMH #RSTK
         LDA M+
         STA IPH
@@ -348,12 +351,18 @@ MSLOOP  = 244
         PLACE $3B               ; ; : drop. Six other commands end with a drop and come here for
 H_SEMI: NEED1                   ;   it (. ' # { and the like)
 H_DROP: POPT
-; Checked: has the last command overfilled a stack, or taken from the return stack when it
-; was empty? Each pointer must be below the same limit, $C1. If the two ORed together are
-; below it, then each one is: so one test does for both. If they are not, NEXTS looks at
-; them one at a time, for the OR of two good pointers can be past the limit too.
 NEXT:   DONE
-NEXTF:  DONEF
+; Checked: what moves both stacks, or is seldom run, comes here. Each pointer must be below the same limit, $C1. If the two ORed
+; together are below it, then each one is: so one test does for both. If they are not, NEXTS looks at
+; them one at a time, for the OR of two good pointers can be past the limit too.
+NEXTT:
+        IF CHECKED
+        LDA DSP+                ; (MAR goes on to the cell after DSP, which is RSP)
+        OR  M+
+        SUB #STACK+$81
+        JNC NEXTS
+        ENDIF
+NEXTF:  DONE
 NEXTP:  INC IPH                 ; IP's low half went round to 0, or past it
         LDA IPL+                ; (X+ is the register's own form: MAR ends on the cell after X)
         LMPD
@@ -438,8 +447,9 @@ POPTEST:
         SUB #10                 ; this borrows only from 0 to 9: from a digit
         JC  TWO\2
         PUSHT                   ; no: T = this one
-        STC TL,#\2,#0
-        DONEF
+        STC TL,#\2,#0           ; (that leaves A alone)
+        DTEST
+        DONE
         LOOSE
 TWO\2:  ADD #10*\2+10            ; yes: A = the two of them. (A was the second one less 10)
         JMP NUM
@@ -465,7 +475,11 @@ NUM1:   NXA IPL                 ; IP goes to the digit that T has already. And b
         SUB #'0'
         SUB #10
         JC  NUMD
-        DONEF
+        IF CHECKED
+        LDA DSP
+        DTEST
+        ENDIF
+        DONE
         LOOSE WHOLE
 NUMD:   ADD #10                 ; one more digit of the number that T holds
         STA CH
@@ -521,8 +535,7 @@ NUMBIG: LDA TL          ; T = 10 T + digit.  First W = T = 2 T
         JNZ VAR
         PUSHT                   ; x@ : T = the variable
         IF CHECKED
-        OR  M+                  ; (A is DSP and MAR is on RSP: is that push one too many? The same test
-        SUB #STACK+$81          ;   as NEXT's)
+        SUB #STACK+$81          ; (A is DSP: is that push one too many?)
         JNC V_ALONE1
         ENDIF
         LML CH,#>LET
@@ -531,7 +544,7 @@ NUMBIG: LDA TL          ; T = 10 T + digit.  First W = T = 2 T
         LML #2*\1+1,#>LET
         LDA M+
         STA TH
-        PAST                    ; (the stacks have just been tested)
+        PAST
         ENDM
         VARIABLE $61            ; a
         VARIABLE $62
@@ -568,6 +581,10 @@ VAR:    XOR #'^'^'@'            ; (XOR twice with '@' takes it out again: A is 0
         LDA CH
         STA TL+
         STI #>LET
+        IF CHECKED
+        LDA DSP
+        DTEST
+        ENDIF
         DONE
 
 ; ============================================================
@@ -583,7 +600,8 @@ H_ADD:  NEED2
         PLACE $3A               ; :
 H_DUP:  NEED1
         PUSHT
-        DONEP
+        DTEST
+        DONE
         PLACE $2D               ; -
 H_SUB:  NEED2
         POP DSP
@@ -659,6 +677,9 @@ H_CLOSE:                ; )
         POPT
         LDA RSP         ; true: back to the start of the block, which stays on the stack
         SUB #2
+        IF CHECKED
+        JC  RUNDER      ; (there is none)
+        ENDIF
         LML A,#RSTK
         LDA M+
         STA IPL
@@ -671,6 +692,9 @@ H_CLOSE:                ; )
 CLOSEF: POPT            ; false: the block has completed
         LDA #-2
         ADDS RSP
+        IF CHECKED
+        JNC NEXTS       ; (there was none: RSP went round)
+        ENDIF
 PASS:   NXA IPL         ; pass over every block written directly after it
         XOR #'('
         JZ  PASS1
@@ -689,6 +713,7 @@ H_OPEN: NEED1           ; (
         JZ  OPENF
         POPT
 ENTER:  PUSHIP          ; true: push IP, the start of the block
+        RTEST
         DONE
 OPENF:  POPT
         IF CHECKED
@@ -719,20 +744,19 @@ H_BREAK:                ; \
         JNZ H_RET       ; ] : return
         LDA #-2         ; ) : leave the block, and a ( that follows directly runs
         ADDS RSP
+        IF CHECKED
+        JNC NEXTS
+        ENDIF
         JMP ELSE
 
 
 ; ---- x! and x^ ----
         MACRO VTEST             ; checked, x! and x^: would the address have been one cell too
         IF CHECKED              ;   many, and is a cell there for the command to take?
-        LDA DSP+
-        ADD #2
-        OR  M+
-        SUB #STACK+$81
-        JNC V_ALONE
-        LDA DSP
-        SUB #STACK+2
-        JC  V_ALONE             ; (no: then the letter is done by itself, and the ! finds it out, so that the report shows the !)
+        LDA DSP                 ; DSP has to be from STACK+2 to STACK+$7E. Take STACK+2 away, and that is 0 to $7C. What is less
+        SUB #STACK+2            ;   goes round to a high number, so one comparison finds both
+        SUB #$7D
+        JNC V_ALONE             ; (with no cell there the letter is done by itself, and the ! finds it out, so that the report shows the !)
         ENDIF
         ENDM
         LOOSE
@@ -745,7 +769,7 @@ V_STO:  VTEST                   ; x!
         INM
         STA M+
         POPT
-        PAST                    ; (the stacks have been tested)
+        PAST
 V_UPD:  VTEST
         LML CH,#>LET    ; x^  T = the cell + T, and that goes back in the cell
         LDA M+
@@ -757,7 +781,7 @@ V_UPD:  VTEST
         LML CH,#>LET
         INM
         STA M+
-        PAST            ; (DSP is as it was, and the stacks have been tested)
+        PAST            ; (DSP is as it was)
 
 ; ============================================================
 ;  A to Z: call a word.  ] returns
@@ -766,12 +790,12 @@ V_UPD:  VTEST
         MACRO POLLING
         INC BK
         JZ  POLLK
-        TESTED
         JUMPED
         ENDM
         MACRO WORDCALL          ; \1 the letter. Each has its own handler, as the variables do
         PLACE \1
         PUSHIP
+        RTEST
         LML #2*\1,#>LET         ; IP = the word's cell
         LDA M+
         STA IPL
@@ -892,7 +916,7 @@ EXIT:   JMP LOADER      ; the program is over
 ;  Errors. A = the letter. The place is IP, unless EL, EH hold it (ERRP).
 ; ============================================================
         LOOSE
-NEXTS:  LDA DSP         ; NEXT's test found one stack to be past its limit, or both to be good
+NEXTS:  LDA DSP         ; a test found one stack to be past its limit, or both to be good
         SUB #STACK+$81  ;   after all: look at them one at a time. The data stack,
         JNC OVER
         LDA RSP         ;   and the return stack
@@ -901,7 +925,7 @@ NEXTS:  LDA DSP         ; NEXT's test found one stack to be past its limit, or b
         SUB #$20        ; a little past the limit is too many, a lot is too few
         LDA #'R'
         JC  ERR
-        LDM RSP         ; too few: the report shows the return stack as empty
+RUNDER: LDM RSP         ; too few: the report shows the return stack as empty
         STI #0
         LDA #'r'
         JMP ERR
@@ -1152,7 +1176,7 @@ IPBACK: CALL RPOPW      ; and carry on where the program was
         STA IPL
         LDA WH
         STA IPH
-        JMP NEXT
+        JMP NEXTT
 
         PLACE $5D               ; ]
 H_RET:  POPIP           ; ]
@@ -1194,7 +1218,7 @@ EVGO:   STA CH          ; CH = the event's cell
         STA IPL
         LDA XH
         STA IPH
-        JMP NEXT
+        JMP NEXTT
 
 ; ---- the return stack, for the places that are not hot ----
 RPSHIP: LDA IPL         ; push IP
@@ -1483,7 +1507,9 @@ H_PARK: NEED1
         LDA TH
         SBB #0
         STA WH
-        CALL RPSHW,H_DROP
+        CALL RPSHW
+        POPT
+        JMP NEXTT
         PLACE $7D               ; }
 H_FETCH:                ; }
         CALL PUSH
@@ -1494,7 +1520,7 @@ H_FETCH:                ; }
         LDA WH
         ADC #0
         STA TH
-        JMP NEXT
+        JMP NEXTT
 
 ; ============================================================
 ;  Memory
@@ -1676,7 +1702,7 @@ DEFSKIP:
         LDM OPN
         STI #']'
         ENDIF
-        CALL SKIP,NEXT
+        CALL SKIP,NEXTT
 DEFANON:
         IF CHECKED
         LDA D           ; checked: only a space may stand here
@@ -1853,7 +1879,7 @@ STR3:   JMP ERRQ
         NXA IPL
         JMP STR1
         ENDIF
-STR4:   DONE
+STR4:   JMP NEXTT
 
         PLACE $27               ; '
 H_EMIT: NEED1
@@ -2093,7 +2119,7 @@ KEYN:   CALL WAIT1
         LDM TL          ; time is up: no key, and nothing left
         STI #0
         STI #0
-        CALL PUSH,NEXT
+        CALL PUSH,NEXTT
 KEYGOT: STA CH
         SUB #3
         JZ  KEYBRK
@@ -2106,7 +2132,7 @@ KEYGOT: STA CH
         STA TL
         LDA MSH
         STA TH
-        JMP NEXT
+        JMP NEXTT
         LOOSE
 KEYBRK: LDA #-1         ; Ctrl-C while waiting: IP goes back onto the ?, so that it
         ADDS IPL        ;   runs again if a break event lets the program carry on

@@ -28,7 +28,7 @@ Jim Gilbreath's sieve of Eratosthenes, BYTE, September 1981, and again in Januar
 |---|---|---|
 | UCSD Pascal | Apple II 516 s, a Z80 239 s, Western Digital's Pascal MicroEngine 54 s | **49.8 s** |
 | BASIC, [`SIEVE.BAS`](../banks/languages/basic/programs/SIEVE.BAS) | see below | **63.3 s** |
-| [B8Script](https://github.com/robbbates/B8Script) | see [below](#b8script-the-same-program-everywhere) | **28.2 s** |
+| [B8Script](https://github.com/robbbates/B8Script) | see [below](#b8script-the-same-program-everywhere) | **26.1 s** |
 | [Forth](forth.md#the-sieve) | A 6502 265 s | **13.0 s** |
 
 UCSD Pascal is the fairest line here: it is the same compiler and the same p-code, on another p-machine. The MicroEngine was a chip made to run p-code and nothing else.
@@ -96,9 +96,9 @@ checks everything as it goes.
 
 | Seconds | VMH11 | Z80, 4 MHz | 8080, 2 MHz | 6502, 1.02 MHz | 6809, 0.89 MHz |
 |---|---|---|---|---|---|
-| SIEVE, 1 turn | **2.8** | 11.0 | 21.8 | 29.0 | 19.8 |
-| PI, 100 digits | **8.7** | 37.2 | | | |
-| MANDEL | **4.5** | 16.0 | | | |
+| SIEVE, 1 turn | **2.7** | 11.0 | 21.8 | 29.0 | 19.8 |
+| PI, 100 digits | **8.4** | 37.2 | | | |
+| MANDEL | **4.3** | 16.0 | | | |
 
 ## The processors that it plays
 
@@ -124,9 +124,9 @@ ROM bank 25, [`bench.asm`](../banks/workshop/benchmarks/bench.asm): 1,621 bytes.
 
 | Key | | Machine code | In B8Script | |
 |---|---|---|---|---|
-| `S` | The sieve, ten times | 0.82 s | 28.2 s | 34 times as fast |
-| `M` | MANDEL's picture, the same to the character | 0.59 s | 4.5 s | 8 times |
-| `P` | 100 digits of pi | 2.95 s | 8.7 s | 3.0 times |
+| `S` | The sieve, ten times | 0.82 s | 26.1 s | 32 times as fast |
+| `M` | MANDEL's picture, the same to the character | 0.59 s | 4.3 s | 7 times |
+| `P` | 100 digits of pi | 2.95 s | 8.4 s | 2.9 times |
 
 | Key, 100 times | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|
