@@ -14,6 +14,8 @@ It has no processor. Eight small logic chips, a RAM, a ROM and a serial port do 
 
 To have it on your own computer, with files of your own in it, [download it](simulator/README.md).
 
+**Eleven chips too many? [How about six?](#a-chip-off-the-old-block)**
+
 **Understand it:** [the walkthrough](docs/walkthrough.md) starts from nothing, and goes from one tick of the clock to a whole language.
 
 > **This is a work in progress.** The design is complete and tested in software, down to the fuses of the logic chips, and everything below runs in the simulator. But **no VMH11 has been built yet,** no real SD card has been near it, and the board is not routed. How fast it can run is worked out from data sheets, not measured. Things may still change.
