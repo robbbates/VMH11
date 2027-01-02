@@ -37,6 +37,7 @@ Set the toggles, press reset, and it is another machine. Files live on an SD car
 | 9 | **CP/M 2.2** | On a Z80, with sixteen drives. It runs Turbo Pascal, BBC BASIC, a C compiler and games. [CP/M](docs/cpm.md), [the Z80](docs/z80.md) |
 | 10 | **FLEX** | On a 6809. [More](docs/6809.md) |
 | 11 | **A 6502, four ways** | An Apple 1 with Microsoft BASIC and Microchess. A KIM-1 with six digits and a keypad, on [the panel](docs/panel.md) or on the terminal. A Commodore PET that runs real PET games. And CP/M-65, with an assembler, a BASIC, a Forth and Pascal. [More](docs/6502.md) |
+| 12 | **A RISC-V** | For programs in C, which you compile on a PC with one line. With 2048, QR codes and an unzip. [More](docs/riscv.md) |
 | 13 | **A PDP-8** | DEC's minicomputer of the 1960s, 12 bits wide and with one register. It runs OS/8, with BASIC, FORTRAN IV and TECO. [More](docs/pdp8.md) |
 | 14 | **A PDP-11** | An 11/40 that runs MINI-UNIX, the Unix of 1975 for the small ones. Its disk is not here: you fetch it. [More](docs/unix.md) |
 | 15 | **A ZX81** | Sinclair's of 1981, with 16K. One key is a whole word of BASIC, and its games play from the card at their own speed. [More](docs/zx81.md) |
@@ -44,7 +45,6 @@ Set the toggles, press reset, and it is another machine. Files live on an SD car
 | 17 | **CHIP-8** | Fifty small games of 64 by 32 dots, on the terminal, with the keyboard or the keys of [the panel](docs/panel.md). [More](docs/chip8.md) |
 | 18 | **Chess** | In the machine's own code, with all the rules. It thinks while you think. [More](docs/chess.md) |
 | 19 | **Reversi** | In the machine's own code, and it thinks while you think. [More](docs/reversi.md) |
-| 20 | **A RISC-V** | For programs in C, which you compile on a PC with one line. With 2048, QR codes and an unzip. [More](docs/riscv.md) |
 | 24 | **A file manager** | Moves files to and from a PC over the serial line. [More](docs/files.md) |
 | 25 | **Benchmarks** | How fast it is in its own machine code. [More](docs/benchmarks.md) |
 | 26 | **A text editor** | The whole screen, for programs in any of these languages, or a letter. [More](docs/editor.md) |

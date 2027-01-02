@@ -1163,7 +1163,7 @@ const wrong = what => { throw new Error(what); };
   };
   const riscv = async () => {
     await page.goto(PAGE); await page.evaluate(() => localStorage.clear()); await page.goto(PAGE);
-    await toggles(20, 'RISC-V');
+    await toggles(12, 'RISC-V');
     await shows('HELLO'); await shows('GUESS');
     await page.selectOption('#prog', { label: 'HELLO.RV' }); await shows('What is your name?');
     await page.keyboard.type('Robb\n'); await shows('12 squared is'); await shows('A key goes on');

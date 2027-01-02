@@ -1,5 +1,5 @@
                          ; ============================================================
-                         ;  A RISC-V in ROM bank 20, for programs in C: RV32IM, 32 registers of 32 bits. tools/rvcc.py makes them on the PC, and docs/riscv.md says how.
+                         ;  A RISC-V in ROM bank 12, for programs in C: RV32IM, 32 registers of 32 bits. tools/rvcc.py makes them on the PC, and docs/riscv.md says how.
                          ;
                          ;       riscv.asm    the processor: this file
                          ;       load.asm     what is done to a program's instructions when it is loaded

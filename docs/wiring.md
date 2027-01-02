@@ -91,7 +91,7 @@ overrule the switches. Without it a closed switch gives 4.1 V, and 2 V is enough
 | 0 | 1 | 0 | 0 | 1 | 9: CP/M on a Z80 | `$24000` |
 | 0 | 1 | 0 | 1 | 0 | 10: FLEX on a 6809 | `$28000` |
 | 0 | 1 | 0 | 1 | 1 | 11: an Apple 1, a KIM-1, a PET or CP/M-65 | `$2C000` |
-| 0 | 1 | 1 | 0 | 0 | 12: empty | `$30000` |
+| 0 | 1 | 1 | 0 | 0 | 12: a RISC-V, for programs in C | `$30000` |
 | 0 | 1 | 1 | 0 | 1 | 13: OS/8 on a PDP-8 | `$34000` |
 | 0 | 1 | 1 | 1 | 0 | 14: a PDP-11 | `$38000` |
 | 0 | 1 | 1 | 1 | 1 | 15: a ZX81 | `$3C000` |
@@ -99,7 +99,6 @@ overrule the switches. Without it a closed switch gives 4.1 V, and 2 V is enough
 | 1 | 0 | 0 | 0 | 1 | 17: CHIP-8 | `$44000` |
 | 1 | 0 | 0 | 1 | 0 | 18: chess | `$48000` |
 | 1 | 0 | 0 | 1 | 1 | 19: Reversi | `$4C000` |
-| 1 | 0 | 1 | 0 | 0 | 20: a RISC-V, for programs in C | `$50000` |
 | 1 | 1 | 0 | 0 | 0 | 24: the file manager | `$60000` |
 | 1 | 1 | 0 | 0 | 1 | 25: benchmarks | `$64000` |
 | 1 | 1 | 0 | 1 | 0 | 26: the text editor | `$68000` |

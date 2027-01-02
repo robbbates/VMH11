@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A C compiler for VMH11's RISC-V, ROM bank 20. It runs on a PC, and what it makes runs there or here:
+"""A C compiler for VMH11's RISC-V, ROM bank 12. It runs on a PC, and what it makes runs there or here:
 
     python rvcc.py GAME.C                   makes GAME.RV: that goes into the folder C of the card
     python rvcc.py GAME.C --run             makes it, and runs it on this PC, where every address is checked

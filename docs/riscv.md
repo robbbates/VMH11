@@ -1,12 +1,12 @@
 # RISC-V: programs in C
 
-ROM bank 20 is a RISC-V, the processor that anybody may build without asking. There is no such chip on the board: [the ROM](../banks/computers/riscv) does what each of its instructions says. So a C compiler of today can make programs for VMH11.
+ROM bank 12 is a RISC-V, the processor that anybody may build without asking. There is no such chip on the board: [the ROM](../banks/computers/riscv) does what each of its instructions says. So a C compiler of today can make programs for VMH11.
 
 **You write a program on a PC, and one line there makes it, or makes it and tries it.** Then it goes on the card, or straight into the machine.
 
 | | |
 |---|---|
-| Set the toggles | +16 and +4 on, the rest off, and reset |
+| Set the toggles | +8 and +4 on, the rest off, and reset |
 | It needs | An SD card with the folder `C`. Or no card: [XMODEM](#without-a-card) |
 | It shows | The programs on the card: each `.RV`, and then each `.C`, which `C4` compiles and runs. [Esc](start-pages.md) shows a page that says how it goes |
 | Start a program | Type the beginning of its name, or use the arrows. Enter. What you type after a space goes to the program |
@@ -125,7 +125,7 @@ Each `.RV` stands beside its source, and [`tools/build_riscv.py`](../tools/build
 `C4` compiles a program on VMH11 and runs it at once, with no PC.
 
 1. **Write it** with [the text editor](editor.md), ROM bank 26, in the folder `C`. Tab shows all folders, and `R` is that one. Its name ends in `.C`.
-2. **Run it:** ROM bank 20. `GAME.C` is in the list, behind the `.RV`. Enter compiles and runs it. (That is `c4 game`, which you can type too.)
+2. **Run it:** ROM bank 12. `GAME.C` is in the list, behind the `.RV`. Enter compiles and runs it. (That is `c4 game`, which you can type too.)
 
 `c4` alone says what it knows, lists the `.C` files on the card, and asks which one. `NIM` is there to try: a game of matches, written for it. This is a whole program too:
 

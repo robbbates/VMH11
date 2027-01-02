@@ -43,7 +43,7 @@ let go. They stand in the order of a binary number, and the ROM bank is the sum 
 | off | on | off | off | on | 9 | CP/M on a Z80 |
 | off | on | off | on | off | 10 | FLEX on a 6809 |
 | off | on | off | on | on | 11 | An Apple 1, a KIM-1, a PET or CP/M-65 |
-| off | on | on | off | off | 12 | Empty |
+| off | on | on | off | off | 12 | A RISC-V, for programs in C |
 | off | on | on | off | on | 13 | OS/8 on a PDP-8 |
 | off | on | on | on | off | 14 | A PDP-11 |
 | off | on | on | on | on | 15 | A ZX81 |
@@ -51,7 +51,6 @@ let go. They stand in the order of a binary number, and the ROM bank is the sum 
 | on | off | off | off | on | 17 | CHIP-8 |
 | on | off | off | on | off | 18 | Chess |
 | on | off | off | on | on | 19 | Reversi |
-| on | off | on | off | off | 20 | A RISC-V, for programs in C |
 | on | on | off | off | off | 24 | The file manager |
 | on | on | off | off | on | 25 | Benchmarks in the machine's own code |
 | on | on | off | on | off | 26 | The text editor |

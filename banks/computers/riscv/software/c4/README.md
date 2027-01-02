@@ -5,7 +5,7 @@ C4, "C in four functions", is [Robert Swierczek's](https://github.com/rswier/c4)
 ## How it is used
 
 1. Write a program with the text editor, ROM bank 26, in the folder `C`. Its name ends in `.C`.
-2. ROM bank 20, and type `c4 nim`. That compiles `NIM.C`, and runs it at once. Nothing is written to the card.
+2. ROM bank 12, and type `c4 nim`. That compiles `NIM.C`, and runs it at once. Nothing is written to the card.
 
 `c4` alone says what it knows, lists the `.C` files on the card, and asks which one. `c4 -s nim` shows what each line becomes. `c4 -d nim` shows each step as it runs, and there are many.
 

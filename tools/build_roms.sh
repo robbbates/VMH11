@@ -25,6 +25,7 @@ asm languages/prolog/prolog.asm --set HOWTO --dice 7 &                          
 asm computers/cpm-z80/z80.asm --set STDISK &                                            # 9: a Z80, for CP/M
 asm computers/flex/6809.asm --set STDISK &                                            # 10
 { python3 ../tools/build_apple1.py rom && python3 ../tools/build_kim1.py rom && python3 ../tools/build_pet.py files > /dev/null && python3 ../tools/cpm65.py rom && asm computers/6502/6502.asm --set STDISK --set STSTREAM; } &   # 11: a 65C02 with a menu: an Apple 1, a KIM-1, a PET and CP/M-65, the 6502 code that it puts into RAM for them, and what the PET has on the card. STSTREAM: the page at the start takes no RAM
+asm computers/riscv/riscv.asm --set STDISK &                                                                 # 12: a RISC-V, for programs in C that tools/rvcc.py compiles on a PC
 asm computers/pdp8/pdp8.asm --set STDISK &                                            # 13: a PDP-8 with 32K words, for OS/8
 asm computers/zx81/zx81.asm --set SMALL --set STDISK --set STQUEUE --tight &                                            # 15: a ZX81. SMALL: codes that no Z80 has are a crash, and not nothing. --tight: cut its pieces for the smallest holes
 asm computers/pdp11/pdp11.asm --set CLEARS --set STDISK --set STWAITS &                                            # 14: a PDP-11/40, for MINI-UNIX. CLEARS: Unix's loop that clears memory, in one go
@@ -34,8 +35,6 @@ asm games/zork/zork.asm &                                                       
 asm games/chip8/chip8.asm &                                                                                  # 17: CHIP-8, with five games in the ROM
 asm games/chess/chess.asm &                                                                                  # 18: numbers.asm and book.asm are made by tools/build_chess.py, and are kept
 asm games/reversi/reversi.asm &                                                                              # 19: rows.asm and turn.asm are made by tools/build_reversi.py, and are kept
-# and one more computer, for 8 to 15 are full
-asm computers/riscv/riscv.asm --set STDISK &                                                                 # 20: a RISC-V, for programs in C that tools/rvcc.py compiles on a PC
 
 # The workshop: 24 to 31
 asm workshop/files/files.asm &                                                                               # 24
@@ -51,8 +50,8 @@ asm workshop/test/freerun.asm &
 wait
 python3 ../tools/make_flash.py \
     b8script.bin basic.bin smalltalk.bin pascal.bin lisp.bin forth.bin prolog.bin - \
-    elf.bin z80.bin 6809.bin 6502.bin - pdp8.bin pdp11.bin zx81.bin \
-    zork.bin chip8.bin chess.bin reversi.bin riscv.bin - - - \
+    elf.bin z80.bin 6809.bin 6502.bin riscv.bin pdp8.bin pdp11.bin zx81.bin \
+    zork.bin chip8.bin chess.bin reversi.bin - - - - \
     files.bin bench.bin edit.bin sheet.bin calc.bin term.bin - test.bin > /dev/null
 python3 ../tools/make_flash.py --power-up test.bin freerun3.bin freerun2.bin freerun.bin > /dev/null
 # A name that Windows does not take would stop every clone there

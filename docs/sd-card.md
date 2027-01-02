@@ -282,7 +282,7 @@ Why so much room, and so little packed:
 
 ### A program in C: `.RV`
 
-What [`rvcc.py`](../tools/rvcc.py) makes, and [the RISC-V](riscv.md) in ROM bank 20 loads. It begins with 16 bytes, and every number has two, the low one first:
+What [`rvcc.py`](../tools/rvcc.py) makes, and [the RISC-V](riscv.md) in ROM bank 12 loads. It begins with 16 bytes, and every number has two, the low one first:
 
 | Byte | |
 |---|---|

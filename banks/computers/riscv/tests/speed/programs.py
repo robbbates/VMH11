@@ -1,5 +1,5 @@
 """Four programs of other people, compiled for VMH11's memory: code from $0100, then the constants and data, then what is 0 at the start, and the stack
-down from $FB00. tools/test_riscv.py runs them in ROM bank 20.
+down from $FB00. tools/test_riscv.py runs them in ROM bank 12.
 
     build(FOLDER, NAME, CPU, OUT)   writes OUT, the memory from address 0, and gives {'entry', 'code0', 'code1', 'size', 'bss'}
 FOLDER has clones of rswier/c4, nayuki/QR-Code-generator, kokke/tiny-AES-c and madler/zlib. It needs: pip install ziglang pyelftools"""
