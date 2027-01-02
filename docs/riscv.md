@@ -143,11 +143,11 @@ int main() {
 | | |
 |---|---|
 | It knows | `char`, `int` and pointers, `if`, `else`, `while`, `return`, `enum`, and functions that call themselves |
-| Not there | `for`, `do`, `switch`, `break`, arrays, `struct`, `+=`. A line with `#` is passed over |
+| Not there | `for`, `do`, `switch`, `break`, arrays, `struct`, `+=`, `#define`. It says which of them it met, and in which line. `#include` is passed over |
 | A variable | stands at the beginning of its function, and gets its first number on a line of its own: `int i; i = 1;` |
 | An array | is a pointer: `char *a; a = malloc(100);`, and then `a[5]` |
 | Functions | `printf`, `getchar`, `malloc`, `free`, `memset`, `memcmp`, `exit`, `open`, `read`, `close`, and of `vmh11.h` `key_get`, `key_waits`, `screen_clear`, `screen_at`, `wait_ms`, `chance` |
-| A mistake | is the number of a line and a few words. A `;` that is missing is only noticed in the next line |
+| A mistake | is the number of a line and a few words. "C4 is limited and does not know" means that the line is good C, and for `rvcc.py`. A `;` that is missing is only noticed in the next line |
 | `c4 -s game` | shows what each line becomes, and runs nothing |
 
 **What it makes is some twenty times slower than what `rvcc.py` makes,** and nothing is written to the card: each start compiles again. [Its readme](../banks/computers/riscv/software/c4/README.md) has more. `HELLO.C`, `GUESS.C` and `TODO.C` want more than C4 knows: they are for `rvcc.py`.

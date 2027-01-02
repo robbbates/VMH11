@@ -1176,6 +1176,8 @@ const wrong = what => { throw new Error(what); };
     await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); await shows('A key goes on');
     await page.selectOption('#prog', { label: 'C4.RV' }); await shows('Which one?'); await page.keyboard.type('nim\n'); await shows('How many do you take?'); await page.keyboard.type('1'); await shows('I take');
     await page.keyboard.press('Control+c'); await shows('A key goes on');
+    await page.keyboard.press('Enter'); await until('the list', s => s.trimEnd().endsWith('>'), 15000);
+    await page.keyboard.type('c4 guess\n'); await shows('does not know "static"'); await shows('with rvcc.py');
     await page.setInputFiles('#file', path.join(__dirname, '..', 'README.md'));
     if (!await saidSoon(s => s.includes('is no program for the RISC-V'))) wrong('a file that is no program: ' + await said());
     const own = path.join(TMP, 'my own.rv'), source = path.join(TMP, 'mine.c');

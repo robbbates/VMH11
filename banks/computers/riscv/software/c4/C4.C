@@ -12,6 +12,8 @@
 // - Seven functions more, from vmh11.h and stdio.h: getchar chance key_get key_waits wait_ms screen_clear screen_at
 // - It knows the remarks that stand between /* and */
 // - Without a name it says what it is, lists the .C files on the card, and asks which one
+// - What it does not know of C it says by its name, and that rvcc.py on a PC does know it: missing()
+// - main(void) is main()
 // - "c4 nim" looks for NIM.C if there is no NIM. How many steps a program took is only said with -d
 // Each place has "VMH11:" beside it
 
@@ -63,6 +65,45 @@ enum { Tk, Hash, Name, Class, Type, Val, HClass, HType, HVal, Idsz };
 // VMH11: 256K for each of them was always enough, and this is not
 void full(char *what) { printf("%d: no more room for %s\n", line, what); exit(-1); }
 
+// VMH11: it is good C, but not in C4. The text says what: n letters of the source, or with n = 0 words of ours
+void missing(char *what, int n)
+{
+  printf("%d: C4 is limited and does not know ", line);
+  if (n) printf("\"%.*s\"", n, what); else printf("%s", what);
+  printf(".\nCompile this one and other more complicated source code on your PC with rvcc.py\n");
+  exit(-1);
+}
+
+// VMH11: these words are C's, and C4 would take them for names
+void other_word(char *name, int n)
+{
+  char *w;
+  int i;
+  w = " for do switch case default break continue goto static extern const volatile register inline struct union typedef unsigned signed short long float double ";
+  while (*++w) {
+    i = 0;
+    while (i < n && w[i] == name[i]) ++i;
+    if (i == n && w[i] == ' ') missing(name, n);
+    while (*w != ' ') ++w;
+  }
+}
+
+// VMH11: how long is the name that begins here?
+int length(char *name)
+{
+  int n;
+  n = 0;
+  while ((name[n] >= 'a' && name[n] <= 'z') || (name[n] >= 'A' && name[n] <= 'Z') || (name[n] >= '0' && name[n] <= '9') || name[n] == '_') ++n;
+  return n;
+}
+
+// VMH11: what may not stand behind the name of a new variable
+void only_a_name()
+{
+  if (tk == Brak) missing("arrays", 0);
+  if (tk == Assign) missing("a first value where a variable is declared", 0);
+}
+
 void next()
 {
   char *pp;
@@ -85,6 +126,8 @@ void next()
       if (data > dataend) full("texts and global variables");
     }
     else if (tk == '#') {
+      if (!memcmp(p, "define", 6)) missing(p - 1, 7); // VMH11
+      if (!memcmp(p, "if", 2)) missing(p - 1, 3);
       while (*p != 0 && *p != '\n') ++p;
     }
     else if ((tk >= 'a' && tk <= 'z') || (tk >= 'A' && tk <= 'Z') || tk == '_') {
@@ -98,6 +141,7 @@ void next()
         id = id + Idsz;
       }
       if (id == symend) full("names");          // VMH11
+      other_word(pp, p - pp);                   // VMH11
       id[Name] = (int)pp;
       id[Hash] = tk;
       tk = id[Tk] = Id;
@@ -113,6 +157,7 @@ void next()
       tk = Num;
       return;
     }
+    else if (*p == '=' && (tk == '+' || tk == '-' || tk == '*' || tk == '/' || tk == '%' || tk == '&' || tk == '|' || tk == '^')) missing(p - 1, 2); // VMH11
     else if (tk == '/') {
       if (*p == '/') {
         ++p;
@@ -185,6 +230,7 @@ void expr(int lev)
       next();
       if (d[Class] == Sys) *++e = d[Val];
       else if (d[Class] == Fun) { *++e = JSR; *++e = d[Val]; }
+      else if (!d[Class]) missing((char *)d[Name], length((char *)d[Name])); // VMH11
       else { printf("%d: bad function call\n", line); exit(-1); }
       if (t) { *++e = ADJ; *++e = t; }
       ty = d[Type];
@@ -193,7 +239,7 @@ void expr(int lev)
     else {
       if (d[Class] == Loc) { *++e = LEA; *++e = loc - d[Val]; }
       else if (d[Class] == Glo) { *++e = IMM; *++e = d[Val]; }
-      else { printf("%d: undefined variable\n", line); exit(-1); }
+      else { printf("%d: undefined variable: %.*s\n", line, length((char *)d[Name]), (char *)d[Name]); exit(-1); }
       *++e = ((ty = d[Type]) == CHAR) ? LC : LI;
     }
   }
@@ -350,6 +396,7 @@ void stmt()
   else if (tk == ';') {
     next();
   }
+  else if (tk == Int || tk == Char) missing("a variable that is declared behind the first statement", 0); // VMH11
   else {
     expr(Assign);
     if (tk == ';') next(); else { printf("%d: semicolon expected\n", line); exit(-1); }
@@ -466,7 +513,7 @@ int main(int argc, char **argv)
         while (tk != ')') {
           ty = INT;
           if (tk == Int) next();
-          else if (tk == Char) { next(); ty = CHAR; }
+          else if (tk == Char) { next(); ty = CHAR; if (!i && tk == ')') { next(); goto body; } } // VMH11: (void)
           while (tk == Mul) { next(); ty = ty + PTR; }
           if (tk != Id) { printf("%d: bad parameter declaration\n", line); return -1; }
           if (id[Class] == Loc) { printf("%d: duplicate parameter definition\n", line); return -1; }
@@ -477,6 +524,8 @@ int main(int argc, char **argv)
           if (tk == ',') next();
         }
         next();
+      body:
+        if (tk == ';') missing("a function that is only announced, as in  int f(int a);", 0); // VMH11
         if (tk != '{') { printf("%d: bad function definition\n", line); return -1; }
         loc = ++i;
         next();
@@ -491,7 +540,7 @@ int main(int argc, char **argv)
             id[HClass] = id[Class]; id[Class] = Loc;
             id[HType]  = id[Type];  id[Type] = ty;
             id[HVal]   = id[Val];   id[Val] = ++i;
-            next();
+            next(); only_a_name(); // VMH11
             if (tk == ',') next();
           }
           next();
@@ -513,6 +562,7 @@ int main(int argc, char **argv)
         id[Class] = Glo;
         id[Val] = (int)data;
         data = data + sizeof(int);
+        only_a_name(); // VMH11
       }
       if (tk == ',') next();
     }
