@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Where each pin is, on the side of the board that is soldered: read from kicad/vmh11.kicad_pcb.
+"""Where each pin is, on the side of the board that is soldered: read from kicad/computer/vmh11-computer.kicad_pcb.
 
     python3 tools/pads.py               a map of the underside of U9 and of U11, for docs/power-up.md
     python3 tools/pads.py U9            one of them, with the wire on each pin too
@@ -14,7 +14,7 @@ import sys
 
 import kicad_design
 
-BOARD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kicad', 'vmh11.kicad_pcb')
+BOARD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kicad', 'computer', 'vmh11-computer.kicad_pcb')
 PITCH = 2.54
 
 

@@ -1,0 +1,14 @@
+Reference,Quantity,Part number,What it is,Note
+U1,1,ATF1504AS-10JU44,"CPLD, PLCC-44","Which slot, and the timer. Programmed with gal/cpld/slots.jed"
+"U2, U3",2,SN74AHCT245N,"Bus buffer, DIP-20","AHCT, for its speed. Or eight jumpers for each on JP1 and JP2"
+C1-C4,4,,"Capacitor, 100 nF, ceramic, 2.5 mm",
+C5,1,,"Capacitor, 100 uF, 16 V",
+"R1, R2",2,,"Resistor, 10k, 1/4 W",
+RN1,1,4609X-101-103LF,"Resistor network, 8 x 10k, 9-pin SIP, bussed",
+"J1, J7",2,,"Pin header, 2 x 12, 2.54 mm, straight, plastic 2.54 mm high",One at each edge where another board goes on
+J2-J6,5,,"Header or socket, 2 x 12, 2.54 mm",The slots: what your cards want
+"JP1, JP2",2,,"Pin header, 2 x 8, 2.54 mm",Only without U2 and U3
+"JP3, JP4, J9",3,,"Pin header, 1 x 2, 2.54 mm",
+J8,1,,"Pin header, 2 x 5, 2.54 mm",To program U1
+,1,,"Socket, PLCC-44, through-hole",For the CPLD
+,2,,"Socket, DIP-20, 300 mil",

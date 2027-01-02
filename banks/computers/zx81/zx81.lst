@@ -10871,6 +10871,9 @@
                          F_TXT   = $18           ; everything else
                          F_P     = $19           ; the ZX81's: its programs, and its ROM
                          F_ST    = $1A           ; Smalltalk's: its programs, its library, and its memory as it was saved
+                         F_C     = $1B           ; C's: programs for the RISC-V, and their sources
+                         F_PET   = $1C           ; the PET's: its programs, and what makes the 6502 one
+                         F_ELF   = $1D           ; the 1802's: programs for the COSMAC ELF, and games for the Studio II
 
                                  MACRO SDFOLDER
                                  STI #F_P
@@ -12156,6 +12159,9 @@
                          ;  there, and wants no STQ, STQP, STQR and STTYPED. Then it is  STC SDFLD,#$18
                          ;  A computer that loses what is typed while it is busy can be built with --set STWAITS: then \: in a command waits for a : on the screen.
                          ;  Where the ROM sends a character, it looks whether STQR points at that one with its top bit on, and if so counts STQR up (pdp11.asm)
+                         ;  A ROM that has no RAM to spare for a sector can be built with --set STSTREAM (6502.asm). Then it gives no SDBUF and no STREAD, but a
+                         ;  routine SDGET: A, and SDT, is the card's next byte, and C4 counts up at a sector's end. CNTH and CNTL are 0 then, as after a start of the card.
+                         ;  And afterwards it has to CALL STREST, which reads the rest of a sector
                          ; ============================================================
                          F_TXT   = $18           ; the card's folder TXT
                          F_OWN   = 0
@@ -12256,6 +12262,7 @@
 0CA5  0B 7E                      XOR #'~'
 0CA7  13 9F                      JNZ STSKIP
 0CA9  30 3E 1D                   JMP STNEXT
+
 
                          ; ---- A = a character: to the screen
 1D25                             LOOSE
@@ -12409,6 +12416,7 @@
 08FC  1D 4B 09 02 06 0F            + CALL SDIO
 0902  55 09 FF 87                STC STP,#<SDBUF-1,#>SDBUF-1
 0906  30 10 7C                   JMP STGET
+
 
 
 12CD                             LOOSE

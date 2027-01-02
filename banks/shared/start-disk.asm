@@ -32,6 +32,9 @@
 ;  there, and wants no STQ, STQP, STQR and STTYPED. Then it is  STC SDFLD,#$18
 ;  A computer that loses what is typed while it is busy can be built with --set STWAITS: then \: in a command waits for a : on the screen.
 ;  Where the ROM sends a character, it looks whether STQR points at that one with its top bit on, and if so counts STQR up (pdp11.asm)
+;  A ROM that has no RAM to spare for a sector can be built with --set STSTREAM (6502.asm). Then it gives no SDBUF and no STREAD, but a
+;  routine SDGET: A, and SDT, is the card's next byte, and C4 counts up at a sector's end. CNTH and CNTL are 0 then, as after a start of the card.
+;  And afterwards it has to CALL STREST, which reads the rest of a sector
 ; ============================================================
 F_TXT   = $18           ; the card's folder TXT
 F_OWN   = 0
@@ -72,6 +75,87 @@ STPAGE: LDA SDFLD               ; has all of this been before? Then it is a warm
 ;      The search ends at the first sector with no file in it. A new file takes the first free entry, so there is hardly ever one behind that.
 ;      To look at all 16 sectors would take up to 0.4 s on a card that has no text. The sector's last byte, which the card does not use,
 ;      is the note: 0 while no file was seen in this sector
+        IF STSTREAM
+; The same search, a byte at a time. STP is where in an entry we are, and STP+1 what is known of it: 0, it is the name so far. 1, it is not.
+; 2, it was all of the name. STON is 2 if this sector had a file in it
+        STNAME
+        LDM C2
+        STI #F_TXT
+STSEEK: LDM C3                  ; (CALL STPAGE/STSEEK only looks for a file: its name is in SDNAME, its folder in C2, and SDFLD is 1.
+        STI #0                  ;   If it is there, SDGET gives its first byte next. If not, SDFLD is 0)
+        STI #0
+        STC STW,#0              ; the entry's number
+STLOOK: STC STP,#0,#0
+STLOOK1:
+        CALL SDGET
+        STA STN
+        LDA STP+1
+        JNZ STLOOK3
+        LML STP,#>SDNAME
+        LDA M+
+        XOR STN
+        JZ  STLOOK2
+        STC STP+1,#1            ; not this one
+        LDA STP
+        JNZ STLOOK3
+        LDA STN
+        JZ  STLOOK3             ; (a free entry)
+        STC STON,#2
+        JMP STLOOK3
+STLOOK2:
+        LDA STN
+        JNZ STLOOK3
+        STC STP+1,#2            ; both ended, and at the same place
+        STC STON,#2
+STLOOK3:
+        INC STP
+        XOR #16
+        JNZ STLOOK1
+        LDA STP+1
+        XOR #2
+        JZ  STLOOK4
+        INC STW
+        AND #15
+        JNZ STLOOK
+        CALL STREST             ; 16 entries are half of the sector
+        LDA STW
+        JZ  STLOOK5             ; that was the last one
+        LDA STON
+        XOR #2
+        JNZ STLOOK5             ; no file in this sector
+        STC STON,#1
+        JMP STLOOK
+STLOOK5:
+        STC SDFLD,#0            ; there is none
+        RET STPAGE
+        LOOSE
+STLOOK4:
+        CALL STREST
+        LDA STW
+        STA C3
+        STC C4,#0
+        LDA C2
+        XOR #F_TXT
+        JNZ STOVER              ; it was STSEEK
+        LDA SDFLD
+        XOR #F_TXT
+        JNZ STSKIP
+        JMP STSHOW              ; the line
+        LOOSE
+STSKIP: CALL STGET              ; or what is behind it, the page
+        XOR #'~'
+        JNZ STSKIP
+        JMP STNEXT
+; ---- STREST: read the rest of the sector, if one has been begun
+        LOOSE
+STREST: LDA CNTL
+        OR  CNTH
+        JZ  STREST1
+        CALL SDGET
+        JMP STREST
+STREST1:
+        RET STREST
+        ELSE
         STNAME
         LDM C2
         STI #F_TXT
@@ -132,6 +216,8 @@ STSKIP: CALL STGET              ; or what is behind it, the page
         XOR #'~'
         JNZ STSKIP
         JMP STNEXT
+
+        ENDIF
 
 ; ---- A = a character: to the screen
         LOOSE

@@ -1,8 +1,8 @@
 # A KIM-1
 
-ROM bank 12 makes VMH11 a KIM-1, MOS Technology's board of 1976: a 6502, a keypad with 23 keys, and six digits. No screen, no letters. You typed a program in as numbers, pressed GO, and it ran.
+ROM bank 11 makes VMH11 a KIM-1, MOS Technology's board of 1976: a 6502, a keypad with 23 keys, and six digits. No screen, no letters. You typed a program in as numbers, pressed GO, and it ran.
 
-Set the toggles for ROM bank 12 (+8 and +4 on) and press reset. **With [the panel](panel.md)** its digits light up. **Without it the terminal is the panel:** it draws the digits, and its keys are the keypad. That works on the board as it is today.
+Set the toggles for ROM bank 11 (+8, +2 and +1 on), press reset, and then `2` on [its menu](6502.md), here or on the panel. **With [the panel](panel.md)** its digits light up. **Without it the terminal is the panel:** it draws the digits, and its keys are the keypad. That works on the board as it is today.
 
 **None of this has been near the board, a panel or a real card.** It runs in `tools/model.c`, against a card and a panel chip (the TM1638) that are strict about how they are driven.
 
@@ -30,13 +30,13 @@ Set the toggles for ROM bank 12 (+8 and +4 on) and press reset. **With [the pane
 | `S` | ST | `S` | Stop, wherever the program is |
 | `P` | PC | `P` | Show where it was stopped |
 | `R` | the switch SST | `R` | One instruction at a time, on or off |
-| Reset | RS | reset | Start again. What is in memory stays |
+| Reset | RS | reset | The menu: `2` starts again. What is in memory stays |
 
 `Tab`, on the terminal only, changes it into [a teletype](#the-teletype).
 
 ## A first session
 
-Six digits: the four on the left are an address, the two beside them the byte that is there. After reset they show some address and what happens to be in it.
+Six digits: the four on the left are an address, the two beside them the byte that is there. At the start they show some address and what happens to be in it.
 
 **1. Look at a byte.** Press `N`, then `0` `2` `0` `0`. The digits say `0200`, and two figures of junk. If you mistype, go on typing: the address moves left, and the last four digits count.
 
@@ -110,7 +110,7 @@ The files are paper tapes, as a KIM-1 punched them: plain text, `;` and then how
 
 ## The games
 
-Eight from *The First Book of KIM* (1977), as their authors wrote them. The book lets them be [copied without restriction](../banks/computers/kim1/software/README.md), and asks that you name who made them.
+Eight from *The First Book of KIM* (1977), as their authors wrote them. The book lets them be [copied without restriction](../banks/computers/6502/software/kim1/README.md), and asks that you name who made them.
 
 Each is loaded as above. Then `N`, its start, `G`. `S` stops it.
 
@@ -303,10 +303,10 @@ WANT SIN-COS-TAN-ATN? Y     N leaves more room
 |---|---|
 | 1,024 bytes of RAM, and some more at `$1780` | All of it is RAM, up to `$FDFF`, but for `$1400` to `$1FFF`: monitor, ports and cells |
 | A 6502, whose first ones had no `ROR` | A 65C02. The undocumented codes of the 6502 are other instructions here, or stop with their address on show |
-| You had to type in the vectors for ST and BRK first, and 00 at `00F1` | Both are there after power on |
+| You had to type in the vectors for ST and BRK first, and 00 at `00F1` | Both are there from the start |
 | The monitor is in ROM | It is in RAM, and comes back at every reset |
-| 1 MHz | [0.58 to 0.78 of that](#how-fast-it-is). Pauses and the digits take as long as they did |
-| Two timers | One. The second to be started stops the first. It takes 1.00 to 1.11 of its time |
+| 1 MHz | [0.57 to 0.76 of that](#how-fast-it-is). Pauses and the digits take as long as they did |
+| Two timers | One. The second to be started stops the first. It takes 1.01 to 1.13 of its time |
 | A timer can interrupt, by a wire from PB7 | It can't. The book's clock needs that wire, and does not run |
 | The loudspeaker at port `$1700` | Nothing is on that port. What is stored there reads back |
 | Digits lit by a program are as bright as the time they get | Lit or dark. One goes dark 50 to 65 thousandths of a second after the last time |
@@ -323,24 +323,25 @@ WANT SIN-COS-TAN-ATN? Y     N leaves more room
 
 ## How it works
 
-Read [how a 6502 is made](apple1.md#how-a-6502-is-made) first: it is the same one, [`65c02.asm`](../banks/shared/65c02.asm), in both ROMs. [`kim1.asm`](../banks/computers/kim1/kim1.asm) adds what a KIM-1 had around it. The monitor, [`monitor.asm`](../banks/computers/kim1/software/monitor.asm), is 6502 code, and ours.
+Read [how a 6502 is made](apple1.md#how-a-6502-is-made) first: it is the same one, [`65c02.asm`](../banks/computers/6502/65c02.asm), for all [four computers](6502.md) in this ROM. [`kim1.asm`](../banks/computers/6502/kim1.asm) adds what a KIM-1 had around it. The monitor, [`monitor.asm`](../banks/computers/6502/software/kim1/monitor.asm), is 6502 code, and ours.
 
 ### Time
 
 A game on a KIM-1 is full of waiting: a timer runs, or `SCANDS` is called fifty times. If that goes wrong, the game is unplayable. But VMH11 has no clock that a program could read, and no interrupt. **Something has to be counted.**
 
-A program that runs for any time at all has a loop, and a loop has a jump backwards. So there the time is counted: the length of the way back, in bytes. A byte of 6502 code takes about 2 microseconds, on a KIM-1 and here. After 256 of these a **tick** is over, about half a millisecond. Every tick looks at the terminal, and every 32nd at the keys and at which digits should go dark.
+A program that runs for any time at all has a loop, and a loop has a jump backwards. So there the time is counted: the length of the way back, in bytes. A byte of 6502 code takes about 2 microseconds, on a KIM-1 and here. And a loop that calls something is longer than it looks: so an `RTS` counts too, 24 microseconds for itself, its `JSR` and what was called. (A `JMP` that goes back by 256 bytes or more counts 16 microseconds, for nobody has run through all of that.) After 256 of these a **tick** is over, about half a millisecond. Every tick looks at the terminal, and every 32nd at the keys and at which digits should go dark.
 
 | Way to know the time | What it costs | |
 |---|---|---|
-| **At jumps backwards and `JMP`** | 10 steps and 8. **0.5% of a program** | **Chosen** |
+| **At jumps backwards and `RTS`** | 10 steps in a branch, 10 to 20 in a `JMP`, 9 in an `RTS`. **3 to 5% of a program** | **Chosen** |
+| Only at jumps backwards | 0.5% | It was so at first. The KIM-1's games were content with it, but a PET's clock went at half its speed in code that is full of calls |
 | At every instruction | 8 steps each: 28% | Exact |
 | When the program comes to a new page of memory | Nothing | A small loop stays in its page, and would never be stopped |
 | Ask the keypad at every jump backwards | 840 steps and more: loops 10 times as slow | |
 | Let the UART send, and see when it is done | Little | It would fill the terminal with junk |
 | Only the reset button stops a program | Nothing | No timers, and where it was is lost |
 
-Where the waiting is all that matters, it is counted in steps: `SCANDS` takes 3,085 microseconds, and lighting one digit 505. A read of a timer counts as time too. So a pause takes 0.96 to 1.06 of what it should: 14 were tried.
+Where the waiting is all that matters, it is counted in steps: `SCANDS` takes 3,085 microseconds, and lighting one digit 505. A read of a timer counts as time too. So a pause takes 1.01 to 1.13 of what it should: 14 were tried.
 
 ### One store to `$1742`, step by step
 
@@ -355,7 +356,7 @@ The program is `LDA #$3F`, `STA $1740`, `STX $1742`, with X = 9: a 0 in the firs
 | 1 to 3 | [the 6502's fetch](apple1.md#one-instruction-from-its-fetch-to-the-next) | The code is `$8E`. The end of the `STA` before jumps to `$0E8E`, where `STX` is |
 | 4 to 19 | `ABSA` | `NXA` fetches each of the two bytes after it: they go to `TL` = `$42` and `TH` = `$17`. PC is on the last one now |
 | 20 to 26 | | X goes to `VV`, and on to `STOIO` |
-| 27 to 33 | `STOIO` | Is `TH` the page `$17`? **Every such store asks this,** and with a no it costs nothing more than the Apple 1's: that one asks for its own page here |
+| 27 to 33 | `STOIO` | Is `TH` the page of the ports, `$17`? **Every such store asks this,** on all four computers: the cell `IOP` says which page it is |
 | 34 to 42 | `STOIOS` | Yes. Is it a timer? `$42` AND `$B4` is 0, and a timer has 4. No |
 | 43 to 51 | | Is it one of `$1740` to `$1743`? Yes |
 | 52 to 57 | | `CALL EVENT` |
@@ -363,7 +364,7 @@ The program is `LDA #$3F`, `STA $1740`, `STX $1742`, with X = 9: a 0 in the firs
 | 75 to 81 | | Back |
 | 82 to 91 | `STO3S` | The 9 goes into the RAM byte at `$1742`, so that the port reads back, and `NXD` goes on to the next instruction |
 
-**91 steps,** 12 microseconds. A store to other RAM takes 59.
+**91 steps,** 12 microseconds. A store to other RAM takes 60.
 
 Then the program waits, and its loops move `T`. At the next store to the port `EVENT` finds that the time is another one. Now it looks at what the port held all that while: `$3F` in digit 9. The digits are 9, 11, 13 and so on, so that is the first. Three things can be:
 
@@ -387,20 +388,13 @@ So a picture that stands still costs next to nothing, however often the program 
 
 A KIM-1 ran at 1 MHz. A step is 1/7.3728 of a microsecond.
 
-| The 65C02's test programs | Share of a KIM-1's speed | Steps, against the Apple 1's ROM |
-|---|---|---|
-| Every instruction | 0.58 | + 0.6% |
-| What only the 65C02 has | 0.69 | + 0.6% |
-| Decimal | 0.78 | + 0.6% |
+| The 65C02's test programs | Share of a KIM-1's speed |
+|---|---|
+| Every instruction | 0.57 |
+| What only the 65C02 has | 0.68 |
+| Decimal | 0.76 |
 
-That last column is all that the ports, the timers and `S` cost. Instruction by instruction:
-
-| | Apple 1 | KIM-1 |
-|---|---|---|
-| `JMP nn` | 24 steps | 31, and a tick now and then |
-| A branch that is taken, backwards | | 10 more |
-| `BRA`, `BBR` and `BBS`, taken forwards | 13, 31, 32 | 1 more |
-| All others | | The same |
+[Instruction by instruction](apple1.md#the-speed-of-each-instruction) it is as on the Apple 1, for it is the same processor.
 
 | What touches the KIM-1's own | Steps |
 |---|---|
@@ -419,15 +413,15 @@ All but the first were counted on a slower build, and may take up to 10 steps le
 ## Building and testing
 
 ```
-sh tools/build_roms.sh                            the ROM, and into banks/shared/flash.bin as ROM bank 12
+sh tools/build_roms.sh                            the ROM, and into banks/shared/flash.bin as ROM bank 11
 python3 tools/build_kim1.py card CARD.IMG         a card with the games and BASIC
-python3 tools/test_kim1.py                        half a minute: every part, with the panel and without
-python3 tools/test_kim1_games.py                  ten seconds: the eight games are played, both ways
+python3 tools/test_kim1.py                        a minute: every part, with the panel and without
+python3 tools/test_kim1_games.py                  45 seconds: the eight games are played, both ways
 python3 tools/test_simulator.py kim1              the page's machine and its TM1638 against the model's
 NODE_PATH=$(npm root -g) node tools/test_page.js --kim1
 ```
 
-The ROM is 11,661 bytes of 16,384. The monitor is 1,523 bytes of its 2,048, and 328 more are at `$1400`.
+The KIM-1's part of [the ROM](6502.md#how-one-rom-can-be-four-computers) is 5,900 bytes of 15,491. The monitor is 1,523 bytes of its 2,048, and 328 more are at `$1400`.
 
 [`simulator/index.html`](../simulator/index.html) has it all, with the panel: click its keys, or type. "Unplug the panel" shows it as it is with the terminal alone. The list presses the keys for you. The panel's 32 lights and its knob are only drawn there.
 

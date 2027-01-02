@@ -1,6 +1,6 @@
 # EDIT: a text editor for the whole screen, in ROM bank 26
 
-It opens a file from the SD card, shows it, and saves it again. It is for the programs of B8Script, BASIC and Lisp, and just as good for a letter. Set the ROM bank switches to 26 (+16, +8 and +2 on, the others off) and press reset. A list of files comes: choose one with the arrows, and press Enter. **Tab goes to the next [folder](sd-card.md#the-folders).**
+It opens a file from the SD card, shows it, and saves it again. It is for the programs of B8Script, BASIC and Lisp, and just as good for a letter. Set the ROM bank switches to 26 (+16, +8 and +2 on, the others off) and press reset. A list of files comes: choose one with the arrows, and press Enter. **Tab shows all [folders](sd-card.md#the-folders),** each with its letter.
 
 ## The menus
 
@@ -292,7 +292,7 @@ Pasting keeps up with the line: 48,475 characters took 4.3 seconds, and the line
 | `files` | 13 sizes, lists of up to 255 files, no card, a full card, a file that is too big. A file put in, and a block saved |
 | `pull` | The card pulled out at 472 moments of saves and opens |
 | `reset` | RESET at 1,000 moments, 300 kinds of junk, 150 texts with one byte wrong, and other ROMs run in between |
-| `folders` | The twelve folders: Tab shows the next one, a file is saved in its own, and a name that is typed can say another |
+| `folders` | The fifteen folders: Tab shows the list of them, a file is saved in its own, and a name that is typed can say another |
 | `others` | What is saved here loads in B8Script, BASIC and Lisp, and what they save opens here |
 | `times` | The table above |
 

@@ -44,7 +44,8 @@ NAME = dict(zip(REFS, sim.CHIPS + OTHERS))
 def plain(net):
     """A net's name on the schematic, as the wires are called here."""
     net = net.strip('~{}') if net.startswith('~') else net
-    return {'+5V': 'VCC', 'CLKD_OUT': 'CLKD', 'CLKD_EXT': 'CLKD'}.get(net, net)      # (R1 and R9 are taken for wires)
+    return {'+5V': 'VCC', 'CLKD_OUT': 'CLKD', 'CLKD_EXT': 'CLKD',                    # (R1 and R9 are taken for wires,
+            'RA13': 'A13', 'RA14': 'A14', 'RA15': 'A15', 'RA16': 'GND', 'RA17': 'VCC', 'RA18': 'GND'}.get(net, net)      # and there is no MMU, but the three jumpers)
 
 
 def wires():

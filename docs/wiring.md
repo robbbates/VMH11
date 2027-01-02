@@ -66,7 +66,7 @@ It sits in a socket, so that it can come out to be programmed. **The pin numbers
 | Signal | Connects to |
 |---|---|
 | A0-A13 | PC0-PC13 |
-| A14, A15, A16, A17, A18 | The five ROM bank switches, +1, +2, +4, +8 and +16, each with 10k to ground. A closed switch joins its line to power |
+| A14, A15, A16, A17, A18 | The five ROM bank switches, +1, +2, +4, +8 and +16, each with 10k to ground (RN2). A closed switch joins its line to power, through 2.2k (RN3) |
 | D0-D7 | Data bus |
 | /OE | /ROM_OE |
 | /CE | Ground |
@@ -75,7 +75,8 @@ It sits in a socket, so that it can come out to be programmed. **The pin numbers
 The switches choose one of 32 ROM banks of 16K. Each is a whole ROM of its own, starting at
 `$0000`, and a program cannot tell which one it is in. To change, hold reset, set the switches,
 and let go. Changing them while a program runs only crashes it. Their lines never change while
-the machine runs, so they add nothing to the timing.
+the machine runs, so they add nothing to the timing. **The 2.2k is there for [the MMU](boards.md#the-mmu-more-memory-and-the-rom-bank-by-software),** an option that can
+overrule the switches. Without it a closed switch gives 4.1 V, and 2 V is enough.
 
 | A18 (+16) | A17 (+8) | A16 (+4) | A15 (+2) | A14 (+1) | ROM bank | Address in the flash |
 |---|---|---|---|---|---|---|
@@ -89,8 +90,8 @@ the machine runs, so they add nothing to the timing.
 | 0 | 1 | 0 | 0 | 0 | 8: an RCA 1802: the ELF, Elf/OS, the Studio II | `$20000` |
 | 0 | 1 | 0 | 0 | 1 | 9: CP/M on a Z80 | `$24000` |
 | 0 | 1 | 0 | 1 | 0 | 10: FLEX on a 6809 | `$28000` |
-| 0 | 1 | 0 | 1 | 1 | 11: an Apple 1 | `$2C000` |
-| 0 | 1 | 1 | 0 | 0 | 12: a KIM-1 | `$30000` |
+| 0 | 1 | 0 | 1 | 1 | 11: an Apple 1, a KIM-1, a PET or CP/M-65 | `$2C000` |
+| 0 | 1 | 1 | 0 | 0 | 12: empty | `$30000` |
 | 0 | 1 | 1 | 0 | 1 | 13: OS/8 on a PDP-8 | `$34000` |
 | 0 | 1 | 1 | 1 | 0 | 14: a PDP-11 | `$38000` |
 | 0 | 1 | 1 | 1 | 1 | 15: a ZX81 | `$3C000` |
@@ -98,6 +99,7 @@ the machine runs, so they add nothing to the timing.
 | 1 | 0 | 0 | 0 | 1 | 17: CHIP-8 | `$44000` |
 | 1 | 0 | 0 | 1 | 0 | 18: chess | `$48000` |
 | 1 | 0 | 0 | 1 | 1 | 19: Reversi | `$4C000` |
+| 1 | 0 | 1 | 0 | 0 | 20: a RISC-V, for programs in C | `$50000` |
 | 1 | 1 | 0 | 0 | 0 | 24: the file manager | `$60000` |
 | 1 | 1 | 0 | 0 | 1 | 25: benchmarks | `$64000` |
 | 1 | 1 | 0 | 1 | 0 | 26: the text editor | `$68000` |
@@ -120,14 +122,15 @@ An SST39SF010A, of 128K, fits the same socket. It has nothing on A17 and A18, an
 
 | Signal | Connects to |
 |---|---|
-| A0-A15 | A0-A15 |
-| A16 | Ground |
+| A0-A12 | A0-A12 |
+| A13, A14, A15 | A13, A14, A15, through the three jumpers JP4, or through [the MMU](boards.md#the-mmu-more-memory-and-the-rom-bank-by-software) |
+| A16 | 10k to ground (RN2), and the MMU |
 | D0-D7 | Data bus |
 | /OE | /RD |
 | /WE | /WR |
 | /CE | IO (high at `$FEF0` to `$FEFF`, which turns RAM off) |
-| Second chip enable, if it has one | On |
-| Pin 1, which has nothing inside | RESET. It is for a small board in the RAM's socket, with more memory on it: the socket has every other line that one would need. In a 512K chip it is A18, and low while the machine runs |
+| Second chip enable, pin 30. In a 512K chip it is A17 | 10k to power (RN1), and the MMU |
+| Pin 1, which has nothing inside. In a 512K chip it is A18 | 10k to ground (RN2), and the MMU |
 
 ## UART: TL16C550CFN, in a PLCC-44
 
@@ -211,7 +214,7 @@ stores `$22` and its own bits together. All three outputs are high after a reset
 
 ## The expansion header
 
-J4, a 2 x 12 header, for a chip of your own at `$FEF0` to `$FEF7`. [The panel](panel.md), with keys and digits, takes `$FEF0`.
+J4, a 2 x 12 header, for a chip of your own at `$FEF0` to `$FEF7`. [The panel](panel.md), with keys and digits, takes `$FEF0`. J5, at the board's edge, is the same once more, as pads: [another board](boards.md) is soldered on there.
 
 | Pin | | Pin | |
 |---|---|---|---|
@@ -226,7 +229,7 @@ J4, a 2 x 12 header, for a chip of your own at `$FEF0` to `$FEF7`. [The panel](p
 | 17 | D7 | 18 | /WR |
 | 19 | GND | 20 | RESET: high during a reset |
 | 21 | CLKD, through R9 | 22 | GND |
-| 23 | /IRQ | 24 | GND |
+| 23 | /IRQ | 24 | /RST: pull it low for a reset |
 
 **CLKD is the machine's own clock,** 7.3728 MHz: MAR and PC change just after it rises, and `/WR` ends there. R9 keeps the wire out here from upsetting the clock of the
 seven GALs. A chip here can count it: that is a timer, which VMH11 has none of.
@@ -242,7 +245,7 @@ and take a byte from it when `/WR` does.
 
 A DS1813-5 reset chip holds /RST low for about 150 ms after power comes up, and again after its
 button is pressed. /RST goes to SEQ and to CTL, and to no other GAL. The UART wants its reset active high, so a
-2N7000 transistor (Q1) with a 10k pull-up (R5) turns /RST upside down for its MR pin.
+2N7000 transistor (Q1) with a 10k pull-up (in RN1) turns /RST upside down for its MR pin.
 
 **In CTL it does one thing: while /RST is low, nobody writes.** Reset clears SEQ's six bits at once, but not to the nanosecond, and in between they can
 spell a step that writes. That could have put a sliver on /WR and spoilt a byte of RAM, which a reset is meant to keep. /RST gets to CTL before

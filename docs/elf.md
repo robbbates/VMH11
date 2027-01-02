@@ -87,7 +87,7 @@ An ELF had only switches for LOAD, RUN and M/P. To change the tenth byte you wen
 
 ## The card
 
-`W` asks for a name and saves everything up to the last byte that is not 0. `T` lists what is there: a file `.ELF` is just the bytes, from address 0 on. They are in [the card's folder `TXT`](sd-card.md).
+`W` asks for a name and saves everything up to the last byte that is not 0. `T` lists what is there: a file `.ELF` is just the bytes, from address 0 on. They are in [the card's folder `ELF`](sd-card.md).
 
 ```bash
 python3 tools/build_elf.py card CARD.IMG

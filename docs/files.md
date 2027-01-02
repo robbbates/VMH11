@@ -1,6 +1,6 @@
 # FILES: a file manager, in ROM bank 24
 
-It lists the SD card, takes files from a PC over the serial line, and sends them back. [B8Script](https://github.com/robbbates/B8Script), BASIC, Lisp, Forth, Prolog, Zork, the Apple 1, the KIM-1, CHIP-8, the ZX81 and Smalltalk keep their files in [folders](sd-card.md#the-folders) on the card, and this one goes into all of them.
+It lists the SD card, takes files from a PC over the serial line, and sends them back. [B8Script](https://github.com/robbbates/B8Script), BASIC, Lisp, Forth, Prolog, Zork, the Apple 1, the KIM-1, CHIP-8, the ZX81, Smalltalk, C, the PET and the 1802 keep their files in [folders](sd-card.md#the-folders) on the card, and this one goes into all of them.
 CP/M's drives are another part of the card, and it does not go there: CP/M has [a program of its own](cpm.md).
 
 Set the ROM bank switches to 24 (+16 and +8 on, the others off) and press reset.
@@ -10,8 +10,8 @@ The whole screen is the list of one folder, with the lengths of its files. **The
 | Key | |
 |---|---|
 | Arrows, PgUp, PgDn, Home, End | Choose a file |
-| Tab | The next folder |
-| Esc, or Enter | The menus: File, and Go to folder, which has all twelve and says what each is for |
+| Tab | The list of all folders. A letter goes to one at once: `Z` to Zork's. Or the arrows, and Enter |
+| Esc, or Enter | The menus: File, and Go to folder, which is the same list |
 | `R` | Receive. Enter: files by YMODEM, one or many, and the PC says what they are called. Or type a name: one file by XMODEM, kept as that |
 | `S` | Send the chosen file by XMODEM |
 | `D`, or Delete | Delete the chosen file |

@@ -13,7 +13,7 @@ your folder\
         flex\             .DSK disks, or single files
         unix\             the PDP-11's disks: tape1.bin.gz, and so on
         os8\              the PDP-8's disks: .RK05
-        b8script\  basic\  lisp\  prolog\  forth\  pascal\  cpm\  apple1\  kim1\  zork\  chip8\  zx81\  smalltalk\  elf\
+        b8script\  basic\  lisp\  prolog\  forth\  pascal\  cpm\  apple1\  kim1\  pet\  zork\  chip8\  zx81\  riscv\  smalltalk\  elf\
 ```
 
 1. Put files in the folder of the ROM that they are for. A `.zip` can go in as it is, and more folders inside are fine.
@@ -35,6 +35,8 @@ A file that is in none of those folders goes by its ending: `.B8S`, `.BAS`, `.LS
 | Zork's ROM | Puts the story on the card, and starts it |
 | Apple 1 | Puts it on the card |
 | KIM-1 | Puts a paper tape, `.PTP`, on the card, and says its number |
+| PET | Puts a program, `.PRG`, on the card, and types `LOAD` and `RUN`. A PET's own ROMs, [under their names](../docs/pet.md#commodores-own-roms), go on the card too |
+| CP/M-65 | Puts it on CP/M-65's drive. The folder is `cpm65`, and its files are there from the start. A `.COM` for the other CP/M is refused |
 | ZX81 | Puts the program, `.P`, on the card, and starts it. Your own copies of what nobody lets us pass on, such as *3D Monster Maze*, go here |
 | CHIP-8 | Puts the game, `.CH8`, on the card, and starts it |
 | COSMAC ELF | Puts a program, `.ELF`, or a game for the Studio II, `.ST2`, on the card, and starts it. A disk's image goes on Elf/OS's drive |

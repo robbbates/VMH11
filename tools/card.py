@@ -41,17 +41,22 @@ UCSD p-System's volumes.
     python3 tools/card.py take CARD.IMG OS8-0: DISK     and off it. del CARD.IMG OS8-0: clears the drive.
                                                     tools/os8.py and docs/pdp8.md
 
+    python3 tools/cpm65.py card CARD.IMG                CP/M-65 on to a card, for ROM bank 11
+    python3 tools/card.py add CARD.IMG CPM65: FILE ...  files on to its drive, and take and del as with A:. That is another computer than
+                                                    the one of drives A: to P:, and no program runs on both. So a .COM that is for
+                                                    the other one is refused. tools/cpm65.py and docs/cpm65.md
+
     python3 tools/card.py add CARD.IMG ELFOS: DISK      a disk of Elf/OS, or a packed one, .gz, for ROM bank 8
     python3 tools/card.py take CARD.IMG ELFOS: DISK     and off it. del CARD.IMG ELFOS: clears it. tools/elfos.py and docs/elf.md
 
-An image is the card's sectors from the first one on, up to the last that holds something. It is some 864 MB long, and nearly
+An image is the card's sectors from the first one on, up to the last that holds something. It is some 960 MB long, and nearly
 all of that is zeros. So give it a name that ends in .gz or .xz, CARD.IMG.gz, and it is packed: all of these commands take one,
 and so do Raspberry Pi Imager and balenaEtcher, which put it on a real card. A plain one takes no room for its zeros either, where
-the PC's disk can leave them out. Reading the card's first 864 MB back gives an image to take apart.
+the PC's disk can leave them out. Reading the card's first 960 MB back gives an image to take apart.
 `make` always writes the whole directories, zeros and all, so that nothing an old card had there is left to be taken for files.
 docs/sd-card.md has the layout. In short:
 
-    A folder for each kind of file: B8S, BAS, LSP, FTH, PL, Z, CH8, PTP, A1, P and TXT, which has all that go in no other.
+    A folder for each kind of file: B8S, BAS, LSP, FTH, PL, Z, CH8, PTP, A1, P, ST, C, PET, ELF and TXT, which has all that go in no other.
     banks/shared/folders.asm has their numbers. Folder f starts at sector 65,536 f, and there
     sector 0 to 15          is its directory. Each sector has 16 entries of 16 bytes in its first
                             half. Entry 0 of sector 0 is not a file: it starts with the mark, "B1"
@@ -69,6 +74,7 @@ docs/sd-card.md has the layout. In short:
     sector 327,680 + 32,768 d   FLEX's drive d, 0 to 3: a disk's image, two of its sectors in each of the card's
     sector 458,752 + 8,192 d    the PDP-11's RK05 drive d, 0 to 3: its 4,872 sectors as they are
     sector 491,520 + 8,192 d    the PDP-8's RK05 drive d, 0 and 1: its 6,496 sectors as they are
+    sector 507,904              CP/M-65: track 0 with the system, and a drive of 4 MB. tools/cpm65.py says how it differs from a drive of CP/M's
     sector 786,432              Elf/OS's disk, up to 32 MB, as it is
 
 A CP/M drive is an ordinary CP/M 2.2 disk, so anything that reads CP/M disks can read it, given
@@ -102,6 +108,7 @@ import os
 import re
 import sys
 
+import cpm65
 import elfos
 import flexdisk
 import places
@@ -111,7 +118,7 @@ import rk05
 
 SECTOR, ENTRIES, MARK = 512, 256, b'B1'
 ROOM = 256 * SECTOR                     # what a file has room for: 128K
-TEXT = ('.B8S', '.BAS', '.TXT', '.LSP', '.ST')
+TEXT = ('.B8S', '.BAS', '.TXT', '.LSP', '.ST', '.C', '.H')
 HERE = os.path.dirname(os.path.abspath(__file__))
 CPM = places.CPM
 
@@ -127,19 +134,21 @@ BLOCK = 16384                   # a file grows by this much: 32 sectors
 BLOCKS = 510                    # 255 tracks of them
 DIR_ENTRIES = 512               # one block
 CCP, BDOS, BIOS, PRIVATE = 0xDE00, 0xE600, 0xF400, 0xFB00
-CPM_TEXT = TEXT + ('.ASM', '.HEX', '.SUB', '.PRN', '.LIB', '.DOC', '.C', '.H', '.PAS', '.MAC', '.Z80', '.FOR', '.ALG')
+CPM_TEXT = TEXT + ('.ASM', '.HEX', '.SUB', '.PRN', '.LIB', '.DOC', '.PAS', '.MAC', '.Z80', '.FOR', '.ALG')
 PLAIN = set(range(7, 14)) | {27} | set(range(32, 256))      # what a text is made of: a bell to CR, Escape, and all that prints
 
 
 # ---- The folders of our own files: a name, and the high byte of the sector where it starts. The ROMs have them from the same file
 FOLDERS = {name: int(number, 16) for name, number in
            re.findall(r'^F_(\w+)\s*=\s*\$(\w\w)', open(os.path.join(HERE, '..', 'banks', 'shared', 'folders.asm')).read(), re.M)}
-ALSO = {'FS': 'FTH', 'FB': 'FTH', '4TH': 'FTH', 'SAV': 'Z', 'ROM': 'P', 'IM': 'ST'}    # endings that go in a folder of another name
+ALSO = {'FS': 'FTH', 'FB': 'FTH', '4TH': 'FTH', 'SAV': 'Z', 'ROM': 'P', 'IM': 'ST', 'PRG': 'PET', 'RV': 'C', 'H': 'C', 'ST2': 'ELF'}    # endings that go in a folder of another name
 
 
 def folder_of(name):
     """The folder that a file of this name goes in, by its ending. The file manager and the editor have the same rule: folder-of.asm."""
-    ending = (name.decode('latin-1') if isinstance(name, bytes) else name).partition('.')[2].upper()
+    name = (name.decode('latin-1') if isinstance(name, bytes) else name).upper()
+    if re.fullmatch(r'PET.*\.(ROM|SYS)', name): return 'PET'       # what makes the 6502 a PET, and a PET's own ROMs. (The two ROMs don't know this one)
+    ending = name.partition('.')[2]
     return 'Z' if ending[:1] == 'Z' else ending if ending in FOLDERS else ALSO.get(ending, 'TXT')
 
 
@@ -373,29 +382,32 @@ class Card:
 
 
 class Drive:
-    """One of CP/M's drives on a card: an ordinary CP/M 2.2 disk. A file of another user area than 0 has its number in front of its name: 1:LITE.COM"""
+    """One of CP/M's drives on a card: an ordinary CP/M 2.2 disk. A file of another user area than 0 has its number in front of its name: 1:LITE.COM.
+    tools/cpm65.py has another kind of these, with smaller blocks and fewer entries: so that is asked here, and not taken from above"""
     PER_ENTRY = 8                       # blocks that one directory entry names: 16 bytes, two for each
-    DIR_SECTORS = DIR_ENTRIES * 32 // SECTOR
-    DIR_BLOCKS = DIR_ENTRIES * 32 // BLOCK
+    ENTRIES, BLOCK, BLOCKS = DIR_ENTRIES, BLOCK, BLOCKS
 
     def __init__(self, card, d):
         self.card, self.d = card, d
         self.letter = LETTERS[d]
         self.first = CPM_FIRST + d * DRIVE_SECTORS + TRACK_SECTORS      # its directory, and block 0
+        self.dir_sectors = self.ENTRIES * 32 // SECTOR
+        self.dir_blocks = -(-self.ENTRIES * 32 // self.BLOCK)
+        self.per_entry = self.PER_ENTRY * self.BLOCK // 128             # so many records does an entry hold: 1,024 with blocks of 16K, which is 128K
 
     def formatted(self):
         """Has it a directory? An entry's first byte is a user's number, 0 to 15, or $E5 for none."""
-        return all(e[0] == 0xE5 or e[0] < 32 for e in self.entries()) and any(self.card.get(self.first, self.DIR_SECTORS))
+        return all(e[0] == 0xE5 or e[0] < 32 for e in self.entries()) and any(self.card.get(self.first, self.dir_sectors))
 
     def format(self):
-        self.card.put(self.first, b'\xE5' * (DIR_ENTRIES * 32))
+        self.card.put(self.first, b'\xE5' * (self.ENTRIES * 32))
 
     def entries(self):
-        raw = self.card.get(self.first, self.DIR_SECTORS)
+        raw = self.card.get(self.first, self.dir_sectors)
         return [raw[i:i + 32] for i in range(0, len(raw), 32)]
 
     def block(self, b):
-        return self.first + b * (BLOCK // SECTOR)
+        return self.first + b * (self.BLOCK // SECTOR)
 
     @staticmethod
     def name_of(e):
@@ -425,10 +437,10 @@ class Drive:
         for e in self.entries():
             if e[0] > 15:
                 continue
-            extent = (e[14] & 63) * 32 + (e[12] & 31)   # an entry holds eight extents of 16K
-            records = (extent & 7) * 128 + e[15]
+            extent = (e[14] & 63) * 32 + (e[12] & 31)   # an entry holds some extents of 16K, eight or two, and says which is its last
+            records = (extent & self.per_entry // 128 - 1) * 128 + e[15]
             blocks = [e[16 + 2 * i] | e[17 + 2 * i] << 8 for i in range(self.PER_ENTRY)]
-            data = b''.join(self.card.get(self.block(b), BLOCK // SECTOR) for b in blocks if b)
+            data = b''.join(self.card.get(self.block(b), self.BLOCK // SECTOR) for b in blocks if b)
             found.setdefault((f'{e[0]}:' if e[0] else '') + self.name_of(e), []).append((extent, data[:records * 128]))
         return {name: b''.join(data for _, data in sorted(parts)) for name, parts in found.items()}
 
@@ -436,7 +448,7 @@ class Drive:
         """(blocks, directory entries) that are free."""
         entries = self.entries()
         used = {e[16 + 2 * i] | e[17 + 2 * i] << 8 for e in entries if e[0] != 0xE5 for i in range(self.PER_ENTRY)}
-        return BLOCKS - self.DIR_BLOCKS - len(used - set(range(self.DIR_BLOCKS))), sum(e[0] == 0xE5 for e in entries)
+        return self.BLOCKS - self.dir_blocks - len(used - set(range(self.dir_blocks))), sum(e[0] == 0xE5 for e in entries)
 
     def delete(self, name):
         want, area, entries = self.parts(name), self.area(name), self.entries()
@@ -457,22 +469,22 @@ class Drive:
             pass
         entries = self.entries()
         used = {e[16 + 2 * i] | e[17 + 2 * i] << 8 for e in entries if e[0] != 0xE5 for i in range(self.PER_ENTRY)}
-        free = [b for b in range(self.DIR_BLOCKS, BLOCKS) if b not in used]
+        free = [b for b in range(self.dir_blocks, self.BLOCKS) if b not in used]
         slots = [i for i, e in enumerate(entries) if e[0] == 0xE5]
         if far:
-            free, slots = [b for b in free if b >= BLOCKS // 2], [i for i in slots if i >= DIR_ENTRIES // 2]
+            free, slots = [b for b in free if b >= self.BLOCKS // 2], [i for i in slots if i >= self.ENTRIES // 2]
         records = len(data) // 128
-        need = max(1, -(-records // 1024))              # an entry holds 1,024 records: 128K
+        need = max(1, -(-records // self.per_entry))
         if need > len(slots):
             raise ValueError(f'{name}: the directory of {self.letter}: is full')
-        if -(-len(data) // BLOCK) > len(free):
+        if -(-len(data) // self.BLOCK) > len(free):
             raise ValueError(f'{name}: drive {self.letter}: is full')
         for i in range(need):
-            n = min(1024, records - 1024 * i)
-            extent = 8 * i + max(0, n - 1) // 128
-            blocks = [free.pop(0) for _ in range(-(-n // (BLOCK // 128)))]
+            n = min(self.per_entry, records - self.per_entry * i)
+            extent = self.per_entry // 128 * i + max(0, n - 1) // 128
+            blocks = [free.pop(0) for _ in range(-(-n // (self.BLOCK // 128)))]
             for j, b in enumerate(blocks):
-                self.card.put(self.block(b), data[1024 * i * 128 + j * BLOCK:][:BLOCK].ljust(BLOCK, b'\0'))
+                self.card.put(self.block(b), data[self.per_entry * i * 128 + j * self.BLOCK:][:self.BLOCK].ljust(self.BLOCK, b'\0'))
             entries[slots[i]] = (bytes([self.area(name)]) + want + bytes([extent & 31, 0, extent >> 5, n - 128 * (max(0, n - 1) // 128)])
                                  + b''.join(bytes([b & 255, b >> 8]) for b in blocks).ljust(16, b'\0'))
         self.card.put(self.first, b''.join(entries))
@@ -544,6 +556,7 @@ def listing(card):
     out += flexdisk.card_listing(card)
     out += rk05.card_listing(card)
     out += os8.card_listing(card)
+    out += cpm65.card_listing(card)
     out += elfos.card_listing(card)
     for unit in psystem.UNITS:
         volume = psystem.Volume(card, unit)
@@ -588,7 +601,7 @@ def main(args):
         if changed:
             save(path, card)
         return
-    disks = next((module for module in (rk05, os8, elfos) if rest and module.drive_of(rest[0]) is not None), None)
+    disks = next((module for module in (rk05, os8, elfos, cpm65) if rest and module.drive_of(rest[0]) is not None), None)
     if disks and path and (os.path.exists(path) or verb == 'add'):
         card = Card.load(path) if os.path.exists(path) else Card()
         try:
@@ -638,6 +651,8 @@ def main(args):
                     open(os.path.join(rest[-1], f, os.path.basename(name.decode('latin-1'))), 'wb').write(card.read(name, f))
         elif verb == 'add' and drive and not one and len(rest) > 1:
             for file in rest[1:]:
+                if cpm65.is_6502(file, open(file, 'rb').read()):
+                    sys.exit(f'{file} is a program for CP/M-65, and this drive belongs to a Z80: add {path} CPM65: {file}')
                 card.drive(drive).add(area + os.path.basename(file), open(file, 'rb').read(), raw)
             save(path, card)
         elif verb == 'add' and rest and not drive:

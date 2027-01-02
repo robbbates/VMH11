@@ -19,7 +19,7 @@ DOKEY:  LDA CH
         XOR #27^13              ; Enter: what can be done with this file?
         JZ  ESCAPE
         XOR #13^9
-        JZ  NEXTF
+        JZ  PICKF
         XOR #9^12               ; Ctrl-L: draw it all anew
         JZ  ANEW
         XOR #12^$B3             ; Delete
@@ -102,17 +102,16 @@ SEE1:   LDA LTOP                ; (LTOP is 0, 63, 126, ... so this ends at 0)
         STA LTOP
         JMP SEE
 SEE9:   RET SEE
-; ---- Tab: the next folder. After the last comes the first
-NEXTF:  LDA HERE_
+; ---- Tab: the list of the folders. It is the second menu, and it opens at the folder that we are in
+PICKF:  LDA HERE_
         STA FOLDER
-        CALL FOLDAT
-        LDA #5
-        ADDS FI
-        XOR #<FOLDTN
-        JNZ NEXTF1
-        STC FI,#<FOLDT
-NEXTF1: JMP TOFOLD
-; ---- F: to the folder that is typed. Nothing is typed: the menu that has them all
+        STC MNU,#1,#0           ; (and MLIN)
+        FOLDERROW
+        STC MKEY,#0,#1          ; (and MIN: a letter means a line)
+        STC MSGL,#<T_HOW,#>T_HOW
+        STC DRAWN,#0
+        JMP MENU1
+; ---- F: to the folder that is typed. Nothing is typed: the list
 GOTO:   STC WANT,#0
         LDA #<Q_FOLD
         CALL PROMPT
@@ -126,8 +125,7 @@ GOTO:   STC WANT,#0
         JZ  NOFILE
         LDA FOLDER
         JMP TOFOL1
-GOTO2:  STC MNU,#1,#0           ; (and MLIN)
-        JMP ESCAPE
+GOTO2   = PICKF
 ; ---- to the folder at FI in FOLDT, and TOFOL1: to folder A
 TOFOLD: LDA FI
         ADD #4
@@ -184,22 +182,28 @@ READ7:  LDA NF                  ; how many there are goes into the top line
         STI #' '
         STC QL,#<T_COUNT,#>T_COUNT
         CALL DIGITS
-        CALL FOLDAT             ; and the folder's name too: three letters, or blanks
-        LDA FI
-        STA FP
+        FOLDERFIND              ; and the folder's name too. It ends at the first two blanks, or with its line
         STC FQ,#<T_FOLD
-READ8:  LML FP,#>FOLDT
-        LDA M+
+        STC CH,#0
+READ8:  NXA PL
+        JN  READ9
+        STA DEST
+        XOR #' '
+        OR  CH                  ; (CH is 0 if the one before was a blank too)
         JZ  READ9
+        LDA DEST
         LML FQ,#>T_FOLD
         STA M+
-        INC FP
-        JMP READ10
+        INC FQ
+        LDA DEST
+        XOR #' '
+        STA CH
+        JMP READ8
 READ9:  LML FQ,#>T_FOLD
         STI #' '
-READ10: INC FQ
-        XOR #<T_FOLD+3
-        JNZ READ8
+        INC FQ
+        XOR #<T_FOLD+21
+        JNZ READ9
         LDA LK                  ; there may be fewer files than before
         SUB NF
         JC  READ11
@@ -803,6 +807,10 @@ DELK    = $B3
         CALL PLACEC
         CALL NEXTK/IDLE
         JZ  MENU1               ; (no key: but it may have stopped the drawing)
+        XOR #9                  ; Tab is one down
+        JNZ MENUA1
+        STC CH,#DOWNK
+MENUA1: LDA CH
         ENDM
         MACRO MENUKEY           ; those with bit 7 on are End, PgUp and the like
         LDA MKEY
@@ -819,21 +827,13 @@ MENUGO: LDA MKEY
         STC DRAWN,#0
         LDA MKEY
         SUB #$A0
-        SUB #12
+        SUB #FOLDERN
         JC  MENUF
         LDA MKEY
         AND #$7F
         STA CH
         JMP LETTER
-MENUF:  LDA MKEY                ; five bytes for each folder in FOLDT
-        SUB #$A0
-        STA T
-        ADD T
-        ADD T
-        ADD T
-        ADD T
-        ADD #<FOLDT
-        STA FI
+MENUF:  FOLDERPICK
         JMP TOFOLD
 MENUKY: CALL HELP
         STC DRAWN,#0

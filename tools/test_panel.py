@@ -228,6 +228,15 @@ def main():
         none.step()
     assert none.ram[0x212] == 0xFF
     print('with no panel: it is seen, and nothing waits')
+
+    a = asm.Assembler('        LDA #8\n        STA $FF\n' + source, folder=places.folder('panel'))
+    other = Machine(bytes(a.rom))
+    was = list(other.tm.lit)
+    while other.ram[0x213] not in (1, 2) or other.ram[0x214]:
+        other.step()
+        assert other.steps < 60_000, 'with a slot chosen, the ROM does not get on'
+    assert other.tm.lit == was and other.net['PSTB'] and other.net['PCLK'] and other.net['PDIO'], 'the panel listens to what is meant for a slot'
+    print('with a slot chosen: the panel keeps quiet')
     return a
 
 

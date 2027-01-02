@@ -15,11 +15,11 @@ Switch on a ROM bank that you do not know, and its first line says `Esc: how thi
 | 6 | Prolog | `PROLOG.TXT` |
 | 9 | CP/M | `CPM.TXT` |
 | 10 | FLEX | `FLEX.TXT` |
-| 11 | Apple 1 | `APPLE1.TXT` |
-| 12 | KIM-1 | `KIM1.TXT` |
+| 11 | Apple 1, KIM-1, PET, CP/M-65 | `APPLE1.TXT`, `KIM1.TXT`, `PET.TXT`, `CPM65.TXT`: the one for the computer that was picked |
 | 13 | OS/8 | `OS8.TXT` |
 | 14 | PDP-11 and Unix | `UNIX.TXT` |
 | 15 | ZX81 | `ZX81.TXT` |
+| 20 | RISC-V | `RISCV.TXT`. Here Esc shows it at any time, and there is no line that says so |
 
 **The computers, from 9 on, and Pascal, start by themselves under the line,** also with nobody there. So nothing waits for you, and you have all the time you want. If your first key is Esc, the computer starts once more, and the page comes before that.
 

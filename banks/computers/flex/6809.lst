@@ -11079,6 +11079,9 @@
                          ;  there, and wants no STQ, STQP, STQR and STTYPED. Then it is  STC SDFLD,#$18
                          ;  A computer that loses what is typed while it is busy can be built with --set STWAITS: then \: in a command waits for a : on the screen.
                          ;  Where the ROM sends a character, it looks whether STQR points at that one with its top bit on, and if so counts STQR up (pdp11.asm)
+                         ;  A ROM that has no RAM to spare for a sector can be built with --set STSTREAM (6502.asm). Then it gives no SDBUF and no STREAD, but a
+                         ;  routine SDGET: A, and SDT, is the card's next byte, and C4 counts up at a sector's end. CNTH and CNTL are 0 then, as after a start of the card.
+                         ;  And afterwards it has to CALL STREST, which reads the rest of a sector
                          ; ============================================================
                          F_TXT   = $18           ; the card's folder TXT
                          F_OWN   = 0
@@ -11190,6 +11193,7 @@
 251B  0B 7E                      XOR #'~'
 251D  13 15                      JNZ STSKIP
 251F  30 15 88                   JMP STNEXT
+
 
                          ; ---- A = a character: to the screen
 06B1                             LOOSE
@@ -11349,6 +11353,7 @@
 1DD5  55 09 FF FA                STC STP,#<SDBUF-1,#>SDBUF-1
 1DD9  30 2E 11                   JMP STGET
 1DDC  (1 not used)
+
 
 
 2535                             LOOSE

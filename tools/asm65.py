@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A small assembler for the 6502 and WDC's 65C02, in plain Python: for the 6502 programs in banks/computers/apple1/software/, for B8Script's own
+"""A small assembler for the 6502 and WDC's 65C02, in plain Python: for the 6502 programs in banks/computers/6502/software/, for B8Script's own
 source, and for the test programs that are fetched. (The VMH11's own assembler is tools/asm.py.)
 
     python3 tools/asm65.py SOURCE [-o OUT.bin] [-l OUT.lst] [-D NAME=VALUE ...] [--a1 START]

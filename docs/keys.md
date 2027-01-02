@@ -47,7 +47,7 @@ Beside a line stands the key that does the same without the menu. `^Z` is Ctrl-Z
 | Only rows with a word in them | `/O` | Search, `O` |
 | Rows, columns, sorting, the heading | `/I` `/D` `/+` `/-` `/S` `/Z` `/H` | Table, with the same letters |
 
-**[The file manager](files.md) has no text, so it has none of the keys above but those that move, Delete and Ctrl-L.** Its menus are File, with `R` receive, `S` send, `D` delete and `L` look at the card again, and Go to folder. There each letter does the same without the menu, and Tab goes to the next folder.
+**[The file manager](files.md) has no text, so it has none of the keys above but those that move, Delete and Ctrl-L.** Its menus are File, with `R` receive, `S` send, `D` delete and `L` look at the card again, and Go to folder. There each letter does the same without the menu, and Tab opens Go to folder by itself.
 
 **[The terminal](terminal.md) is the exception: during a call Esc goes to the other side, as every key does, and Ctrl-] opens the menus.** vi and many BBSs need Esc, and Telnet has always had Ctrl-] for this. Ctrl-] twice sends one. In its phone book Esc opens them as everywhere, and in the menus Esc closes them. They are Call, File, Screen and Modem.
 

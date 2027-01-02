@@ -3,7 +3,7 @@
 ;  It lists the card, takes files from a PC over the serial line and sends them back. The whole screen is a list, and the arrows go through it: screen.asm.
 ;
 ;       Esc             the menus
-;       Tab, or F BAS   the next folder, or the folder BAS. F alone: the menu that has them all
+;       Tab, or F BAS   the list of all folders, or the folder BAS at once
 ;       R NAME          receive a file by XMODEM, and keep it as NAME
 ;       R               receive any number of files by YMODEM: the PC says what they are called
 ;       S, or S NAME    send the chosen file by XMODEM, or that one
@@ -168,7 +168,7 @@ SDNAME  = $0D10         ; a file's name, and a 0 as its 13th byte
 PARK    = 7             ; a page where PUT leaves the high half of a pointer
 SBUF    = $0400         ; a sector of the file, and its two bytes of checksum
 SDBUF   = $0800         ; a sector of the directory, and its two
-FOLDT   = $0C00         ; the folders' names
+FOLDT   = $0C00         ; how the folders' files end. And from $0C80 on two texts
 MENUTAB = $0E00         ; the words of the menus
 BBUF    = $1000         ; a block, and its CRC
 ROWBUF  = $15           ; the page where a row of the screen is laid out
@@ -264,17 +264,13 @@ M_DONE  = HERE
         TEXT "Done\0"
         AT   TX2                ; (first the top line, for no question may be at place 0. The two holes in it are filled by READ)
 T_TITLE = HERE
-        TEXT "VMH11 FILES    Folder "
+        TEXT "VMH11 FILES    "
 T_FOLD  = HERE
-        TEXT "    "              ; (three letters and a blank)
+        TEXT "                     " ; (21: its name, and blanks)
 T_NUM   = HERE
         TEXT "   "
 T_COUNT = HERE
         TEXT " of 255 files\0"
-T_HELP  = HERE
-        TEXT "Esc menu   R receive   S send   D delete   Tab next folder\0"
-T_HOW   = HERE
-        TEXT "The letter of a menu, and then of a line. Or arrows, and Enter.  Esc: back\0"
 Q_FOLD  = HERE
         TEXT "Folder: \0"
 Q_RECV  = HERE
@@ -283,6 +279,11 @@ Q_SEND  = HERE
         TEXT "Send: \0"
 Q_DEL   = HERE
         TEXT "Delete: \0"
+        AT   FOLDT+128
+T_HOW   = HERE
+        TEXT "The letter of a menu, and then of a line. Or arrows, and Enter.  Esc: back\0"
+T_HELP  = HERE
+        TEXT "Esc menu  R receive  S send  D delete  Tab folders\0"
         AT   MENUTAB
         MENUNAME "File"
         MENULAST "Go to folder"
@@ -291,19 +292,7 @@ Q_DEL   = HERE
         MENULINE "DDelete",'D'+$80
         MENULINE "LLook at the card again",'L'+$80
         STI #0
-        MENULINE "TTXT  All other files",$A0      ; (in the order of FOLDT: see folder-of.asm)
-        MENULINE "8B8S  B8Script",$A1
-        MENULINE "BBAS  BASIC",$A2
-        MENULINE "LLSP  Lisp",$A3
-        MENULINE "FFTH  Forth",$A4
-        MENULINE "PPL   Prolog",$A5
-        MENULINE "ZZ    Zork and others",$A6
-        MENULINE "CCH8  CHIP-8",$A7
-        MENULINE "KPTP  KIM-1",$A8
-        MENULINE "AA1   Apple 1",$A9
-        MENULINE "XP    ZX81",$AA
-        MENULINE "SST   Smalltalk",$AB
-        STI #0
+        FOLDERLINES
         CALL CLS                ; (it is clean already, but so SCR says it too)
         CALL HELP
         JMP READ

@@ -14,6 +14,7 @@ them on its card as our own first three files.
 import argparse
 import base64
 import gzip
+import html
 import json
 import os
 import re
@@ -22,12 +23,15 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_cpm                                        # noqa: E402
+import cpm65                                            # noqa: E402
 from asm80 import assemble                              # noqa: E402
 import card as cardfile                                 # noqa: E402
 import build_flex                                       # noqa: E402
 import build_chip8                                      # noqa: E402
 import build_elf                                        # noqa: E402
 import build_kim1                                       # noqa: E402
+import build_pet                                        # noqa: E402
+import build_riscv                                      # noqa: E402
 import flexdisk                                         # noqa: E402
 import elfos                                            # noqa: E402
 import os8                                              # noqa: E402
@@ -44,8 +48,9 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 #           forth: a program is a file on the card, and picking one types INCLUDE and its name
 #           smalltalk: a program's classes are a file on the card, and picking one types what reads it, and the line that starts it
 #           zork: the stories are files on the card, and picking one starts it
-#           kim: what is picked is pressed on the panel's keys, or typed if it is unplugged
-#           apple: what is picked is typed at the monitor. files: there is nothing to pick. edit, sheet: nor here
+#           6502: four computers, and its menu asks which. What is picked for the Apple 1 is typed at the monitor, for the KIM-1 it is
+#               pressed on the panel's keys, or typed if it is unplugged, for the PET it is LOAD and RUN, and for CP/M-65 a command
+#           files: there is nothing to pick. edit, sheet: nor here
 #           calc: what is picked is a sum, and is typed
 #           pascal: a program of the list is on unit 10 of its card, compiled, and is run there
 #           flex: FLEX on the 6809, off its drives on the card: what is picked is typed at its prompt, +++
@@ -54,12 +59,13 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 #           os8: a PDP-8 with OS/8 on its drive 0: what is picked is typed at its dot
 #           chip8: the games are files on the card, and picking one presses the ROM's own keys. The page's keyboard holds down the panel's
 #           zx81: the programs are files on the card, and picking one types LOAD and its name
+#           riscv: the programs are files on the card, and picking one types its name in the ROM's own list
 #           reversi, chess: there is nothing to pick, and they have keys of their own on a phone
 #           test: the list is ways to break the board. free: there is nothing to load
 NAMES = {'b8script': ('B8Script', 'b8s'), 'basic': ('BASIC', 'basic'), 'z80': ('CP/M on a Z80', 'cpm'), 'test': ('Test ROM', 'test'), 'lisp': ('Lisp', 'lisp'), 'prolog': ('Prolog', 'prolog'), 'forth': ('Forth', 'forth'), 'smalltalk': ('Smalltalk', 'smalltalk'),
-         'zork': ('Zork and others', 'zork'), 'apple1': ('Apple 1', 'apple'), 'files': ('Files', 'files'), 'edit': ('Text editor', 'edit'), 'sheet': ('Spreadsheet', 'sheet'), 'calc': ('Calculator', 'calc'), 'term': ('Terminal', 'term'), 'bench': ('Benchmarks', 'bench'), 'pascal': ('UCSD Pascal', 'pascal'),
+         'zork': ('Zork and others', 'zork'), '6502': ('Apple 1, KIM-1, PET, CP/M-65', '6502'), 'files': ('Files', 'files'), 'edit': ('Text editor', 'edit'), 'sheet': ('Spreadsheet', 'sheet'), 'calc': ('Calculator', 'calc'), 'term': ('Terminal', 'term'), 'bench': ('Benchmarks', 'bench'), 'pascal': ('UCSD Pascal', 'pascal'),
          '6809': ('FLEX on a 6809', 'flex'), 'pdp11': ('PDP-11/40', 'unix'), 'pdp8': ('OS/8 on a PDP-8', 'os8'), 'elf': ('COSMAC ELF', 'elf'),
-         'kim1': ('KIM-1', 'kim'), 'chip8': ('CHIP-8', 'chip8'), 'zx81': ('ZX81', 'zx81'), 'reversi': ('Reversi', 'reversi'), 'chess': ('Chess', 'chess')}
+         'chip8': ('CHIP-8', 'chip8'), 'zx81': ('ZX81', 'zx81'), 'riscv': ('RISC-V', 'riscv'), 'reversi': ('Reversi', 'reversi'), 'chess': ('Chess', 'chess')}
 
 
 def sheet_files():
@@ -293,6 +299,29 @@ KIM = [('N0200VE6+F9+20+1F+1F+4C+00+02N0200G', 'A first program: it counts', '',
        (TAPE % '08' + 'N0200G', 'Bandit', '08BANDIT.PTP', '<b>Bandit,</b> by Jim Butterfield. The wheels are on the left, and your 25 dollars on the right. Any key spins, for one of them. Three bars pay 15.'),
        (TAPE % '09' + 'N0000G', 'Microsoft BASIC, on the terminal', '09BASIC.PTP', "<b>Microsoft's BASIC</b> of 1978, as a KIM-1 had it. It is off the card in four seconds, and talks to the terminal. It asks three things: Enter, Enter and <code>Y</code> will do. "
         '<code>SAVE 20</code> puts a program on the card as number 20, and <code>LOAD 20</code> gets it. Both go by the monitor: when it says <code>0000</code>, press <code>G</code>.')]
+def petfalls_terms():
+    """The licence of petfall, which has to go along with it wherever it goes"""
+    text = open(os.path.join(places.PET, 'petfall', 'LICENSE')).read()
+    return '<br>'.join(' '.join(html.escape(part).split()) for part in text.strip().split('\n\n'))
+
+
+# The PET's programs on the card: the file, its name, what it is, how it is used, and its keys on a phone
+PET = [('LIFE', "LIFE — Conway's game, in the 6502's own code", "<b>LIFE,</b> by Robb Bates for the PET on his B8SIC. Space starts afresh, and Ctrl-C ends it.", [[], []]),
+       ('CATCH', 'CATCH — stars fall, a basket waits', '<b>CATCH,</b> by Robb Bates. <code>4</code> and <code>6</code> move the basket. Ten that are missed end it.', [[], []]),
+       ('MAZE', 'MAZE — two signs and chance', '<b>MAZE:</b> one line of BASIC, and it never ends. Ctrl-C stops it, and <code>list</code> shows it.', [[], []]),
+       ('CLOCK', "CLOCK — the PET's own clock", "<b>CLOCK</b> shows <code>TI$</code>, which a PET counts by itself, 60 times a second. Type the time first, six digits: <code>093000</code>.", [[], []]),
+       ('SIGNS', 'SIGNS — all that a PET can draw', '<b>SIGNS:</b> the 128 that a PET has, and each in reverse. <code>2</code> shows its second set, with small letters, and <code>1</code> the first.', [[], []]),
+       ('POKER', 'POKER — with real cards', '<b>POKER,</b> for one. <code>1</code> to <code>5</code> say which cards you keep, and Enter changes the others. What a PET\'s signs were made for.', [[], []]),
+       ('PETFALL', 'PETFALL — down the pit, by Rafael Ostertag', '<b>petfall,</b> copyright 2020 Rafael Ostertag. Any key starts it, <code>a</code> and <code>d</code> steer, and the walls are hard. '
+        '<details><summary>Its licence</summary>' + petfalls_terms() + '</details>', [[], ['a d', 'q Spc']])]
+# What is typed at CP/M-65's prompt: the command, its name, what is said, and its keys on a phone
+CPM65 = [('DIR\r', 'DIR — the files on the drive', 'Every file on the drive. <code>LS</code> says how long each is, too, and <code>STAT</code> how much room is left.', [[], []]),
+         ('ATBASIC\r', 'ATBASIC — a BASIC', "<b>Altirra BASIC</b> by Avery Lee, for which Atari's was the model. <code>SAVE \"NAME.BAS\"</code> and <code>LOAD \"NAME.BAS\"</code> use the card, and <code>DOS</code> leaves it.", [[], []]),
+         ('LBFORTH TRIANGLE.FRT\r', 'LBFORTH — a Forth, and a triangle of stars', '<b>lbForth</b> by Leif Bruder and Henrik Löfgren. Try <code>7 DUP * .</code>, and <code>BYE</code> leaves it.', [[], []]),
+         ('ASM HELLO.ASM H.COM\rH\r', 'ASM — a program is assembled, and run', 'The assembler runs on the 6502 itself, and takes some 7 seconds. <code>TYPE HELLO.ASM</code> shows what it read.', [[], []]),
+         ('PINT PASC.OBB HELLO.PAS H.OBP\rPLOAD H.OBP H.OBB\rPINT H.OBB\r', 'PINT — Pascal: compiled, and run', '<b>Pascal-M</b> by Niklaus Wirth, Mark Rustad and Hans Otten. It takes some 20 seconds. <code>TYPE HELLO.PAS</code> shows the program.', [[], []]),
+         ('DS HELLO.ASM\r', "DS — DwarfStar, an editor with WordStar's keys", '<b>DwarfStar</b> by Ivo van Poorten. The arrow keys move. <code>Ctrl-K S</code> saves, and <code>Ctrl-K Q</code> leaves. <code>DS DS.TXT</code> has all of its keys.', [[], []]),
+         ('LIFE\r', "LIFE — Conway's game", '<b>LIFE</b> by Henrik Löfgren. <code>W A S D</code> move, <code>T</code> puts a cell, <code>G</code> goes, and <code>Q</code> leaves.', [['. w .', 'a s d'], ['t g q']])]
 # the benchmarks in the machine's own code: the key, the name, and what is said while it runs
 BENCH = [('S', "BYTE's sieve, ten times", "<b>BYTE's sieve</b> of September 1981: 8,191 flags, ten times round. In machine code a 1 MHz 6502 took 13.9 seconds, and a 4 MHz Z80 6.8."),
          ('M', 'The Mandelbrot set', "<b>The Mandelbrot set,</b> 78 x 22: B8Script's picture, to the character. In B8Script it takes 4.5 seconds."),
@@ -488,6 +517,9 @@ def built_card(clone):
     """CP/M's part of the page's card, as {packed: [[first sector, bytes, deflated and in base64]], fill: [[first, how many, the byte]]}:
     only the sectors that hold something, and the empty directories, which are all $E5, by their numbers alone."""
     sectors = {n: bytes(s) for n, s in build_cpm.card(os.path.abspath(clone), z80=True).sectors.items() if n >= cardfile.CPM_FIRST}
+    six = cardfile.Card()                               # and CP/M-65, one drive's length before drive A:
+    cpm65.put(six)
+    sectors.update((n, bytes(s)) for n, s in six.sectors.items())
     runs, fill = [], []
     for n in sorted(sectors):
         if sectors[n] == b'\xE5' * 512:
@@ -580,6 +612,11 @@ def main():
     groups.append({'group': 'B8Script programs, on the Apple 1', 'items': games})
     groups.append({'group': 'Eight games of The First Book of KIM, and more', 'items': [
         {'id': f'kim/{i}', 'name': name, 'cmd': cmd, 'file': file, 'info': info, 'keys': [[], []], 'kim': True, 'prints': 'BASIC' in name} for i, (cmd, name, file, info) in enumerate(KIM)]})
+    groups.append({'group': 'The PET', 'items': [
+        {'id': 'pet/on', 'name': 'BASIC, as it comes', 'cmd': '', 'file': '', 'keys': [[], []], 'pet': True, 'info': "<b>A Commodore PET,</b> and nothing typed yet. Small letters are the PET's. Try <code>print 2+2</code>."},
+        {'id': 'pet/dir', 'name': 'What is on the card', 'cmd': 'load"$",8\rlist\r', 'file': '', 'keys': [[], []], 'pet': True, 'info': '<b>The directory</b> is a program to a PET: <code>load"$",8</code> loads it, and <code>list</code> shows it. The number is how many blocks of 254 bytes a file has.'},
+        *({'id': f'pet/{name}', 'name': title, 'cmd': f'load"{name.lower()}",8\rrun\r', 'file': f'{name}.PRG', 'info': info, 'keys': keys, 'pet': True} for name, title, info, keys in PET)]})
+    groups.append({'group': 'CP/M-65', 'items': [{'id': f'c65/{i}', 'name': name, 'cmd': cmd, 'info': info, 'keys': keys, 'c65': True} for i, (cmd, name, info, keys) in enumerate(CPM65)]})
     groups.append({'group': 'Pascal programs', 'items': [
         {'id': f'pascal/{name}', 'name': f'{name} — {tag}', 'cmd': f'X#10:{name}\r', 'pascal': True, 'keys': keys,
          'info': f'<b>{name}</b>, in Pascal: {tag}. {how} To look at it, and change it: <code>F</code> <code>G</code> <code>#10:{name}</code>, then <code>Q</code> <code>E</code>. <code>R</code> compiles what you made of it, and runs that.'}
@@ -610,7 +647,7 @@ def main():
     roms = [dict(name=NAMES[name][0], kind=NAMES[name][1], data=image(name)) if name else dict(name='', kind='', data='') for name in banks()]
     files = [{'file': file, 'data': base64.b64encode(open(os.path.join(places.APPLE1, 'files', file), 'rb').read()).decode()} for file in sorted(os.listdir(os.path.join(places.APPLE1, 'files')))]
     # the pages at the start go first: the languages look for theirs among the first 31 files of the folder
-    files += [{'file': name, 'data': base64.b64encode(data).decode()} for name, data in [*start_files(), *build_kim1.files().items(), *build_chip8.files().items(), *build_elf.files().items(), *zx81_files(), *forth_files(), *smalltalk_files(), *sheet_files(), *term_files()]]
+    files += [{'file': name, 'data': base64.b64encode(data).decode()} for name, data in [*start_files(), *build_kim1.files().items(), *build_pet.files().items(), *build_chip8.files().items(), *build_elf.files().items(), *zx81_files(), *build_riscv.files(), *forth_files(), *smalltalk_files(), *sheet_files(), *term_files()]]
     stories = [{'file': file, 'name': name, 'info': info, 'data': base64.b64encode(open(os.path.join(places.ZORK, file), 'rb').read()).decode()}
                for file, name, info in STORIES]
     card = built_card(args.clone)
@@ -619,12 +656,12 @@ def main():
     for mark, text in (('PROGRAMS', json.dumps(groups, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')),
                        ('ROMS', json.dumps(roms)), ('CARD', json.dumps(card, separators=(',', ':'))),
                        ('STORIES', json.dumps(stories, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')),
-                       ('FILES', json.dumps(files)), ('USRCODE', str(user_at())), ('MACHINE', read('simulator', 'machine.js')), ('MODEM', read('simulator', 'modem.js'))):
+                       ('FILES', json.dumps(files)), ('USRCODE', str(user_at())), ('PETSET', str(build_pet.system()[1]['SET'])), ('MACHINE', read('simulator', 'machine.js')), ('MODEM', read('simulator', 'modem.js'))):
         assert page.count(f'/*{mark}*/') == 1, mark
         page = page.replace(f'/*{mark}*/', text)
     # the MIT licence wants its text to go along with every copy, and the page holds copies
-    theirs = ''.join(f'\n\n{what}\n\n{read(*where)}' for what, where in (('Zork I, II and III', (places.ZORK, 'LICENSE.txt')), ('Tristam Island', (places.ZORK, 'terms', 'TRISTAM.txt')), ('The Ghosts of Blackwood Manor', (places.ZORK, 'terms', 'GHOSTS.txt')), ('Vanyar', (places.ZORK, 'terms', 'VANYAR.txt')), ('The Library of Horror', (places.ZORK, 'terms', 'PUNYINFORM.txt')), ('Microchess', (places.APPLE1, 'chess', 'LICENSE')),
-                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('Five games for the Apple 1', (places.APPLE1, 'games', 'c', 'LICENSE-2.0.txt')), ('Worple', (places.APPLE1, 'games', 'worple', 'LICENSE')), ('Mandelbrot 65', (places.APPLE1, 'games', 'mandelbrot65', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('Seven of the Pascal programs', (places.programs('pascal'), 'TEGA.TXT')), ('Three of the Lisp programs', (places.programs('lisp'), 'NORVIG.TXT')), ('Blackjack, for Smalltalk', (places.programs('smalltalk'), 'blackjack', 'LICENSE.txt')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ("Paul Robson's games for the Studio II", (places.ELF, 'studio2', 'LICENSE.txt')), ('Clash, chess for the PDP-8', (places.PDP8, 'clash', 'LICENSE.txt')), ('E8, an editor for the PDP-8', (places.PDP8, 'e8', 'COPYING.md')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md')), *zx81_terms()))
+    theirs = ''.join(f'\n\n{what}\n\n{read(*where)}' for what, where in (('CP/M-65 and its programs', (places.CPM65, 'LICENSE.txt')), ('Zork I, II and III', (places.ZORK, 'LICENSE.txt')), ('Tristam Island', (places.ZORK, 'terms', 'TRISTAM.txt')), ('The Ghosts of Blackwood Manor', (places.ZORK, 'terms', 'GHOSTS.txt')), ('Vanyar', (places.ZORK, 'terms', 'VANYAR.txt')), ('The Library of Horror', (places.ZORK, 'terms', 'PUNYINFORM.txt')), ('Microchess', (places.APPLE1, 'chess', 'LICENSE')),
+                                                              ("Microsoft's BASIC for the 6502", (places.APPLE1, 'basic', 'LICENSE')), ('Five games for the Apple 1', (places.APPLE1, 'games', 'c', 'LICENSE-2.0.txt')), ('Worple', (places.APPLE1, 'games', 'worple', 'LICENSE')), ('Mandelbrot 65', (places.APPLE1, 'games', 'mandelbrot65', 'LICENSE')), ('The games of the KIM-1', (places.KIM1, 'TERMS.txt')), ('BASIC Computer Games', (places.AHL, 'LICENSE.txt')), ('Seven of the Pascal programs', (places.programs('pascal'), 'TEGA.TXT')), ('Three of the Lisp programs', (places.programs('lisp'), 'NORVIG.TXT')), ('Blackjack, for Smalltalk', (places.programs('smalltalk'), 'blackjack', 'LICENSE.txt')), ('2048, for the RISC-V', (places.folder('riscv'), 'software', '2048', 'LICENSE')), ('The QR codes, for the RISC-V: qrcodegen.c', (places.folder('riscv'), 'software', 'qr', 'LICENSE.txt')), ('C4, for the RISC-V, by Robert Swierczek, changed for VMH11. Its source is in banks/computers/riscv/software/c4', (places.folder('riscv'), 'software', 'c4', 'LICENSE')), ('The games of CHIP-8', (places.CHIP8, 'TERMS.txt')), ("Paul Robson's games for the Studio II", (places.ELF, 'studio2', 'LICENSE.txt')), ('Clash, chess for the PDP-8', (places.PDP8, 'clash', 'LICENSE.txt')), ('E8, an editor for the PDP-8', (places.PDP8, 'e8', 'COPYING.md')), ("DEC's OS/8 for the PDP-8", (places.PDP8, 'LICENSE.md')), *zx81_terms()))
     assert '</script' not in theirs and page.count('</body></html>') == 1
     page = page.replace('</body></html>', f'<script type="text/plain" id="licences">{theirs}\n</script>\n</body></html>')
     with open(os.path.join(ROOT, 'simulator', 'index.html'), 'w', encoding='utf-8') as f:

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Build what ROM bank 12, the KIM-1, needs beside its own source.
+"""Build what the KIM-1 of ROM bank 11 needs beside its own source.
 
     python3 tools/build_kim1.py rom             the 6502 code that the ROM puts into RAM: software/monitor.bin and extra.bin
     python3 tools/build_kim1.py basic           files/09BASIC.PTP, from the Microsoft source that the Apple 1 has too
     python3 tools/build_kim1.py card CARD.IMG   an SD card with the games, and Microsoft BASIC
 
-banks/computers/kim1/software/README.md says where the programs come from."""
+banks/computers/6502/software/kim1/README.md says where the programs come from."""
 import os
 import sys
 

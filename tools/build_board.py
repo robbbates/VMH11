@@ -1,182 +1,156 @@
-"""Place the parts on an unrouted board. Called by build_kicad.py --board.
+"""Put the parts on an unrouted board. Called by build_kicad.py NAME --board.
 
-The chips stand in two rows, with pin 1 at the top left of the DIPs. The two that sit in square sockets
-are the ROM, and the UART, which is turned with its pin 1 to the right: so the connections cross least, with the
-expansion header at the edge and the connectors at the right. CTL is by the oscillator. The order follows the
-schematic. The outline is that of the Serpac 17S box (box_outline.py), and no part stands on one of its posts.
-python3 tools/build_board.py measures the connections for each way that the two can be turned.
+Every board is 3.90 x 3.90 inches, so that it costs least to make (up to 100 x 100 mm), and so that two of them are exactly 4.00 inches apart when a pin header
+joins their edges. The places here are a beginning, in which nothing lies on anything else. The real ones are in the board files, and are Robb's.
 """
-import functools
 import os
 
 import pcbnew
 
-import box_outline
-import kicad_design as design
+import kicad_boards
+import kicad_design
 
 FOOTPRINTS = os.environ.get('KICAD_FOOTPRINTS', '/usr/share/kicad/footprints')
-BOARD = os.path.join(design.ROOT, 'kicad', 'vmh11.kicad_pcb')
-LEFT = 12                                       # mm, like everything here
-GAP = 7.4                                       # between one chip's pins and the next chip's: room for tracks
-TOP, BOTTOM = 15, 65                            # where pin 1 is, in each row
+OURS = os.path.join(kicad_design.ROOT, 'kicad', 'vmh11.pretty')
+IN = 25.4
+SIZE = 3.9 * IN
+KEY = 19.05                                     # from key to key
+HOLE = 0.15 * IN                                # a hole's middle from both edges: then the holes of boards side by side are on one grid
 
-ROWS = (['U1', 'U2', 'U9', 'U3', 'U4'], ['U5', 'U6', 'U7', 'U8', 'U10', 'U11'])
-TURN = {'U9': 0, 'U11': 270}                    # degrees, anticlockwise
-LOWER = {'U9': 6, 'U11': 16}                    # these start further down than the rest of their row
-SWITCH = 24.8                                   # the first of the five toggles
-SQUARE = 1.5                                    # a square socket is wider than its pins: more room on both sides
+# ---------------------------------------------------------------- where: (x, y, angle[, 'at']). x and y are the top left of the room that the part needs, or with 'at' the part's own origin. Millimetres
+CORNERS = {f'H{i + 1}': (x, y, 0, 'at') for i, (x, y) in enumerate(((HOLE, HOLE), (SIZE - HOLE, HOLE), (HOLE, SIZE - HOLE), (SIZE - HOLE, SIZE - HOLE)))}
+
+
+def computer():
+    at = {**CORNERS, 'J5': (SIZE, 50.8, 0, 'at')}
+    for i, (ref, cap) in enumerate((('U1', 'C1'), ('U2', 'C2'), ('U7', 'C7'), ('U8', 'C8'), ('U5', 'C5'), ('U6', 'C6'), ('U3', 'C3'), ('U4', 'C4'))):
+        at[ref] = (7.45 + 10.5 * i, 2.5, 0)       # as close as their sockets can stand, between two holes
+        at[cap] = (10.5 + 10.5 * i, .3, 0)
+    for i in range(5):                          # the toggles half an inch apart. The DIP switch SW7 is another way to have the same: it lies over the middle ones
+        at[f'SW{6 - i}'] = (24 + 12.7 * i, 92, 0, 'at')
+    at.update({
+        # the modules: J2 and J3 are as far from the edge as their modules are long, or nearly
+        'J2': (11, 33.7, 90), 'J3': (34, 39.9, 90), 'TP1': (28, 33.7, 0), 'JP2': (52, 33.7, 0), 'JP1': (28, 37.6, 0),
+        'U10': (.4, 37.6, 0), 'U9': (19, 44.2, 0), 'U11': (38.4, 44.2, 270), 'U13': (63.2, 33.9, 0), 'J4': (88.2, 35.1, 0),
+        'C10': (16.2, 83, 0), 'C9': (22, 42, 0), 'C11': (40, 69, 0), 'C13': (63.3, 58.8, 0), 'C14': (69, 58.8, 0),
+        'X1': (18.8, 68.8, 0), 'C12': (21, 82.2, 0), 'J1': (0, 80.1, 0),
+        'D1': (.5, 8, 90), 'F1': (3.9, 21.4, 90), 'C15': (91.8, 8, 0), 'D2': (92, 15.5, 0), 'R2': (92, 20.5, 90),
+        'J6': (74.3, 59.2, 90), 'JP4': (64.5, 61.5, 90), 'RN3': (40.1, 71.6, 0), 'RN2': (40.1, 75.3, 0), 'RN1': (66.6, 71.6, 0), 'SW1': (82.5, 82, 0), 'U12': (66, 79, 0), 'Q1': (74, 79, 0),
+        'R1': (40.1, 79, 0), 'R6': (27, 84.5, 0), 'R9': (53, 79, 0), 'R7': (75.5, 66.7, 0), 'R8': (40.1, 82.4, 0), 'JP3': (56, 82.4, 90), 'SW7': (1000, 0, 90)})
+    return at
+
+
+def slots():
+    at = {**CORNERS, 'J1': (0, 50.8, 0, 'at'), 'J7': (SIZE, 50.8, 0, 'at')}
+    for i in range(5):                          # 0.8 inch apart, and so are the last of this board and the first of the next
+        at[f'J{2 + i}'] = ((.35 + .8 * i) * IN - 1.27, 50.8 - 5.5 * 2.54, 0, 'at')
+    at.update({'U1': (9, 8, 0), 'U2': (38, 6, 0), 'JP1': (50, 8, 0), 'U3': (60, 6, 0), 'JP2': (72, 8, 0), 'C1': (34.3, 9, 90), 'C2': (34.3, 16, 90), 'C3': (40, 1.5, 0), 'C4': (62, 1.5, 0),
+               'RN1': (10, 72, 0), 'J8': (82, 9, 0), 'R2': (80, 26, 0), 'JP3': (10, 78, 90), 'JP4': (40, 72, 90), 'R1': (48, 72, 0), 'J9': (70, 72, 90), 'C5': (80, 71, 0)})
+    return at
+
+
+def display():
+    at = {**CORNERS, 'J1': (0, 50.8, 0, 'at'), 'J3': (SIZE / 2, SIZE, 90, 'at'), 'U3': (18.5, 12, 0), 'U4': (50, 12, 0)}
+    for i in range(16):                         # two under each digit
+        at[f'D{i + 1}'] = ((22.6 + 7.5 * (i // 2) + (.75 if i > 7 else 0)) - .2, 29 + 6.2 * (i % 2), 0)
+    at.update({'J2': (8, 35, 0), 'U1': (24, 45, 0), 'C1': (26, 41.8, 0), 'U2': (47, 46, 0), 'C2': (62, 48, 90), 'C3': (62, 56, 90), 'R1': (68, 46, 0), 'R2': (68, 51, 0), 'R3': (68, 56, 0),
+               'J4': (39, 84, 90), 'C4': (72, 64, 0)})
+    return at
+
+
+def keypad():
+    first = (SIZE - 4 * KEY) / 2                # the middle of the first key, across. Downwards they stand 1 mm lower, clear of the pads at the edge
+    at = {'J1': (SIZE / 2, 0, 90, 'at'), 'J2': (1000, 20, 90)}
+    for i, cap in enumerate(kicad_boards.CAPS):
+        x, y = first + KEY * (i % 5), first + 1 + KEY * (i // 5)
+        n = 25 if cap == 'RST' else kicad_boards.NUMBER[cap] + 1
+        at[f'SW{n}'] = (x + 2.54, y - 5.08, 0, 'at')        # (the footprint's origin is its first pin)
+        if n < 25:
+            at[f'D{n}'] = (x - 3.81, y + 8.2, 0, 'at')
+    for i, (c, r) in enumerate(((0, 0), (3, 0), (0, 3), (3, 3))):       # the holes are between four keys
+        at[f'H{i + 1}'] = (first + KEY * (c + .5), first + 1 + KEY * (r + .5), 0, 'at')
+    return at
+
+
+PLACES = {'computer': computer, 'slots': slots, 'display': display, 'keypad': keypad}
 
 
 def load(footprint):
     library, name = footprint.split(':')
-    return pcbnew.FootprintLoad(os.path.join(FOOTPRINTS, library + '.pretty'), name)
+    part = pcbnew.FootprintLoad(OURS if library == 'vmh11' else os.path.join(FOOTPRINTS, library + '.pretty'), name)
+    part.SetFPID(pcbnew.LIB_ID(library, name))
+    return part
 
 
-@functools.lru_cache(None)
-def turned(ref, angle):
-    """{pin: (x, y)} of a chip that is turned, from the top left corner of the box around its pins,
-    and where that corner is from the point that KiCad places the part by."""
-    spots = {}
-    for pad in load(design.CHIPS[ref][2]).Pads():
-        x, y = (pcbnew.ToMM(v) for v in pad.GetPos0())
-        spots[pad.GetNumber()] = {0: (x, y), 90: (y, -x), 180: (-x, -y), 270: (-y, x)}[angle]
-    left, top = min(x for x, _ in spots.values()), min(y for _, y in spots.values())
-    return {n: (x - left, y - top) for n, (x, y) in spots.items()}, (left, top)
+def point(x, y):
+    return pcbnew.VECTOR2I(pcbnew.FromMM(float(x)), pcbnew.FromMM(float(y)))
 
 
-def places(turn=TURN):
-    """{chip: {pin: (x, y)}} on the board, and {chip: where KiCad is to place it}."""
-    pins, spot = {}, {}
-    for refs, y in zip(ROWS, (TOP, BOTTOM)):
-        x = LEFT
-        for ref in refs:
-            at, corner = turned(ref, turn.get(ref, 0))
-            extra = SQUARE if ref in TURN else 0
-            x += extra
-            top = y + LOWER.get(ref, 0)
-            pins[ref] = {n: (x + a, top + b) for n, (a, b) in at.items()}
-            spot[ref] = (x - corner[0], top - corner[1], turn.get(ref, 0))
-            x += max(a for a, _ in at.values()) + extra + GAP
-    return pins, spot
+def room(part):
+    """The box that the part needs: (left, top, right, bottom)."""
+    outline = part.GetCourtyard(pcbnew.F_CrtYd)
+    box = outline.BBox() if outline.OutlineCount() else part.GetBoundingBox(False, False)
+    return tuple(pcbnew.ToMM(v) for v in (box.GetLeft(), box.GetTop(), box.GetRight(), box.GetBottom()))
 
 
-def length(pins):
-    """The sum of half the box around each net: a fair guide to how much track it needs."""
-    total = 0
-    for net, members in design.nets().items():
-        ends = [pins[r][p] for r, p in members if r in pins]
-        if net not in ('+5V', 'GND') and len(ends) > 1:
-            total += max(x for x, _ in ends) - min(x for x, _ in ends) + max(y for _, y in ends) - min(y for _, y in ends)
-    return total
-
-
-def build():
-    import build_kicad
-    board = pcbnew.NewBoard(BOARD)
-    point = lambda x, y: pcbnew.VECTOR2I(pcbnew.FromMM(x), pcbnew.FromMM(y))
-    pins, spot = places()
-    box = {ref: (min(x for x, _ in at.values()), min(y for _, y in at.values()), max(x for x, _ in at.values()), max(y for _, y in at.values())) for ref, at in pins.items()}
-    ctl = box['U4'][0]
-    spot.update({
-        # the clock beside CTL with its output nearest, then R1 for CLKD, R9 for the header's branch of it, and R6 for the UART's
-        'X1': (ctl + 29.84, TOP, 180), 'R1': (ctl + 10.84, 31, 0), 'R6': (ctl + 10.84, 37, 0), 'R9': (ctl + 10.84, 34, 0),
-        # power in at the top right, below the box's corner post
-        'J1': (146.6, 17.5, 180), 'F1': (143, 28, 0), 'D1': (142, 35, 0), 'C15': (146.5, 41, 0), 'R2': (139.5, 48, 0), 'D2': (153, 48, 0),
-        # serial, the SD card and reset at the right
-        'J2': (156, 62, 0), 'JP1': (149, 62, 0), 'JP2': (147.7, 72.2, 0), 'J3': (156, 87, 0),
-        'RN1': (127, 63, 270), 'R7': (124, 82, 0),
-        'U12': (127, 91, 0), 'SW1': (139, 104, 0), 'Q1': (127, 101, 0), 'R5': (124.5, 104.9, 0),
-        # the UART's usual address is ~{CS2} held low by R8, with nothing on JP3
-        'JP3': (100, 70, 90), 'R8': (107, 70, 0),
-        # the expansion header at the front edge, between two of the box's posts
-        'J4': (98.3, 112.8, 90),
-        # the ROM bank switches at the front edge, pin 1 (+5V) lowest, all five between two posts. They read as a binary number
-        **{ref: (SWITCH + 7.62 * i, 108.5, 180) for i, ref in enumerate(('SW6', 'SW5', 'SW4', 'SW3', 'SW2'))}, 'RN2': (33.9, 113.5, 0),
-        # box_outline.py puts these on four of the box's bosses
-        **{ref: (0, 0, 0) for ref in design.HOLES}})
-    for cap, chip in design.DECOUPLES.items():              # each beside its chip's power pin
-        if chip[0] == 'X':
-            spot[cap] = (spot[chip][0], TOP + 13.2, 180)
-            continue
-        x, y = pins[chip][next(str(n) for n, pin in design.CHIPS[chip][3].items() if pin[1] == '+5V' and pin[2] == 'power_in')]
-        if chip == 'U11':                                   # its power pin is at the right
-            spot[cap] = (box[chip][2] + 6, y, 270)
-        else:
-            spot[cap] = (x, box[chip][1] - (5.5 if chip in TURN else 4.3), 180)
-
+def build(design, name, folder, uid):
+    path = os.path.join(folder, name + '.kicad_pcb')
+    board = pcbnew.NewBoard(path)
     parts = {ref: (footprint, part, {str(n): net for n, (_, net, _) in table.items()}) for ref, (part, _, footprint, table, _) in design.CHIPS.items()}
     parts.update({ref: (footprint, value, {str(n): net for n, net in table.items()}) for ref, (_, value, footprint, table) in design.SMALL.items()})
-    parts.update({ref: ('MountingHole:MountingHole_3.2mm_M3', 'M3', {}) for ref in design.HOLES})
+    hole = 'MountingHole:MountingHole_' + ('2.7mm_M2.5' if design.name == 'keypad' else '3.2mm_M3')
+    parts.update({ref: (hole, hole.split('_')[-1], {}) for ref in design.HOLES})
     netinfo = {}
     for net in sorted(design.nets()):
-        name = net if net in ('+5V', 'GND') else '/' + net  # KiCad puts the sheet's path before a label's name
-        netinfo[net] = pcbnew.NETINFO_ITEM(board, name)
+        netinfo[net] = pcbnew.NETINFO_ITEM(board, net if net in ('+5V', 'GND') else '/' + net)      # KiCad puts the sheet's path before a label's name
         board.Add(netinfo[net])
+    places, left_over = PLACES[design.name](), []
     for ref, (footprint, value, table) in parts.items():
-        library, name = footprint.split(':')
         part = load(footprint)
-        part.SetFPID(pcbnew.LIB_ID(library, name))
         part.SetReference(ref)
         part.SetValue(value)
-        part.SetPath(pcbnew.KIID_PATH('/' + build_kicad.uid(ref)))
+        part.SetPath(pcbnew.KIID_PATH('/' + uid(ref)))
         board.Add(part)
-        x, y, angle = spot[ref]
-        part.SetPosition(point(x, y))
-        part.SetOrientationDegrees(angle)
         for pad in part.Pads():
             net = table.get(pad.GetNumber())
             if net:
                 pad.SetNet(netinfo[net])
         if ref in design.HOLES:
             part.Reference().SetVisible(False)
-        if ref[0] == 'C' and ref != 'C15':                  # its number beside it, not under the chip's edge
-            part.Reference().SetPosition(point(x - 6, y) if angle in (0, 180) else point(x, y + 5.5))
-            part.Reference().SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.9), pcbnew.FromMM(0.9)))
-        if ref in ('RN2', 'R5'):                            # beside it: above it there is another part
-            part.Reference().SetPosition(point(x - 4, y))
-        if ref in design.CHIPS and ref[0] == 'U' and ref != 'U12':
-            part.Reference().SetPosition(part.GetBoundingBox(False, False).Centre())
+        x, y, angle, *how = places.get(ref, (None, None, 0))
+        part.SetOrientationDegrees(angle)
+        if x is None or max(x, y) >= 1000:
+            left_over.append((ref, part))
+        elif how:
+            part.SetPosition(point(x, y))
+        else:
+            box = room(part)
+            part.Move(point(x - box[0], y - box[1]))
+    # What has no place of its own stands to the right of the board, in rows, to be taken from there
+    x, y, high = SIZE + 15, 0, 0
+    for ref, part in sorted(left_over, key=lambda p: p[0]):
+        box = room(part)
+        if x + box[2] - box[0] > SIZE + 80:
+            x, y, high = SIZE + 15, y + high + 3, 0
+        part.Move(point(x - box[0], y - box[1]))
+        x, high = x + box[2] - box[0] + 3, max(high, box[3] - box[1])
 
-    def silk(words, x, y, size=1.5, angle=0, justify=None):
-        text = pcbnew.PCB_TEXT(board)
-        text.SetText(words)
-        text.SetLayer(pcbnew.F_SilkS)
-        text.SetPosition(point(x, y))
-        text.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(size), pcbnew.FromMM(size)))
-        text.SetTextThickness(pcbnew.FromMM(size * 0.15))
-        text.SetTextAngleDegrees(angle)
-        if justify:
-            text.SetHorizJustify(justify)
-        board.Add(text)
-    for ref, (part, name, _, table, _) in design.CHIPS.items():
-        if ref in box:                                      # its name, under it, where the chip won't hide it
-            low = 5.5 if ref in TURN else 4
-            aside = 6 if ref == 'U10' else 0            # the box's middle post is under the RAM
-            silk(name, (box[ref][0] + box[ref][2]) / 2 + aside, box[ref][3] + low)
-    label_parts(silk)
-    board.GetTitleBlock().SetTitle('VMH11')
-    board.GetTitleBlock().SetRevision('5')
-    pcbnew.SaveBoard(BOARD, board, True)                    # True: the project's settings are build_kicad.py's
-    box_outline.main(BOARD)
-    print('board written, unrouted')
-
-
-def label_parts(silk):
-    right = pcbnew.GR_TEXT_H_ALIGN_RIGHT
-    silk('VMH11', 125, 36, 4)
-    silk('VIRTUAL MACHINE HYBRID', 125, 40.5, 1)
-    for words, x, y, justify in (
-            ('5V DC, CENTRE +', 151.5, 24.4, None), ('USB', 153.7, 66, right), ('SERIAL', 153.7, 68, right), ('GND', 153.7, 62, right),
-            ('CABLE', 146.5, 62.5, right), ('POWER', 146.5, 64.5, right),
-            ('FLOW', 145.2, 72.5, right), ('CONTROL', 145.2, 74.5, right), ('WIDE IO', 101.3, 73, None),
-            ('SD CARD', 153.7, 84.2, right), *((name, 153.7, 87 + 2.54 * i, right) for i, name in enumerate(('GND', 'VCC', 'MISO', 'MOSI', 'SCK', 'CS'))),
-            ('RESET', 142.3, 113, None), ('EXPANSION', 112, 107.6, None), ('GND', 98.3, 107.6, None), ('+5V', 98.3, 115.4, None), ('/IRQ', 126.2, 115.4, None),
-            ('ROM BANK', SWITCH + 15.24, 98.8, None), *((f'+{16 >> i}', SWITCH + 7.62 * i, 100.7, None) for i in range(5))):
-        silk(words, x, y, 1, 0, justify)
-
-
-if __name__ == '__main__':
-    found = sorted((length(places({'U9': a, 'U11': b})[0]), a, b) for a in (0, 90, 180, 270) for b in (0, 90, 180, 270))
-    print(f'as it is: {length(places()[0]):.0f} mm between the chips alone')
-    for mm, a, b in found[:6]:
-        print(f'{mm:.0f} mm with the ROM turned by {a} and the UART by {b}')
+    def shape(kind, a, b, middle=None):
+        s = pcbnew.PCB_SHAPE(board, kind)
+        s.SetLayer(pcbnew.Edge_Cuts)
+        s.SetWidth(pcbnew.FromMM(0.1))
+        if middle:
+            s.SetArcGeometry(point(*a), point(*middle), point(*b))
+        else:
+            s.SetStart(point(*a))
+            s.SetEnd(point(*b))
+        board.Add(s)
+    r, k, e = 1.5, 1.5 * (1 - .5 ** .5), SIZE   # corners of 1.5 mm
+    for a, b in (((r, 0), (e - r, 0)), ((e, r), (e, e - r)), ((e - r, e), (r, e)), ((0, e - r), (0, r))):
+        shape(pcbnew.SHAPE_T_SEGMENT, a, b)
+    for a, m, b in (((0, r), (k, k), (r, 0)), ((e - r, 0), (e - k, k), (e, r)), ((e, e - r), (e - k, e - k), (e - r, e)), ((r, e), (k, e - k), (0, e - r))):
+        shape(pcbnew.SHAPE_T_ARC, a, b, m)
+    board.GetTitleBlock().SetTitle(design.title)
+    board.GetTitleBlock().SetRevision('6' if design.name == 'computer' else '1')
+    pcbnew.SaveBoard(path, board, True)         # True: the project's settings are build_kicad.py's
+    print(f'{design.name}: board written, unrouted. Beside it: {" ".join(ref for ref, _ in left_over) or "nothing"}')

@@ -1,0 +1,97 @@
+diff --git a/src/bdos/conio.S b/src/bdos/conio.S
+index eff9860..c9a705c 100644
+--- a/src/bdos/conio.S
++++ b/src/bdos/conio.S
+@@ -10,15 +10,10 @@ buffered_key: 			.byte 0
+ column_position:        .byte 0
+ 
+ zproc bdos_CONIN
+-    lda buffered_key
++    jsr take_buffered_key   ; (it was returned as 0)
+     zif eq
+         jsr bios_CONIN
+-        tax
+-    zelse
+-        ldx #0
+-        stx buffered_key
+     zendif
+-    txa
+     pha
+     cmp #31
+     zif cs
+@@ -36,6 +31,8 @@ zproc bdos_CONOUT
+ zendproc
+ zproc internal_CONOUT
+     pha
++    lda buffered_key        ; a key is kept already: the others wait in the BIOS,
++    bne continue$           ; for there is room for one here
+     jsr bios_CONST
+     cmp #0
+     zif ne                  ; is there a key pending?
+@@ -99,6 +96,15 @@ zproc bdos_GETCONSOLESTATUS
+     rts
+ zendproc
+ 
++; Returns the key that CONOUT found, if there is one, and forgets it. Z if not.
++zproc take_buffered_key
++    lda buffered_key
++    ldx #0
++    stx buffered_key
++    cmp #0
++    rts
++zendproc
++
+ ; If param+1 == $ff, returns a character without waiting and without echo.
+ ; If param+1 == $fd, returns a character while waiting and without echo.
+ ; If otherwise, prints param+0.
+@@ -107,7 +113,7 @@ zproc bdos_DIRECTIO
+     ldx param+1
+     cpx #$ff    
+     zif eq
+-        lda buffered_key
++        jsr take_buffered_key   ; (it was not cleared, and came again)
+         ; A is either a character, or zero
+         zif eq
+             jsr bios_CONST
+@@ -123,7 +129,12 @@ zproc bdos_DIRECTIO
+ 
+     cpx #$fd
+     zif eq
+-        jmp bios_CONIN
++        jsr take_buffered_key   ; (it was passed over)
++        zif eq
++            jmp bios_CONIN
++        zendif
++        clc
++        rts
+     zendif
+ 
+     lda param+0
+diff --git a/src/bdos/filesystem.S b/src/bdos/filesystem.S
+index 1e4fb86..2cdeeb0 100644
+--- a/src/bdos/filesystem.S
++++ b/src/bdos/filesystem.S
+@@ -252,7 +252,14 @@ zproc convert_user_fcb
+     sta (param), y              ; update FCB
+ 
+     txa                         ; select the active drive
+-    jmp internal_LOGINDRIVE     ; and make sure it is logged in
++    jsr internal_LOGINDRIVE     ; and make sure it is logged in
++    zif cs                      ; there is no such drive: the function that called us
++        pla                     ; fails (it must not go on with the last drive)
++        pla
++        lda #CPME_FAILED
++        sec
++    zendif
++    rts
+ zendproc
+ 
+ ; --- Close a file (flush the FCB to disk) ----------------------------------
+@@ -534,6 +541,7 @@ zproc get_fcb_block
+             tax
+             dey
+             lda (param), y          ; low byte
++            ldy #1                  ; not Z, even if the low byte is zero
+             rts
+         zendif
+     zendif

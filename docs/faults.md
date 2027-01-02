@@ -10,12 +10,12 @@ step that isn't right.
 | | Tried | Found | Named | Narrowed | Misled | Not found |
 |---|---|---|---|---|---|---|
 | A wire stuck low or high | 200 | 186 | 174 | 12 | 0 | 14 |
-| A leg cut, and what floats reads 0, or 1 | 520 | 489 | 412 | 66 | 11 | 31 |
-| Two pins side by side joined, and low wins, or high | 710 | 683 | 633 | 40 | 10 | 27 |
+| A leg cut, and what floats reads 0, or 1 | 518 | 489 | 412 | 66 | 11 | 29 |
+| Two pins side by side joined, and low wins, or high | 710 | 685 | 635 | 40 | 10 | 25 |
 | A chip left out | 11 | 11 | 9 | 2 | 0 | 0 |
 | Two GALs in each other's sockets | 28 | 28 | 25 | 1 | 2 | 0 |
 | Something wrong on the header | 7 | 7 | 7 | 0 | 0 | 0 |
-| **All** | **1,476** | **1,404** | **1,260** | **121** | **23** | **72** |
+| **All** | **1,474** | **1,406** | **1,262** | **121** | **23** | **68** |
 
 - **Named:** what the guide says to look at for that sign holds the fault: the wire that is broken, or the chip whose leg it is.
 - **Narrowed,** marked (?): nothing says which, but it is right to look at the chips that went in at that step.
@@ -28,16 +28,16 @@ step that isn't right.
 
 | Step | First seen there |
 |---|---|
-| 1a | 576 |
+| 1a | 580 |
 | 1b | 142 |
 | 1c | 236 |
 | 1d | 97 |
 | 2 | 211 |
-| 3-5 | 107 |
+| 3-5 | 105 |
 | k, f | 12 |
 | Every toggle off | 16 |
 | 7, the header | 7 |
-| Not at all | 72 |
+| Not at all | 68 |
 
 **How the untidy things are treated.** A leg that is cut reads 0 in one run and 1 in the other, and stays there. The bus keeps its last level while nobody drives it.
 Where two outputs fight, low wins in one run and high in the other. A real chip can do either, and change its mind, so what you see may be a
@@ -356,7 +356,6 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U9 28, `PC13` | **1d** PC13: still. Page $0B | the same |
 | U9 29, `BANK0` | **1a** ROM_OE: low, and the data lines move: this is ROM bank 30 | **1b** one data line is still, and another twice as fast |
 | U9 30, `BANK3` | **1a** ROM_OE: the wrong frequency, and no data line stands still wrongly | **Every toggle off** all of that is good, but with every toggle off there is no `>` |
-| U10 1, `RESET` | not found | the same |
 | U10 3, `A14` | **3-5** 3 RAM: A14 stuck. U10 pin 3, U8 pin 20 | the same |
 | U10 4, `A12` | **3-5** 3 RAM: A12 stuck. U10 pin 4, U8 pin 22 | the same |
 | U10 5, `A7` | **3-5** 3 RAM: A7 stuck. U10 pin 5, U7 pin 21 | the same |
@@ -651,7 +650,6 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | U9 29-31, `BANK0` and `VCC` | **1b** BANK0: high | the same |
 | U9 30-31, `BANK3` and `VCC` | **Every toggle off** all of that is good, but with every toggle off there is no `>` | the same |
 | U9 30-32, `BANK3` and `VCC` | **Every toggle off** all of that is good, but with every toggle off there is no `>` | the same |
-| U10 1-2, `RESET` and `GND` | not found | the same |
 | U10 2-3, `GND` and `A14` | **1c** A14: low | the same |
 | U10 3-4, `A14` and `A12` | **1c** A12: the wrong frequency | the same |
 | U10 4-5, `A12` and `A7` | **1c** A7: the wrong frequency | the same |
@@ -774,7 +772,8 @@ comes for ever, and where the program stops: the page on `PC8` to `PC13`, and `P
 | J4 21-22, `CLKD` and `GND` | **1a** CLKD: does not move, or not as it should | **1a** ROM_OE: high, and S0 to S5 all still |
 | J4 21-23, `CLKD` and `IRQ` | **3-5** 4 The machine: LMPD. U3, U4 | the same |
 | J4 22-23, `GND` and `IRQ` | **3-5** 4 The machine: LMPD. U3, U4 | the same |
-| J4 23-24, `IRQ` and `GND` | **3-5** 4 The machine: LMPD. U3, U4 | the same |
+| J4 22-24, `GND` and `RST` | **1a** RST: low | the same |
+| J4 23-24, `IRQ` and `RST` | **1a** RST: the reset button changes nothing | the same |
 
 ## A chip left out
 

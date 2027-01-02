@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Compare the KiCad files with the design, and the design with docs/wiring.md.
+"""Compare the KiCad files of the four boards with their designs, and the computer's design with docs/wiring.md.
 
-    python3 tools/check_kicad.py
+    python3 tools/check_kicad.py            all four, or only those that are named: computer, slots, display, keypad
 
-It has KiCad export the schematic's netlist, so it checks what KiCad sees and not what the
-drawing script meant. If the board file is there and pcbnew is installed, it checks that too.
+It has KiCad export each schematic's netlist, so it checks what KiCad sees and not what the
+drawing script meant. If pcbnew is installed, it checks the board files too.
 """
 import os
 import re
@@ -12,17 +12,20 @@ import subprocess
 import sys
 import tempfile
 
+import kicad_boards
 import kicad_design as design
 
-KICAD = os.path.join(design.ROOT, 'kicad')
-SCHEMATIC = os.path.join(KICAD, 'vmh11.kicad_sch')
+
+def files(name):
+    """A board's schematic, and its board file."""
+    return [os.path.join(design.ROOT, 'kicad', name, f'vmh11-{name}.kicad_{kind}') for kind in ('sch', 'pcb')]
 
 
-def exported():
+def exported(schematic):
     """{net: set of (reference, pin)} as KiCad reads the schematic."""
     with tempfile.TemporaryDirectory() as folder:
         path = os.path.join(folder, 'out.net')
-        subprocess.run(['kicad-cli', 'sch', 'export', 'netlist', '-o', path, SCHEMATIC], check=True, capture_output=True)
+        subprocess.run(['kicad-cli', 'sch', 'export', 'netlist', '-o', path, schematic], check=True, capture_output=True)
         text = open(path).read()
     found = {}
     for block in text[text.index('(nets'):].split('(net (code')[1:]:
@@ -65,19 +68,27 @@ def wiring_doc():
     return wrong
 
 
+def on_board(path, pcbnew):
+    """{net: set of (reference, pin)} of the pads on a board."""
+    got = {}
+    for pad in pcbnew.LoadBoard(path).GetPads():
+        if pad.GetNetname():
+            got.setdefault(pad.GetNetname().lstrip('/'), set()).add((pad.GetParent().GetReference(), pad.GetNumber()))
+    return got
+
+
 if __name__ == '__main__':
-    want = design.check()
-    bad = wiring_doc() + compare('the schematic', exported(), want)
-    board = os.path.join(KICAD, 'vmh11.kicad_pcb')
-    if os.path.exists(board):
-        try:
-            import pcbnew
-        except ImportError:
-            print('(pcbnew is not installed, so the board was not checked)')
-        else:
-            got = {}
-            for pad in pcbnew.LoadBoard(board).GetPads():
-                if pad.GetNetname():
-                    got.setdefault(pad.GetNetname().lstrip('/'), set()).add((pad.GetParent().GetReference(), pad.GetNumber()))
-            bad += compare('the board', got, want)
+    try:
+        import pcbnew
+    except ImportError:
+        pcbnew = None
+        print('(pcbnew is not installed, so the boards are not checked)')
+    bad = 0
+    for name in [n for n in kicad_boards.BOARDS if n in sys.argv] or kicad_boards.BOARDS:
+        want = kicad_boards.BOARDS[name].check()
+        schematic, board = files(name)
+        bad += wiring_doc() if name == 'computer' else 0
+        bad += compare(f'{name}, the schematic', exported(schematic), want)
+        if pcbnew and os.path.exists(board):
+            bad += compare(f'{name}, the board', on_board(board, pcbnew), want)
     sys.exit(bool(bad))

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Draw the KiCad schematic and symbol library, and place the parts on the board.
+"""Draw the KiCad schematics and symbol libraries of the four boards, and place their parts.
 
-    python3 tools/build_kicad.py            write the schematic, symbols and project
-    python3 tools/build_kicad.py --board    also write a fresh, unrouted board
+    python3 tools/build_kicad.py                     write the schematics, symbols and projects
+    python3 tools/build_kicad.py slots               of one board only: computer, slots, display or keypad
+    python3 tools/build_kicad.py slots --board       also write a fresh, unrouted board
 
---board needs KiCad's own Python module (pcbnew). It OVERWRITES the board, routing
+--board needs KiCad's own Python module (pcbnew), and the board's name. It OVERWRITES that board, placing and routing
 included, so it is only for starting again.
 """
 import json
@@ -13,21 +14,27 @@ import re
 import sys
 import uuid
 
-import kicad_design as design
+import kicad_boards
+import kicad_design
 
-HERE = os.path.join(design.ROOT, 'kicad')
-NAME = 'vmh11'
 LIBRARIES = os.environ.get('KICAD_SYMBOLS', '/usr/share/kicad/symbols')
 FOOTPRINTS = os.environ.get('KICAD_FOOTPRINTS', '/usr/share/kicad/footprints')
 G = 2.54
+
+
+def select(name):
+    """From here on, everything is about this board."""
+    global design, NAME, HERE, SHEET
+    design = kicad_boards.BOARDS[name]
+    NAME = 'vmh11-' + name
+    HERE = os.path.join(kicad_design.ROOT, 'kicad', name)
+    SHEET = uid('sheet')
 
 
 def uid(*key):
     """The same part always gets the same id, so the board keeps matching the schematic."""
     return str(uuid.uuid5(uuid.NAMESPACE_URL, NAME + '/' + '/'.join(map(str, key))))
 
-
-SHEET = uid('sheet')
 
 
 def num(v):
@@ -44,14 +51,14 @@ def run(name, first, last):
 
 
 ROWS = 17                                       # pins on the left and the right of each of these, so that the rows stand level
-SIDES = {
+SIDES = {                                      # of the computer's eleven
     'U9': dict(top=['~{OE}', 0, 'VCC'], left=[*run('A', 14, 18), 0, 0, '~{CE}', 0, 0, '~{WE}'], right=run('A', 0, 13), bottom=[*run('DQ', 0, 7), 0, 'GND']),
     'U1': dict(top=['PC_LD', '~{ROM_OE}', '~{RD}', 'CLKD', 0, 'VCC'], left=run('PC', 0, 7), right=[0] * 15 + ['P4', 'PCC'], bottom=[*run('D', 0, 7), 0, 'GND']),
     'U2': dict(top=['PC_LD', 'P5', 'S1', '~{RD}', 'CLKD', 0, 'VCC'], left=[*run('PC', 8, 13), *[0] * 9, 'P4', 'PCC'], right=run('P', 0, 3), bottom=[*run('D', 0, 4), 0, 'GND']),
     'U3': dict(top=['P5', 'F2', 'F1', 'F0', 0, 'INTR', '~{IRQ}', '~{RST}', 'CLKD', 0, 'VCC'], left=[], right=[0] * 6 + run('S', 0, 5), bottom=[*run('D', 0, 7), 0, 'GND']),
     'U4': dict(top=['T', '~{RST}', 'CLK', 0, 'CLKD', 'PC_LD', 'MARL_LD', 'MARH_LD', 'MAR_CNT', 'A_LD', '~{A_OE}', '~{ROM_OE}', '~{RD}', '~{WR}', 0, 'VCC'],
                left=[0] * 6 + run('S', 0, 5), right=['NC'], bottom=['GND']),
-    'U10': dict(top=[*run('DQ', 0, 7), 0, 'VCC'], left=['NC/A18', 0, 0, 'A16', 0, 0, 'CE2'], right=run('A', 0, 15), bottom=['~{CE}', '~{OE}', '~{WE}', 0, 'GND']),
+    'U10': dict(top=[*run('DQ', 0, 7), 0, 'VCC'], left=['NC/A18', 0, 0, 'CE2/A17', 0, 0, 'A16'], right=run('A', 0, 15), bottom=['~{CE}', '~{OE}', '~{WE}', 0, 'GND']),
     'U7': dict(top=[*run('D', 0, 7), 0, 'VCC'], left=run('A', 0, 7), right=['CARRY', 'H5X'], bottom=['MARL_LD', 'MARH_LD', 'MAR_CNT', 'CLKD', 0, 'GND']),
     'U8': dict(top=[*run('D', 0, 7), 0, 'VCC'], left=['CARRY', 'H5X', 0, 0, *run('A', 8, 15)], right=['IO'], bottom=['MARL_LD', 'MARH_LD', 'CLKD', 0, 'GND']),
     'U11': dict(top=[*run('D', 0, 7), 0, 'VCC'], left=['CS0', 0, '~{CS2}', 0, 'A0', 'A1', 'A2', 'CS1'],
@@ -95,7 +102,7 @@ def layout(ref):
     unused = [n for n in signals if signals[n][2] in ('no_connect', 'passive')]
     others = [n for n in signals if signals[n][2] == 'input' and n not in clock + data + reset]
     left = clock + reset + [0] + data + [0] + others + ([0] + unused if unused else [])
-    outs = [n for n in signals if signals[n][2] in ('output', 'tri_state')]
+    outs = [n for n in signals if signals[n][2] in ('output', 'tri_state') and n not in data]
     wired = [n for n in outs if signals[n][1]]
     bus = sorted((n for n in wired if re.fullmatch(r'(PC|A|IR|Q)\d+', signals[n][0])), key=order)
     lines = sorted((n for n in wired if n not in bus), key=order)
@@ -107,7 +114,7 @@ def layout(ref):
 def chip_symbol(ref):
     """Text of the symbol, its pins' ends {number: (x, y, side)}, and its half height and width."""
     part, name, footprint, table, _ = design.CHIPS[ref]
-    sides = block_sides(ref) if ref in SIDES else None
+    sides = block_sides(ref) if design.name == 'computer' and ref in SIDES else None
     left, right = (sides['left'], sides['right']) if sides else layout(ref)
     rows = ROWS if sides else max(len(left), len(right))
     half = (rows + 5) // 2 * G if sides else (rows + 3) // 2 * G
@@ -133,11 +140,12 @@ def chip_symbol(ref):
         for i, number in enumerate(sides[side]):
             if number:
                 pin(number, (i - len(sides[side]) // 2) * G, y, angle)
-    for number, (label, net, kind) in table.items():
-        if kind == 'power_in' and not sides:
-            pin(number, 0, half + G if net == '+5V' else -half - G, 270 if net == '+5V' else 90)
+    for supply in ('+5V', 'GND') if not sides else ():
+        row = [n for n, v in table.items() if v[2] == 'power_in' and v[1] == supply]
+        for i, number in enumerate(row):
+            pin(number, (i - len(row) // 2) * 2 * G, half + G if supply == '+5V' else -half - G, 270 if supply == '+5V' else 90)
     assert len(ends) == len(table), (ref, set(map(str, table)) - set(ends))
-    symbol = 'GAL_' + name if part.startswith('ATF') else name.replace(' ', '_')
+    symbol = 'GAL_' + name if part.startswith('ATF22') else name.replace(' ', '_')
     font = '(effects (font (size 1.27 1.27)))'
     body = (f'(symbol "{{lib}}{symbol}" (pin_names (offset 1.016)) (in_bom yes) (on_board yes)\n'
             f'(property "Reference" "{re.sub(chr(92) + "d", "", ref)}" (at {num(-width)} {num(half + 1.27)} 0) {font})\n'
@@ -258,8 +266,9 @@ class Drawing:
         part, name, footprint, table, _ = design.CHIPS[ref]
         symbol, body, ends, half, width = chip_symbol(ref)
         self.library[f'{NAME}:{symbol}'] = (body.replace('{lib}', NAME + ':'), ends)
-        self.symbol(f'{NAME}:{symbol}', ref, part, x, y, 0, footprint, ((-width, -half - 1.27, 'left'), (1.5, half + 1.8, 'left')),
-                    ref not in design.NOT_FITTED, sorted(ends, key=int))
+        grounds = sum(v[1] == 'GND' and v[2] == 'power_in' for v in table.values())
+        self.symbol(f'{NAME}:{symbol}', ref, part, x, y, 0, footprint, ((-width, -half - 1.27 - (4 if grounds > 1 else 0), 'left'), (1.5 + (grounds - 1) // 2 * 2 * G, half + 1.8, 'left')),
+                    True, sorted(ends, key=int))
         for number, (px, py, side) in ends.items():
             self.connect(table[int(number)][1], x + px, y - py, side)
 
@@ -318,13 +327,25 @@ class Drawing:
                 self.power('GND', px, py + G, 'bottom')
         return open_ends
 
+    def finish(self, paper, what):
+        """Write the schematic, the symbols that are not KiCad's, and where KiCad finds both those and our footprints."""
+        title = (f'(title_block (title "{design.title}") (date "2027-01-01") (rev "{"6" if design.name == "computer" else "1"}") (company "Robb Bates")\n'
+                 f'(comment 1 "{what}") (comment 2 "Drawn by tools/build_kicad.py"))')
+        library = '\n'.join(text for text, _ in self.library.values())
+        write(NAME + '.kicad_sch', f'(kicad_sch (version 20230121) (generator eeschema)\n(uuid {SHEET})\n{paper}\n{title}\n(lib_symbols\n{library}\n)\n'
+              + '\n'.join(self.items) + '\n(sheet_instances (path "/" (page "1")))\n)\n')
+        mine = '\n'.join(text.replace(NAME + ':', '', 1) for lib_id, (text, _) in self.library.items() if lib_id.startswith(NAME))
+        write(NAME + '.kicad_sym', f'(kicad_symbol_lib (version 20220914) (generator kicad_symbol_editor)\n{mine}\n)\n')
+        write('sym-lib-table', f'(sym_lib_table\n  (version 7)\n  (lib (name "{NAME}")(type "KiCad")(uri "${{KIPRJMOD}}/{NAME}.kicad_sym")(options "")(descr "Chips of this board"))\n)\n')
+        write('fp-lib-table', '(fp_lib_table\n  (version 7)\n  (lib (name "vmh11")(type "KiCad")(uri "${KIPRJMOD}/../vmh11.pretty")(options "")(descr "The connectors at the edges, and the digits"))\n)\n')
+
     def straight(self, net, a, b):
         """One straight wire from chip to chip, with its name on it."""
         assert abs(a[1] - b[1]) < .01, (net, a, b)
         self.wire(*a, *b)
         self.label(net, min(a, b)[0] + G, a[1], 'right')
 
-    def small(self, ref, x, y, rotation=0, fields=None, reach=G, flat=None):
+    def small(self, ref, x, y, rotation=0, fields=None, reach=G):
         """A part from KiCad's libraries. Rotation is anticlockwise, in degrees."""
         lib_id, value, footprint, table = design.SMALL[ref]
         ends = self.use(lib_id)
@@ -336,14 +357,16 @@ class Drawing:
             self.connect(table[int(number)], x + qx, y - qy, order[(order.index(side) + rotation // 90) % 4], reach, ref[0] == 'J')
 
 
-def draw():
+def draw_computer():
     d = Drawing()
     g = lambda v: round(v / G) * G                              # keep to the 2.54 grid
     d.box(12, 270, 152, 396, 'POWER')
     d.box(156, 270, 292, 396, 'RESET AND CLOCKS')
     d.box(296, 270, 452, 396, 'SERIAL, AND THE SD CARD')
     d.box(456, 270, 580, 314, 'EXPANSION')
-    d.box(456, 317, 580, 373, 'ROM BANK SWITCHES')
+    d.box(456, 317, 580, 396, 'THE NEXT BOARD')
+    d.box(12, 402, 234, 522, 'MMU: AN OPTION')
+    d.box(238, 402, 466, 522, 'ROM BANK SWITCHES')
     # The eleven chips stand as in docs/block-diagram.md: ROM, PC, SEQ and CTL over the data bus, and RAM, MAR, the UART and the ALU under it
     upper, data, lower = g(80), g(139), g(198)
     far_up, far_down = g(34), g(242)                            # where the address buses run past a chip
@@ -393,7 +416,6 @@ def draw():
     d.bus((marh, row(lower, 4)), (marh, far_down))
     d.junction(marh, far_down)
     d.label('A[0..15]', first + 2 * G, far_down, 'right')
-    beside = lambda dx=2.5: ((dx, -1.3, 'left'), (dx, 1.3, 'left'))
     # power
     d.small('J1', g(32), g(296), 0, ((0, -8, ''), (0, 8, '')))
     d.small('F1', g(70), g(290), 90, ((0, -4, ''), (0, 4, '')))
@@ -402,7 +424,7 @@ def draw():
     d.small('R2', g(130), g(289.5), 0, beside())
     d.small('D2', g(130), g(317.5), 90, ((-4, 0, ''), (5, 0, '')))
     for i in range(len(design.DECOUPLES)):
-        x, y = g(24 + (i % 6) * 21), g(342 + (i // 6) * 26)
+        x, y = g(24 + (i % 7) * 18), g(342 + (i // 7) * 26)
         d.small(f'C{i + 1}', x, y, 0, beside())
         d.text(design.DECOUPLES[f'C{i + 1}'], x + 2.5, y + 5, 1.2)
     d.text('One capacitor at each chip\'s power pin.\nF1 and D1 guard against a wrong or reversed supply.', 16, 392, 1.5)
@@ -418,13 +440,21 @@ def draw():
     # reset and clocks
     d.chip('U12', g(184), g(296))
     d.small('SW1', g(236), g(296), 0, ((0, -5, ''), (0, 4, '')))
-    d.small('R5', g(262), g(324), 0, beside())
     d.small('Q1', g(262), g(352), 0, ((5.5, -1.3, 'left'), (5.5, 1.3, 'left')))
-    for ref, x, y in (('SW6', 478, 332), ('SW5', 516, 332), ('SW4', 554, 332), ('SW3', 478, 353), ('SW2', 516, 353)):
-        d.small(ref, g(x), g(y), 0, ((0, -6, ''), (0, 6, '')))
-    d.small('RN2', g(560), g(354), 0, ((9, -1.3, 'left'), (9, 1.3, 'left')))
-    d.text('A switch at +5V counts what it says: +16, +8, +4, +2, +1.\nHold RESET, set them, let go. With no switches fitted,\n'
-           'RN2 chooses ROM bank 0.', 460, 371.5, 1.5)
+    for n, ref in enumerate(('SW6', 'SW5', 'SW4', 'SW3', 'SW2')):
+        d.small(ref, g(262), g(418 + 17 * n), 0, ((0, -6, ''), (0, 6, '')))
+    d.small('SW7', g(326), g(440), 0, ((0, -10, ''), (0, 10, '')))
+    d.small('RN3', g(376), g(440), 0, ((0, -6.5, ''), (0, -4.2, '')))
+    d.small('RN2', g(430), g(440), 0, ((0, -6.5, ''), (0, -4.2, '')))
+    d.text('Five toggles, or the DIP switch in the same place. A switch at +5V counts what it says: +16, +8, +4, +2, +1.\n'
+           'Hold RESET, set them, let go. With none fitted, RN2 chooses ROM bank 0.\n'
+           'RN3 lets the MMU overrule them: a program can then go to another ROM bank,\nand RESET goes back to the one that the switches say.', 300, 508, 1.5)
+    # the MMU, and what stands in for it
+    d.chip('U13', g(70), g(452))
+    d.small('JP4', g(142), g(424), 0, ((1.27, -6, ''), (1.27, 7.5, '')))
+    d.small('J6', g(142), g(458), 0, ((1.27, -8.5, ''), (1.27, 10, '')))
+    d.text('Without U13: fit all three jumpers of JP4, and RN1 and RN2 hold the RAM\'s top lines. With it: none.\nA 128K RAM (AS6C1008) and a 512K one (AS6C4008) both fit U10, with or without U13.\n'
+           'J6 programs U13 where it sits. gal/cpld/mmu.v says what it does.', 120, 508, 1.5)
     d.chip('X1', g(184), g(330))
     d.small('R1', g(240), g(330), 90, ((0, -3, ''), (0, 3, '')))
     d.small('R9', g(240), g(340), 90, ((0, -3, ''), (0, 3, '')))
@@ -436,27 +466,139 @@ def draw():
     d.small('JP2', g(388), g(318), 0, ((1.27, -5, ''), (1.27, 7.5, '')))
     d.small('J3', g(336), g(344), 180, ((0, -11, ''), (0, 11, '')))
     d.small('R7', g(376), g(350), 0, beside())
-    d.small('RN1', g(410), g(350), 0, ((9, -1.3, 'left'), (9, 1.3, 'left')))
+    d.small('RN1', g(410), g(350), 0, ((13, -1.3, 'left'), (13, 1.3, 'left')))
     d.text('J2 fits a TTL-232R-5V cable, black wire on pin 1. Fit CABLE POWER only with low-power GALs,\n'
            'a 6.144 MHz clock and no other supply. FLOW CONTROL: fit both jumpers, 1-2 and 3-4.\n'
            'J3 fits the common micro SD module: GND, VCC, MISO, MOSI, SCK, CS. It must be one for 5 V.', 300, 392, 1.5)
     # expansion
-    d.small('J4', g(484), g(294), 0, ((1.27, -14.5, ''), (1.27, 18, '')))
+    d.small('J4', g(484), g(294), 0, ((1.27, -17, ''), (1.27, 18, '')))
+    d.small('J5', g(484), g(350), 0, ((1.27, -17, ''), (1.27, 18, '')))
+    d.text('J5 is J4 once more, as pads on the edge:\ntwelve above and twelve below. A straight\n2 x 12 header lies over the edge, and the\nnext board is soldered to its other side.', 514, 345, 1.5)
+    d.small('TP1', g(366), g(369), 180, ((-3, -3, ''), (-3, 3, '')))
     d.small('JP3', g(530), g(280), 0, ((3, -1.3, 'left'), (3, 1.3, 'left')))
     d.small('R8', g(546), g(290), 90, ((0, -3, ''), (0, 3, '')))
     d.text('A chip here is at $FEF0 to $FEF7: IO high and A3 low.\nWIDE IO stays off. It is for GALs that make IO\n32 addresses wide.', 508, 304.5, 1.5)
     for i, ref in enumerate(design.HOLES):
         d.use('Mechanical:MountingHole')
         d.symbol('Mechanical:MountingHole', ref, 'M3', g(515 + i * 16), g(309), 0, 'MountingHole:MountingHole_3.2mm_M3', ((4, -1, ''), (4, 1.5, '')), numbers=[])
-    title = (f'(title_block (title "VMH11") (date "2026-12-31") (rev "5") (company "Robb Bates")\n'
-             f'(comment 1 "Virtual Machine Hybrid: Von Neumann, Move, Harvard, on 11 chips") (comment 2 "Drawn by tools/build_kicad.py from the GAL sources"))')
-    library = '\n'.join(text for text, _ in d.library.values())
-    sheet = (f'(kicad_sch (version 20230121) (generator eeschema)\n(uuid {SHEET})\n(paper "A2")\n{title}\n(lib_symbols\n{library}\n)\n'
-             + '\n'.join(d.items) + '\n(sheet_instances (path "/" (page "1")))\n)\n')
-    write(NAME + '.kicad_sch', sheet)
-    mine = '\n'.join(text.replace(NAME + ':', '', 1) for lib_id, (text, _) in d.library.items() if lib_id.startswith(NAME))
-    write(NAME + '.kicad_sym', f'(kicad_symbol_lib (version 20220914) (generator kicad_symbol_editor)\n{mine}\n)\n')
-    write('sym-lib-table', f'(sym_lib_table\n  (version 7)\n  (lib (name "{NAME}")(type "KiCad")(uri "${{KIPRJMOD}}/{NAME}.kicad_sym")(options "")(descr "Chips of VMH11"))\n)\n')
+    d.finish('(paper "User" 594 546)', 'Virtual Machine Hybrid: Von Neumann, Move, Harvard, on 11 chips')
+
+
+def beside(dx=2.5):
+    """Where the name and the value of an upright part go."""
+    return (dx, -1.3, 'left'), (dx, 1.3, 'left')
+
+
+def holes(d, x, y):
+    for i, ref in enumerate(design.HOLES):
+        d.use('Mechanical:MountingHole')
+        size = '2.7mm_M2.5' if design.name == 'keypad' else '3.2mm_M3'
+        d.symbol('Mechanical:MountingHole', ref, size.split('_')[1], x + 16 * i, y, 0, 'MountingHole:MountingHole_' + size, ((4, -1, ''), (4, 1.5, '')), numbers=[])
+
+
+def flags(d, x, y):
+    """They tell KiCad's rules check that power comes in here."""
+    for n, net in enumerate(('+5V', 'GND')):
+        d.use('power:PWR_FLAG')
+        d.symbol('power:PWR_FLAG', f'#FLG{n + 1}', 'PWR_FLAG', x + 12 * n, y, 0, fields=((0, 0, ''), (0, -4, '')), numbers=['1'])
+        d.wire(x + 12 * n, y, x + 12 * n, y + G)
+        d.power(net, x + 12 * n, y + G, 'bottom')
+
+
+def draw_slots():
+    d = Drawing()
+    g = lambda v: round(v / G) * G
+    header = ((1.27, -17, ''), (1.27, 18, ''))
+    d.box(12, 14, 104, 120, 'FROM THE COMPUTER')
+    d.box(108, 14, 408, 120, 'FIVE SLOTS, AND ONWARD')
+    d.box(12, 124, 148, 284, 'WHICH SLOT, AND THE TIMER')
+    d.box(152, 124, 300, 284, 'BUFFERS')
+    d.box(304, 124, 408, 250, 'POWER')
+    d.small('J1', g(56), g(60), 0, header)
+    d.text('Pads on the left edge. A straight 2 x 12 header\nlies over this edge and the computer\'s, and is\nsoldered to both.', 16, 114, 1.5)
+    for i in range(6):
+        d.small(f'J{2 + i}', g(136 + 48.3 * i), g(60), 0, header)
+    d.text('A slot is as J4 on the computer, but that pin 14 is high for this slot alone. So a card made for J4 fits every slot.\n'
+           'J7 is pads on the right edge: a second board of slots, or the display board, goes on there.', 112, 112, 1.5)
+    d.chip('U1', g(62), g(188))
+    d.small('J8', g(124), g(150), 0, ((1.27, -8.5, ''), (1.27, 10, '')))
+    d.small('R2', g(124), g(178), 0, beside())
+    d.small('JP4', g(120), g(206), 0, ((3, -1.3, 'left'), (3, 1.3, 'left')))
+    d.small('R1', g(124), g(226), 0, beside())
+    d.small('JP3', g(120), g(246), 0, ((3, -1.3, 'left'), (3, 1.3, 'left')))
+    d.text('JP4, SECOND BOARD: its slots are 6 to 10, and its timer is off.\nJP3 only without U1: then slot 1 is what J4 is, and the other four are never chosen.\n'
+           'J8 programs U1 where it sits. gal/cpld/slots.v says what it does.', 16, 280, 1.5)
+    d.chip('U2', g(186), g(160))
+    d.small('JP1', g(246), g(160), 0, ((1.27, -12, ''), (1.27, 13, '')))
+    d.chip('U3', g(186), g(224))
+    d.small('JP2', g(246), g(224), 0, ((1.27, -12, ''), (1.27, 13, '')))
+    d.small('RN1', g(282), g(190), 0, ((0, 17, ''), (0, 19.5, '')))
+    d.text('U2 needs U1, which turns it round. Without U2 or U3: eight jumpers on the header beside it, or eight wires.', 156, 280, 1.5)
+    for i in range(4):
+        d.small(f'C{i + 1}', g(316 + 20 * i), g(150), 0, beside())
+        d.text(design.DECOUPLES[f'C{i + 1}'], g(316 + 20 * i) + 2.5, 155, 1.2)
+    d.small('C5', g(316), g(180), 0, beside(3))
+    d.small('J9', g(356), g(180), 0, ((3, -1.3, 'left'), (3, 1.3, 'left')))
+    flags(d, g(384), g(178))
+    holes(d, g(320), g(212))
+    d.text('J9 gives 5 V to a hungry card\'s own wires. It is no second way in for power.', 308, 245, 1.5)
+    d.finish('(paper "A3")', 'An option: five slots, a timer of 60, 64 or 100 ticks a second, and bus buffers')
+
+
+def draw_display():
+    d = Drawing()
+    g = lambda v: round(v / G) * G
+    header, keys = ((1.27, -17, ''), (1.27, 18, '')), ((1.27, -11, ''), (1.27, 13, ''))
+    d.box(12, 14, 120, 120, 'FROM THE COMPUTER')
+    d.box(124, 14, 280, 120, 'THE PANEL\'S TWO CHIPS')
+    d.box(284, 14, 408, 120, 'EIGHT DIGITS')
+    d.box(12, 124, 120, 240, 'TO THE KEYPAD')
+    d.box(124, 124, 300, 284, 'SIXTEEN LAMPS')
+    d.box(304, 124, 408, 250, 'POWER')
+    d.small('J1', g(40), g(60), 0, header)
+    d.small('J2', g(92), g(60), 0, header)
+    d.text('J1 is pads on the left edge, and J2 is the same by a flat cable. Use one of them.\nWith a slots board, this board goes behind it.', 16, 112, 1.5)
+    d.chip('U1', g(156), g(62))
+    for i in range(3):
+        d.small(f'R{i + 1}', g(192 + 10 * i), g(98), 0, beside(1.5))
+    d.chip('U2', g(238), g(62))
+    d.chip('U3', g(318), g(60))
+    d.chip('U4', g(376), g(60))
+    d.small('J3', g(40), g(170), 0, keys)
+    d.small('J4', g(92), g(170), 0, keys)
+    d.text('J3 is pads on the lower edge, and J4 is the same by a flat cable. Use one of them.', 16, 232, 1.5)
+    for i in range(16):
+        d.small(f'D{i + 1}', g(140 + 20 * (i % 8)), g(160 + 56 * (i // 8)), 90, ((-3.5, 0, ''), (4, 0, '')))
+    d.text('Two at each digit: the first row is on SEG9, and the second on SEG10.', 128, 280, 1.5)
+    for i in range(3):
+        d.small(f'C{i + 1}', g(316 + 20 * i), g(150), 0, beside())
+        d.text(design.DECOUPLES[f'C{i + 1}'], g(316 + 20 * i) + 2.5, 155, 1.2)
+    d.small('C4', g(376), g(150), 0, beside(3))
+    flags(d, g(320), g(182))
+    holes(d, g(320), g(212))
+    d.finish('(paper "A3")', 'An option: eight digits and sixteen lamps, and the chips for them and the keypad')
+
+
+def draw_keypad():
+    d = Drawing()
+    g = lambda v: round(v / G) * G
+    keys = ((1.27, -11, ''), (1.27, 13, ''))
+    d.box(12, 14, 300, 250, 'THE KEYS, AS THEY LIE')
+    d.box(304, 14, 408, 250, 'TO THE DISPLAY BOARD')
+    for i, cap in enumerate(kicad_boards.CAPS):
+        x, y = g(42 + 56 * (i % 5)), g(40 + 44 * (i // 5))
+        if cap == 'RST':
+            d.small('SW25', x, y, 0, ((0, -5, ''), (0, 4, '')))
+            continue
+        n = kicad_boards.NUMBER[cap] + 1
+        d.small(f'SW{n}', x, y, 0, ((0, -5, ''), (0, 4, '')))
+        d.small(f'D{n}', x, y + 7 * G, 0, ((0, -3, ''), (0, 3.5, '')))
+    d.small('J1', g(334), g(60), 0, keys)
+    d.small('J2', g(384), g(60), 0, keys)
+    d.text('J1 is pads on the upper edge, and J2 is the same\nby a flat cable. Use one of them.\n\nRST is a real reset: it joins /RST to ground.\n'
+           'Each of the others is between a scan line, KS1 to KS8,\nand one of K1 to K3. docs/panel.md has their numbers.', 308, 112, 1.5)
+    holes(d, g(320), g(180))
+    d.finish('(paper "A3")', 'An option: 16 hex digits, eight commands, and RESET')
 
 
 def write(name, text):
@@ -481,17 +623,25 @@ def project():
                                      netclass('Clock', 0.3, 0.3, 0.8, 0.4, 'rgba(230, 150, 0, 0.8)')],
                          'meta': {'version': 3}, 'net_colors': None, 'netclass_assignments': None,
                          'netclass_patterns': [{'netclass': 'Power', 'pattern': p} for p in ('+5V', 'GND', '/VIN', '/CABLE_5V')]
-                         + [{'netclass': 'Clock', 'pattern': p} for p in ('/CLK', '/CLKD', '/CLKD_OUT', '/UCLK', '/~{WR}')]},
+                         + [{'netclass': 'Clock', 'pattern': p} for p in ('/CLK', '/CLKD', '/CLKD_OUT', '/CLKD_EXT', '/BCLKD', '/UCLK', '/~{WR}', '/~{BWR}')]},
         'schematic': {'meta': {'version': 1}}, 'sheets': [[SHEET, '']], 'text_variables': {}}
     write(NAME + '.kicad_pro', json.dumps(data, indent=2) + '\n')
 
 
+DRAW = {'computer': draw_computer, 'slots': draw_slots, 'display': draw_display, 'keypad': draw_keypad}
+
+
 if __name__ == '__main__':
-    design.check()
-    draw()
-    project()
-    print('schematic, symbols and project written')
-    if '--board' in sys.argv:
-        import build_board
-        build_board.build()
-        project()                       # KiCad's module writes settings of its own over ours
+    names = [n for n in DRAW if n in sys.argv] or list(DRAW)
+    if '--board' in sys.argv and not set(names) & set(sys.argv):
+        raise SystemExit('which board? It is made from nothing, and what has been placed and routed on it is lost')
+    for name in names:
+        select(name)
+        design.check()
+        DRAW[name]()
+        project()
+        print(name + ': schematic, symbols and project written')
+        if '--board' in sys.argv:
+            import build_board
+            build_board.build(design, NAME, HERE, uid)
+            project()                       # KiCad's module writes settings of its own over ours

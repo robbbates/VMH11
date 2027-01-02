@@ -1780,7 +1780,7 @@ def files(args):
             first = at // 105 * 105
             for t in m.terminals:
                 want = [[' '] * 80 for _ in range(23)]
-                want[0][:37] = list('VMH11 EDITOR. The files in folder TXT')
+                want[0][:32] = list('VMH11 EDITOR    Texts and others')
                 for i, name in enumerate(shown_names[first:first + 105]):
                     want[2 + i // 5][i % 5 * 16 + 2:i % 5 * 16 + 2 + len(name)] = list(name)
                 r, c = 2 + (at - first) // 5, (at - first) % 5 * 16
@@ -2078,7 +2078,7 @@ def reset(args):
         wrong += 1
     # the toggles set to another ROM bank and back. If the text is offered it must be the same one, and FILES leaves it alone
     kept = []
-    for other in ('files', 'b8script', 'basic', 'lisp', 'zork', 'z80', 'pascal', '6809', 'apple1', 'kim1', 'bench', 'test'):
+    for other in ('files', 'b8script', 'basic', 'lisp', 'zork', 'z80', 'pascal', '6809', '6502', 'bench', 'test'):
         m, ref = opened((some_text(rng, 3000) * 16)[:45000] + b'.', seed=5)
         m.type(b'x')
         text = m.text()
@@ -2094,11 +2094,14 @@ def reset(args):
     return f'{back} times at any moment, 300 kinds of junk, {wrong} texts with one byte wrong; the text is still there after {", ".join(kept)}'
 
 
-ORDER = ['TXT'] + [f for f in cards.FOLDERS if f != 'TXT']       # as Tab goes through them
+ORDER = ['TXT'] + [f for f in cards.FOLDERS if f != 'TXT']       # as the list of the folders has them
+CALLED = dict(zip(ORDER, ('Texts and others', 'B8Script', 'BASIC', 'Lisp', 'Forth', 'Prolog', 'Zork and others', 'CHIP-8 games', 'KIM-1 tapes', 'Apple 1', 'ZX81', 'Smalltalk', 'C for the RISC-V', 'Commodore PET', 'COSMAC ELF')))
+LETTER = dict(zip(ORDER, (letter.encode() for letter in 't8blfpzckaxsrme')))
 
 
 def folders(args):
-    """The twelve folders: Tab shows the next, a file is saved in its own, and a name that is typed can say another."""
+    """The fifteen folders: Tab shows a list of them, a file is saved in its own, and a name that is typed can say another."""
+    rng = random.Random(args.seed)
     c = cards.Card()
     c.format()
     for f in ORDER:
@@ -2110,25 +2113,32 @@ def folders(args):
     m.type(b'\x0f')
     for turn in range(2):
         for f in ORDER:
-            assert row(m, 0).startswith(f'VMH11 EDITOR. The files in folder {f}'), row(m, 0)
-            assert f'IN_{f} ' in row(m, 2) and 'SAME' in row(m, 2) + row(m, 3), row(m, 2)
             m.type(b'\t')
+            n = ORDER.index(f)
+            assert row(m, 0).split() == ['Folders'] and [row(m, 1 + i)[:28].split('  ')[1].strip() for i in range(len(CALLED))] == list(CALLED.values()), m.terminals[0].text()
+            # by its letter, and the second time by the arrows from the one that was open, with Tab as one down
+            m.type(LETTER[f] if not turn else b'\r' if not n else rng.choice([b'\t', b'\x1b[B']) + b'\r')
+            assert row(m, 0) == f'VMH11 EDITOR    {CALLED[f]}', row(m, 0)
+            assert f'IN_{f} ' in row(m, 2) and 'SAME' in row(m, 2) + row(m, 3), row(m, 2)
+            m.type(b'\t' + rng.choice([b'\x1b', b'\x1b[C\x1b[D\x1b']))             # Esc: nothing has changed
+            assert row(m, 0) == f'VMH11 EDITOR    {CALLED[f]}' and f'IN_{f} ' in row(m, 2), row(m, 0)
+        m.type(b'\tt')
     want = {(f, name): m.files().read(name, f) for f in ORDER for _, name, _ in m.files().files(f)}
     def same():
         got = {(f, name): m.files().read(name, f) for f in ORDER for _, name, _ in m.files().files(f)}
         assert got == want, {k: (got.get(k), want.get(k)) for k in {*got, *want} if got.get(k) != want.get(k)}
     # the file of folder BAS, looked for by its name's neighbour: opened, changed, and saved while the list shows another
-    m.type(b'\t' * ORDER.index('BAS'))
+    m.type(b'\tb')
     m.type(b'\r')
     assert (m.name(), m.text()) == (b'IN_BAS', b'of BAS')
     m.type(b'x')
-    m.type(b'\x0fy' + b'\t\t' + b'\x1b')
+    m.type(b'\x0fy' + b'\tl' + b'\x1b')
     m.minds(4)
     m.type(b'\x13')
     want['BAS', b'IN_BAS'] = b'xof BAS'
     same()
     # saved under a name with an ending: into that folder. There it may meet one of the same name, and then it asks
-    for name, folder in ((b'new.lsp', 'LSP'), (b'new.fs', 'FTH'), (b'new.4th', 'FTH'), (b'new.fb', 'FTH'), (b'new.sav', 'Z'), (b'new.z5', 'Z'), (b'new.a1', 'A1'), (b'new.p', 'P'), (b'new.st', 'ST'), (b'new.im', 'ST'),
+    for name, folder in ((b'new.lsp', 'LSP'), (b'new.fs', 'FTH'), (b'new.4th', 'FTH'), (b'new.fb', 'FTH'), (b'new.sav', 'Z'), (b'new.z5', 'Z'), (b'new.a1', 'A1'), (b'new.p', 'P'), (b'new.st', 'ST'), (b'new.prg', 'PET'), (b'new.pet', 'PET'), (b'new.im', 'ST'), (b'new.c', 'C'), (b'new.h', 'C'), (b'new.rv', 'C'), (b'new.elf', 'ELF'), (b'new.st2', 'ELF'),
                          (b'new.b8s', 'B8S'), (b'new.pl', 'PL'), (b'new.ch8', 'CH8'), (b'new.ptp', 'PTP'), (b'new.bas', 'BAS')):
         m.type(b'\x01' + b'\x7f' * 12 + name + b'\r')
         want[folder, name.upper()] = b'xof BAS'
@@ -2140,8 +2150,8 @@ def folders(args):
         same()
     # a new text belongs to the folder that the list shows
     m.type(b'\x0f')
-    m.type(b'\t' * (ORDER.index('CH8') - ORDER.index('BAS')))
-    assert 'folder CH8' in row(m, 0), row(m, 0)
+    m.type(b'\tc')
+    assert 'CHIP-8 games' in row(m, 0), row(m, 0)
     m.type(b'\x1b[H\r')
     m.type(b'mine\x01chip8.txt\r')
     assert 'Write over it?' in row(m, 23), row(m, 23)
@@ -2155,7 +2165,7 @@ def folders(args):
     m.type(b'\x13')
     want['CH8', b'CHIP8.TXT'] = b'mine!'
     same()
-    return 'twelve folders, fifteen endings'
+    return f'{len(ORDER)} folders, each saved in and read'
 
 
 def others(args):
@@ -2181,7 +2191,7 @@ def others(args):
         m.put(image)
         m.reset()
         m.wait()
-        m.type(b'\t' * ORDER.index(cards.folder_of(name)))
+        m.type(b'\t' + LETTER[cards.folder_of(name)])
         for _ in range(20):
             m.type(b'\r')
             if m.name() == name:

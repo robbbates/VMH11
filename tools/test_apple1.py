@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Apple 1 in ROM bank 11: apple1.bin in the machine's model, with its strict card.
+"""The Apple 1 in ROM bank 11: 6502.bin in the machine's model, with its strict card.
 
     python3 tools/test_apple1.py              everything, some tests at a time: about a minute
     python3 tools/test_apple1.py NAME ...     some of the tests: their names are at the end of this file
@@ -8,8 +8,8 @@
     --clone ../B8Script                       where a clone of github.com/robbbates/B8Script is
 
 It needs a C compiler. Klaus Dormann's tests of a 6502 and a 65C02 are GPL, so they are not kept here: they are fetched
-from github.com/Klaus2m5/6502_65C02_functional_tests into banks/computers/apple1/software/ext/ the first time. What each run
-printed goes to banks/computers/apple1/software/build/.
+from github.com/Klaus2m5/6502_65C02_functional_tests into banks/computers/6502/software/apple1/ext/ the first time. What each run
+printed goes to banks/computers/6502/software/apple1/build/.
 
 In every run the ROM's 65C02 is held against a second one, written in C from WDC's data sheet, after every
 instruction: registers, flags, and what was stored (tools/apple1_bench.c says how). So a test passes
@@ -37,7 +37,8 @@ import places                                             # noqa: E402
 A1 = places.APPLE1
 B = os.path.join(A1, 'build')
 EXT = os.path.join(A1, 'ext')
-ROM = places.rom('apple1.bin')
+ROM = places.rom('6502.bin')
+ASM = [os.path.join(HERE, 'asm.py'), places.rom('6502.asm'), '--set', 'STDISK', '--set', 'STSTREAM']       # as in tools/build_roms.sh
 CLONE = os.path.join(ROOT, '..', 'B8Script')
 CLOCK = 7372800                 # the machine's steps in a second
 REAL = 1022727                  # a real Apple 1's clock, of which it lost 4 in every 65 to its memory: 0.96
@@ -68,7 +69,7 @@ def setup():
     if not os.path.exists(bench) or os.path.getmtime(bench) < max(os.path.getmtime(x) for x in (source, os.path.join(HERE, 'model.c'), steps)):
         subprocess.run(['cc', '-O2', '-w', '-o', bench, source], check=True)
     if not os.path.exists(ROM[:-4] + '.json'):
-        subprocess.run([sys.executable, os.path.join(HERE, 'asm.py'), ROM[:-4] + '.asm'], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([sys.executable, *ASM], check=True, stdout=subprocess.DEVNULL)
     names = json.load(open(ROM[:-4] + '.json'))
     open(built('rom.cfg'), 'w').write(''.join(f'{k}={v}\n' for k, v in names['symbols'].items()))
     open(built('rom.watch'), 'w').write('\n'.join(names['watch']) + '\n')
@@ -277,7 +278,7 @@ def stray():
     check(r.out.count('\n0302 1B\\\n') == 2, 'it was not reported')
     check(r.out.count('0300: EA EA 1B') == 1, 'the RAM was lost')
     check(r.out.endswith(f'C200: {r.ram[0xC200]:02X}\nFF00\n\nFF00: D8\n'), 'the ROM did not put its own code back')
-    calls = [h << 4 | 3 for h in (0, 1, 2, 3, 4, 5, 6, 7, 9, 10)]
+    calls = [h << 4 | 3 for h in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)]
     none = [i for i, (name, _) in enumerate(r.stats['names']) if name == '???' and i not in calls]          # WAI and STP too
     check(len(none) == 256 - 210 - len(calls) and {0xCB, 0xDB} < set(none), 'which codes there are')
     r = Ran('stray2', ''.join(f'300: EA {i:02X}\r300R\r' for i in none))
@@ -622,7 +623,7 @@ def chess():
     import build_apple1
     first, data, _ = build_apple1.chess()
     kept = open(os.path.join(A1, 'files', 'CHESS.A1'), 'rb').read()
-    check(kept == bytes((first & 255, first >> 8) * 2) + data, 'banks/computers/apple1/software/files/CHESS.A1 is not what its source makes')
+    check(kept == bytes((first & 255, first >> 8) * 2) + data, 'banks/computers/6502/software/apple1/files/CHESS.A1 is not what its source makes')
     start = 'C100R\rCHESS\r1000R\r'
 
     def after(name, keys):
@@ -661,7 +662,7 @@ def games():
 
 
 def yours():
-    """WozMon and Apple's Integer BASIC, which may not be kept here: run if somebody has put them in banks/computers/apple1/software/ext/."""
+    """WozMon and Apple's Integer BASIC, which may not be kept here: run if somebody has put them in banks/computers/6502/software/apple1/ext/."""
     done = []
     woz, integer = (os.path.join(EXT, x) for x in ('WOZMON.A1', 'INTBASIC.A1'))
     if os.path.exists(woz):
@@ -674,7 +675,7 @@ def yours():
         r = Ran('yours_int', 'C100R\rINTBASIC\rE000R\r10 FOR I=1 TO 5\r20 PRINT I*I\r30 NEXT I\r40 END\rRUN\rPRINT 6*7\r', new_card(INTBASIC_A1=open(integer, 'rb').read()))
         check('1\n4\n9\n16\n25\n' in r.out.replace(' ', '') and '42\n' in r.out, 'Integer BASIC did not run')
         done.append('Integer BASIC')
-    return ' and '.join(done) or 'NOT RUN: neither is in banks/computers/apple1/software/ext/'
+    return ' and '.join(done) or 'NOT RUN: neither is in banks/computers/6502/software/apple1/ext/'
 
 
 def alone(name, mode='CLD', x=4, y=5):

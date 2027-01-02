@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Play the games of The First Book of KIM on the KIM-1 in ROM bank 12, as docs/kim1.md says: each is loaded from the card with $1873,
+"""Play the games of The First Book of KIM on the KIM-1 in ROM bank 11, as docs/kim1.md says: each is loaded from the card with $1873,
 started with GO, and played with keys, by a script that looks at the digits.
 
     python3 tools/test_kim1_games.py            all of them, with a panel and with the terminal as one

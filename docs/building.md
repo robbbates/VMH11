@@ -23,7 +23,9 @@ The tools are plain Python 3, with nothing to install. Run them from the reposit
 | `python3 tools/build_stepper.py` | `stepper/index.html`. Build the ROMs first |
 | `python3 tools/cheat_sheet.py --pdf` | `docs/cheat-sheet`, as `.md`, `.html` and `.pdf` |
 | `python3 tools/block_diagram.py` | `docs/block-diagram.svg` |
-| `python3 tools/build_kicad.py` | The schematic. **With `--board` it places every part anew, and what has been routed is lost** |
+| `python3 tools/build_kicad.py` | The schematics of the four boards. **With `--board` and a name it makes that board anew, and what has been placed and routed is lost** |
+| `python3 tools/build_footprints.py` | The footprints of the edge connectors and the digits |
+| `python3 gal/cpld/mmu.py PRJBUREAU`, and `slots.py` | The fuses of the two CPLDs, tried against their Verilog. PRJBUREAU is a clone of [its repository](https://github.com/whitequark/prjbureau). Needs `iverilog`, and `bitarray` from pip |
 
 ## Is the hardware right?
 
@@ -34,7 +36,7 @@ The tools are plain Python 3, with nothing to install. Run them from the reposit
 | `python3 tools/test_panel.py` | [The panel](panel.md): its GAL and the ROM code for keys and digits, against a strict TM1638 (30 seconds) |
 | `python3 tools/compare.py` | The fast model does what the fuses do, step by step (C) |
 | `python3 tools/timing.py` | How fast it can be clocked, by the datasheets |
-| `python3 tools/check_kicad.py` | The schematic and the board against the design. Needs `kicad-cli` |
+| `python3 tools/check_kicad.py` | The four schematics and boards against their designs. Needs `kicad-cli` |
 | `node tools/test_rom.js` | The test ROM on a good machine (N) |
 | `python3 tools/bench.py --stuck A9:0` | The board with one wire broken: what it shows (C) |
 | `python3 tools/break.py faults.json`, then `python3 tools/faults.py faults.json` | Every fault there is, one at a time, and `docs/faults.md` out of that (C, 10 minutes on four processors) |
@@ -59,6 +61,8 @@ Nearly every ROM is held against a second version of the same thing, written apa
 | FLEX, 6809 | `python3 tools/test_6809.py` (C, B, F, 20 seconds) | `tools/test_6809.py speed` |
 | Apple 1 | `python3 tools/test_apple1.py` (C, B, F) | `tools/test_apple1.py speed` |
 | KIM-1 | `python3 tools/test_kim1.py` (C), and `tools/test_kim1_games.py` | `tools/test_kim1.py speed` |
+| PET | `python3 tools/test_pet.py` (C) | `tools/test_pet.py --speed` |
+| CP/M-65 | `python3 tools/test_cpm65.py` (C, 15 seconds): files of every length each way, the languages and the editors, and that no `.COM` gets on the wrong CP/M's drive | `tools/test_cpm65.py --speed` |
 | PDP-8 | `python3 tools/test_pdp8.py` (C, under a minute), against a second PDP-8 at every instruction. Its longest part wants a disk that is not here: the head of the file says which | `tools/test_pdp8.py speed` |
 | PDP-11 | `python3 tools/test_pdp11.py` (C, 1 minute), the same way. Most of it wants [MINI-UNIX's tapes](../banks/computers/pdp11/README.md), which you fetch | `tools/test_pdp11.py speed` |
 | ZX81 | `python3 tools/test_zx81.py` (C, 1 minute), against a second ZX81. `keys`, `person`, `basic`, `time`, `card` or `play` for a part | |
@@ -66,6 +70,7 @@ Nearly every ROM is held against a second version of the same thing, written apa
 | CHIP-8 | `python3 tools/test_chip8.py` (C, 3 minutes). `suite FOLDER` is Timendus' test suite, which you fetch | `tools/test_chip8.py times` |
 | Chess | `python3 tools/test_chess.py` (C, 1 minute. It needs `pip install chess`) | |
 | Reversi | `python3 tools/test_reversi.py` (C, 2 minutes) | |
+| RISC-V | `python3 tools/test_riscv.py` (C, 15 seconds), against a second RISC-V at every instruction, and `python3 tools/test_rvcc.py` (C, 2 minutes, and each of its parts a few seconds): the C library, `rvcc.py --run`, the list, the files and the programs. `python3 tools/build_riscv.py` makes the programs' `.RV`. They need `pip install ziglang unicorn pyelftools` | `tools/test_riscv.py speed`, with four programs that you fetch |
 | Files | `python3 tools/test_files.py` (C, 3 minutes). Needs `sx`, from lrzsz. `keys --seed 2` types other random keys | `tools/test_files.py times` |
 | Text editor | `python3 tools/test_editor.py` (C, 6 minutes). `keys --keys 1000000 --seed 2` types more | `tools/test_editor.py times` |
 | Spreadsheet | `python3 tools/build_sheet.py` after `asm.py`: it makes `SHEET.SYS`, the half that comes from the card. `python3 tools/test_sheet.py` (C, 1 minute). `keys --keys 20000 --seed 2` types more | `tools/test_sheet.py times` |
@@ -97,8 +102,10 @@ Nearly every ROM is held against a second version of the same thing, written apa
 | `python3 tools/build_cpm.py --clone ../B8Script CARD.IMG` | CP/M 2.2, with a ready drive A: |
 | `python3 tools/build_apple1.py card CARD.IMG` | Microsoft BASIC, B8Script and Microchess for the Apple 1 |
 | `python3 tools/build_kim1.py card CARD.IMG` | Eight games and Microsoft BASIC for the KIM-1 |
+| `python3 tools/build_pet.py files` | The PET's `PET.SYS`, its ROM of ours, and its programs. `card CARD.IMG`: a card with them |
+| `python3 tools/cpm65.py card CARD.IMG` | CP/M-65 and its programs, for the 6502. Files of your own stay |
 | `python3 tools/build_chip8.py card CARD.IMG` | The fifty games for CHIP-8 |
-| `python3 tools/card.py add CARD.IMG A: FILE` | Puts a file on one of CP/M's drives. `list`, `take` and `del` are there too. `1:` is a FLEX drive, `4:` one of Pascal's |
+| `python3 tools/card.py add CARD.IMG A: FILE` | Puts a file on one of CP/M's drives. `list`, `take` and `del` are there too. `1:` is a FLEX drive, `4:` one of Pascal's, and `CPM65:` is CP/M-65's |
 
 [`sd-card.md`](sd-card.md) has the rest, and how to write an image to a card.
 

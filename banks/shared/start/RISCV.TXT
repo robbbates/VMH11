@@ -1,0 +1,26 @@
+VMH11 RISC-V           Esc: how this works
+~
+A RISC-V: the processor that anybody may build, here made by a program in the
+ROM. It runs programs in C: those in the folder C of the card.
+
+To start a program:   type the beginning of its name, or use the arrows. Enter.
+                      What you type after a space goes to the program
+To stop it:           Ctrl-C       Then any key shows the list
+Write one here:       with the text editor, ROM bank 26: GAME.C, in folder C.
+                      Then it is in this list, and Enter compiles and runs it
+Write one on a PC:    python rvcc.py GAME.C  makes GAME.RV, which is 20 times
+                      as fast. It goes on the card. Or press Ctrl-R here, and
+                      send it from the PC by XMODEM or YMODEM
+Another card:         Ctrl-C in the list reads it
+A card from before:   FORMAT.BAS in BASIC can make the folder C
+To leave:             set the toggles to another ROM bank, and press RESET
+
+Some programs. A number starts it:
+   1  HELLO     the first program       4  QR       a code for a phone
+   2  GUESS     a number, 1 to 100      5  C4 NIM   a game, compiled here first
+   3  2048      the game, with the arrows       And C4 says which C it knows
+A number, or Esc for the list: ~1 HELLO|
+~2 GUESS|
+~3 2048|
+~4 QR|
+~5 C4 NIM|

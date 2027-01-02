@@ -52,6 +52,32 @@ class ROM:
         self.again = again or plain         # what it greets with after a RESET
 
 
+class Chosen(harness_talk.Talk):
+    """ROM bank 11, which is four computers: its menu is answered each time, and what it said up to there is left out."""
+    def __init__(self, number, card):
+        self.number = number
+        super().__init__('6502', card)
+        self.choose()
+
+    def choose(self):
+        self.wait('RESET comes back here. ')
+        self.type(self.number).wait(CLEAN)
+        self.said = b''
+
+    def reset(self):
+        was = self.said
+        super().reset()
+        self.choose()
+        self.said = was + self.said
+
+
+CHOSEN = {'apple1': '1', 'kim1': '2', 'pet': '3'}
+
+
+def talk(name, card):
+    return Chosen(CHOSEN[name], card) if name in CHOSEN else harness_talk.Talk(name, card)
+
+
 B8SCRIPT = next((d for d in (os.environ.get('B8SCRIPT', ''), os.path.join(ROOT, '..', 'B8Script'), os.path.join(ROOT, '..', 'robbbates', 'b8script')) if os.path.isdir(d)), None)
 
 ROMS = {
@@ -276,7 +302,7 @@ def off(vmh11):
 def nothing(name, card):
     """No text: the greeting as always."""
     rom = ROMS[name]
-    vmh11 = harness_talk.Talk(name, card)
+    vmh11 = talk(name, card)
     vmh11.wait(rom.plain[-4:])
     took = vmh11.seconds
     vmh11.quiet(rom.quiet)
@@ -287,7 +313,7 @@ def nothing(name, card):
 
 
 def empty(name):
-    vmh11 = harness_talk.Talk(name, None)
+    vmh11 = talk(name, None)
     vmh11.wait(ROMS[name].empty)
     took = vmh11.seconds
     vmh11.quiet(1)
@@ -300,7 +326,7 @@ def line(name, card, bare):
     """The line comes. Then another key than Esc."""
     rom = ROMS[name]
     first = read_text(name)[0][0]
-    vmh11 = harness_talk.Talk(name, card)
+    vmh11 = talk(name, card)
     vmh11.wait(first)
     took = vmh11.seconds
     if rom.starts:                          # the computer starts under the line, and nothing has to be drawn again after a key
@@ -316,7 +342,7 @@ def line(name, card, bare):
         same(vmh11.wait(rom.again_line[1]), rom.again_line[1], 'the line goes')
     got = (got if rom.starts else b'') + vmh11.wait(rom.answer) + vmh11.quiet(rom.quiet)
     same(got[:len(CLEAN + rom.plain.encode())], CLEAN + rom.plain.encode(), 'after another key')
-    without = harness_talk.Talk(name, bare if rom.needs or rom.starts else None)
+    without = talk(name, bare if rom.needs or rom.starts else None)
     without.wait(rom.plain[-4:])
     without.quiet(rom.quiet)
     without.type(rom.ask)
@@ -329,7 +355,7 @@ def line(name, card, bare):
 def early(name, card):
     """Keys that came before the line. A terminal sends them at once, and minds the UART's RTS."""
     rom = ROMS[name]
-    vmh11 = harness_talk.Talk(name, card)
+    vmh11 = talk(name, card)
     vmh11.quiet(0.001, 0.01)                # (its UART has been set up, and it is looking for the text)
     vmh11.type(rom.ask)
     vmh11.wait(rom.answer, 30)
@@ -343,7 +369,7 @@ def page(name, card):
     rom = ROMS[name]
     screens, _ = read_text(name)
     for out in '\x1b\r':
-        vmh11 = harness_talk.Talk(name, card)
+        vmh11 = talk(name, card)
         vmh11.wait(screens[0])
         if rom.starts:
             vmh11.wait(rom.plain[-4:], 30)
@@ -368,7 +394,7 @@ def press(name, card, number):
     """A number of the page. Gives the machine, and what came."""
     rom = ROMS[name]
     screens, _ = read_text(name)
-    vmh11 = harness_talk.Talk(name, card)
+    vmh11 = talk(name, card)
     vmh11.wait(screens[0])
     vmh11.type('\x1b').wait(screens[-1][-20:] if len(screens) == 2 else screens[1][-20:])
     vmh11.type(number)
@@ -385,7 +411,7 @@ def number(name, card, n):
 
 def tries(name, card):
     """What the page says to type, and what it says comes back."""
-    vmh11 = harness_talk.Talk(name, card)
+    vmh11 = talk(name, card)
     vmh11.wait(read_text(name)[0][0])
     if ROMS[name].starts:
         vmh11.wait(ROMS[name].plain[-4:], 30)
@@ -402,7 +428,7 @@ def survive(name, card, look):
     """RESET, with something that has to be there afterwards."""
     rom = ROMS[name]
     screens, _ = read_text(name)
-    vmh11 = harness_talk.Talk(name, card)
+    vmh11 = talk(name, card)
     vmh11.wait(screens[0])
     for typed, comes in rom.keep:
         vmh11.type(typed).wait(comes)
@@ -468,7 +494,7 @@ def kim1_jobs(folder):
     made.save(card)
 
     def start(img):
-        vmh11 = harness_talk.Talk('kim1', img)
+        vmh11 = talk('kim1', img)
         vmh11.wait(HOLLOW)
         took = vmh11.seconds
         vmh11.quiet(0.3, 1)

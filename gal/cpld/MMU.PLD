@@ -1,0 +1,349 @@
+Name MMU ;
+PartNo VMH11 ;
+Date 01/01/2027 ;
+Revision 01 ;
+Designer Robb Bates ;
+Company B8S ;
+Assembly VMH11 ;
+Location U ;
+Device f1504ispplcc44 ;
+
+/* The map of memory, and the ROM bank by software. Written by mmu.py, which says more, as does mmu.v. */
+PROPERTY ATMEL { preassign keep } ;
+
+PIN  1 = RESET ;
+PIN  2 = A15 ;
+PIN  4 = RA15 ;
+PIN  5 = A14 ;
+PIN  6 = A13 ;
+PIN  8 = A12 ;
+PIN  9 = RA14 ;
+PIN 11 = A11 ;
+PIN 12 = A10 ;
+PIN 14 = RA13 ;
+PIN 16 = IO ;
+PIN 17 = BA14 ;
+PIN 18 = BA15 ;
+PIN 19 = BA16 ;
+PIN 20 = BA17 ;
+PIN 21 = BA18 ;
+PIN 24 = D0 ;
+PIN 25 = D1 ;
+PIN 26 = D2 ;
+PIN 27 = D3 ;
+PIN 28 = D4 ;
+PIN 29 = D5 ;
+PIN 31 = RA18 ;
+PIN 33 = D7 ;
+PIN 34 = RA17 ;
+PIN 36 = A0 ;
+PIN 37 = A1 ;
+PIN 39 = A2 ;
+PIN 40 = A3 ;
+PIN 41 = RA16 ;
+PIN 43 = WRN ;
+
+PINNODE = P0_0 ;
+PINNODE = P0_1 ;
+PINNODE = P0_2 ;
+PINNODE = P0_3 ;
+PINNODE = P0_4 ;
+PINNODE = P0_5 ;
+PINNODE = P1_0 ;
+PINNODE = P1_1 ;
+PINNODE = P1_2 ;
+PINNODE = P1_3 ;
+PINNODE = P1_4 ;
+PINNODE = P1_5 ;
+PINNODE = P2_0 ;
+PINNODE = P2_1 ;
+PINNODE = P2_2 ;
+PINNODE = P2_3 ;
+PINNODE = P2_4 ;
+PINNODE = P2_5 ;
+PINNODE = P3_0 ;
+PINNODE = P3_1 ;
+PINNODE = P3_2 ;
+PINNODE = P3_3 ;
+PINNODE = P3_4 ;
+PINNODE = P3_5 ;
+PINNODE = P4_0 ;
+PINNODE = P4_1 ;
+PINNODE = P4_2 ;
+PINNODE = P4_3 ;
+PINNODE = P4_4 ;
+PINNODE = P4_5 ;
+PINNODE = P5_0 ;
+PINNODE = P5_1 ;
+PINNODE = P5_2 ;
+PINNODE = P5_3 ;
+PINNODE = P5_4 ;
+PINNODE = P5_5 ;
+PINNODE = P6_0 ;
+PINNODE = P6_1 ;
+PINNODE = P6_2 ;
+PINNODE = P6_3 ;
+PINNODE = P6_4 ;
+PINNODE = P6_5 ;
+PINNODE = P7_0 ;
+PINNODE = P7_1 ;
+PINNODE = P7_2 ;
+PINNODE = P7_3 ;
+PINNODE = P7_4 ;
+PINNODE = P7_5 ;
+PINNODE = PAGE0 ;
+PINNODE = PAGE1 ;
+PINNODE = PAGE2 ;
+PINNODE = MAP_ON ;
+PINNODE = BANK_ON ;
+
+P0_0.D = D0 ;
+P0_0.CK = WRN ;
+P0_0.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & !PAGE1 & !PAGE2 ;
+P0_1.D = D1 ;
+P0_1.CK = WRN ;
+P0_1.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & !PAGE1 & !PAGE2 ;
+P0_2.D = D2 ;
+P0_2.CK = WRN ;
+P0_2.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & !PAGE1 & !PAGE2 ;
+P0_3.D = D3 ;
+P0_3.CK = WRN ;
+P0_3.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & !PAGE1 & !PAGE2 ;
+P0_4.D = D4 ;
+P0_4.CK = WRN ;
+P0_4.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & !PAGE1 & !PAGE2 ;
+P0_5.D = D5 ;
+P0_5.CK = WRN ;
+P0_5.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & !PAGE1 & !PAGE2 ;
+P1_0.D = D0 ;
+P1_0.CK = WRN ;
+P1_0.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & !PAGE1 & !PAGE2 ;
+P1_1.D = D1 ;
+P1_1.CK = WRN ;
+P1_1.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & !PAGE1 & !PAGE2 ;
+P1_2.D = D2 ;
+P1_2.CK = WRN ;
+P1_2.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & !PAGE1 & !PAGE2 ;
+P1_3.D = D3 ;
+P1_3.CK = WRN ;
+P1_3.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & !PAGE1 & !PAGE2 ;
+P1_4.D = D4 ;
+P1_4.CK = WRN ;
+P1_4.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & !PAGE1 & !PAGE2 ;
+P1_5.D = D5 ;
+P1_5.CK = WRN ;
+P1_5.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & !PAGE1 & !PAGE2 ;
+P2_0.D = D0 ;
+P2_0.CK = WRN ;
+P2_0.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & PAGE1 & !PAGE2 ;
+P2_1.D = D1 ;
+P2_1.CK = WRN ;
+P2_1.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & PAGE1 & !PAGE2 ;
+P2_2.D = D2 ;
+P2_2.CK = WRN ;
+P2_2.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & PAGE1 & !PAGE2 ;
+P2_3.D = D3 ;
+P2_3.CK = WRN ;
+P2_3.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & PAGE1 & !PAGE2 ;
+P2_4.D = D4 ;
+P2_4.CK = WRN ;
+P2_4.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & PAGE1 & !PAGE2 ;
+P2_5.D = D5 ;
+P2_5.CK = WRN ;
+P2_5.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & PAGE1 & !PAGE2 ;
+P3_0.D = D0 ;
+P3_0.CK = WRN ;
+P3_0.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & PAGE1 & !PAGE2 ;
+P3_1.D = D1 ;
+P3_1.CK = WRN ;
+P3_1.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & PAGE1 & !PAGE2 ;
+P3_2.D = D2 ;
+P3_2.CK = WRN ;
+P3_2.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & PAGE1 & !PAGE2 ;
+P3_3.D = D3 ;
+P3_3.CK = WRN ;
+P3_3.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & PAGE1 & !PAGE2 ;
+P3_4.D = D4 ;
+P3_4.CK = WRN ;
+P3_4.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & PAGE1 & !PAGE2 ;
+P3_5.D = D5 ;
+P3_5.CK = WRN ;
+P3_5.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & PAGE1 & !PAGE2 ;
+P4_0.D = D0 ;
+P4_0.CK = WRN ;
+P4_0.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & !PAGE1 & PAGE2 ;
+P4_1.D = D1 ;
+P4_1.CK = WRN ;
+P4_1.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & !PAGE1 & PAGE2 ;
+P4_2.D = D2 ;
+P4_2.CK = WRN ;
+P4_2.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & !PAGE1 & PAGE2 ;
+P4_3.D = D3 ;
+P4_3.CK = WRN ;
+P4_3.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & !PAGE1 & PAGE2 ;
+P4_4.D = D4 ;
+P4_4.CK = WRN ;
+P4_4.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & !PAGE1 & PAGE2 ;
+P4_5.D = D5 ;
+P4_5.CK = WRN ;
+P4_5.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & !PAGE1 & PAGE2 ;
+P5_0.D = D0 ;
+P5_0.CK = WRN ;
+P5_0.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & !PAGE1 & PAGE2 ;
+P5_1.D = D1 ;
+P5_1.CK = WRN ;
+P5_1.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & !PAGE1 & PAGE2 ;
+P5_2.D = D2 ;
+P5_2.CK = WRN ;
+P5_2.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & !PAGE1 & PAGE2 ;
+P5_3.D = D3 ;
+P5_3.CK = WRN ;
+P5_3.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & !PAGE1 & PAGE2 ;
+P5_4.D = D4 ;
+P5_4.CK = WRN ;
+P5_4.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & !PAGE1 & PAGE2 ;
+P5_5.D = D5 ;
+P5_5.CK = WRN ;
+P5_5.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & !PAGE1 & PAGE2 ;
+P6_0.D = D0 ;
+P6_0.CK = WRN ;
+P6_0.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & PAGE1 & PAGE2 ;
+P6_1.D = D1 ;
+P6_1.CK = WRN ;
+P6_1.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & PAGE1 & PAGE2 ;
+P6_2.D = D2 ;
+P6_2.CK = WRN ;
+P6_2.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & PAGE1 & PAGE2 ;
+P6_3.D = D3 ;
+P6_3.CK = WRN ;
+P6_3.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & PAGE1 & PAGE2 ;
+P6_4.D = D4 ;
+P6_4.CK = WRN ;
+P6_4.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & PAGE1 & PAGE2 ;
+P6_5.D = D5 ;
+P6_5.CK = WRN ;
+P6_5.CE = IO & A0 & A1 & A2 & !A3 & !PAGE0 & PAGE1 & PAGE2 ;
+P7_0.D = D0 ;
+P7_0.CK = WRN ;
+P7_0.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & PAGE1 & PAGE2 ;
+P7_1.D = D1 ;
+P7_1.CK = WRN ;
+P7_1.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & PAGE1 & PAGE2 ;
+P7_2.D = D2 ;
+P7_2.CK = WRN ;
+P7_2.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & PAGE1 & PAGE2 ;
+P7_3.D = D3 ;
+P7_3.CK = WRN ;
+P7_3.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & PAGE1 & PAGE2 ;
+P7_4.D = D4 ;
+P7_4.CK = WRN ;
+P7_4.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & PAGE1 & PAGE2 ;
+P7_5.D = D5 ;
+P7_5.CK = WRN ;
+P7_5.CE = IO & A0 & A1 & A2 & !A3 & PAGE0 & PAGE1 & PAGE2 ;
+PAGE0.D = D0 ;
+PAGE0.CK = WRN ;
+PAGE0.CE = IO & !A0 & A1 & A2 & !A3 ;
+PAGE0.AR = RESET ;
+PAGE1.D = D1 ;
+PAGE1.CK = WRN ;
+PAGE1.CE = IO & !A0 & A1 & A2 & !A3 ;
+PAGE1.AR = RESET ;
+PAGE2.D = D2 ;
+PAGE2.CK = WRN ;
+PAGE2.CE = IO & !A0 & A1 & A2 & !A3 ;
+PAGE2.AR = RESET ;
+MAP_ON.D = D7 ;
+MAP_ON.CK = WRN ;
+MAP_ON.CE = IO & !A0 & A1 & A2 & !A3 ;
+MAP_ON.AR = RESET ;
+BANK_ON.D = D7 ;
+BANK_ON.CK = WRN ;
+BANK_ON.CE = IO & A0 & !A1 & A2 & !A3 ;
+BANK_ON.AR = RESET ;
+BA14.D = D0 ;
+BA14.CK = WRN ;
+BA14.CE = IO & A0 & !A1 & A2 & !A3 ;
+BA14.OE = BANK_ON ;
+BA15.D = D1 ;
+BA15.CK = WRN ;
+BA15.CE = IO & A0 & !A1 & A2 & !A3 ;
+BA15.OE = BANK_ON ;
+BA16.D = D2 ;
+BA16.CK = WRN ;
+BA16.CE = IO & A0 & !A1 & A2 & !A3 ;
+BA16.OE = BANK_ON ;
+BA17.D = D3 ;
+BA17.CK = WRN ;
+BA17.CE = IO & A0 & !A1 & A2 & !A3 ;
+BA17.OE = BANK_ON ;
+BA18.D = D4 ;
+BA18.CK = WRN ;
+BA18.CE = IO & A0 & !A1 & A2 & !A3 ;
+BA18.OE = BANK_ON ;
+RA13 = MAP_ON & P0_0 & !A13 & !A14 & !A15
+     # MAP_ON & P1_0 & A13 & !A14 & !A15
+     # MAP_ON & P2_0 & !A13 & A14 & !A15
+     # MAP_ON & P3_0 & A13 & A14 & !A15
+     # MAP_ON & P4_0 & !A13 & !A14 & A15
+     # MAP_ON & P5_0 & A13 & !A14 & A15
+     # MAP_ON & P6_0 & !A13 & A14 & A15
+     # MAP_ON & P7_0 & A13 & A14 & A15 & !A10
+     # MAP_ON & P7_0 & A13 & A14 & A15 & !A11
+     # MAP_ON & P7_0 & A13 & A14 & A15 & !A12
+     # !MAP_ON & A13
+     # A10 & A11 & A12 & A13 & A14 & A15 ;
+RA14 = MAP_ON & P0_1 & !A13 & !A14 & !A15
+     # MAP_ON & P1_1 & A13 & !A14 & !A15
+     # MAP_ON & P2_1 & !A13 & A14 & !A15
+     # MAP_ON & P3_1 & A13 & A14 & !A15
+     # MAP_ON & P4_1 & !A13 & !A14 & A15
+     # MAP_ON & P5_1 & A13 & !A14 & A15
+     # MAP_ON & P6_1 & !A13 & A14 & A15
+     # MAP_ON & P7_1 & A13 & A14 & A15 & !A10
+     # MAP_ON & P7_1 & A13 & A14 & A15 & !A11
+     # MAP_ON & P7_1 & A13 & A14 & A15 & !A12
+     # !MAP_ON & A14
+     # A10 & A11 & A12 & A13 & A14 & A15 ;
+RA15 = MAP_ON & P0_2 & !A13 & !A14 & !A15
+     # MAP_ON & P1_2 & A13 & !A14 & !A15
+     # MAP_ON & P2_2 & !A13 & A14 & !A15
+     # MAP_ON & P3_2 & A13 & A14 & !A15
+     # MAP_ON & P4_2 & !A13 & !A14 & A15
+     # MAP_ON & P5_2 & A13 & !A14 & A15
+     # MAP_ON & P6_2 & !A13 & A14 & A15
+     # MAP_ON & P7_2 & A13 & A14 & A15 & !A10
+     # MAP_ON & P7_2 & A13 & A14 & A15 & !A11
+     # MAP_ON & P7_2 & A13 & A14 & A15 & !A12
+     # !MAP_ON & A15
+     # A10 & A11 & A12 & A13 & A14 & A15 ;
+RA16 = MAP_ON & P0_3 & !A13 & !A14 & !A15
+     # MAP_ON & P1_3 & A13 & !A14 & !A15
+     # MAP_ON & P2_3 & !A13 & A14 & !A15
+     # MAP_ON & P3_3 & A13 & A14 & !A15
+     # MAP_ON & P4_3 & !A13 & !A14 & A15
+     # MAP_ON & P5_3 & A13 & !A14 & A15
+     # MAP_ON & P6_3 & !A13 & A14 & A15
+     # MAP_ON & P7_3 & A13 & A14 & A15 & !A10
+     # MAP_ON & P7_3 & A13 & A14 & A15 & !A11
+     # MAP_ON & P7_3 & A13 & A14 & A15 & !A12 ;
+!RA17 = MAP_ON & P0_4 & !A13 & !A14 & !A15
+     # MAP_ON & P1_4 & A13 & !A14 & !A15
+     # MAP_ON & P2_4 & !A13 & A14 & !A15
+     # MAP_ON & P3_4 & A13 & A14 & !A15
+     # MAP_ON & P4_4 & !A13 & !A14 & A15
+     # MAP_ON & P5_4 & A13 & !A14 & A15
+     # MAP_ON & P6_4 & !A13 & A14 & A15
+     # MAP_ON & P7_4 & A13 & A14 & A15 & !A10
+     # MAP_ON & P7_4 & A13 & A14 & A15 & !A11
+     # MAP_ON & P7_4 & A13 & A14 & A15 & !A12 ;
+RA18 = MAP_ON & P0_5 & !A13 & !A14 & !A15
+     # MAP_ON & P1_5 & A13 & !A14 & !A15
+     # MAP_ON & P2_5 & !A13 & A14 & !A15
+     # MAP_ON & P3_5 & A13 & A14 & !A15
+     # MAP_ON & P4_5 & !A13 & !A14 & A15
+     # MAP_ON & P5_5 & A13 & !A14 & A15
+     # MAP_ON & P6_5 & !A13 & A14 & A15
+     # MAP_ON & P7_5 & A13 & A14 & A15 & !A10
+     # MAP_ON & P7_5 & A13 & A14 & A15 & !A11
+     # MAP_ON & P7_5 & A13 & A14 & A15 & !A12 ;

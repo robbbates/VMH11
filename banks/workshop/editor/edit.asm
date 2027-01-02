@@ -257,7 +257,7 @@ SDBUF   = $0800         ; a sector of the card, and its two bytes of checksum
 REC     = $0A00         ; a page: the recorded keys. From $0A02 to $0AFE, for SDBUF's sum is in the first two
 SDNAME  = $0B00         ; the name of a file, with a 0 as its 13th byte
 FOLDT   = $0B20         ; the folders' names
-QUES    = $0B80         ; a question, while it is asked. 80 bytes
+QUES    = $0BB0         ; a question, while it is asked. 80 bytes
 SCR     = $0C00         ; what the terminal shows. Two rows in a page, 128 bytes apart: 80 characters,
 SLEN    = 80            ;   then how many columns are filled, and then DA and DB
 CLIP    = $1800         ; what was cut or copied. 4K
@@ -479,7 +479,7 @@ M_BIG   = HERE
 M_REPL  = HERE
         TEXT "Replaced: \0"
 L_TITLE = HERE
-        TEXT "VMH11 EDITOR. The files in folder \0"
+        TEXT "VMH11 EDITOR    \0"
 L_NEW   = HERE
         TEXT "(new text)\0"
 M_REC   = HERE
@@ -817,8 +817,12 @@ NEWF:   CALL LOSE               ; an empty text
 MENUS   = 5             ; how many there are
 BOX     = 28            ; how wide one is
 MENUTAB = SDBUF
+; ---- The list of files has a menu too, and only one: the folders (LTAB). LISTM says that it is that one. What is below is not drawn then, for LIST does that afterwards
         MACRO MENUDRAW
+        LDA LISTM
+        JNZ MENUD1
         CALL DRAW
+MENUD1:
         ENDM
         MACRO MENUROW
         LDA ROW
@@ -847,10 +851,29 @@ MENUR1: GET QL
         CALL ROWOUTS            ; (it looks for keys too)
         ENDM
         MACRO MENUASK
+        LDA LISTM
+        JNZ MENUA1
         QUEST "The letter of a menu, and then of a line. Or arrows, and Enter.  Esc: back\0"
-        CALL TELL
+        JMP MENUA2
+MENUA1: QUEST "Which folder? The letter at its left. Or arrows, and Enter.  Esc: back\0"
+MENUA2: CALL TELL
         CALL PLACEC
         CALL WAITK
+        LDA LISTM
+        JZ  MENUA9
+        LDA CH
+        XOR #9                  ; Tab is one down
+        JNZ MENUA3
+        LDM CH
+        STI #DOWNK
+MENUA3: LDA CH
+        XOR #LEFTK              ; and there is no menu beside this one. (8 does nothing)
+        JZ  MENUA4
+        XOR #LEFTK^RIGHTK
+        JNZ MENUA9
+MENUA4: LDM CH
+        STI #8
+MENUA9: LDA CH
         ENDM
         MACRO MENUKEY           ; (here all of those are below 32)
         ENDM
@@ -902,6 +925,8 @@ MENUEND = HERE
         INCLUDE ../../shared/menu.asm
 ; ---- What was chosen, or a key that is no letter. The menu goes first: some of them ask something
 MENUGO: CALL POLL               ; (a menu has just been laid out, and what comes now looks through the text before it draws)
+        LDA LISTM
+        JNZ PICKED
         LDM LIVE
         STI #0
         LDM DRAWN
@@ -4684,12 +4709,25 @@ LIST5:  CALL CLS
         STI #<L_TITLE
         STI #>L_TITLE
         CALL WORDS
-        CALL FOLDAT             ; and the folder's name
-        LDA FI
-        STA QL
-        LDM QH
-        STI #>FOLDT
-        CALL WORDS
+        CALL FOLDTB             ; and the folder's name. It ends at the first two blanks, or with its line
+        FOLDERFIND
+        LDM T
+        STI #0
+LIST5A: NXA PL
+        JN  LIST5B
+        STA CH
+        XOR #' '
+        OR  T                   ; (T is 0 if the one before was a blank too)
+        JZ  LIST5B
+        LDA CH
+        LML COL,#ROWBUF
+        STA M+
+        INC COL
+        LDA CH
+        XOR #' '
+        STA T
+        JMP LIST5A
+LIST5B:
         LDA COL
         STA DEST
         LDM ROW
@@ -4763,14 +4801,31 @@ LIST7:  QUEST "Arrows: choose  Enter: open  Tab: another folder  Esc: back to th
         XOR #ENDK
         JZ  LEND
         JMP LIST7
-LTAB:   CALL FOLDAT             ; Tab: the next folder. After the last comes the first
-        LDA #5
-        ADDS FI
-        XOR #<FOLDTN
-        JNZ LTAB1
-        LDM FI
-        STI #<FOLDT
-LTAB1:  LDA FI
+LTAB:   LDM MNU                 ; Tab: the list of the folders. It opens at this one
+        STI #0
+        STI #0                  ; (MLIN)
+        FOLDERROW
+        CALL FOLDTB
+        LDM MKEY
+        STI #0
+        STI #1                  ; (MIN: a letter means a line)
+        JMP MENU1
+; ---- the words of that menu. They go where a sector of the directory was: LSEC says that it is not there any more
+        LOOSE
+FOLDTB: AT   SDBUF
+        MENULAST "Folders"
+        FOLDERLINES
+        LDM LSEC
+        STI #$FF
+        RET FOLDTB
+; ---- and something was chosen there, or a key came that is no letter
+PICKED: LDM MNU
+        STI #0
+        STI #0                  ; (MLIN. The text's own menus open at the first one then)
+        LDA MKEY
+        JNN LIST3
+        FOLDERPICK
+        LDA FI
         ADD #4
         LML A,#>FOLDT
         LDA M+

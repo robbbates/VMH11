@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The KIM-1 in ROM bank 12: kim1.bin in the machine's model, with its strict panel and its strict card.
+"""The KIM-1 in ROM bank 11: 6502.bin in the machine's model, with its strict panel and its strict card.
 
     python3 tools/test_kim1.py              everything, some tests at a time
     python3 tools/test_kim1.py NAME ...     some of the tests: their names are at the end of this file
@@ -148,7 +148,7 @@ def bad(panel):
     k.poke(0x300, bytes.fromhex('78 D8 A2 00 9A 4C 05 03'))     # no interrupts, and the stack at an odd place
     k.go(0x300)
     k.run(100)
-    k.do('reset')
+    k.reset()
     k.run(500)
     k.press('AD', '0301')
     check(shown(k) == '0301 D8', f'after RS: {shown(k)}')
@@ -187,6 +187,8 @@ OUT:    PHP
         STA $E5
         TSX
         STX $E6
+        INC $E8         ; how often it came back. Never 0 again: that would be the 256th time
+        BNE *+4
         INC $E8
         LDA $E7
         BNE AGAIN
@@ -291,8 +293,8 @@ B:      BRK""")
             check(k.meet(names['B'], 2000), 'the timer never ended')
             share = (k.steps()[0] - one) / kim1.CLOCK * 1e6 / (count * each)
             out.append(share)
-            # (a wait is a third of a millisecond longer if the digits' turn falls into its end, and that is chance)
-            check(0.95 < share < (1.4 if each == 1 else 1.06) + 320 / (count * each), f'${at:X} with {count}: {share:.2f} of the time')
+            # (1.064 is what a loop that waits costs here. And a wait is a third of a millisecond longer if the digits' turn falls into its end, and that is chance)
+            check(0.95 < share < (1.4 if each == 1 else 1.07) + 320 / (count * each), f'${at:X} with {count}: {share:.2f} of the time')
             k.close()
     # what is left can be read, and it goes down
     k = Kim()

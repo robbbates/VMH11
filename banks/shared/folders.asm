@@ -15,3 +15,6 @@ F_A1    = $17           ; the Apple 1's
 F_TXT   = $18           ; everything else
 F_P     = $19           ; the ZX81's: its programs, and its ROM
 F_ST    = $1A           ; Smalltalk's: its programs, its library, and its memory as it was saved
+F_C     = $1B           ; C's: programs for the RISC-V, and their sources
+F_PET   = $1C           ; the PET's: its programs, and what makes the 6502 one
+F_ELF   = $1D           ; the 1802's: programs for the COSMAC ELF, and games for the Studio II

@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "vmh11-keypad")(type "KiCad")(uri "${KIPRJMOD}/vmh11-keypad.kicad_sym")(options "")(descr "Chips of this board"))
+)

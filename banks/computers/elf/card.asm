@@ -1,6 +1,6 @@
 ; ============================================================
 ;  Programs on the SD card: a list to choose from, loading, and saving. elf.asm takes this file in.
-;  They are in the folder TXT of the card (docs/sd-card.md). NAME.ELF is an ELF's memory from $0000 on, and NAME.ST2 a game for the Studio II.
+;  They are in the folder ELF of the card (docs/sd-card.md). NAME.ELF is an ELF's memory from $0000 on, and NAME.ST2 a game for the Studio II.
 ; ============================================================
 
 ; ---- The list, in the place of the picture: 16 names at a time, and the keys 0 to F take one of them. So it goes with the panel too.
@@ -399,7 +399,7 @@ SDNC1:  SAY "~No card.\0"
         JMP SORRY
 SDOLD1: SAY "~Old card: it has to be SDHC or SDXC, 4 GB and up.\0"
         JMP SORRY
-SDNOT1: SAY "~Not formatted: see docs/sd-card.md.\0"
+SDNOT1: SAY "~Not formatted, or no folder ELF.\0"
         JMP SORRY
 SDBAD:  SAY "~The card does not work.\0"
 SORRY:  SAY " A key goes back.\0"

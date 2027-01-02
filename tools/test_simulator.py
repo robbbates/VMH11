@@ -39,7 +39,7 @@
     python3 tools/test_simulator.py kim1        only the KIM-1
     python3 tools/test_simulator.py pdp11       only the PDP-11
     python3 tools/test_simulator.py pdp8        only the PDP-8
-    python3 tools/test_simulator.py apple1      only the Apple 1. And zork: only Zork
+    python3 tools/test_simulator.py apple1      only the Apple 1. And zork: only Zork, cpm65: only CP/M-65
 """
 import base64
 import json
@@ -98,7 +98,7 @@ const s = Number(process.hrtime.bigint() - t) / 1e9;
 fs.writeSync(2, `${m.lost} ${Math.round((m.steps - from) / s / 7372800)}`);
 fs.writeFileSync(1, Buffer.from(m.out));
 '''
-# An image has 864 MB, nearly all zeros: they are looked at a megabyte at a time, and written as a hole
+# An image has 960 MB, nearly all zeros: they are looked at a megabyte at a time, and written as a hole
 IMAGES = '''
 function load(card, path) {
   const f = require('fs').openSync(path), part = Buffer.alloc(1 << 20), none = Buffer.alloc(1 << 20);
@@ -310,7 +310,7 @@ def apple1(path, machine):
         ready.write(name.encode(), open(os.path.join(places.APPLE1, 'files', name), 'rb').read())
     ready.save(path('apple.img'))
     open(path('apple.js'), 'w').write(IMAGES + CPM.split('// and the page\'s buttons')[0] + "fs.writeSync(2, `${m.lost}|${m.card.wrong.join(';')}`);\nfs.writeFileSync(1, Buffer.from(m.out));\n")
-    for name, lines, want in (('apple1', (b'FF00.FF0F\r', b'300: A9 C1 20 EF FF 4C 1F FF\r', b'300R\r', b'C100R\r', b'BASIC\r', b'BD61R\r', b'\r', b'\r', b'PRINT SQR(2)\r', b'10 PRINT 7*6\r', b'SAVE "X"\r', b'NEW\r',
+    for name, lines, want in (('6502', (b'1', b'FF00.FF0F\r', b'300: A9 C1 20 EF FF 4C 1F FF\r', b'300R\r', b'C100R\r', b'BASIC\r', b'BD61R\r', b'\r', b'\r', b'PRINT SQR(2)\r', b'10 PRINT 7*6\r', b'SAVE "X"\r', b'NEW\r',
                                           b'LOAD "X"\r', b'RUN\r'), (b'1.41421356', b'\r\n 42')),
                               ('files', (b'F A1\r', b'\x1b', b'\x1b[C\x1b', b'D BASIC.A1\r', b'L'), (b'B8SCRIPT.A1',))):
         rom, keys = places.rom(name + '.bin'), b''.join(len(k).to_bytes(2, 'big') + k for k in lines)
@@ -320,7 +320,7 @@ def apple1(path, machine):
         lost, wrong = js.stderr.decode().split('|')
         c_card, js_card = (cardfile.Card.load(path(n)) for n in ('apple-c.img', 'apple-js.img'))
         # (what $0300 held before is whatever RAM woke up with)
-        said = [re.sub(rb'(#\r\n\r\n0300: )..'.replace(b'#', b'1F FF'), rb'\1xx', out) for out in (js.stdout, c.stdout)]
+        said = [re.sub(rb'(#\r\n\r\n0300: )..'.replace(b'#', b'1F FF'), rb'\1xx', out.replace(b'\x1bc', b'')) for out in (js.stdout, c.stdout)]
         if (said[0] != said[1] or lost != '0' or wrong or c_card.files() != js_card.files() or any(w not in js.stdout for w in want)
                 or any(c_card.read(n) != js_card.read(n) for _, n, _ in c_card.files())):
             sys.exit(f'{name}: the page and the model do not do the same\n{wrong}\n{js.stdout[-600:]!r}\n{c.stdout[-600:]!r}')
@@ -366,7 +366,7 @@ fs.writeSync(2, `${m.lost}|${[...m.card.wrong, ...m.panel.wrong].join(';')}|${mi
 
 
 def kim1(path, machine):
-    """The KIM-1 of ROM bank 12 on the page's machine and on the model, with the panel and with the terminal alone."""
+    """The KIM-1 of ROM bank 11 on the page's machine and on the model, with the panel and with the terminal alone."""
     kim1_.setup()
     open(path('kim1.js'), 'w').write(IMAGES + KIM1)
     build_kim1.new_card().save(path('kim1.img'))
@@ -375,7 +375,7 @@ def kim1(path, machine):
             'AD', *'17F9', 'DA', *'01', 'AD', *'1873', 'GO', 2000, 'AD', *'0200', 'GO', '5', 'F', 'A']
     for panel in (True, False):
         # (RAM wakes up with junk that is not the same in both, and the digits would show it: so it is made 0, and then comes a reset)
-        lines = [f'panel {int(panel)}', 'power', 'poke 0 ' + '00' * 0x10000, 'reset', 'run 400000', 'said']
+        lines = [f'panel {int(panel)}', 'power', 'poke 0 ' + '00' * 0x10000, 'reset', 'run 400000', 'type 32', 'run 400000', 'said']        # (2, at the menu, is the KIM-1)
         for key in keys:
             if isinstance(key, int): lines.append(f'run {key * 1000}')
             elif panel: lines += [f'down {kim1_.KEYS[key]}', 'run 60000', 'up', 'run 60000', 'digits']
@@ -636,6 +636,60 @@ def pdp11(path, machine):
         print('The PDP-11: MINI-UNIX is not in ' + os.path.relpath(test_pdp11.EXT, ROOT) + ', and was left out')
 
 
+CPM65 = '''
+const fs = require('fs'), { Machine, Card } = require(process.argv[2]);
+const m = new Machine(); m.rom.set(fs.readFileSync(process.argv[3]));
+load(m.card, process.argv[4]);
+m.run(4e6);
+for (const keys of ['4', 'COPY LS.COM X.COM\\r', 'LS X.COM\\r', 'ERA X.COM\\r']) {
+  m.send(Buffer.from(keys));
+  let sent = m.out.length, quiet = m.steps;
+  while (m.steps < quiet + 6e7) { m.run(m.steps + 1); if (m.unsent() || m.out.length !== sent) { sent = m.out.length; quiet = m.steps; } }
+}
+store(m.card, process.argv[5]);
+const c = new Card(); load(c, process.argv[4]);
+const said = [];
+for (const [what, name, data] of JSON.parse(fs.readFileSync(process.argv[7]))) said.push(what === 'add' ? !c.cpmAdd(-1, name, Buffer.from(data, 'base64')) : !!c.cpmRemove(-1, name) || true);
+store(c, process.argv[6]);
+fs.writeSync(2, JSON.stringify([m.card.wrong, said, c.cpmFree(-1).blocks, c.cpmFiles(-1).map(f => [f.name, f.length, Buffer.from(c.cpmTake(-1, f.name)).toString('base64')])]));
+fs.writeFileSync(1, Buffer.from(m.out));
+'''
+
+
+def cpm65s(path, machine):
+    """CP/M-65 on the page's machine, and then the page's way with its drive against tools/card.py's: 120 times a file on to it or off it"""
+    import cpm65
+    ready, rng = cardfile.Card(), random.Random(65)
+    ready.format()
+    cpm65.put(ready)
+    ready.save(path('c65.img'))
+    drive, orders, want, names = cpm65.drive(ready), [], [], [f'F{n}.BIN' for n in range(12)]
+    first = drive.files()
+    for _ in range(120):
+        name, data = rng.choice(names), rng.randbytes(rng.choice((0, 1, 128, 2048, 2049, 16384, 16385, 40000, 120000)))
+        if rng.random() < 0.3 and name in drive.files():
+            drive.delete(name)
+            orders.append(('del', name, ''))
+        else:
+            drive.add(name, data)
+            orders.append(('add', name, base64.b64encode(data).decode()))
+        want.append(True)
+    for name, data in ('Z80.COM', bytes.fromhex('C30001C9C9C9C9C9')), ('TOOLONGNAME.TXT', b'x'):        # and what must not go on
+        orders.append(('add', name, base64.b64encode(data).decode()))
+        want.append(False)
+    json.dump(orders, open(path('c65.json'), 'w'))
+    open(path('c65.js'), 'w').write(IMAGES + CPM65)
+    js = node([path('c65.js'), machine, places.rom('6502.bin'), path('c65.img'), path('c65-ran.img'), path('c65-made.img'), path('c65.json')], check=True, capture_output=True)
+    wrong, said, free, listed = json.loads(js.stderr)
+    ran, made = cpm65.drive(cardfile.Card.load(path('c65-ran.img'))).files(), cardfile.Card.load(path('c65-made.img'))
+    if wrong or b'X       COM' not in js.stdout or ran != first:
+        sys.exit(f'CP/M-65 on the page: {wrong} {js.stdout[-300:]!r}')
+    differ = sorted(n for n in set(made.sectors) | set(ready.sectors) if bytes(made.sectors.get(n, bytes(512))) != bytes(ready.sectors.get(n, bytes(512))))
+    if said != want or free != drive.free()[0] or differ or {n: base64.b64decode(d) for n, _, d in listed} != {n: bytes(drive.take(n)) for n in drive.files()}:
+        sys.exit(f"CP/M-65's drive: the page and tools/card.py do not make the same: {said} {free} {drive.free()}, and sectors {differ[:8]} differ")
+    print(f"CP/M-65: a copy is made, listed and erased on the page, and after {len(want)} files on its drive and off it the page's card is tools/card.py's")
+
+
 def main():
     clone = os.path.abspath(sys.argv[sys.argv.index('--clone') + 1] if '--clone' in sys.argv else os.path.join(ROOT, '..', 'B8Script'))
     machine = os.path.join(ROOT, 'simulator', 'machine.js')
@@ -658,6 +712,8 @@ def main():
             return apple1(path, machine)
         if 'zork' in sys.argv:
             return zork(path, machine)
+        if 'cpm65' in sys.argv:
+            return cpm65s(path, machine)
         open(path('trace.js'), 'w').write(IMAGES + TRACE)
         open(path('talk.js'), 'w').write(IMAGES + TALK)
         rng = random.Random(1)
@@ -736,8 +792,9 @@ def main():
         if 'zork' in there:
             zork(path, machine)
         apple1(path, machine)
-        if 'kim1' in there:
+        if '6502' in there:
             kim1(path, machine)
+            cpm65s(path, machine)
         if 'pascal' in there:
             pascal(path, machine)
         if '6809' in there:

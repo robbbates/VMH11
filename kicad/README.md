@@ -1,18 +1,20 @@
-# The board
+# The boards
 
-Open `vmh11.kicad_pro` in KiCad 7 or later.
+Four boards, a folder for each. Open the `.kicad_pro` in KiCad 7 or later. [What each is for, and how they go together](../docs/boards.md).
 
-- **Schematic:** one A2 sheet, laid out like [the block diagram](../docs/block-diagram.md): [as a PDF](vmh11-schematic.pdf). Its GAL pins come straight from `gal/*.pld`. **The netlist:** [to read](../docs/netlist.md), and [`vmh11.net`](vmh11.net).
-- **Board:** two layers. **Not finished:** the parts are placed and nothing is routed. There are no ground zones yet: those are left for the routing. The Gerbers come here when a board has been built and works.
-- **Its outline** will be a plain rectangle. Put it in any box that you like.
-- **The data bus has `D7` at the top in every GAL that reads it,** and the DIPs all have their notch at the top.
-- **The flash and the UART are in PLCC sockets,** with through-hole pins. The flash has its pin 1 at the top. **The UART is
-  turned, with its pin 1 to the right:** of the four ways, that one has the fewest connections that cross.
+| | Schematic | Parts | |
+|---|---|---|---|
+| **[`computer`](computer)** | [PDF](computer/vmh11-computer-schematic.pdf) | [`bom.csv`](computer/bom.csv) | The 11 chips, and an empty socket for the MMU |
+| **[`slots`](slots)** | [PDF](slots/vmh11-slots-schematic.pdf) | [`bom.csv`](slots/bom.csv) | An option: five slots and a timer |
+| **[`display`](display)** | [PDF](display/vmh11-display-schematic.pdf) | [`bom.csv`](display/bom.csv) | An option: digits and lamps |
+| **[`keypad`](keypad)** | [PDF](keypad/vmh11-keypad-schematic.pdf) | [`bom.csv`](keypad/bom.csv) | An option: 24 keys and RESET |
 
-It has not been built. Before ordering, run KiCad's electrical rules check (Inspect menu of the
-schematic editor): the version these files were made with can't run it from a script.
+- **None is finished, and none has been built.** They have all their parts and connections, and no tracks. The Gerbers come here when a board has been built and works.
+- **All are 3.90 x 3.90 inches, on two layers.** [`vmh11.pretty`](vmh11.pretty) has the footprints that KiCad does not have: the pads at the edges, and the digits.
+- **The computer's schematic is laid out like [the block diagram](../docs/block-diagram.md).** The GALs' pins come straight from `gal/*.pld`, and those of the two CPLDs from `gal/cpld/*.pins`. **The netlist:** [to read](../docs/netlist.md), and [`vmh11-computer.net`](computer/vmh11-computer.net).
+- **The flash, the UART and the MMU are in PLCC sockets,** with through-hole pins.
 
-Every part on it is one the machine uses.
+The rest of this page is about the computer's board.
 
 ## Jumpers
 
@@ -20,11 +22,12 @@ Every part on it is one the machine uses.
 |---|---|
 | WIDE IO (JP3) | **Leave it off.** It is for GALs that make the IO window 32 addresses wide: see [`wiring.md`](../docs/wiring.md#uart-tl16c550cfn-in-a-plcc-44) |
 | CABLE POWER (JP1) | Runs the board from the USB serial cable. See below first |
+| NO MMU (JP4) | **Fit all three,** unless there is an MMU in U13. Then none: [why](../docs/boards.md#the-mmu-more-memory-and-the-rom-bank-by-software) |
 | FLOW CONTROL (JP2) | **Fit both,** 1-2 and 3-4, and set the terminal to 115,200 baud with RTS/CTS ("hardware") flow control. Without them everything works but pasting numbered lines, which loses characters |
 
 ## ROM bank switches
 
-Five toggles choose which 16K of the flash the machine runs: one of 32. Hold RESET, set them,
+Five toggles, or the DIP switch SW7 in their place, choose which 16K of the flash the machine runs: one of 32. Hold RESET, set them,
 let go. They stand in the order of a binary number, and the ROM bank is the sum of those that are on:
 
 | SW6 (+16) | SW5 (+8) | SW4 (+4) | SW3 (+2) | SW2 (+1) | ROM bank | Holds |
@@ -39,8 +42,8 @@ let go. They stand in the order of a binary number, and the ROM bank is the sum 
 | off | on | off | off | off | 8 | An RCA 1802: the ELF, Elf/OS, the Studio II |
 | off | on | off | off | on | 9 | CP/M on a Z80 |
 | off | on | off | on | off | 10 | FLEX on a 6809 |
-| off | on | off | on | on | 11 | An Apple 1 |
-| off | on | on | off | off | 12 | A KIM-1 |
+| off | on | off | on | on | 11 | An Apple 1, a KIM-1, a PET or CP/M-65 |
+| off | on | on | off | off | 12 | Empty |
 | off | on | on | off | on | 13 | OS/8 on a PDP-8 |
 | off | on | on | on | off | 14 | A PDP-11 |
 | off | on | on | on | on | 15 | A ZX81 |
@@ -48,6 +51,7 @@ let go. They stand in the order of a binary number, and the ROM bank is the sum 
 | on | off | off | off | on | 17 | CHIP-8 |
 | on | off | off | on | off | 18 | Chess |
 | on | off | off | on | on | 19 | Reversi |
+| on | off | on | off | off | 20 | A RISC-V, for programs in C |
 | on | on | off | off | off | 24 | The file manager |
 | on | on | off | off | on | 25 | Benchmarks in the machine's own code |
 | on | on | off | on | off | 26 | The text editor |
@@ -80,13 +84,13 @@ That limits the damage. It is no promise that the chips survive, so check the su
 
 ## Reset
 
-A DS1813-5 and a button make `/RST`, which goes to SEQ, and to CTL so that nothing is written while it is low. Q1 and R5 turn it upside
+A DS1813-5 and a button make `/RST`, which goes to SEQ, and to CTL so that nothing is written while it is low. Q1 and a resistor of RN1 turn it upside
 down for the UART. How the machine starts cleanly from it is in
 [`docs/wiring.md`](../docs/wiring.md#reset-and-clock) and in the comments of `gal/SEQ.pld`.
 
 ## Connectors
 
-J4, the expansion header, is in [`wiring.md`](../docs/wiring.md#the-expansion-header).
+J4, the expansion header, and J5, the same as pads at the edge, are in [`wiring.md`](../docs/wiring.md#the-expansion-header). J6 programs the MMU.
 
 | Pin | J2, USB serial (TTL-232R-5V cable) | J3, SD card module |
 |---|---|---|
@@ -101,9 +105,12 @@ J4, the expansion header, is in [`wiring.md`](../docs/wiring.md#the-expansion-he
 its own regulator: see [`docs/sd-card.md`](../docs/sd-card.md#wiring-a-module-to-j3). Check the names on
 yours before the first try.
 
+**A USB serial module fits J2 too,** if its six pins are GND, CTS, VCC, TX, RX and DTR, and it is set to 5 V. Most have DTR where a cable has RTS. That is good enough: the PC is only asked to wait, and never asks. If you want the
+other way as well, run a wire from the module's RTS hole to TP1, and leave the jumper 3-4 of JP2 off.
+
 ## Parts
 
-[`bom.csv`](bom.csv) has the same list for a spreadsheet or a shop, with the sockets and what goes beside the board.
+[`bom.csv`](computer/bom.csv) has the same list for a spreadsheet or a shop, with the sockets and what goes beside the board.
 
 | Reference | Part | Note |
 |---|---|---|
@@ -114,19 +121,22 @@ yours before the first try.
 | U11 | TL16C550CFN, PLCC-44 | In a PLCC-44 socket with through-hole pins. **Not a PC16550D:** it wants 100 ns to write, and gets about 60, and it has no flow control of its own |
 | U12 | DS1813-5+ | TO-92 |
 | X1 | 5 V oscillator can, 7.3728 MHz, 45% to 55% duty cycle | CTS MXO45-3C-7M3728 (full size) or MXO45HS-3C-7M3728 (half). The 14-pin socket takes both |
-| C1-C12 | 100 nF ceramic | One at each chip, and at the oscillator |
+| C1-C12 | 100 nF ceramic | One at each chip, and at the oscillator. C13 and C14 are the MMU's |
 | C15 | 100 uF, 16 V | |
 | R1, R6, R9, R2 | 33 ohm, 33 ohm, 33 ohm, 1k | R1, R6 and R9 are for the clock: the GALs, the UART, and J4 |
-| Q1, R5 | 2N7000, 10k | Reset for the UART, which wants it active high. Q1's pins are source, gate, drain |
+| Q1 | 2N7000 | Reset for the UART, which wants it active high. Its pins are source, gate, drain |
 | SW2-SW6 | NKK G12AP or A12AP | On-on toggle, 2.54 mm between pins, gold contacts for logic levels |
 | R7 | 10k | Holds /CTS low, so that the machine talks even with the FLOW CONTROL jumpers off |
 | R8 | 10k | Holds the UART's /CS2 low |
-| J4 | 2 x 12 pin header, 2.54 mm | Expansion |
+| SW7 | DIP switch, 5 positions | Instead of the toggles |
+| J4, J5 | 2 x 12 pin headers, 2.54 mm | Expansion: by cable, or over the edge |
+| U13, J6 | ATF1504AS-10JU44, 2 x 5 pin header | The MMU, an option |
 | J2, J3 | 1 x 6 pin header, 2.54 mm | The serial cable, and the SD card module |
-| JP1, JP3; JP2 | 1 x 2 pin header; 2 x 2 | Jumpers |
+| JP1, JP3; JP2; JP4 | 1 x 2 pin header; 2 x 2; 2 x 3 | Jumpers |
 | SW1 | 6 mm push button | RESET |
-| RN1 | 10k x 5, 6-pin SIP | Pull-ups for SIN, /IRQ, /DSR, /DCD and /RI |
-| RN2 | The same part | Holds the five ROM bank lines low |
+| RN1 | 10k x 8, 9-pin SIP, bussed | Pull-ups for SIN, /IRQ, /DSR, /DCD, /RI, RESET, and the RAM's pin 30 |
+| RN2 | The same part | Holds the five ROM bank lines low, two lines of the RAM, and the MMU's TCK |
+| RN3 | 2.2k x 5, 10-pin SIP, **isolated** | Between the ROM bank switches and the flash, so that the MMU can overrule them |
 | F1, D1, D2 | MF-RHT200, P6KE6.8A, 3 mm LED | |
 | J1 | 2.1 mm barrel jack | |
 
@@ -139,16 +149,16 @@ yours before the first try.
   `INTR` and `/IRQ` may change places if that is easier: SEQ treats them alike, but for which way is on. Then change `SEQ_HEAD` in `tools/steps.py` too. `/RST` has fuses, so it stays on pin 8.
 - **R9 stays beside CTL,** next to R1. The long track to J4 comes after it, with ground along it if there is room.
 - `/WR`, CLK and CLKD are in the **Clock** net class, and +5V and GND in **Power**.
-- The chips in a row are 7.4 mm apart, pin to pin, and 10.4 mm where one is a square socket.
+- **The USB serial and SD modules lie flat over the GALs,** with their ends at the top edge. That is why J2 and J3 stand where they do. Keep what is under them lower than 10 mm.
+- At J5 the pads are on both faces, and end 0.5 mm from the edge.
 
 ## The scripts
 
 ```
-python3 tools/build_kicad.py            # draw the schematic again, after a change to a GAL's pins
-python3 tools/check_kicad.py            # compare schematic, board, wiring doc and GALs
+python3 tools/build_kicad.py            # draw the four schematics again, after a change to a chip's pins
+python3 tools/check_kicad.py            # compare schematics, boards, wiring doc and GALs
 ```
 
-`build_kicad.py --board` starts the board again from nothing, with every part where `tools/build_board.py` puts it. Until the
-routing begins, that is how a part is moved. **After that it would overwrite the routing.** After
-a change to the schematic, use KiCad's own "Update PCB from Schematic" instead. Changes made to the
-schematic by hand are lost when the script draws it again, so change `tools/kicad_design.py`.
+`build_kicad.py NAME --board` starts a board again from nothing. **It overwrites what has been placed and routed.** After
+a change to a schematic, use KiCad's own "Update PCB from Schematic" instead. Changes made to a
+schematic by hand are lost when the script draws it again, so change `tools/kicad_design.py` or `kicad_boards.py`.

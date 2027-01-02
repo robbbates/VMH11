@@ -55,10 +55,12 @@ class Microchess:
 
     def __init__(self):
         self.said = b''
-        self.m = m = Machine('apple1', folder=os.path.join(ROOT, 'banks', 'computers', 'apple1'), second='guest')       # (a second machine beside the ROM of chess)
+        self.m = m = Machine('6502', folder=os.path.join(ROOT, 'banks', 'computers', '6502'), second='guest')       # (a second machine beside the ROM of chess)
         m.show = self.show                                  # (it does not use the codes of a terminal)
         m.steps(CLOCK)
-        data = open(os.path.join(ROOT, 'banks', 'computers', 'apple1', 'software', 'files', 'CHESS.A1'), 'rb').read()
+        m.key('1')                                          # the menu: an Apple 1
+        m.steps(CLOCK)
+        data = open(os.path.join(ROOT, 'banks', 'computers', '6502', 'software', 'apple1', 'files', 'CHESS.A1'), 'rb').read()
         first = data[0] | data[1] << 8
         for i, x in enumerate(data[4:]):
             m.ram[first + i] = x

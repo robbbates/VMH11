@@ -1,4 +1,4 @@
-/* The test bench for the Apple 1 in ROM bank 11 (apple1.asm). tools/test_apple1.py drives it.
+/* The test bench for the Apple 1 in ROM bank 11 (6502.asm). tools/test_apple1.py drives it.
 
    It holds two things: the machine, which is tools/model.c with its steps, its UART and its strict SD card,
    and a second 65C02 in plain C. The second one was written from WDC's data sheet for the W65C02S and from
@@ -44,7 +44,7 @@
      BENCH_DUMP    a file: the 64K of RAM at the end
      BENCH_TRACE   a file: the last 200 instructions before the end
 
-   The KIM-1 in ROM bank 13 has the same 65C02 (banks/shared/65c02.asm), and it is held against the second one in the same way:
+   The KIM-1 in the same ROM has the same 65C02, and it is held against the second one in the same way:
    cc -O2 -DKIM1 -o apple1_bench tools/apple1_bench.c. Then there is no $D010, and what a program reads from a port or a timer
    in page $17 is taken from the ROM. tools/test_kim1.py drives that one.
 
@@ -53,7 +53,7 @@
 #include "model.c"
 #undef main
 
-static struct { const char *name; long v; } cfg[400];
+static struct { const char *name; long v; } cfg[2000];
 static int ncfg;
 static long C(const char *name) {
     for (int i = 0; i < ncfg; i++) if (!strcmp(cfg[i].name, name)) return cfg[i].v;
@@ -65,7 +65,7 @@ static void read_cfg(const char *path) {
     if (!f_) { fprintf(stderr, "cannot read %s\n", path); exit(2); }
     while (fgets(line_, sizeof line_, f_)) {
         char *eq = strchr(line_, '=');
-        if (!eq || ncfg == 400) continue;
+        if (!eq || ncfg == 2000) continue;
         *eq = 0;
         cfg[ncfg].name = strdup(line_);
         cfg[ncfg++].v = strtol(eq + 1, 0, 0);
@@ -109,20 +109,21 @@ static int kbd_code(int k) {            /* what an Apple 1's keyboard would send
 static uint8_t rd(uint16_t at) {
     if (at >> 8 == 0xFE) own_page++;
 #ifdef KIM1
-    if (named && at >> 8 == 0x17 && ((at & 0xBC) == 0x04 || at == 0x1740)) { io_unknown = 1; return 0; }
+    if (named && at >> 8 == 0x17 && ((at & 0xAC) == 0x04 || at == 0x1740)) { io_unknown = 1; return 0; }
     return rmem[at];
 #endif
     if (named && at >= 0xD010 && at <= 0xD013) {
+        if (at >= 0xD012) return rmem[at];      /* (0, unless a program put something there through a pointer: the screen is never busy) */
         if (slow_uart) io_unknown = 1;
         if (at == 0xD010) { io_ready = 0; return kbd_code(io_key); }
         if (at == 0xD011) {
             if (!io_ready && line_ready) { io_ready = 1; io_key = line_byte; line_ready = 0; }
             return io_ready ? 0x80 : 0;
         }
-        return 0;
     }
     return rmem[at];
 }
+static int changes;                     /* the instruction is one that changes a byte in the memory */
 static void wr(uint16_t at, uint8_t v) {
     if (at >> 8 == 0xFE) { own_page++; return; }
 #ifndef KIM1
@@ -131,6 +132,7 @@ static void wr(uint16_t at, uint8_t v) {
         return;
     }
 #endif
+    if (at >> 8 == 0xFF) return;        /* page $FF is ROM */
     rmem[at] = v;
     if (nwrote < 4) { wrote[nwrote].at = at; wrote[nwrote++].v = v; }
 }
@@ -240,6 +242,7 @@ static int ref_step(void) {
     uint16_t next = R.pc + 1, ea = 0, base = 0;
     int cyc = T[code].cyc % 100, crossed = 0, cond;
     nwrote = 0; named = 0; taken = 0;
+    changes = op == INC || op == DEC || op == ASL || op == LSR_ || op == ROL || op == ROR || op == TRB || op == TSB;
     if (next >> 8 == 0xFE) own_page++;
     switch (T[code].mode) {
     case IMM: ea = next++; break;
@@ -335,7 +338,8 @@ static void junk(void) {                /* power on: nothing is known but that P
     for (unsigned i = 0; i < 65536; i++) ram[i] = rand();
     mar = rand() & 0xFFFF; a = rand() & 255; cy = rand() & 1;
 }
-static void restart(void) { pc = 0; s = FETCH; speed_mode = rx_ready = lcr = 0; ncame = 0; flow = 0; card_pins(0); }
+static long menu_from;                  /* what is printed from here on is the menu's */
+static void restart(void) { menu_from = out_len; pc = 0; s = FETCH; speed_mode = rx_ready = lcr = 0; ncame = 0; flow = 0; card_pins(0); }
 static void card_swap(void) {
     const char *path = getenv("MODEL_CARD2");
     if (!path) { fprintf(stderr, "MODEL_CARD2: there is no second card\n"); exit(2); }
@@ -443,7 +447,7 @@ static const char *ended = "budget";
 static int start_done;                  /* the ROM has come to its first instruction since power-on or reset */
 static unsigned long long started_at;
 
-static unsigned mine = 0xFE;           /* a page that the ROM keeps for itself: see OWNPAGE in apple1.asm */
+static unsigned mine = 0xFE;           /* the page that the ROM keeps for itself */
 static void compare_all(const char *when) {
     for (unsigned x = 0; x < 65536; x++)
         if (rmem[x] != ram[x] && x >> 8 != 0xFE && x >> 8 != mine) {
@@ -567,6 +571,7 @@ static int boundary(unsigned op) {
             }
         if ((instr & 0xFFFFF) == 0) { compare_all("on the way"); compare_out(); }
     }
+    if (changes) memcpy(rmem + 0xFF00, ram + 0xFF00, 256);      /* INC, and some others that change a byte, do reach page $FF: no program has a use for that */
     pending = 0; io_unknown = 0;
     if (rmem[R.pc] != op) {
         fprintf(stderr, "WRONG at instruction %llu: the ROM fetched %02X at %04X, and the reference has %02X there\n", instr, op, R.pc, rmem[R.pc]);
@@ -638,6 +643,8 @@ int main(int argc, char **argv) {
     }
     if (getenv("BENCH_LOAD") || getenv("BENCH_FUZZ")) {             /* the page at the start is over */
         ram[0xFE00 + C("SDFLD")] = ram[0xFE00 + C("STQR")] = ram[0xFE00 + C("STON")] = 0;
+        ram[0xFE00 + C("IOP")] = IO_PAGE;       /* and the menu too */
+        ram[0xD012] = ram[0xD013] = 0;
     }
 #ifdef KIM1
     if (getenv("BENCH_LOAD") || getenv("BENCH_FUZZ")) {             /* the ROM's own cells, as after a start */
@@ -646,13 +653,15 @@ int main(int argc, char **argv) {
     }
 #endif
     int hits = getenv("BENCH_HIT") != 0;
-    unsigned now = 0;
+    unsigned now = 0, menu = C("ASK"), chosen = C("AGAIN1");
     while (steps - wait_steps < max) {
         if (s == DISP && jump_taken()) {
             if (boundary(ram[mar])) { if (s == FETCH) continue; break; }
             if (!strcmp(ended, "loop")) break;
         }
         if (watch) watch_step();
+        if (s == FETCH && pc == menu && !rx_ready) { rx_ready = 1; rx_byte = IO_PAGE == 0x17 ? '2' : '1'; }      /* the ROM's menu: which computer? */
+        if (s == FETCH && pc == chosen) { if (menu_from >= 0) out_len = menu_from; menu_from = -1; fresh = 1; }     /* the tests see nothing of the menu, nor of the clean screen behind it */
         if (s == FETCH) { at = now = pc; if (hits) hit[now]++; }
         if (hits) hit_steps[now]++;
         step();

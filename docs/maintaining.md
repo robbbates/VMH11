@@ -95,12 +95,25 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 
 - `BNE` and the other seven go astray if they jump to their own second byte, whose value would be `$FF`. To put it right would cost every branch backwards 2 steps.
 - BASIC keeps one key while a program runs, and does not refuse a `MEMORY SIZE?` above 40448.
-- `--set OWNPAGE` builds a ROM that keeps page `$D1` for itself: 0.5% to 2% faster. It is not the usual build.
 - WozMon and Integer BASIC are not here, for no written licence was found. From a card of your own, `WOZMON.A1` takes over from the ROM's monitor.
+
+## The PET
+
+- **No game and no ROM of Commodore's goes into the repository.** Our kernal was written without a look into theirs: keep it so, and do not open a listing of it to put something right.
+- **`PET.SYS` can't be interrupted, and the PET must not notice it.** It may use no cell of the PET's.
+- Time comes from jumps backwards and `RTS`. `PAST`, the code `$22`, adds a tick where BASIC would otherwise fall behind. `python3 tools/test_pet.py --speed` says how right `TI` is.
+- Four places in the middle of a PET's ROM are doors here as well, for programs jump there: two for interrupts, and two for programs in C from cc65. The start of `kernal.asm` says from where they are known, and that was not the ROM.
+- `pet.asm` and `system.asm` have the same list of cells, each its own copy: change both.
+
+## CP/M-65
+
+- **Its `.COM` files and the Z80's must never mix.** `is_6502` in `tools/cpm65.py` and `is6502` in `simulator/machine.js` are the same test: change both.
+- The drive's numbers, blocks of 2K and 256 entries, stand in `bios.asm`, `cpm65.py` and `machine.js`. With blocks of 16K, or more than 16K to an entry, its BDOS counts wrong.
+- `bdos.patch` is all that we changed of David Given's code. A new version of his has to have it too, or have put the same right itself.
 
 ## The KIM-1
 
-- **`banks/shared/65c02.asm` is the Apple 1's too.** What only one of them wants goes in by `LOOPED`, `JUMPED`, `IOMASK` and `stores.asm`. After a change both have to pass their tests, and ROM bank 11 has to come out the same to the byte.
+- **`65c02.asm` is one processor for [four computers](6502.md).** What only one of them wants asks the cell `IOP` first. After a change all four have to pass their tests.
 - **A jump backwards that does not go through `LOOPED` is a loop that `S` can't stop,** and that no timer sees.
 - `WAIT` counts steps, and `TIMGET` counts 6 units for itself. `python3 tools/test_kim1.py timers` says whether pauses are still as long as they should be.
 - The monitor's routines stand at fixed addresses, close together. `tools/build_kim1.py` says when one runs into the next. What does not fit goes into `extra.asm`, at `$1400`.
@@ -180,7 +193,7 @@ What was learned the hard way while the ROMs were written. The manuals in `docs/
 - **What a digit types is given out where the computer waits for a key,** not where it only asks if there is one. FLEX and OS/8 throw away what they are given at the wrong moment.
 - **The text is looked for to the first 16 places of the folder that are all free.** The languages look only among the first 31 files.
 - **A computer that cleans the screen itself** takes the line with it. [`start-low.asm`](../banks/shared/start-low.asm) writes it once more on the last row: Pascal and the KIM-1.
-- **RAM that outlives a reset must not be touched.** The Apple 1 and the KIM-1 read the card's sector only to where the ROM writes its own 6502 code afterwards: [`65c02-start.asm`](../banks/shared/65c02-start.asm).
+- **RAM that outlives a reset must not be touched.** The Apple 1 and the KIM-1 read the card's sector only to where the ROM writes its own 6502 code afterwards: page `$FF`, in [`6502.asm`](../banks/computers/6502/6502.asm).
 - **A bench that starts in the middle** has to set `SDFLD`, `STQR` and `STON` to 0. Otherwise its first key is looked at.
 
 ## CHIP-8

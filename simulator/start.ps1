@@ -17,7 +17,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $repository = Split-Path -Parent $PSScriptRoot
 $mine = Join-Path (Split-Path -Parent $repository) 'VMH11-files'
 if (-not (Test-Path -LiteralPath $mine)) { Write-Host "Made the folder for your files: $mine" }
-foreach ($name in 'b8script', 'basic', 'lisp', 'prolog', 'forth', 'pascal', 'cpm', 'flex', 'unix', 'os8', 'apple1', 'kim1', 'zork', 'chip8', 'zx81', 'smalltalk', 'elf') {     # (one that a new ROM brought is made later)
+foreach ($name in 'b8script', 'basic', 'lisp', 'prolog', 'forth', 'pascal', 'cpm', 'flex', 'unix', 'os8', 'apple1', 'kim1', 'pet', 'cpm65', 'zork', 'chip8', 'zx81', 'smalltalk', 'elf') {     # (one that a new ROM brought is made later)
     New-Item -ItemType Directory -Force -Path (Join-Path $mine $name) | Out-Null
 }
 

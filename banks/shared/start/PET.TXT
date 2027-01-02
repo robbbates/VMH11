@@ -1,0 +1,35 @@
+Esc: how this works
+~
+Commodore's computer of 1977: a 6502 with a keyboard, a screen of 25 lines and
+BASIC, all in one case. This one has 32K and a disk drive, which is the card.
+
+Try it. A small letter is a PET's letter:
+   print 2+2                     it shows 4
+   10 print "hello":goto 10      a line with a number is a program's
+   run                           it fills the screen. Ctrl-C is the key STOP
+   list                          go up to the line with the arrows, change it,
+                                 and press Enter. What the screen shows counts
+
+To save:             save"name",8          To load:       load"name",8
+What is on the card: load"$",8  and list. Your program is gone then
+All other keys:      Ctrl-K                Other signs:   Tab, four times
+To leave:            set the toggles to another ROM bank, and press RESET
+~
+Are boxes and lines drawn wrong? Press Tab until they are right. There are four
+sets: a Picoterm's, UTF-8, an IBM PC's, and plain characters.
+
+Some programs. A number loads it and starts it:
+   1  LIFE      Conway's game. Space starts afresh, Ctrl-C ends it
+   2  CATCH     stars fall. 4 and 6 move the basket
+   3  MAZE      two signs and chance
+   4  CLOCK     the PET's own clock
+   5  SIGNS     all that a PET can draw. 2: the other characters, 1: the first
+   6  POKER     with real cards: 1 to 5 to keep one, then Enter
+   7  PETFALL   fly down the pit. A and D. By Rafael Ostertag, docs/pet.md
+A number, or Esc for the PET: ~1 load"life",8|run|
+~2 load"catch",8|run|
+~3 load"maze",8|run|
+~4 load"clock",8|run|
+~5 load"signs",8|run|
+~6 load"poker",8|run|
+~7 load"petfall",8|run|

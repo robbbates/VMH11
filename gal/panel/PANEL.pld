@@ -2,33 +2,49 @@ GAL22V10
 PANEL
 
 WR       D0       D1       D2       IO       A0       A1       A2       A3       A4       RD       GND
-RESET    LOW      PDIO     PCLK     PSTB     D7       NC       NC       NC       NC       NC       VCC
+RESET    D3       PDIO     PCLK     PSTB     D7       LOW      CHOSEN   NC       NC       NC       VCC
 
-; A write to $FEF0 is kept from the moment that /WR ends. Anything else changes nothing.
+; A write to $FEF0 is kept from the moment that /WR ends. Anything else changes nothing. While a slot is chosen, $FEF0 is that slot's.
 
-LOW.R    =  IO * A4 * /A3 * /A2 * /A1 * /A0 * /D0
+LOW.R    =  IO * A4 * /A3 * /A2 * /A1 * /A0 * /CHOSEN * /D0
          + /IO * LOW
          + /A4 * LOW
          +  A3 * LOW
          +  A2 * LOW
          +  A1 * LOW
          +  A0 * LOW
+         +  CHOSEN * LOW
 
-/PCLK.R  =  IO * A4 * /A3 * /A2 * /A1 * /A0 * /D1
+/PCLK.R  =  IO * A4 * /A3 * /A2 * /A1 * /A0 * /CHOSEN * /D1
          + /IO * /PCLK
          + /A4 * /PCLK
          +  A3 * /PCLK
          +  A2 * /PCLK
          +  A1 * /PCLK
          +  A0 * /PCLK
+         +  CHOSEN * /PCLK
 
-/PSTB.R  =  IO * A4 * /A3 * /A2 * /A1 * /A0 * /D2
+/PSTB.R  =  IO * A4 * /A3 * /A2 * /A1 * /A0 * /CHOSEN * /D2
          + /IO * /PSTB
          + /A4 * /PSTB
          +  A3 * /PSTB
          +  A2 * /PSTB
          +  A1 * /PSTB
          +  A0 * /PSTB
+         +  CHOSEN * /PSTB
+
+; The number of the chosen slot goes to $FEFF. Here it only matters whether it is 0: then no slot is chosen.
+
+CHOSEN.R =  IO * A4 * A3 * A2 * A1 * A0 * D0
+         +  IO * A4 * A3 * A2 * A1 * A0 * D1
+         +  IO * A4 * A3 * A2 * A1 * A0 * D2
+         +  IO * A4 * A3 * A2 * A1 * A0 * D3
+         + /IO * CHOSEN
+         + /A4 * CHOSEN
+         + /A3 * CHOSEN
+         + /A2 * CHOSEN
+         + /A1 * CHOSEN
+         + /A0 * CHOSEN
 
 ; The data wire is pulled low, or let go. The TM1638 does the same, and a resistor pulls it high.
 
@@ -38,14 +54,14 @@ PDIO.E   = LOW
 ; A read of $FEF0 shows the wire as bit 7. The other seven bits are nobody's.
 
 D7       = PDIO
-D7.E     = IO * A4 * /A3 * /A2 * /A1 * /A0 * /RD
+D7.E     = IO * A4 * /A3 * /A2 * /A1 * /A0 * /RD * /CHOSEN
 
 AR       = RESET
 
 DESCRIPTION
 
-The one GAL on the panel board: docs/panel.md. It is not one of the machine's 11 chips. The machine
-runs with no panel, and this chip sits on the expansion header J4.
+The one GAL on the display board: docs/panel.md. It is not one of the machine's 11 chips. The machine
+runs without that board, which sits on the expansion header J4, or behind the slots board.
 
 It makes the three wires of a TM1638, which lights the digits and reads the keys:
 
@@ -54,7 +70,7 @@ It makes the three wires of a TM1638, which lights the digits and reads the keys
                  bit 2 = PSTB, the select: low while the TM1638 is spoken to
    read  $FEF0   bit 7 = PDIO
 
-WR is pin 1, the clock of the registers: they take D0 to D2 as /WR goes high. RESET clears all three, and
-PCLK and PSTB are upside down inside, so a reset leaves PCLK and PSTB high and PDIO let go: idle.
+WR is pin 1, the clock of the registers: they take the data as /WR goes high. RESET clears all four, and
+PCLK and PSTB are upside down inside, so a reset leaves PCLK and PSTB high and PDIO let go: idle, and no slot chosen.
 
 A4 is here so that $FEF0 stays the panel's if the IO window is ever made 32 addresses wide.

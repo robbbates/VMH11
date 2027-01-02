@@ -191,7 +191,7 @@ static void emit(int c) {
        MCR bit 0, /DTR   data to the card       MCR bit 3, /OUT2   select
        MCR bit 2, /OUT1  clock                  MSR bit 7, /DCD    data from the card
    The card takes a bit as the clock rises and changes its own as the clock falls. ---- */
-#define KEPT (27 << 16)                 /* sectors the model keeps: 864 MB, up to the end of the last folder */
+#define KEPT (30 << 16)                 /* sectors the model keeps: 960 MB, up to the end of the last folder */
 static struct {
     int there, in;                      /* a card is used at all; it is in the slot now */
     uint8_t *sec[KEPT];                 /* the sectors that hold something */
@@ -997,6 +997,7 @@ static int talk(int argc, char **argv) {
     srand(getenv("MODEL_SEED") ? atoi(getenv("MODEL_SEED")) : 1);
     for (unsigned i = 0; i < sizeof ram; i++) ram[i] = rand();
     if (getenv("MODEL_WATCH")) watch_load(getenv("MODEL_WATCH"));
+    const char *profile = getenv("MODEL_PROFILE");
     size_t told = 0;                                                /* how much of what was sent is in an answer already */
     while (fgets(order, sizeof order, stdin)) {
         char what[16] = "", *hex = strrchr(order, ' ');
@@ -1005,6 +1006,13 @@ static int talk(int argc, char **argv) {
         sscanf(order, "%15s %llu %llu", what, &n, &most);
         int ok = 0;
         if (hex) for (unsigned b; sscanf(hex + 1 + 2 * len, "%2x", &b) == 1; len++) text[len] = b;
+        if (!strcmp(what, "peek")) {                                /* so many bytes of RAM from an address on */
+            printf("yes %llu %ld ", steps, lost);
+            for (unsigned i = 0; i < most; i++) printf("%02x", ram[n + i & 65535]);
+            putchar('\n');
+            fflush(stdout);
+            continue;
+        }
         if (!strcmp(what, "reset")) {
             pc = speed_mode = lcr = ncame = nround = to_send = flow = stop = loop = 0;
             s = FETCH; room = 1; line_len = line_at = 0; sent_at = steps;
@@ -1018,6 +1026,7 @@ static int talk(int argc, char **argv) {
         while (!ok && steps - from < most) {
             if (watch) watch_step();
             if (s == FETCH) at = pc;
+            if (profile) prof_steps[at]++;
             step();
             if (*what == 't') { if (line_at == line_len) ok = 1; if (!(steps & 255)) slow_uart_catch_up(); }
             else if (out_len != sent) {
@@ -1031,6 +1040,7 @@ static int talk(int argc, char **argv) {
         putchar('\n');
         fflush(stdout);
     }
+    if (profile) prof_end(profile);
     card_end();
     return 0;
 }

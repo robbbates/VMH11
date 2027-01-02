@@ -60,8 +60,11 @@
         ADD #32
         STA C3
         ENDIF
+        IF STSTREAM
+        ELSE
         STC C4,#$FF     ; the sector before its first one,
         STC STP,#<SDBUF+511,#>SDBUF+511 ; and the last byte of that: so the first STGET reads a sector
+        ENDIF
 
 ; ---- Send the text, up to the next ~ ----
 STSHOW: CALL STGET
@@ -145,6 +148,11 @@ STCMD2: STTYPE
         JMP STCMD
 
 ; ---- A = the next character of the text. At its end, which is a 0, this does not come back: then the ROM greets ----
+        IF STSTREAM
+STGET:  CALL SDGET      ; (start-disk.asm says for whom this is)
+        JZ  STAGAIN
+        RET STGET
+        ELSE
 STGET:  NXA STP         ; (the pointer moves on first, and then reads)
         STA SDT
         LDA STP+1       ; is it behind the 512 bytes of the sector?
@@ -163,6 +171,8 @@ STGET1: INC C4          ; yes: read the next sector
         ENDIF
         STC STP,#<SDBUF-1,#>SDBUF-1
         JMP STGET
+
+        ENDIF
 
         IF STDISK
         ELSE

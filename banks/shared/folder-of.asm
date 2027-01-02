@@ -4,11 +4,12 @@
 ;
 ;  What the ROM that takes this in must give:
 ;    cells   FOLDER, the folder that sd.asm goes to. FI, FE, FP and FQ. And SDT
-;    FOLDT   90 bytes of RAM in one page, which FOLDERS fills once, at power-on
+;    FOLDT   125 bytes of RAM in one page, which FOLDERS fills once, at power-on
 ;    SDNAME  a file's name, with a 0 after it, all in one page
+;  And a ROM whose menus have a list of the folders (menu.asm) takes the macros FOLDERLINES, FOLDERFIND, FOLDERROW and FOLDERPICK
 ;
 ;  FOLDT is a row of five bytes for each ending: up to three letters, zeros up to the fourth byte, and then the folder's number. The first
-;  twelve have the folders' own names, one for each. The rest are other endings for some of them.
+;  FOLDERN have the folders' own names, one for each. The rest are other endings for some of them.
 ; ============================================================
         MACRO FOLDERS
         AT   FOLDT
@@ -36,6 +37,12 @@
         STI  #F_P
         TEXT "ST\0\0"
         STI  #F_ST
+        TEXT "C\0\0\0"
+        STI  #F_C
+        TEXT "PET\0"
+        STI  #F_PET
+        TEXT "ELF\0"
+        STI  #F_ELF
 FOLDTN  = HERE
         TEXT "FS\0\0"
         STI  #F_FTH
@@ -49,7 +56,78 @@ FOLDTN  = HERE
         STI  #F_P               ; (ZX81.ROM)
         TEXT "IM\0\0"
         STI  #F_ST              ; (Smalltalk's images. Not .IMG: on a PC that is a whole card, or a disk)
+        TEXT "PRG\0"
+        STI  #F_PET             ; (what a PET calls a program)
+        TEXT "RV\0\0"
+        STI  #F_C               ; (what rvcc.py makes of a C program)
+        TEXT "H\0\0\0"
+        STI  #F_C
+        TEXT "ST2\0"
+        STI  #F_ELF             ; (a game for the Studio II)
 FOLDTE  = HERE
+        ENDM
+FOLDERN = 15                    ; so many folders
+; ---- a menu's lines, one for each folder, in the order of FOLDT: its letter, its name, at least two blanks, and how its files end. Each does $A0 and more: that is the
+;      folder's place in FOLDT
+        MACRO FOLDERLINES
+FOLDLN  = HERE
+        MENULINE "TTexts and others  .TXT",$A0
+        MENULINE "8B8Script          .B8S",$A1
+        MENULINE "BBASIC             .BAS",$A2
+        MENULINE "LLisp              .LSP",$A3
+        MENULINE "FForth             .FTH",$A4
+        MENULINE "PProlog            .PL",$A5
+        MENULINE "ZZork and others   .Z3",$A6
+        MENULINE "CCHIP-8 games      .CH8",$A7
+        MENULINE "KKIM-1 tapes       .PTP",$A8
+        MENULINE "AApple 1           .A1",$A9
+        MENULINE "XZX81              .P",$AA
+        MENULINE "SSmalltalk         .ST",$AB
+        MENULINE "RC for the RISC-V  .C",$AC
+        MENULINE "MCommodore PET     .PRG",$AD
+        MENULINE "ECOSMAC ELF        .ELF",$AE
+        STI #0
+        ENDM
+; ---- P = just before the name of FOLDER in those lines, for NXA PL to go through. (A line ends with its code, which has bit 7 on)
+        MACRO FOLDERFIND
+        CALL FOLDAT
+        STC PL,#<FOLDLN-1,#>FOLDLN-1
+FOLDF1: LDA FI
+        XOR #<FOLDT
+        JZ  FOLDF3
+        LDA FI
+        SUB #5
+        STA FI
+FOLDF2: NXA PL                  ; past a line
+        JNN FOLDF2
+        JMP FOLDF1
+FOLDF3: NXA PL                  ; past the letter
+        ENDM
+; ---- MLIN = FOLDER's line in that menu. It was 0. (FOLDT has five bytes for each)
+        MACRO FOLDERROW
+        CALL FOLDAT
+        LDA FI
+        SUB #<FOLDT
+        STA FI
+FOLDR1: LDA FI
+        JZ  FOLDR2
+        SUB #5
+        STA FI
+        INC MLIN
+        JMP FOLDR1
+FOLDR2:
+        ENDM
+; ---- FI = the row of FOLDT for the line with the code MKEY, $A0 and more
+        MACRO FOLDERPICK
+        LDA MKEY
+        SUB #$A0
+        STA FI
+        ADD FI
+        ADD FI
+        ADD FI
+        ADD FI
+        ADD #<FOLDT
+        STA FI
         ENDM
 
 ; ---- FOLDER = the folder that the name at SDNAME goes in. A name with no ending, or one that is not in the table, or .TXT, leaves FOLDER

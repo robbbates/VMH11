@@ -1,11 +1,11 @@
 # An Apple 1
 
 ROM bank 11 makes VMH11 an Apple 1: a 65C02, a keyboard, a screen that types, and a monitor. Set the toggles for
-bank 11 (+8, +2 and +1 on), press reset, and there is a `\`. Microsoft BASIC, [B8Script](https://github.com/robbbates/B8Script) and Microchess come off the SD card.
+ROM bank 11 (+8, +2 and +1 on), press reset, and then `1` on [its menu](6502.md): there is a `\`. Microsoft BASIC, [B8Script](https://github.com/robbbates/B8Script) and Microchess come off the SD card.
 
 What the ROM holds is a 65C02, written in this machine's instructions, and the few things that were hardware on an
-Apple 1. The 65C02 is [`65c02.asm`](../banks/shared/65c02.asm), which [the KIM-1](kim1.md) in ROM bank 12 has too. A real Apple 1 had the 6502, which came before it. Its programs run here just the same, and [what the 65C02 adds](#what-a-65c02-adds) is there too. The source is [`apple1.asm`](../banks/computers/apple1/apple1.asm), and it is written to be read. The 6502's own programs,
-where they came from and their licences are in [`banks/computers/apple1/software/`](../banks/computers/apple1/software).
+Apple 1. The 65C02 is [`65c02.asm`](../banks/computers/6502/65c02.asm), which [the KIM-1](kim1.md) and [the PET](pet.md) have too: [one 6502, four computers](6502.md). A real Apple 1 had the 6502, which came before it. Its programs run here just the same, and [what the 65C02 adds](#what-a-65c02-adds) is there too. The source is [`apple1.asm`](../banks/computers/6502/apple1.asm), and it is written to be read. The 6502's own programs,
+where they came from and their licences are in [`banks/computers/6502/software/apple1/`](../banks/computers/6502/software/apple1).
 
 **None of this has been near the board or a real card.** It runs in `tools/model.c`, against a card that is strict
 about how it is driven.
@@ -27,7 +27,7 @@ The terminal: 115,200 baud, 8 bits, no parity, flow control on (RTS/CTS). What y
 
 | Type | |
 |---|---|
-| reset | `\` : the monitor waits |
+| reset, and `1` | `\` : the monitor waits |
 | `FF00.FF0F` Enter | the monitor's own first 16 bytes |
 | `300: A9 C1 20 EF FF 4C 1F FF` Enter | puts a small program at `$0300` |
 | `300R` Enter | runs it: it prints `A` |
@@ -38,7 +38,7 @@ The terminal: 115,200 baud, 8 bits, no parity, flow control on (RTS/CTS). What y
 | `E000R` | runs the program |
 | `C100R`, `CHESS`, then `1000R` | Microchess. `C` sets the board up, and `P` lets the machine move |
 | `C100R`, `FARM`, then `300R` | an adventure. [More games](#games) |
-| reset, then `0R` | back in BASIC, with the program still there |
+| reset, `1`, then `0R` | back in BASIC, with the program still there |
 
 A card with all of it on is made by
 
@@ -46,7 +46,7 @@ A card with all of it on is made by
 python3 tools/build_apple1.py card CARD.IMG
 ```
 
-The files are also in [`banks/computers/apple1/software/files/`](../banks/computers/apple1/software/files), to put on a card that has others: [`sd-card.md`](sd-card.md) says how. Without a card reader, [FILES](files.md) in ROM bank 24 takes them over the serial line. Use YMODEM for that:
+The files are also in [`banks/computers/6502/software/apple1/files/`](../banks/computers/6502/software/apple1/files), to put on a card that has others: [`sd-card.md`](sd-card.md) says how. Without a card reader, [FILES](files.md) in ROM bank 24 takes them over the serial line. Use YMODEM for that:
 XMODEM would take a last byte of `$1A` off a program.
 
 ## The monitor
@@ -102,7 +102,7 @@ These things are not as in others of its family:
 - **Ctrl-C** stops a program, and `CONT` goes on. Another key that is pressed while a program runs is kept for the next `INPUT` or `GET`: only the last one, if there are several.
 - **There is no search for the end of memory.** All of it is RAM, so a search would go through BASIC itself. A program has `$0301` to `$9DFF`: 39,679 bytes. At `MEMORY SIZE?` you can ask for less, in decimal.
   More than 40448 is not refused, and strings would then run over BASIC.
-- Small letters come in as capitals. `@` drops the line. After a reset, `0R` gets back in.
+- Small letters come in as capitals. `@` drops the line. After a reset and `1`, `0R` gets back in.
 
 ## B8Script
 
@@ -130,12 +130,12 @@ Peter Jennings's program of 1976, the first chess program that was sold for a mi
 So `C`, `P`, your move, `P`, your move, `P`. The three numbers under the board are the last move: the piece, from, and to. `FF FF FF` is the machine giving up.
 It does not take *en passant* or turn a pawn into a queen. It castles only out of its opening book, says the original manual: then it moves the king two squares, and you move its rook. And it does not mind what you do: a move of yours that is not allowed is made all the same. To castle, move the king and then the rook.
 
-**It thinks for about a minute a move,** and up to 107 seconds in the eight games that were timed. That is some 0.93 of a real Apple 1's speed. The first moves are from its opening book and come at once. Two bytes make it faster, and it plays worse for it. Type them at the monitor, before `1000R`:
+**It thinks for about a minute a move,** and up to 110 seconds. That is some 0.9 of a real Apple 1's speed. The first moves are from its opening book and come at once. Two bytes make it faster, and it plays worse for it. Type them at the monitor, before `1000R`:
 
-| Level | Type | Two moves that took 94 s |
+| Level | Type | Two moves that take 98 s |
 |---|---|---|
-| Blitz | `11FF: 0` | 6.5 s |
-| Super blitz | `11FF: 0` and `10E8: FF` | 5.3 s |
+| Blitz | `11FF: 0` | 6.8 s |
+| Super blitz | `11FF: 0` and `10E8: FF` | 5.5 s |
 
 ## Games
 
@@ -152,7 +152,7 @@ Load each with `C100R` and its name. Then type:
 | `MANDEL65` | `280R` | Mandelbrot 65, by Fred Stark: a key starts it, and then it goes closer and closer |
 
 In an adventure `HELP` lists the commands, a letter is enough for a direction, and `BACKUP 1` and `RESTORE 1` keep your place while the power is on. To begin again after the end, load it again.
-[Whose they are, and what allows them](../banks/computers/apple1/software/README.md#the-seven-programs-by-other-people).
+[Whose they are, and what allows them](../banks/computers/6502/software/apple1/README.md#the-seven-programs-by-other-people).
 
 ## What is not as on an Apple 1
 
@@ -165,7 +165,7 @@ In an adventure `HELP` lists the commands, a letter is enough for a direction, a
 - **A CR goes out as CR LF,** for the terminal.
 - **There is no interrupt.** `CLI` and `SEI` change the flag, and nothing else.
 - **A reset keeps the RAM,** but `$C100` to `$C655` and page `$FF`, where the card's code and the monitor are put anew.
-- **A code that is no instruction stops the program.** On an NMOS 6502 it did something strange, and a real 65C02 skips it. Here it prints, as `0300 1B`, where it is and what it is, and the monitor is back. Nine of them are [the ROM's own calls](#the-roms-own-calls). `WAI` and `STP` stop in the same way: they wait for an interrupt or a reset, and there is no interrupt here.
+- **A code that is no instruction stops the program.** On an NMOS 6502 it did something strange, and a real 65C02 skips it. Here it prints, as `0300 1B`, where it is and what it is, and the monitor is back. Eleven of them are [the ROM's own calls](#the-roms-own-calls). `WAI` and `STP` stop in the same way: they wait for an interrupt or a reset, and there is no interrupt here.
 - **A branch on a flag that jumps to its own second byte goes astray.** Its offset is `$FF`, which on a 65C02 is the code of `BBS7`: so it is a trick that somebody could want. `BRA`, `BBR` and `BBS` do it right.
 
 ## For who writes 6502 code
@@ -229,9 +229,10 @@ These codes are no instructions, and a real 65C02 skips them. Here they are how 
 | `$63` | get ready to write there |
 | `$73` | A is the next byte |
 | `$93` | finish the sector |
+| `$83` | put A into page `$FF`, at Y. A store can't change that page: it is ROM, and [the stores borrow from it](#a-store-has-to-borrow) |
 | `$A3` | from now on the sectors are those of the card's folder A: `$17` is the Apple 1's own, which it starts with, and `$00` B8Script's |
 
-`$B3` to `$F3` are free. And a program can let the card's code do all of it: the start of [`card.asm`](../banks/computers/apple1/software/card.asm) says how, and BASIC's `SAVE` does it that way.
+The others are for the KIM-1's monitor and the PET, and CP/M-65 uses most of them, and stop an Apple 1's program. And a program can let the card's code do all of it: the start of [`card.asm`](../banks/computers/6502/software/apple1/card.asm) says how, and BASIC's `SAVE` does it that way.
 
 ## How long things take
 
@@ -239,22 +240,23 @@ Counted in steps, at 7.3728 MHz. A real Apple 1 ran at 1.0227 MHz and lost 4 clo
 
 | | Here | A real Apple 1 |
 |---|---|---|
-| Power on or reset, no card, or `WOZMON.A1` on it: `\` | 0.10 s | |
-| The same with a formatted card that has no `WOZMON.A1` | up to 0.7 s: all of the directory is looked at | |
+| From `1` to `\`, no card, or `WOZMON.A1` on it | 0.2 to 0.3 s | |
+| The same with a formatted card that has no `WOZMON.A1` | up to 0.8 s: all of the directory is looked at | |
 | Load BASIC from the card | 1.1 s | |
-| BASIC: 100 sines | 3.1 s | 2.9 s |
-| 100 square roots | 5.6 s | 5.3 s |
-| Rugg and Feldman's benchmark 7, from 1977 | 46.6 s | 47.0 s |
-| B8Script: `SIEVE`, one turn | 87 s | 87 s |
-| B8Script: `MANDEL` | 129 s | 128 s |
-| Paste 15,872 characters into the monitor | 3.8 s | |
+| BASIC: 100 sines | 3.2 s | 2.9 s |
+| 100 square roots | 5.8 s | 5.3 s |
+| Rugg and Feldman's benchmark 7, from 1977 | 49.2 s | 47.0 s |
+| B8Script: `MANDEL` | 136 s | 128 s |
+| Paste 15,872 characters into the monitor | 4.0 s | |
 
 | All of a program | Steps for an instruction | Of a real Apple 1's speed |
 |---|---|---|
-| BASIC, 100 sines and 100 square roots | 28.0 | **0.93** |
-| BASIC, Rugg and Feldman's benchmark 7 | 24.9 | **1.01** |
-| B8Script: MANDEL, SIEVE and PI | 25.0 to 25.7 | **0.99** |
-| Klaus Dormann's test, which is mostly `PHP`, `BVC` and `CMP` | 39.7 | 0.61 |
+| BASIC, 100 sines and 100 square roots | 28.9 | **0.90** |
+| BASIC, Rugg and Feldman's benchmark 7 | 26.2 | **0.96** |
+| B8Script: MANDEL | 26.5 | **0.94** |
+| Klaus Dormann's test, which is mostly `PHP`, `BVC` and `CMP` | 40.9 | 0.59 |
+
+When it had a ROM bank to itself it was [5 in a hundred faster](6502.md#how-one-rom-can-be-four-computers).
 
 ## How a 6502 is made
 
@@ -298,15 +300,15 @@ then, so it goes on with the instruction behind it, which does.
 To store A at an address, MAR has to have both halves of the address while A holds the byte. The low half can come from a cell. The high half can come only from A, from the ROM, or from the RAM byte that MAR points at. In zero page and
 in the stack it is a number, so the ROM has it. For any other address it has to lie in RAM, in a page that the ROM can name, at the place that the low half names.
 
-No page is the ROM's own but `$FE`, and there the cells are. So a byte of the 6502's page `$D0` is borrowed, for `STA $1234`:
+No page is the ROM's own but `$FE`, and there the cells are. So a byte of the 6502's page `$FF` is borrowed, for `STA $1234`:
 
-1. keep the byte at `$D034` in a cell;
+1. keep the byte at `$FF34` in a cell;
 2. put `$12` there;
-3. A = the 6502's A. MAR = `$D034`, then its high half = the byte there: MAR is `$1234`;
+3. A = the 6502's A. MAR = `$FF34`, then its high half = the byte there: MAR is `$1234`;
 4. store A;
 5. put the borrowed byte back.
 
-That is 37 steps of the 59. With a page of the ROM's own there is nothing to keep and put back. Page `$D1` stays with the programs all the same, for it gains little. Who wants to see: `python3 tools/asm.py banks/computers/apple1/apple1.asm --set OWNPAGE` makes a ROM that keeps page `$D1`. BASIC's sines run 0.2% faster in it, and B8Script's MANDEL 1.3%.
+That is 37 steps of the 60. **Why page `$FF`?** A store to `$FF34` borrows the very byte that it is for, and then puts the old one back: so it changes nothing. That is just right, for page `$FF` is ROM on every one of [the four computers](6502.md), and nobody has to ask whether a store is for the page that is borrowed from.
 
 ### The flags
 
@@ -323,18 +325,9 @@ That is 37 steps of the 59. With a page of the ROM's own there is nothing to kee
 
 ### Sizes
 
-7,404 bytes of 16,384, with 8,980 free. What does not fit in an instruction's place goes above `$2000`.
+The whole ROM, with all four computers, is 15,716 bytes of 16,384: [`6502.md`](6502.md#how-one-rom-can-be-four-computers) has the parts. The 65C02 is 4,310 of them. What does not fit in an instruction's place goes above `$2000`.
 
-| | Bytes |
-|---|---|
-| The 65C02's instructions, each with the way to the next one at its end | 4,227 |
-| Codes that are no instruction, and printing them | 312 |
-| The keyboard, the screen, the ROM's own calls, and the card | 582 |
-| Starting up, with the 6502 code that is put into RAM: 1,329 bytes of it | 1,790 |
-| [The page at the start](start-pages.md) | 493 |
-| **All** | **7,404** |
-
-1,329 bytes in RAM cost 1,708 in the ROM because ROM can't be read as data: each byte is stored by an instruction, in rows of 21.
+The Apple 1's own 6502 code, 1,329 bytes in RAM, costs some 1,700 in the ROM, because ROM can't be read as data: each byte is stored by an instruction, in rows of 21.
 
 ## The speed of each instruction
 
@@ -343,23 +336,23 @@ Steps, and beside them the speed against a real Apple 1, where 7.7 steps are one
 | | `#n` | zp | zp,X | nn | nn,X | (zp),Y | (zp,X) | (zp) |
 |---|---|---|---|---|---|---|---|---|
 | `LDA`, `LDX`, `LDY` | 17: 0.90 | 20: 1.15 | 25: 1.23 | 27: 1.14 | 38: 0.81 | 38: 1.01 | 42: 1.10 | 33: 1.16 |
-| `STA` |  | 20: 1.15 | 23: 1.34 | 59: 0.52 | 63: 0.61 | 76: 0.61 | 73: 0.63 | 70: 0.55 |
-| `STZ` |  | 14: 1.65 | 19: 1.62 | 68: 0.45 | 73: 0.53 |  |  |  |
+| `STA` |  | 20: 1.15 | 23: 1.34 | 60: 0.51 | 65: 0.59 | 70: 0.66 | 65: 0.71 | 62: 0.62 |
+| `STZ` |  | 14: 1.65 | 19: 1.62 | 69: 0.45 | 66: 0.58 |  |  |  |
 | `EOR`, `ORA` (`AND`: 1 more) | 19: 0.81 | 22: 1.05 | 27: 1.14 | 29: 1.06 | 40: 0.77 | 40: 0.96 | 44: 1.05 | 35: 1.10 |
 | `BIT` | 16: 0.96 | 26: 0.89 | 31: 0.99 | 33: 0.93 | 44: 0.70 |  |  |  |
 | `CMP` | 26: 0.59 | 29: 0.79 | 34: 0.90 | 36: 0.85 | 47: 0.65 | 47: 0.82 | 51: 0.90 | 42: 0.91 |
-| `ADC` | 41: 0.37 | 44: 0.52 | 53: 0.58 | 54: 0.57 | 65: 0.47 | 66: 0.58 | 70: 0.66 | 61: 0.63 |
-| `SBC` | 43: 0.36 | 46: 0.50 | 55: 0.56 | 56: 0.55 | 68: 0.45 | 68: 0.56 | 72: 0.64 | 62: 0.62 |
+| `ADC` | 41: 0.37 | 44: 0.52 | 55: 0.56 | 56: 0.55 | 66: 0.47 | 68: 0.56 | 72: 0.64 | 63: 0.61 |
+| `SBC` | 43: 0.36 | 46: 0.50 | 57: 0.54 | 58: 0.53 | 70: 0.44 | 70: 0.55 | 74: 0.62 | 65: 0.59 |
 | `INC`, `DEC` |  | 19: 2.02 | 24: 1.92 | 21: 2.19 | 39: 1.38 |  |  |  |
-| `ASL` |  | 34: 1.13 | 37: 1.25 | 88: 0.52 | 90: 0.60 |  |  |  |
-| `LSR` |  | 37: 1.04 | 40: 1.15 | 90: 0.51 | 92: 0.58 |  |  |  |
-| `ROL` |  | 38: 1.01 | 41: 1.12 | 92: 0.50 | 94: 0.57 |  |  |  |
-| `ROR` |  | 39: 0.98 | 42: 1.10 | 92: 0.50 | 94: 0.57 |  |  |  |
-| `TSB`, `TRB` |  | 31: 1.24, 37: 1.04 |  | 84: 0.55, 87: 0.53 |  |  |  |  |
+| `ASL` |  | 34: 1.13 | 37: 1.25 | 81: 0.57 | 83: 0.65 |  |  |  |
+| `LSR` |  | 37: 1.04 | 40: 1.15 | 83: 0.56 | 85: 0.63 |  |  |  |
+| `ROL` |  | 38: 1.01 | 41: 1.12 | 85: 0.54 | 87: 0.62 |  |  |  |
+| `ROR` |  | 39: 0.98 | 42: 1.10 | 85: 0.54 | 87: 0.62 |  |  |  |
+| `TSB`, `TRB` |  | 31: 1.24, 37: 1.04 |  | 77: 0.60, 80: 0.58 |  |  |  |  |
 | `SMB`, `RMB` |  | 17: 2.26, 25: 1.54 |  |  |  |  |  |  |
 
-`STX nn` and `STY nn` are 69. `LDA (zp),Y` that comes to the next page is 70: 0.66. An instruction that ends in the next page is about 10 more.
-One that names a whole address ending in `$00` to `$03` or `$10` to `$13` is a few more, because the ROM has to look whether it is the keyboard's.
+`STX nn` and `STY nn` are 70. `LDA (zp),Y` that comes to the next page is 70: 0.66. An instruction that ends in the next page is about 10 more.
+A load that names a whole address whose low half could be a port's is 39 more, because the ROM has to look at the page too: that is 1 address in 8, those ending in `$00` to `$07`, `$10` to `$17`, `$40` to `$47` and `$50` to `$57`.
 What the NMOS 6502 had too is held against that one's clocks, for a real Apple 1 had that one. What is new is held against the 65C02's.
 
 | | |
@@ -368,18 +361,18 @@ What the NMOS 6502 had too is held against that one's clocks, for a real Apple 1
 | `CLC`, `SEC`, `NOP` | 8: 1.92, and 6: 2.56 |
 | `ASL A`, `LSR A`, `ROL A`, `ROR A` | 21 to 26: 0.73 to 0.59 |
 | A branch that is not taken | 13: 1.18 |
-| A branch that is taken, and `BRA` | 21: 1.10, and 13: 1.77 |
-| `BBR`, `BBS` | 18 or 19 if not taken, 31 or 32 if taken: 1.4 to 2.1 |
+| A branch that is taken, and `BRA` | 21: 1.10, and 14: 1.65. Backwards 10 to 12 more: [time is counted](kim1.md#time) there |
+| `BBR`, `BBS` | 18 or 19 if not taken, 32 or 33 if taken: 1.4 to 2.1 |
 | `BVC`, `BVS` | 32 or 40 if there was no sum before, and nearly 60 if there was: 0.27 to 0.6. The flag has to be worked out |
-| `JMP`, `JSR`, `RTS` | 24: 0.96 (33 to an address that ends in `$00`), 49: 0.94, 26: 1.77 |
+| `JMP`, `JSR`, `RTS` | 34 to 36 forwards and 44 back: 0.67 and 0.52, 49: 0.94, 35: 1.32. In `JMP` and `RTS` time is counted |
 | `JMP (nn)`, `JMP (nn,X)` | 39: 0.98, 47: 0.98 |
 | `PHA`, `PLA`, and those of X and Y | 17: 1.36, 20: 1.54 |
-| `PHP`, `PLP` | 74 to 89: about 0.29, 61: 0.50 |
-| Decimal `ADC`, `SBC` | 84 to 90 more, and 41 to 51 more |
+| `PHP`, `PLP` | 76 and more: 0.30, 64: 0.48 |
+| Decimal `ADC`, `SBC` | 83 to 91 more, and 41 to 53 more |
 
 ## On the simulator page
 
-[`simulator/index.html`](../simulator/index.html) runs this ROM at the machine's own speed, in ROM bank 11: the +8, +2 and +1 toggles. BASIC, B8Script and Microchess are on its card from the start.
+[`simulator/index.html`](../simulator/index.html) runs this ROM at the machine's own speed, in ROM bank 11: the +8, +2 and +1 toggles, and `1`. Whoever picks an Apple 1's program in the list has that pressed for them. BASIC, B8Script and Microchess are on its card from the start.
 Its list types what a person would type at the monitor: BASIC, a sine wave in BASIC, a program of eight bytes in the monitor, and eight of B8Script's programs. An old listing can be pasted.
 An `.A1` or `.B8S` file that is opened, or dropped on the screen, goes on the card. `tools/test_simulator.py` holds the page's machine against the model with this ROM too.
 
@@ -387,10 +380,10 @@ An `.A1` or `.B8S` file that is opened, or dropped on the screen, goes on the ca
 
 ```
 sh tools/build_roms.sh                                       the ROM, and into banks/shared/flash.bin as ROM bank 11
-python3 tools/build_apple1.py basic                          banks/computers/apple1/software/files/BASIC.A1
-python3 tools/build_apple1.py b8s --clone ../B8Script        banks/computers/apple1/software/files/B8SCRIPT.A1
-python3 tools/build_apple1.py chess                          banks/computers/apple1/software/files/CHESS.A1
-python3 tools/test_apple1.py --clone ../B8Script             every test, in half a minute
+python3 tools/build_apple1.py basic                          banks/computers/6502/software/apple1/files/BASIC.A1
+python3 tools/build_apple1.py b8s --clone ../B8Script        banks/computers/6502/software/apple1/files/B8SCRIPT.A1
+python3 tools/build_apple1.py chess                          banks/computers/6502/software/apple1/files/CHESS.A1
+python3 tools/test_apple1.py --clone ../B8Script             every test, in a minute and a half
 python3 tools/test_apple1.py speed                           the speed of each instruction, from the last run
 ```
 
@@ -408,7 +401,7 @@ In every test a second 65C02, written in C from WDC's data sheet, does the same 
 | `basic` | 16 programs with decimal numbers. Of 129 numbers 120 are Python's to the last digit, and 9 are one or two out in it. Errors, `INPUT`, `GET`, Ctrl-C, `CONT`, `LOAD`, `SAVE`, and a listing pasted |
 | `b8s`, `b8s_card` | B8Script's own suite, all 268 programs. Loading, typing and pasting one |
 | `chess` | Microchess opens, takes a move, answers it, changes sides and ends. (Once, by hand: eight games against moves at random. An independent chess library found all 80 of its moves legal, and it won three by checkmate) |
-| `yours` | WozMon and Integer BASIC, if they are in `banks/computers/apple1/software/ext/` |
+| `yours` | WozMon and Integer BASIC, if they are in `banks/computers/6502/software/apple1/ext/` |
 
 To see that the bench notices, 13 faults were put into the 65C02's new parts, one at a time, such as a wrong bit for `RMB7`. The random test saw every one.
 

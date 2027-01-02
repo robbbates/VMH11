@@ -4,10 +4,10 @@ Everything that a VMH11 needs, and where it is. **It is not finished yet:** nobo
 
 | | | Ready? |
 |---|---|---|
-| **The parts** | [The list](#the-parts), and [`bom.csv`](../kicad/bom.csv) for a shop | Yes |
-| **The schematic** | [`vmh11-schematic.pdf`](../kicad/vmh11-schematic.pdf), one A2 sheet. In KiCad: [`vmh11.kicad_pro`](../kicad/README.md) | Yes |
-| **The netlist,** for a breadboard | [`netlist.md`](netlist.md) to read, and [`vmh11.net`](../kicad/vmh11.net) for a program | Yes |
-| **The board,** and its Gerbers | [`kicad/`](../kicad/README.md) | **No.** The parts are placed, and nothing is routed. The Gerbers come here when a board has worked |
+| **The parts** | [The list](#the-parts), and [`bom.csv`](../kicad/computer/bom.csv) for a shop | Yes |
+| **The schematic** | [`vmh11-computer-schematic.pdf`](../kicad/computer/vmh11-computer-schematic.pdf), one large sheet. In KiCad: [`kicad/`](../kicad/README.md) | Yes |
+| **The netlist,** for a breadboard | [`netlist.md`](netlist.md) to read, and [`vmh11-computer.net`](../kicad/computer/vmh11-computer.net) for a program | Yes |
+| **The board,** and its Gerbers | [`kicad/`](../kicad/README.md) | **No.** It is being placed and routed. The Gerbers come here when a board has worked |
 | **The logic chips' files** | [`gal/`](../gal): eight `.jed` files, and the equations beside them | Yes. Tested from the fuses, in software |
 | **The ROM** | [`flash.bin`](../banks/shared/flash.bin), 512K: every language, computer and game. [`power-up.bin`](../banks/shared/power-up.bin) goes in first | Yes. Tested in software |
 | **The SD card** | [Below](#the-sd-card) | Yes, but no real card was tried. 4 GB or more |
@@ -35,7 +35,7 @@ The other parts are ordinary: [the full list](../kicad/README.md#parts), with wh
 - **For files:** a micro SD module for 5 V, and a card of 4 GB or more.
 - **A multimeter,** and a logic probe or a scope.
 
-**No box is needed, and no panel.** Put it in what you like. The five toggles can be on the board, or on wires. [The panel](panel.md), with a keypad and digits, is an extra for later, and its design may still change. **Every ROM works without it:** the KIM-1 draws its digits on the terminal, and CHIP-8 takes the keyboard.
+**No box is needed, and no other board.** Put it in what you like. The five toggles can be on the board, or on wires, and a small DIP switch does as well. [Three more boards](boards.md), with slots and a timer, digits and a keypad, are extras for later. **Every ROM works without it:** the KIM-1 draws its digits on the terminal, and CHIP-8 takes the keyboard.
 
 ## On a breadboard
 
@@ -65,7 +65,7 @@ Or use PLCC sockets on little adapter boards. There are 100 wires to make, and s
 **The quick way** is an image out of the simulator, with everything on it:
 
 1. Open the simulator. Under the screen, at the SD card, pick **the whole card** in the list.
-2. Press **Save the image**. It comes as `CARD.IMG.gz`: 864 MB, nearly all of it zeros, packed.
+2. Press **Save the image**. It comes as `CARD.IMG.gz`: 960 MB, nearly all of it zeros, packed.
 3. Write it to a card, just as it is, with Raspberry Pi Imager ("use custom") or balenaEtcher. **It writes over all that is on the card. Be sure that you picked the right one.** Windows then finds nothing that it knows on the card and offers to format it: say no.
 
 Or make one with [`tools/card.py`](sd-card.md#getting-files-to-and-from-a-pc) and put on it what you like.

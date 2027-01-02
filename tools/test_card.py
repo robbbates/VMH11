@@ -289,7 +289,7 @@ def basic():
     run = Run('basic', text + b'RUN\rN\r', junk)
     if ok(run, 'FORMAT.BAS, told no') and run.image != cardfile.Card(junk):
         fail('FORMAT.BAS wrote to the card when told not to')
-    for folder in 'P', 'ST':
+    for folder in 'P', 'ST', 'C', 'PET', 'ELF':
         run = Run('basic', text + b'RUN\r' + folder.encode() + b'\r', junk)
         want = cardfile.Card(junk)
         want.put(cardfile.FOLDERS[folder] << 16, b'B1' + bytes(16 * 512 - 2))

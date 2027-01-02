@@ -1,14 +1,20 @@
 # The panel: keys, digits and lights
 
-A second board, for whoever wants it. It gives VMH11 a hex keypad and eight digits, and so it can be one of the trainer computers of the 1970s, such as a KIM-1.
+Two small boards, for whoever wants them: a display with eight digits and sixteen lamps, and a keypad. With them VMH11 can be one of the trainer computers of the 1970s, such as a KIM-1.
 
-**The panel is an extra, and its design is not final.** The computer is the same 11 chips with it or without it. **Every ROM works without it:** the KIM-1 draws its digits on the terminal then, CHIP-8 takes the keyboard, and the others never look for it. It sits on the expansion header, J4, and has two chips of its own.
+**The panel is an extra.** The computer is the same 11 chips with it or without it. **Every ROM works without it:** the KIM-1 draws its digits on the terminal then, CHIP-8 takes the keyboard, and the others never look for it. The display goes on the expansion connector of the computer, or behind [the slots](boards.md), and has two chips of its own. The keypad goes on the display.
 
 **None of it has been built.** The GAL and the ROM code have been run together, from the fuses of all nine GALs, against a model of the display chip that was written from its data sheet: `python3 tools/test_panel.py`. That proves the logic, not the voltages or the cable.
 
-![The panel: digits, lights and toggles on the left, 24 keys and a round reset button on the right](panel.svg)
+How the keys lie, 19.05 mm from one to the next:
 
-A sketch, to scale but for the details. The panel is drawn as 163.2 x 114.9 mm, and the keys are 19.05 mm apart. The 60 mm of digits (0.36 inch ones) just fit beside them.
+```
+RST   S    R    P    G
+ C    D    E    F    N
+ 8    9    A    B    V
+ 4    5    6    7    +
+ 0    1    2    3    −
+```
 
 ## The keys
 
@@ -30,7 +36,7 @@ Numbers 0 to 20 are what a KIM-1's own routine `GETKEY` answers for the same key
 
 **The caps want a uniform profile,** such as DSA or XDA. In most sets each row of the keyboard has its own height and slope, and this pad takes caps from several rows.
 
-**The reset button is not one of the 24.** It is a button of another kind, small and round, at the top left, where a hand doesn't land by accident. It is a real reset: it joins the machine's `/RST` to ground, as SW1 on the main board does, and works when a program has hung. RAM is kept. J4 has no `/RST`, so its two wires go with those of the ROM bank toggles. For a KIM-1 it is the key RS.
+**The reset button, `RST`, is not one of the 24.** It is in the corner, where a hand doesn't land by accident. It is a real reset: it joins the machine's `/RST` to ground, as SW1 on the computer does, and works when a program has hung. RAM is kept. For a KIM-1 it is the key RS.
 
 ## The hardware
 
@@ -51,7 +57,7 @@ A reset leaves all three high, which is idle. The other bits of a read are nobod
 - **Write it with `STA $F0` only,** as with the UART. The GAL takes the byte just as `/WR` goes high, and that instruction is the one after which the address stands still.
 - **Three resistors of 2.2k to +5V,** on data, clock and select. The data wire needs one, because both sides only ever pull it low. The other two need theirs because the TM1638 wants 3.5 V for a 1, and a 22V10 promises only 2.4.
 - **The digits are common cathode.**
-- **`$FEF1` to `$FEF7` stay free,** and so does `/IRQ`. A second UART wants all eight addresses, the panel's too. This GAL could choose between the panel and a few small cards: an idea, and no more yet.
+- **While [a slot is chosen](boards.md#the-slots), the panel keeps quiet.** The GAL sees the number go to `$FEFF`, and answers only while it is 0, as after a RESET.
 
 ### Which key goes where
 
@@ -88,7 +94,7 @@ They share the panel and its code. Each ROM only has to catch what its own machi
 
 | Computer | Processor | How its programs reach the panel | ROM bank |
 |---|---|---|---|
-| **KIM-1,** 1976 | 6502 | Memory addresses, `$1740` to `$1743` | **12: [it is there](kim1.md)** |
+| **KIM-1,** 1976 | 6502 | Memory addresses, `$1740` to `$1743` | **11: [it is there](kim1.md)** |
 | **CHIP-8,** 1977 | A processor that was only ever a program | Instructions of its own: is this key down? It looks for two keys at once, as two of its games want. The digits stay dark | **17: [it is there](chip8.md)** |
 | **Micro-Professor,** 1981 | Z80 | `IN` and `OUT`. It has 36 keys, so `R` would be a shift: press it, let go, and then the key | None yet |
 | **Intel SDK-85,** 1977 | 8085, an 8080 with two instructions more | Memory addresses | None yet |

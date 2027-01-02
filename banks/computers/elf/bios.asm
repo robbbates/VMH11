@@ -478,7 +478,7 @@ NOSYS:  SAY "There is no Elf/OS on this card.\r\n\0"
 ; ---- What sd.asm asks for. It stores the sector's two bytes of checksum too, behind the sector. Here that may be somebody's memory: so the last two
 ;      of the 514 are left out
         MACRO SDFOLDER
-        STI #F_TXT
+        STI #F_ELF
         ENDM
         MACRO SDPTR
         ENDM

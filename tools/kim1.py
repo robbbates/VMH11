@@ -1,4 +1,4 @@
-"""A KIM-1 for tests: kim1.bin in the machine's model, with fingers on its keys and eyes on its digits.
+"""A KIM-1 for tests: 6502.bin in the machine's model, with fingers on its keys and eyes on its digits.
 
     k = Kim(panel=True)             it is on, and the monitor shows its digits. panel=False: the terminal is the panel
     k.press('AD', '0', '2')         keys, one after the other, each 60 thousandths of a second down and 60 up
@@ -18,7 +18,7 @@ sys.path.insert(0, HERE)
 import places                                           # noqa: E402
 
 B = os.path.join(places.KIM1, 'build')
-ROM = places.rom('kim1.bin')
+ROM = places.rom('6502.bin')
 CLOCK = 7372800                                         # the machine's steps in a second
 
 KEYS = {**{f'{n:X}': n for n in range(16)}, 'AD': 16, 'DA': 17, '+': 18, 'GO': 19, 'PC': 20, 'ST': 21, 'SST': 22, '-': 23}
@@ -50,7 +50,7 @@ def setup():
         if not os.path.exists(bench) or os.path.getmtime(bench) < max(map(os.path.getmtime, (source, model, steps))):
             subprocess.run(['cc', '-O2', '-w', *more, '-o', bench, source], check=True)
     if not os.path.exists(ROM[:-4] + '.json'):
-        subprocess.run([sys.executable, os.path.join(HERE, 'asm.py'), ROM[:-4] + '.asm'], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([sys.executable, os.path.join(HERE, 'asm.py'), ROM[:-4] + '.asm', '--set', 'STDISK', '--set', 'STSTREAM'], check=True, stdout=subprocess.DEVNULL)
     names = json.load(open(ROM[:-4] + '.json'))
     open(os.path.join(B, 'rom.cfg'), 'w').write(''.join(f'{k}={v}\n' for k, v in names['symbols'].items()))
     open(os.path.join(B, 'rom.watch'), 'w').write('\n'.join(names['watch']) + '\n')
@@ -103,7 +103,7 @@ class Screen:
 
 class Kim:
     def __init__(self, panel=True, card=None, power=True, seed=1, rom=ROM):
-        env = dict(os.environ, BENCH_SEED=str(seed))
+        env = dict(os.environ, BENCH_SEED=str(seed), BENCH_CHOSEN=re.search(r'^AGAIN1=(\d+)', open(os.path.join(B, 'rom.cfg')).read(), re.M)[1])
         if rom == ROM: env['MODEL_WATCH'] = os.path.join(B, 'rom.watch')
         self.card = None
         if card is not None:                            # a path to an image. What the machine wrote is in card + '.out' after close
@@ -113,6 +113,7 @@ class Kim:
         self.do(f'panel {int(panel)}')
         if power:
             self.do('power')
+            self.choose()
             self.run(400)
 
     def do(self, line):
@@ -130,6 +131,17 @@ class Kim:
         """Switch off. What the model found wrong with the card, or with the ROM, is an error."""
         _, err = self.p.communicate()
         check(not err.strip(), err.strip()[:500])
+
+    def choose(self, key='2'):
+        """The menu asks which computer. The 2 of the panel, or of the terminal, is the KIM-1."""
+        self.run(30)
+        if self.panel: self.press(key)
+        else: self.type(key)
+
+    def reset(self):
+        """RS, and the KIM-1 again."""
+        self.do('reset')
+        self.choose()
 
     def run(self, ms): self.do(f'run {ms * 1000}')
 

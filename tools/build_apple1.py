@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Make the 6502 programs of the Apple 1 in ROM bank 11, from their sources. The files that it names are in
-banks/computers/apple1/software/.
+banks/computers/6502/software/apple1/.
 
-    python3 tools/build_apple1.py rom                   monitor.bin and card.bin, which apple1.asm takes in
+    python3 tools/build_apple1.py rom                   monitor.bin and card.bin, which 6502.asm takes in
     python3 tools/build_apple1.py basic                 files/BASIC.A1, from basic/m6502.asm
     python3 tools/build_apple1.py b8s --clone ../B8Script    files/B8SCRIPT.A1, from B8Script's own source
     python3 tools/build_apple1.py chess                 files/CHESS.A1, from chess/Microchess6502.txt

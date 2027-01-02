@@ -1,0 +1,42 @@
+Reference,Quantity,Part number,What it is,Note
+"U1-U4, U7, U8",6,ATF22V10C-15PU,"GAL 22V10, 15 ns, DIP-24",Faster is fine
+"U5, U6",2,ATF22V10C-10PU,"GAL 22V10, 10 ns, DIP-24",Or 7 ns. Not 15: the longest path goes through these
+U9,1,SST39SF040-55-4I-NHE,"Flash, 512K x 8, 55 ns, PLCC-32","For a breadboard: SST39SF040-70-4C-PHE, DIP-32, the same pin numbers"
+U10,1,AS6C1008-55PCN,"RAM, 128K x 8, 55 ns, DIP-32 (600 mil)","Half of it is used. With the MMU, AS6C4008-55PCN (512K) fits too"
+U11,1,TL16C550CFN,"UART, PLCC-44","For a breadboard: TL16C550CN, DIP-40, other pin numbers. Not a PC16550D"
+U12,1,DS1813-5+,"Reset, 5 V, TO-92",
+X1,1,MXO45-3C-7M3728,"Oscillator, 7.3728 MHz, 5 V","Or MXO45HS-3C-7M3728, the half-size can"
+Q1,1,2N7000,"Transistor, TO-92",
+C1-C12,12,,"Capacitor, 100 nF, ceramic, 2.5 mm",One at each chip and at the oscillator
+"C13, C14",2,,The same,Only with the MMU
+C15,1,,"Capacitor, 100 uF, 16 V",
+"R1, R6, R9",3,,"Resistor, 33 ohm, 1/4 W",In the clock lines
+R2,1,,"Resistor, 1k, 1/4 W",For the LED
+"R7, R8",2,,"Resistor, 10k, 1/4 W",
+"RN1, RN2",2,4609X-101-103LF,"Resistor network, 8 x 10k, 9-pin SIP, bussed",
+RN3,1,4610X-102-222LF,"Resistor network, 5 x 2.2k, 10-pin SIP, isolated",Each resistor by itself: not the bussed kind
+F1,1,MF-RHT200,"Resettable fuse, 2 A",
+D1,1,P6KE6.8A,"Transient suppressor, 6.8 V",
+D2,1,,"LED, 3 mm",
+SW1,1,,"Push button, 6 mm",RESET
+SW2-SW6,5,G12AP,"Toggle, on-on, NKK",Or A12AP. Any small on-on toggle on three wires will do
+SW7,1,,"DIP switch, 5 positions",Instead of the five toggles. Fit one or the other
+U13,1,ATF1504AS-10JU44,"CPLD, PLCC-44","The MMU, an option. Programmed with gal/cpld/mmu.jed"
+J6,1,,"Pin header, 2 x 5, 2.54 mm",To program the MMU
+J1,1,,"Barrel jack, 2.1 mm","5 V, regulated, centre positive"
+"J2, J3",2,,"Pin header, 1 x 6, 2.54 mm","Serial cable, SD card module"
+J4,1,,"Pin header, 2 x 12, 2.54 mm","Expansion, by cable. May be left out"
+J5,1,,"Pin header, 2 x 12, 2.54 mm, straight, plastic 2.54 mm high","Lies over the edge, to join the next board. May be left out"
+TP1,1,,A hole for a wire,RTS from the side of a USB serial module. May be left out
+"JP1, JP3",2,,"Pin header, 1 x 2, 2.54 mm",Both stay open
+JP2,1,,"Pin header, 2 x 2, 2.54 mm",With two jumpers on it
+JP4,1,,"Pin header, 2 x 3, 2.54 mm","With three jumpers on it, or with the MMU none"
+,8,,"Socket, DIP-24, 300 mil",For the GALs
+,1,,"Socket, DIP-32, 600 mil",For the RAM
+,1,,"Socket, PLCC-32, through-hole",For the flash
+,1,,"Socket, PLCC-44, through-hole",For the UART. A second one for the MMU
+,1,,"Socket, 14-pin oscillator",
+off the board,1,TTL-232R-5V,"USB serial cable, 5 V","FTDI, with its CTS and RTS wires. Fits J2"
+off the board,1,,"Micro SD card module, 5 V, with its own regulator",Fits J3. May be left out
+off the board,1,,"SD card, 4 GB or more",SDHC. An older one of 2 GB or less does not work
+off the board,1,,"Supply, 5 V, 1.5 A or more","Regulated, 2.1 mm plug, centre positive"

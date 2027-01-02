@@ -5132,6 +5132,7 @@
 05BA  55 0C FF FA                STC STP,#<SDBUF-1,#>SDBUF-1
 05BE  30 0B 9D                   JMP STGET
 
+
 0A44                             LOOSE
 0A44  54 CA              STNONE: LDM SDFLD       ; no card, no text, or no answer. The card is the ROM's own from now on
 0A46  00                         STI #F_OWN      ; (and on to STOVER, which comes next)
@@ -6670,6 +6671,9 @@
                          F_TXT   = $18           ; everything else
                          F_P     = $19           ; the ZX81's: its programs, and its ROM
                          F_ST    = $1A           ; Smalltalk's: its programs, its library, and its memory as it was saved
+                         F_C     = $1B           ; C's: programs for the RISC-V, and their sources
+                         F_PET   = $1C           ; the PET's: its programs, and what makes the 6502 one
+                         F_ELF   = $1D           ; the 1802's: programs for the COSMAC ELF, and games for the Studio II
 
                                  MACRO SDFOLDER          ; (folder 0, but at the start it is TXT: see start.asm)
                                  LDA SDFLD

@@ -131,7 +131,7 @@ the wrong way around would destroy it.
 - It should say 5 V. A bare breakout for 3.3 V boards will not do.
 - The module's MISO comes out at 3.3 V. That is enough for the UART, which takes 2.0 V as high.
 - The card: **SDHC or SDXC, 4 GB or more.** Older cards, of 2 GB and less, count in bytes and
-  are turned away. Any size above works: all that the ROMs use together is the first 864 MB.
+  are turned away. Any size above works: all that the ROMs use together is the first 960 MB.
 
 ## How files lie on the card
 
@@ -146,11 +146,11 @@ A sector's number has three bytes that count (the fourth, the highest, is always
 | `$01` | 32 MB | Not used |
 | `$02` to `$04` | 64 MB | The p-System's six volumes of up to 16 MB: [below](#the-p-systems-volumes) |
 | `$05` `$06` | 160 MB | FLEX's four drives, with room for 16 MB each: [`6809.md`](6809.md) |
-| `$07` | 224 MB | The PDP-11's four drives, 2.4 MB each, and the PDP-8's two, 3.2 MB each: [`unix.md`](unix.md), [`pdp8.md`](pdp8.md) |
+| `$07` | 224 MB | The PDP-11's four drives, 2.4 MB each, the PDP-8's two, 3.2 MB each, and the one of CP/M-65, 4 MB: [`unix.md`](unix.md), [`pdp8.md`](pdp8.md), [`cpm65.md`](cpm65.md) |
 | `$08` to `$0B` | 256 MB | CP/M's sixteen drives of 8 MB: [`cpm.md`](cpm.md#the-drives) |
 | `$0C` | 384 MB | Elf/OS's disk, up to 32 MB, for the 1802: [`elf.md`](elf.md) |
 | `$0D` to `$0F` | 416 MB | Not used |
-| `$10` to `$1A` | 512 MB | [The other eleven folders](#the-folders) |
+| `$10` to `$1D` | 512 MB | [The other fourteen folders](#the-folders) |
 
 ### The folders
 
@@ -167,9 +167,12 @@ Each kind of file has a folder of its own, with room for 255:
 | `$15` | `CH8` | `.CH8`, and the list, `CHIP8.TXT` | CHIP-8 |
 | `$16` | `PTP` | `.PTP` | The KIM-1 |
 | `$17` | `A1` | `.A1` | The Apple 1 |
-| `$18` | `TXT` | Everything else: `.ELF` and `.ST2` for [the 1802](elf.md), `.CSV`, `SHEET.SYS` and `FUNCTION.TXT` for the spreadsheet, and [the pages that Esc shows](start-pages.md) | [The spreadsheet](sheet.md). The editor and the file manager start here |
+| `$18` | `TXT` | Everything else: `.CSV`, `SHEET.SYS` and `FUNCTION.TXT` for the spreadsheet, and [the pages that Esc shows](start-pages.md) | [The spreadsheet](sheet.md). The editor and the file manager start here |
 | `$19` | `P` | `.P`, and `ZX81.ROM` | The ZX81 |
 | `$1A` | `ST` | `.ST` is a program, and `CHANGES.ST` the text of what is made at the prompt. `.IM` is all of the memory, saved: `LIBRARY.IM` is the library, and `IMAGE.TXT` names the one that it goes on with | Smalltalk |
+| `$1B` | `C` | `.RV` is a program, and `.C` and `.H` are what one is made from. And whatever files the programs make | [The RISC-V](riscv.md) |
+| `$1C` | `PET` | `.PRG`, `.SEQ` and what else a PET makes, and `PET.SYS`, `PETOURS.ROM`, `PETB000.ROM` and the like | [The PET](pet.md) |
+| `$1D` | `ELF` | `.ELF` is a program for the COSMAC ELF, and `.ST2` a game for the Studio II | [The 1802](elf.md) |
 
 - **A ROM that has one folder knows nothing of the others.** It says once, when it starts the card, which byte every sector's number begins with: two bytes of code in [`sd.asm`](../banks/shared/sd.asm). So a folder costs nothing to read, and a list shows no other language's files.
 - **The file manager, the editor and the PC's tools go by the ending.** `GAME.BAS` goes to `BAS`, wherever you are. A name whose ending is not in this table stays in the folder that you are in. The table for all of them is [`folders.asm`](../banks/shared/folders.asm).
@@ -193,6 +196,7 @@ And the places of the emulated machines' disks, as whole numbers:
 | 327,680 to 458,751 | FLEX's four drives, with room for 16 MB each: [`6809.md`](6809.md) |
 | 458,752 + 8,192 d, and 4,872 on | The PDP-11's drive d, 0 to 3, 2.4 MB each: [`unix.md`](unix.md). The last of them ends at 238 MB |
 | 491,520 + 8,192 d, and 6,496 on | The PDP-8's drive d, 0 and 1, 3.2 MB each: [`pdp8.md`](pdp8.md). For `tools/card.py` they are `OS8-0:` and `OS8-1:`. The last of them ends at 247 MB |
+| 507,904, and 8,223 on | CP/M-65's drive, 4 MB, for the 6502 in ROM bank 11: [`cpm65.md`](cpm65.md#how-it-works). For `tools/card.py` it is `CPM65:`. It ends at 252 MB, and is none of the Z80's drives |
 | 524,288 + 16,384 d, and 16,384 on | CP/M's drive d, 0 to 15 |
 
 **A folder's directory** is 256 entries of 16 bytes. Only the first half of a sector holds
@@ -217,7 +221,7 @@ ZX81 saved has any byte there: its length alone says where it ends.)
 - To delete is to put 0 in the entry's first byte.
 - To save under a name that is there is to write the file again, in the same place.
 - To save under a new name is to take the first free entry, counting from 1.
-- To format is to write 16 sectors of 0, and the mark last, in each of the twelve folders. `FORMAT.BAS` and the tools do
+- To format is to write 16 sectors of 0, and the mark last, in each of the fifteen folders. `FORMAT.BAS` and the tools do
   that. The ROMs never do.
 
 Text has CR LF at the end of each line.
@@ -276,10 +280,25 @@ Why so much room, and so little packed:
 - **A name ends with a 0** so that two names are held together until one ends, and a free
   entry is found by the same loop: it is the one whose name is no name.
 
+### A program in C: `.RV`
+
+What [`rvcc.py`](../tools/rvcc.py) makes, and [the RISC-V](riscv.md) in ROM bank 20 loads. It begins with 16 bytes, and every number has two, the low one first:
+
+| Byte | |
+|---|---|
+| 0, 1 | `RV` |
+| 2, 3 | Where the program starts |
+| 4, 5 | How long its code is |
+| 6, 7 | How long its constants and data are |
+| 8, 9 | How many bytes behind those are 0 when it starts. They are not in the file |
+| 10 to 15 | 0 |
+
+Then comes the code, which goes to `$0100` in memory, and right behind it the data.
+
 ## Getting files to and from a PC
 
 Two tools know the layout, and a card's **image**: the card's sectors from the first one on,
-up to the last that holds something. The last folder begins 832 MB into it, so it is some 864 MB long, and nearly all
+up to the last that holds something. The last folder begins 928 MB into it, so it is some 960 MB long, and nearly all
 of that is zeros. Packed, as `CARD.IMG.gz`, it is as big as what is in it, and a megabyte more.
 
 - **[The simulator page](../simulator/index.html)** has a card in its machine, under the
@@ -305,22 +324,22 @@ and `cpm` puts CP/M itself on a card: [`cpm.md`](cpm.md#getting-a-program-on-to-
 `make` and "Format" leave CP/M's part of a card as it is.
 
 **Formatting a card.** The ROMs can't, so it is done here, once for each card.
-Without a folder, `make` gives a card with nothing on it: the mark in each of the twelve folders, and zeros.
+Without a folder, `make` gives a card with nothing on it: the mark in each of the fifteen folders, and zeros.
 **Written to a card, that formats it.** `tools/EMPTY.IMG.xz` is one ready made, 124K long. Afterwards a PC
 finds nothing it knows on the card and offers to format it: say no.
 
 **With no PC that can write a card,** `FORMAT.BAS` does the same from the machine
-itself, by `POKE` to the UART's pins, in under two minutes. It is also the card's rules in a form that is
+itself, by `POKE` to the UART's pins, in two and a half minutes. It is also the card's rules in a form that is
 easy to read. On a new card it can't be loaded from the card, so paste it in.
 
-**A card from before the folders `P` and `ST` were there** goes on working, but the ZX81 says `No folder P`, and Smalltalk `no folder ST on the card`.
-`FORMAT.BAS` with the answer `P` or `ST` makes that one folder, in some ten seconds, and leaves all the others as they are.
+**A card from before the folders `P`, `ST`, `C`, `PET` and `ELF` were there** goes on working, but the ZX81 says `No folder P`, Smalltalk `no folder ST on the card`, the RISC-V `Not formatted, or no folder C`, the PET that it needs the card, and the 1802 `Not formatted, or no folder ELF`.
+`FORMAT.BAS` with the answer `P`, `ST`, `C`, `PET` or `ELF` makes that one folder, in some ten seconds, and leaves all the others as they are.
 
 To put an image on a real card, use a program that writes an image to a card: Raspberry
 Pi Imager's "use custom" and balenaEtcher take a `.gz` or `.xz` as it is. On Linux:
 `xz -dc CARD.IMG.xz | dd of=/dev/sdX bs=4M`, or `gzip -dc` for a `.gz`. **Be sure of the device: this writes over whatever is there.**
-To take the files off a real card, read its first 864 MB to a file
-(`dd if=/dev/sdX bs=1M count=864 | gzip > CARD.IMG.gz`) and open that.
+To take the files off a real card, read its first 960 MB to a file
+(`dd if=/dev/sdX bs=1M count=960 | gzip > CARD.IMG.gz`) and open that.
 
 Both tools store a file whose name ends in `.B8S`, `.BAS`, `.LSP`, `.ST` or `.TXT` as text: CR LF at the
 end of every line, the last one too. Any other file goes on as it is, and so do Zork's

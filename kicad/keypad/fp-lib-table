@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "vmh11")(type "KiCad")(uri "${KIPRJMOD}/../vmh11.pretty")(options "")(descr "The connectors at the edges, and the digits"))
+)

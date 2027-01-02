@@ -1,4 +1,4 @@
-/* The test bench for the KIM-1 in ROM bank 13 (kim1.asm): fingers and eyes. tools/kim1.py drives it.
+/* The test bench for the KIM-1 in ROM bank 11 (6502.asm): fingers and eyes. tools/kim1.py drives it.
 
    It holds the machine, which is tools/model.c with its steps, its UART, its strict SD card and its strict
    TM1638, and does what the lines on standard input say. Each line gets one line of answer.
@@ -31,7 +31,9 @@ static unsigned long long instr;
 static size_t said;
 static unsigned long long since[8], litfor[8];
 
+static unsigned chosen = 0xFFFF;        /* where the ROM has asked which computer, and starts it. The tests see nothing of the menu, nor of the clean screen behind it */
 static void one(void) {
+    if (s == FETCH && pc == chosen) { out_len = said; fresh = 1; }
     if (watch) watch_step();
     if (s == FETCH) at = pc;
     if (s == DISP && jump_taken()) instr++;           /* the last step of a DISP that jumps: an instruction of the 6502 begins */
@@ -55,6 +57,7 @@ int main(int argc, char **argv) {
     minds = 4;
     line = sent;
     srand(getenv("BENCH_SEED") ? atoi(getenv("BENCH_SEED")) : 1);
+    if (getenv("BENCH_CHOSEN")) chosen = atoi(getenv("BENCH_CHOSEN"));
     if (getenv("MODEL_WATCH")) watch_load(getenv("MODEL_WATCH"));
     while (fgets(text, sizeof text, stdin)) {
         char *rest = text;

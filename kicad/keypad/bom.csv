@@ -1,0 +1,4 @@
+Reference,Quantity,Part number,What it is,Note
+SW1-SW25,25,,"Key switch, Cherry MX or the like, 5 pins",And a cap for each: a uniform profile
+D1-D24,24,1N4148,Diode,
+"J1, J2",2,,"Pin header, 2 x 8, 2.54 mm","One of them: J1 lies over the edge, and J2 is for a cable"

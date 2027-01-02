@@ -163,7 +163,9 @@ class Files(Machine):
         return self.key(line + '\r')
 
     def here(self):
-        return self.terminal.text().split('\n')[0].split()[3]
+        """The folder whose name is in the top line."""
+        top = self.terminal.text().split('\n')[0]
+        return next(f for f, name in CALLED.items() if top.startswith(f'VMH11 FILES    {name}  '))
 
     def listed(self):
         """All files of this folder, as the screen has them, page by page."""
@@ -217,12 +219,12 @@ class Files(Machine):
 
 
 # ---------------------------------------------------------------- the screen: what it should be
-NAMES = ['TXT', 'B8S', 'BAS', 'LSP', 'FTH', 'PL', 'Z', 'CH8', 'PTP', 'A1', 'P', 'ST']
-ENDINGS = {**{n: n for n in NAMES if n != 'TXT'}, 'FS': 'FTH', 'FB': 'FTH', '4TH': 'FTH', 'SAV': 'Z', 'ROM': 'P', 'IM': 'ST'}
+NAMES = ['TXT', 'B8S', 'BAS', 'LSP', 'FTH', 'PL', 'Z', 'CH8', 'PTP', 'A1', 'P', 'ST', 'C', 'PET', 'ELF']
+ENDINGS = {**{n: n for n in NAMES if n != 'TXT'}, 'FS': 'FTH', 'FB': 'FTH', '4TH': 'FTH', 'SAV': 'Z', 'ROM': 'P', 'IM': 'ST', 'PRG': 'PET', 'RV': 'C', 'H': 'C', 'ST2': 'ELF'}
+CALLED = dict(zip(NAMES, ('Texts and others', 'B8Script', 'BASIC', 'Lisp', 'Forth', 'Prolog', 'Zork and others', 'CHIP-8 games', 'KIM-1 tapes', 'Apple 1', 'ZX81', 'Smalltalk', 'C for the RISC-V', 'Commodore PET', 'COSMAC ELF')))
 MENUS = [('File', [('R', 'Receive', '', 'r'), ('S', 'Send', '', 's'), ('D', 'Delete', '', 'd'), ('L', 'Look at the card again', '', 'l')]),
-         ('Go to folder', [(letter, f'{name:5}{what}', '', ('go', name)) for letter, name, what in zip('T8BLFPZCKAXS', NAMES, (
-             'All other files', 'B8Script', 'BASIC', 'Lisp', 'Forth', 'Prolog', 'Zork and others', 'CHIP-8', 'KIM-1', 'Apple 1', 'ZX81', 'Smalltalk'))])]
-HELP = 'Esc menu   R receive   S send   D delete   Tab next folder'
+         ('Go to folder', [(letter, f'{CALLED[name]:18}.{dict(Z="Z3", PET="PRG").get(name, name)}', '', ('go', name)) for letter, name in zip('T8BLFPZCKAXSRME', NAMES)])]
+HELP = 'Esc menu  R receive  S send  D delete  Tab folders'
 ASKS = {'r': 'Receive as (nothing: the PC says): ', 's': 'Send: ', 'd': 'Delete: ', 'f': 'Folder: '}
 MOVES = {'right': 1, 'left': -1, 'down': 3, 'up': -3, 'pgdn': 63, 'pgup': -63, 'home': -999, 'end': 999}
 
@@ -240,13 +242,19 @@ class Manager:
     def files(self):
         return self.folders[self.here]
 
+    def pick(self):
+        """The list of the folders opens at this one, and a letter means a line."""
+        self.menus.at, self.menus.line = 1, NAMES.index(self.here)
+        self.menus.begin()
+        self.menus.open = 'line'
+
     def go(self, at):
         self.at = max(0, min(at, len(self.files) - 1))
         self.top = self.at // 63 * 63
 
     def key(self, k):
         if self.menus.open:
-            k = self.menus.key(k)
+            k = self.menus.key('down' if k == 'tab' else k)
             if k is None or k == 'esc':
                 return
             if k == 'menu':
@@ -262,8 +270,7 @@ class Manager:
         elif k in ('esc', 'enter'):
             self.menus.begin()
         elif k == 'tab':
-            self.here = NAMES[(NAMES.index(self.here) + 1) % 12]
-            self.go(0)
+            self.pick()
         elif k in MOVES:
             self.go(self.at + MOVES[k])
         elif k == 'del' or k.lower() in ASKS:
@@ -288,8 +295,7 @@ class Manager:
         self.asks = None
         if what == 'f':
             if not name:
-                self.menus.at, self.menus.line = 1, 0
-                self.menus.begin()
+                self.pick()
             elif name in NAMES or name in ENDINGS:
                 self.here = ENDINGS.get(name, name)
                 self.go(0)
@@ -314,7 +320,7 @@ class Manager:
         return 'Z' if end[:1] == 'Z' else ENDINGS.get(end, self.here)
 
     def screen(self):
-        rows = [list(f'VMH11 FILES    Folder {self.here:4}{len(self.files):3} of 255 files'.ljust(80)), [' '] * 80]
+        rows = [list(f'VMH11 FILES    {CALLED[self.here]:21}{len(self.files):3} of 255 files'.ljust(80)), [' '] * 80]
         cursor = 0, 0
         for r in range(21):
             line = ''
@@ -405,7 +411,7 @@ def screen(args):
         m = Bench(on, there)
         line = lambda i: m.terminals[1].text().split('\n')[i].strip()
         assert line(23) == says and line(0).endswith('0 of 255 files'), m.terminals[1].text()
-        for k in (b'd', b'x\r', b'l', b'\t', b'\x1b', b'gt'):
+        for k in (b'd', b'x\r', b'l', b'\tt', b'\x1b', b'gt'):
             m.type(k)
         assert line(23) == says and line(2) == '', m.terminals[1].text()
         m.put(c)
@@ -458,7 +464,7 @@ def editor(args):
     text = m.text()
     m.lib.eb_other(places.rom('files.bin').encode(), 30_000_000)
     m.lib.eb_card_in()                                      # (eb_other took it out)
-    for k in (b'l', b'\x1b[4~', b'\x1b[1~', b'\x1b', b'\x1b[C', b'b', b'\t', b'\t', b'ftxt\r', b'd more1\r', b'd\r', b'r new\r', b'\x03', b's\r', b'\x03', b'l'):
+    for k in (b'l', b'\x1b[4~', b'\x1b[1~', b'\x1b', b'\x1b[C', b'b', b'\t', b'\t', b't', b'd more1\r', b'd\r', b'r new\r', b'\x03', b's\r', b'\x03', b'l'):
         m.type_other(k)
     m.lib.eb_other(places.rom('edit.bin').encode(), 0)
     m.reset()

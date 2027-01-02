@@ -8,7 +8,7 @@ see it.
 one that isn't right. The chips go in a few at a time for the same reason: what has just gone in is what to look at.
 
 **None of this has been near a board.** The numbers are worked out from the fuses in `gal/*.jed`, and the symptoms are what the
-simulator shows with that one thing broken: 1,476 faults, one at a time. [`faults.md`](faults.md) has every one of them.
+simulator shows with that one thing broken: 1,474 faults, one at a time. [`faults.md`](faults.md) has every one of them.
 
 - [What you need](#what-you-need), [the chips, programmed and checked](#the-chips-programmed-and-checked), and [the two PLCCs](#the-two-plccs)
 - The ladder: [0. No chips](#0-no-chips) · [1. The free runs](#1-the-free-runs) · [2. The first letter](#2-the-first-letter) ·
@@ -47,7 +47,7 @@ Two toggles and two chips later it still says nothing, and every number is right
 
 So a logic probe and a meter get you through the ladder, and a scope is for the fault that they can't explain.
 
-- **The scope's ground clip goes on J4,** the expansion header: pins 2 and 24 are ground, at its two ends. J4 has `D0` to `D7`, `A0` to `A4`, `IO`, `/RD` and `/WR` on it too, so many of the lines below can be
+- **The scope's ground clip goes on J4,** the expansion header: pins 2 and 22 are ground, near its two ends. J4 has `D0` to `D7`, `A0` to `A4`, `IO`, `/RD` and `/WR` on it too, so many of the lines below can be
   looked at there with a wire that stays put.
 - **An earphone works.** `PC13` in the free run is 225 Hz, and `PC12` 450 Hz, close to the A that an orchestra tunes to. Through 1k and 100 nF, from U2 pin 18 to ground, the machine hums before it can speak.
 
@@ -152,7 +152,7 @@ U11: the cut corner is at the top left
 
 ## 0. No chips
 
-Nothing in any socket. The oscillator is out too, if it is in one. All five toggles off. **Nothing on J3 or J4, and no jumper on JP3 (WIDE IO). The power is off.**
+Nothing in any socket. The oscillator is out too, if it is in one. All five toggles off. **Nothing on J3 or J4, and no jumper on JP3 (WIDE IO). All three jumpers on JP4 (NO MMU), and U13 empty. The power is off.**
 
 **With a meter, on ohms:**
 
@@ -172,7 +172,6 @@ solder bridge between two pins there is. On the DIPs, go down each row. On U9 an
 | U9 | 31 and 32 | `/WE` and power |
 | U10 | 1 and 2 | 1 has nothing inside, and is on `RESET`. 2 is A16, on ground |
 | U11 | 21 and 22 | `WR2` and ground |
-| J4 | 22 and 24 | Both are ground |
 
 **Now power,** with a limit of 100 mA if you have one. The LED lights.
 
@@ -181,7 +180,7 @@ solder bridge between two pins there is. On the DIPs, go down each row. On U9 an
 | +5V | The power pin of every socket | 4.75 to 5.25 V, and the same on all of them |
 | `/RST` | U3 pin 3, U4 pin 8 | High. Low while RESET is pressed, and for about 0.15 s after. **It goes to no other GAL** |
 | `RESET` | J4 pin 20, and U11 pin 39 underneath | The other way round: low, and high while the button is pressed |
-| The toggles | U9 pins 29 (+1), 3 (+2), 2 (+4), 30 (+8), 1 (+16), underneath | 0 V with the toggle off, 5 V with it on. **One at a time, and look at all five each time:** nothing later can tell that two of them are joined |
+| The toggles | U9 pins 29 (+1), 3 (+2), 2 (+4), 30 (+8), 1 (+16), underneath | 0 V with the toggle off, and a little over 4 V with it on: there is 2.2k between. **One at a time, and look at all five each time:** nothing later can tell that two of them are joined |
 
 Power off, put the oscillator in, power on:
 
@@ -190,7 +189,7 @@ Power off, put the oscillator in, power on:
 | The UART's clock | R6, both ends; U11 pin 18 | The same |
 
 **If it isn't right:** 5 V before F1 and none after it: F1 has opened, so there is a short or the plug is the wrong way round. `/RST` always
-low: U12, or the button. `RESET` always high: Q1 is the wrong way round, or R5 and Q1 are not on the same line.
+low: U12, or the button. `RESET` always high: Q1 is the wrong way round, or RN1 pin 7 and Q1 are not on the same line.
 
 ## 1. The free runs
 
@@ -662,7 +661,7 @@ the cheapest instrument on the bench.
 
 ## What nothing here finds
 
-Of the 1,476 ways to break the board, the ladder finds 1,404, and for 1,260 of those the first place that this guide sends you to is the right one.
+Of the 1,474 ways to break the board, the ladder finds 1,406, and for 1,262 of those the first place that this guide sends you to is the right one.
 For 121 it says only which chips. For 23 it sends you to the wrong place first. That is counted with nothing done in step 0 but the clock, which leaves out its meter: that finds all 355 pairs of joined pins by itself.
 
 **The 23:**
@@ -671,16 +670,16 @@ For 121 it says only which chips. For 23 it sends you to the wrong place first. 
   machine is lost, and something else shows it. **So if a wire is good, and so are the chips that have just gone in, probe the legs of the chips from step 1 next,** U3 and U4 first.
 - Ten are pins joined, and step 0 finds those too. Two are two GALs swapped, where it isn't the chip in the way that shows it.
 
-**The 72 that nothing finds,** with everything saying `All good`:
+**The 68 that nothing finds,** with everything saying `All good`:
 
 | What | Does it matter? | What finds it |
 |---|---|---|
-| `INTR`, `/IRQ`: stuck, cut, or joined to a neighbour, on J4 too | `INTR` low for ever, or `/IRQ` high: only to a program that uses interrupts, which then never hears one. The other way the test ROM finds it: `4 The machine: LMPD`. A leg that floats can do either | Step 0: 10k from U3 pin 13 to +5V, and U3 pin 2 to U11 pin 33 |
+| `INTR`, `/IRQ`: stuck, cut, or joined to a neighbour | `INTR` low for ever, or `/IRQ` high: only to a program that uses interrupts, which then never hears one. The other way the test ROM finds it: `4 The machine: LMPD`. A leg that floats can do either | Step 0: 10k from U3 pin 13 to +5V, and U3 pin 2 to U11 pin 33 |
 | `/RST` at U4 pin 8, cut and reading high | Hardly: a reset could then, once in a very long time, spoil a byte of RAM. Reading low, step 1d finds it: `/WR` never moves | Step 0: `/RST` on U4 pin 8 |
 | `/DTR`, `/OUT1`, `/OUT2`: stuck, cut, or joined to each other, to `/RTS` or to `INTR` | Only to the SD card | `p`, with a meter on J3 |
 | `/DCD` high for ever, cut, or joined to `/RI`, `/DSR` or +5V | Only to the SD card: it is never heard | `p`: join J3 pin 3 to pin 1, and see if the screen says so |
 | `C1` to `C3` and `C5` to `C7`: the leg cut | No. Those pins go nowhere: the chip reads its own output inside | |
-| `RESET` low for ever, joined to ground, or its leg at U11 or U10 cut | Perhaps. The ROM sets every register that it uses, but a real UART is meant to be reset | Step 0: press the button, and J4 pin 20 goes high |
+| `RESET` low for ever, joined to ground, or its leg at U11 cut | Perhaps. The ROM sets every register that it uses, but a real UART is meant to be reset | Step 0: press the button, and J4 pin 20 goes high |
 | `/CTS` low for ever, or that leg cut and reading low | Only when the terminal says stop | Hold a long listing with the terminal: it should stop |
 | `/CS2` low for ever, or that leg cut and reading low | No: low is right. But a leg that floats may not stay low | Step 0: 10k from JP3 pin 1 to ground |
 | `/DSR`, `/RI` high for ever, cut, or joined to each other | No. Nothing uses them | |
@@ -711,7 +710,7 @@ One is enough to see that the machine is alive. But it can only show what it use
 | MAR | Only counts | The data pins of U7 and U8, and their load lines |
 | CTL and SEQ | One instruction, two steps | Half of their outputs never move |
 
-Without the other two, those faults come out at step 2, where three new chips have just gone in and most of them look the same: a blank terminal. With them, 239 of the 1,476
+Without the other two, those faults come out at step 2, where three new chips have just gone in and most of them look the same: a blank terminal. With them, 239 of the 1,474
 faults are seen in step 1, by these two. They need three ROM banks of the 32, and only until the board is good. So they are in `power-up.bin` and not in `flash.bin`.
 
 ### The test ROM
@@ -770,11 +769,11 @@ things that real chips do untidily are done tidily there, twice each:
 | ☐ | GALs labelled, programmed, verified, read back. U5 and U6 are the fast ones | | | 8 | |
 | ☐ | Flash programmed and verified | | | `$7C000`: `5A 5A 5A 5A` | |
 | ☐ | **0** Ohms, +5V to GND: J4 pins 1 and 2 | None | | Over 1k | |
-| ☐ | Every pin to its neighbour | None | | U9 31-32, U11 21-22, J4 22-24, no others | |
+| ☐ | Every pin to its neighbour | None | | U9 31-32, U11 21-22, no others | |
 | ☐ | JP3 has no jumper. JP3 pin 1 to GND | None | | 10k | |
 | ☐ | 5 V at every power pin | None | | 4.75 to 5.25 | |
 | ☐ | `/RST` U3.3 and `RESET` J4.20, with the button | None | | Opposite | |
-| ☐ | Toggles one at a time: U9 pins 29, 3, 2, 30, 1 | None | Each | 0 V, 5 V | |
+| ☐ | Toggles one at a time: U9 pins 29, 3, 2, 30, 1 | None | Each | 0 V, 4.1 V | |
 | ☐ | `CLK` U4.1, and R6 | X1 | | 7.3728 MHz | |
 | ☐ | **1a** `CLKD` on pin 1 of seven GALs | + U1 U2 U3 U4 U9 | All five | 7.3728 MHz | |
 | ☐ | `/ROM_OE` U4.22 | | | 3.6864 MHz | |

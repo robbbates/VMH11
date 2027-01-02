@@ -1,0 +1,29 @@
+CP/M-65                Esc: how this works
+~
+David Given's CP/M for the 6502, from 2022. It works like the CP/M of 1974, but
+that one ran on an 8080 or a Z80, and no program runs on both. ROM bank 9 has
+the other one.
+
+Try it. Each line ends with Enter, and small letters do as well:
+   DIR                    the files. LS shows how long each is, too
+   STAT                   how much room there is
+   TYPE HELLO.ASM         shows a text
+   ASM HELLO.ASM H.COM    makes a program of it, in 8 seconds
+   H                      and runs it
+Ctrl-C at the prompt starts CP/M afresh. If a program does not stop, press
+RESET. What is on the card stays there.
+
+To leave:     set the toggles to another ROM bank, and press RESET
+
+Some programs. Press a number, and it is started for you:
+   1  ATBASIC    a BASIC. DOS leaves it     4  DS    write a text. Ctrl-K Q
+   2  LBFORTH    a Forth. BYE leaves it     5  LIFE  Conway's game: W A S D, T
+   3  PINT       Pascal: makes HELLO.PAS          puts a cell, G goes, Q leaves
+                 a program, and runs it     6  LS    the files again
+
+A number, or Esc for CP/M-65: ~1 ATBASIC|
+~2 LBFORTH|
+~3 PINT PASC.OBB HELLO.PAS H.OBP|PLOAD H.OBP H.OBB|PINT H.OBB|
+~4 DS NOTES.TXT|
+~5 LIFE|
+~6 LS|

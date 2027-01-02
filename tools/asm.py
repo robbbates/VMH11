@@ -211,12 +211,12 @@ each block. A text that ends with \0 is one block.
 
 IMAGE stores a file that is not text, at an address, for a source that names its places:
 
-        IMAGE $FF00,../apple1/monitor.bin
+        IMAGE $FF00,software/apple1/monitor.bin
 
 A row of STI can't be cut, and a place has 32 bytes. So the file goes in rows of 21 bytes at the most, each
 with MAR pointed anew before it, and there can be a cut between any two. A row that has no 0 to end
 its block gets one, which the next row's first byte then takes the place of. In place of a file there can be
-a text in quotes, IMAGE $FD00,"Too long for a place\\0", in rows of 18: that many go behind a short piece too.
+a text in quotes, IMAGE $FD00,"Too long for a place\\0", in rows of 18: that many go behind a short piece too. \\l in it is the end of a line, CR and LF, and \\e is Escape.
 
 BYTES stores numbers in the same way:
 
@@ -738,7 +738,7 @@ class Assembler:
             to, name = [part.strip() for part in operand.split(',', 1)]
             row, out, at = IMAGE_ROW, [], 0
             if name.startswith('"'):
-                data, row = name[1:-1].replace('\\b', '\b').replace('\\0', '\0').encode(), TEXT_ROW
+                data, row = name[1:-1].replace('\\b', '\b').replace('\\e', '\x1b').replace('\\l', '\r\n').replace('\\0', '\0').encode(), TEXT_ROW
             else:
                 data = open(os.path.join(self.folder, name), 'rb').read()
             while at < len(data):
